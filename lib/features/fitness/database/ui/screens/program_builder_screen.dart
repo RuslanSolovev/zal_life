@@ -1,4 +1,10 @@
-// features/fitness/ui/screens/program_builder_screen.dart
+// features/fitness/database/ui/screens/program_builder_screen.dart
+//
+// ZAL LIFE — EDITORIAL DARK REDESIGN
+// — Вся функциональность исходного экрана сохранена полностью.
+// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
+//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:ui' show FontFeature;
 
@@ -13,44 +19,39 @@ import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
-import '../widgets/muscle_map_widget.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  PREMIUM LIGHT DESIGN SYSTEM
+//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
 // ═══════════════════════════════════════════════════════════════════
-class _P {
-  static const bg = Color(0xFFF6F7F9);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF1C2026);
-  static const textMuted = Color(0xFF7C818A);
-  static const divider = Color(0xFFE9EBEF);
-  static const border = Color(0xFFDCE0E5);
-
-  static const greenDeep = Color(0xFF6C9E88);
-  static const greenSoft = Color(0xFFEAF2ED);
-  static const greenText = Color(0xFF47735F);
-
-  static const peachDeep = Color(0xFFEF9563);
-  static const peachSoft = Color(0xFFFCF0E8);
-
-  static const lavenderDeep = Color(0xFF9381BB);
-  static const lavenderSoft = Color(0xFFEEEAF5);
-
-  static const skyDeep = Color(0xFF7E9DC6);
-  static const skySoft = Color(0xFFEBF0F8);
-
-  static const redDeep = Color(0xFFE7708A);
-  static const redSoft = Color(0xFFFCE9EC);
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
 class _T {
-  static TextStyle title1 = GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.8, color: _P.text);
-  static TextStyle title2 = GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: _P.text);
-  static TextStyle headline = GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: _P.text);
-  static TextStyle body = GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400, color: _P.textMuted);
-  static TextStyle caption = GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w400, color: _P.textMuted);
-  static TextStyle overline = GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: _P.textMuted);
-  static TextStyle number = GoogleFonts.inter(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle title1 = GoogleFonts.manrope(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: _Zal.ink);
+  static TextStyle title2 = GoogleFonts.manrope(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: _Zal.ink);
+  static TextStyle headline = GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle body = GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle caption = GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle overline = GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5, color: _Zal.muted);
+  static TextStyle number = GoogleFonts.manrope(fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 class _Pressable extends StatefulWidget {
@@ -92,7 +93,7 @@ class _PressableState extends State<_Pressable> {
 class ProgramBuilderScreen extends StatefulWidget {
   final WorkoutProgram? existingProgram;
   final bool isDark;
-  const ProgramBuilderScreen({super.key, this.existingProgram, this.isDark = false});
+  const ProgramBuilderScreen({super.key, this.existingProgram, this.isDark = true});
 
   @override
   State<ProgramBuilderScreen> createState() => _ProgramBuilderScreenState();
@@ -111,11 +112,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _durationController = TextEditingController(text: '60');
   String _selectedEmoji = '💪';
-  Color _accentColor = _P.greenDeep;
+  Color _accentColor = _Zal.limeDark;
   String _difficulty = 'medium';
   String _goal = 'general';
 
-  // НОВОЕ ПОЛЕ ДЛЯ ФОНА
   String? _backgroundImage;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -127,7 +127,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
   final List<String> _steps = ['ОСНОВЫ', 'ДНИ', 'ПОДХОДЫ', 'ИТОГ'];
 
-  // База готовых обоев (наши локальные картинки 1-45)
   final List<String> _presetBackgrounds = List.generate(
     45,
         (i) => 'assets/exercise_presets/${i + 1}.jpg',
@@ -202,7 +201,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   }
 
   Color _nearestColor(Color original) {
-    return _P.greenDeep;
+    return _Zal.limeDark;
   }
 
   @override
@@ -272,7 +271,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _P.bg,
+      backgroundColor: _Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -297,6 +296,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   Widget _buildStepHeader() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      decoration: BoxDecoration(
+        color: _Zal.canvas,
+        border: Border(bottom: BorderSide(color: _Zal.line, width: 1)),
+      ),
       child: Column(
         children: [
           Row(
@@ -312,8 +315,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                 },
                 child: Container(
                   width: 40, height: 40,
-                  decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: _P.divider)),
-                  child: Icon(_currentStep > 0 ? Icons.chevron_left_rounded : Icons.close_rounded, color: _P.text, size: 20),
+                  decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle, border: Border.all(color: _Zal.line)),
+                  child: Icon(_currentStep > 0 ? Icons.chevron_left_rounded : Icons.close_rounded, color: _Zal.ink, size: 20),
                 ),
               ),
               const SizedBox(width: 16),
@@ -321,7 +324,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.existingProgram != null ? 'РЕДАКТИРОВАТЬ' : 'СОЗДАТЬ ПРОГРАММУ', style: _T.overline.copyWith(color: _P.textMuted)),
+                    Text(widget.existingProgram != null ? 'РЕДАКТИРОВАТЬ' : 'СОЗДАТЬ ПРОГРАММУ', style: _T.overline.copyWith(color: _Zal.limeDark)),
                     const SizedBox(height: 2),
                     Text(_steps[_currentStep], style: _T.title2),
                   ],
@@ -329,8 +332,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: _P.greenSoft, borderRadius: BorderRadius.circular(10)),
-                child: Text('${_currentStep + 1}/${_steps.length}', style: _T.number.copyWith(fontSize: 12, color: _P.greenDeep)),
+                decoration: BoxDecoration(color: _Zal.lime.withOpacity(0.15), borderRadius: BorderRadius.circular(10), border: Border.all(color: _Zal.lime.withOpacity(0.3))),
+                child: Text('${_currentStep + 1}/${_steps.length}', style: _T.number.copyWith(fontSize: 12, color: _Zal.limeDark)),
               ),
             ],
           ),
@@ -346,7 +349,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                     duration: const Duration(milliseconds: 250),
                     height: 4,
                     decoration: BoxDecoration(
-                      color: isActive ? _P.greenDeep : (isPast ? _P.greenDeep.withOpacity(0.4) : _P.border),
+                      color: isActive ? _Zal.lime : (isPast ? _Zal.limeDark.withOpacity(0.4) : _Zal.line),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -363,7 +366,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     final canProceed = _canProceed();
     return Container(
       padding: EdgeInsets.fromLTRB(24, 16, 24, 16 + MediaQuery.of(context).padding.bottom),
-      decoration: const BoxDecoration(color: _P.bg, border: Border(top: BorderSide(color: _P.divider, width: 1))),
+      decoration: const BoxDecoration(color: _Zal.canvas, border: Border(top: BorderSide(color: _Zal.line, width: 1))),
       child: Row(
         children: [
           if (_currentStep > 0) ...[
@@ -375,7 +378,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                     _stepController.forward(from: 0.0);
                     setState(() => _currentStep--);
                   },
-                  style: OutlinedButton.styleFrom(foregroundColor: _P.text, side: const BorderSide(color: _P.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  style: OutlinedButton.styleFrom(foregroundColor: _Zal.ink, side: const BorderSide(color: _Zal.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                   child: Text('Назад', style: _T.headline),
                 ),
               ),
@@ -393,8 +396,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                   setState(() => _currentStep++);
                 } : null),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _currentStep == 3 ? _P.greenDeep : (canProceed ? _P.greenDeep : _P.border),
-                  foregroundColor: Colors.white,
+                  backgroundColor: _currentStep == 3 ? _Zal.lime : (canProceed ? _Zal.lime : _Zal.line),
+                  foregroundColor: _Zal.forest,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
@@ -405,7 +408,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                     const SizedBox(width: 8),
                     Text(
                       _currentStep == 3 ? 'СОХРАНИТЬ' : (_currentStep == 2 ? 'ПРОПУСТИТЬ' : 'ДАЛЕЕ'),
-                      style: _T.headline.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                      style: _T.headline.copyWith(color: _Zal.forest, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
@@ -491,9 +494,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _P.divider),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         children: [
@@ -508,11 +511,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                   width: double.infinity,
                   fit: BoxFit.cover,
                   fallback: Container(
-                    color: _P.bg,
+                    color: _Zal.forest2,
                     height: 120,
                     width: double.infinity,
                     alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image, color: _P.textMuted),
+                    child: const Icon(Icons.broken_image, color: _Zal.muted),
                   ),
                 ),
               ),
@@ -555,15 +558,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: _P.bg,
+          color: _Zal.forest2,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _P.border),
+          border: Border.all(color: _Zal.line),
         ),
         child: Column(
           children: [
-            Icon(icon, color: _P.greenDeep, size: 20),
+            Icon(icon, color: _Zal.limeDark, size: 20),
             const SizedBox(height: 4),
-            Text(label, style: _T.caption.copyWith(color: _P.text, fontSize: 10)),
+            Text(label, style: _T.caption.copyWith(color: _Zal.ink, fontSize: 10)),
           ],
         ),
       ),
@@ -582,15 +585,25 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: _Zal.paper,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Ссылка на фото', style: _T.headline),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(hintText: 'https://...'),
+          style: _T.body.copyWith(color: _Zal.ink),
+          cursorColor: _Zal.limeDark,
+          decoration: InputDecoration(
+            hintText: 'https://...',
+            hintStyle: _T.caption,
+            filled: true,
+            fillColor: _Zal.forest2,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _Zal.line)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _Zal.limeDark)),
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Отмена', style: _T.caption)),
           TextButton(
             onPressed: () {
               final url = controller.text.trim();
@@ -599,7 +612,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Сохранить'),
+            child: Text('Сохранить', style: _T.headline.copyWith(color: _Zal.limeDark, fontSize: 14)),
           ),
         ],
       ),
@@ -614,13 +627,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         height: MediaQuery.of(ctx).size.height * 0.75,
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: _Zal.canvas,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: _P.border, borderRadius: BorderRadius.circular(3)))),
+            Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(3)))),
             const SizedBox(height: 24),
             Text('Готовые обои', style: _T.title2),
             const SizedBox(height: 16),
@@ -650,9 +663,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                             path: url,
                             fit: BoxFit.cover,
                             fallback: Container(
-                              color: _P.bg,
+                              color: _Zal.forest2,
                               alignment: Alignment.center,
-                              child: const Icon(Icons.broken_image, color: _P.textMuted),
+                              child: const Icon(Icons.broken_image, color: _Zal.muted),
                             ),
                           ),
                         ),
@@ -660,7 +673,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                           Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _P.greenDeep, width: 2.5),
+                              border: Border.all(color: _Zal.lime, width: 2.5),
                             ),
                             alignment: Alignment.topRight,
                             child: Padding(
@@ -668,10 +681,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                               child: Container(
                                 padding: const EdgeInsets.all(3),
                                 decoration: const BoxDecoration(
-                                  color: _P.greenDeep,
+                                  color: _Zal.lime,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.check_rounded, color: Colors.white, size: 14),
+                                child: const Icon(Icons.check_rounded, color: _Zal.forest, size: 14),
                               ),
                             ),
                           ),
@@ -687,32 +700,23 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
-  // --- ОСТАЛЬНЫЕ ВИДЖЕТЫ ---
-
   String get _difficultyEmoji => _difficulty == 'easy' ? '🟢' : (_difficulty == 'hardcore' ? '🔴' : '🟡');
   String get _goalEmoji => _goal == 'lose' ? '🔥' : (_goal == 'gain' ? '💪' : (_goal == 'strength' ? '🏋️' : '🎯'));
 
   String get _difficultyLabel {
     switch (_difficulty) {
-      case 'easy':
-        return 'Лёгкая';
-      case 'hardcore':
-        return 'Хардкор';
-      default:
-        return 'Средняя';
+      case 'easy': return 'Лёгкая';
+      case 'hardcore': return 'Хардкор';
+      default: return 'Средняя';
     }
   }
 
   String get _goalLabel {
     switch (_goal) {
-      case 'lose':
-        return 'Похудение';
-      case 'gain':
-        return 'Масса';
-      case 'strength':
-        return 'Сила';
-      default:
-        return 'ОФП';
+      case 'lose': return 'Похудение';
+      case 'gain': return 'Масса';
+      case 'strength': return 'Сила';
+      default: return 'ОФП';
     }
   }
 
@@ -723,15 +727,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: isExpanded ? _P.greenSoft : Colors.white,
+          color: isExpanded ? _Zal.lime.withOpacity(0.1) : _Zal.paper,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isExpanded ? _P.greenDeep : _P.divider, width: isExpanded ? 1.5 : 1),
+          border: Border.all(color: isExpanded ? _Zal.limeDark : _Zal.line, width: isExpanded ? 1.5 : 1),
         ),
         child: Column(
           children: [
             icon,
             const SizedBox(height: 8),
-            Text(label, style: _T.overline.copyWith(fontSize: 8, color: isExpanded ? _P.greenText : _P.textMuted)),
+            Text(label, style: _T.overline.copyWith(fontSize: 8, color: isExpanded ? _Zal.limeDark : _Zal.muted)),
           ],
         ),
       ),
@@ -751,24 +755,25 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _P.divider)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: _Zal.line)),
       child: content,
     );
   }
 
   Widget _buildSectionLabel(String label) {
-    return Padding(padding: const EdgeInsets.only(left: 4), child: Text(label, style: _T.overline));
+    return Padding(padding: const EdgeInsets.only(left: 4), child: Text(label, style: _T.overline.copyWith(color: _Zal.limeDark)));
   }
 
   Widget _buildTextField({required TextEditingController controller, required String hint, int maxLines = 1, TextInputType? keyboardType, List<TextInputFormatter>? inputFormatters, ValueChanged<String>? onChanged}) {
     return TextField(
       controller: controller, maxLines: maxLines, keyboardType: keyboardType, inputFormatters: inputFormatters, onChanged: onChanged,
       style: _T.headline,
+      cursorColor: _Zal.limeDark,
       decoration: InputDecoration(
-        hintText: hint, hintStyle: _T.caption, filled: true, fillColor: Colors.white,
+        hintText: hint, hintStyle: _T.caption, filled: true, fillColor: _Zal.paper,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _P.divider)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _P.greenDeep, width: 1.5)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _Zal.line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _Zal.limeDark, width: 1.5)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
@@ -778,7 +783,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     final types = [{'type': ProgramType.daily, 'label': '1 ДЕНЬ'}, {'type': ProgramType.weekly, 'label': 'НЕДЕЛЯ'}, {'type': ProgramType.monthly, 'label': 'МЕСЯЦ'}];
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: _P.divider.withOpacity(0.5), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
       child: Row(
         children: types.map((t) {
           final type = t['type'] as ProgramType;
@@ -789,9 +794,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(color: isSelected ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: isSelected ? _Zal.lime : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: Text(t['label'] as String, style: _T.caption.copyWith(color: isSelected ? _P.text : _P.textMuted, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500)),
+                child: Text(t['label'] as String, style: _T.caption.copyWith(color: isSelected ? _Zal.forest : _Zal.muted, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500)),
               ),
             ),
           );
@@ -810,7 +815,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           onTap: () => setState(() => _selectedEmoji = e),
           child: Container(
             width: 44, height: 44,
-            decoration: BoxDecoration(color: isSelected ? _P.greenSoft : _P.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _P.greenDeep : Colors.transparent, width: 1.5)),
+            decoration: BoxDecoration(color: isSelected ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line, width: 1.5)),
             alignment: Alignment.center,
             child: Text(e, style: const TextStyle(fontSize: 22)),
           ),
@@ -820,7 +825,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   }
 
   Widget _buildColorSelector() {
-    final colors = [_P.greenDeep, _P.peachDeep, _P.lavenderDeep, _P.skyDeep, _P.redDeep, const Color(0xFFE0B054)];
+    final colors = [_Zal.limeDark, _Zal.peach, _Zal.blue, _Zal.sage, _Zal.rose, _Zal.yellow];
     return Wrap(
       spacing: 12, runSpacing: 12,
       children: colors.map((c) {
@@ -829,7 +834,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           onTap: () => setState(() => _accentColor = c),
           child: Container(
             width: 44, height: 44,
-            decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: isSelected ? Border.all(color: _P.text, width: 2) : null),
+            decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: isSelected ? Border.all(color: _Zal.ink, width: 2) : null),
             child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 20) : null,
           ),
         );
@@ -849,9 +854,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               onTap: () => setState(() => _difficulty = d['v']!),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(color: isSelected ? _P.greenSoft : _P.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _P.greenDeep : Colors.transparent)),
+                decoration: BoxDecoration(color: isSelected ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line)),
                 alignment: Alignment.center,
-                child: Text(d['l']!, style: _T.caption.copyWith(color: isSelected ? _P.greenText : _P.textMuted, fontWeight: FontWeight.w600)),
+                child: Text(d['l']!, style: _T.caption.copyWith(color: isSelected ? _Zal.limeDark : _Zal.muted, fontWeight: FontWeight.w800)),
               ),
             ),
           ),
@@ -870,8 +875,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           onTap: () => setState(() => _goal = g['v']!),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(color: isSelected ? _P.greenSoft : _P.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _P.greenDeep : Colors.transparent)),
-            child: Text(g['l']!, style: _T.caption.copyWith(color: isSelected ? _P.greenText : _P.textMuted, fontWeight: FontWeight.w600)),
+            decoration: BoxDecoration(color: isSelected ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, borderRadius: BorderRadius.circular(12), border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line)),
+            child: Text(g['l']!, style: _T.caption.copyWith(color: isSelected ? _Zal.limeDark : _Zal.muted, fontWeight: FontWeight.w800)),
           ),
         );
       }).toList(),
@@ -914,14 +919,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         onTap: () => _showExerciseList(context),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: _P.greenSoft, borderRadius: BorderRadius.circular(20), border: Border.all(color: _P.greenDeep.withOpacity(0.3))),
+          decoration: BoxDecoration(color: _Zal.lime.withOpacity(0.1), borderRadius: BorderRadius.circular(20), border: Border.all(color: _Zal.limeDark.withOpacity(0.3))),
           child: Row(
             children: [
-              Container(width: 40, height: 40, decoration: const BoxDecoration(color: _P.greenDeep, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, color: Colors.white)),
+              Container(width: 40, height: 40, decoration: const BoxDecoration(color: _Zal.lime, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, color: _Zal.forest)),
               const SizedBox(width: 16),
-              Text('ДОБАВИТЬ УПРАЖНЕНИЯ', style: _T.headline.copyWith(color: _P.greenText)),
+              Text('ДОБАВИТЬ УПРАЖНЕНИЯ', style: _T.headline.copyWith(color: _Zal.limeDark)),
               const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: _P.greenText),
+              const Icon(Icons.chevron_right_rounded, color: _Zal.limeDark),
             ],
           ),
         ),
@@ -934,9 +939,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       padding: const EdgeInsets.all(40),
       child: Column(
         children: [
-          const Icon(Icons.bedtime_rounded, size: 48, color: _P.skyDeep),
+          const Icon(Icons.bedtime_rounded, size: 48, color: _Zal.blue),
           const SizedBox(height: 16),
-          Text('ДЕНЬ ОТДЫХА', style: _T.overline.copyWith(color: _P.skyDeep)),
+          Text('ДЕНЬ ОТДЫХА', style: _T.overline.copyWith(color: _Zal.blue)),
           const SizedBox(height: 4),
           Text('Восстановление', style: _T.title2),
           const SizedBox(height: 8),
@@ -967,19 +972,19 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                 duration: const Duration(milliseconds: 200),
                 width: 56, margin: const EdgeInsets.only(right: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? _P.greenDeep : Colors.white,
+                  color: isSelected ? _Zal.limeDark : _Zal.paper,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isSelected ? _P.greenDeep : _P.divider),
+                  border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(label, style: _T.caption.copyWith(color: isSelected ? Colors.white : _P.text)),
+                    Text(label, style: _T.caption.copyWith(color: isSelected ? _Zal.forest : _Zal.ink)),
                     const SizedBox(height: 4),
                     if (day.isRestDay)
-                      Icon(Icons.bedtime_rounded, size: 14, color: isSelected ? Colors.white70 : _P.textMuted)
+                      Icon(Icons.bedtime_rounded, size: 14, color: isSelected ? _Zal.forest : _Zal.muted)
                     else
-                      Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 14, color: hasExercises ? (isSelected ? Colors.white : _P.greenDeep) : _P.textMuted)),
+                      Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 14, color: hasExercises ? (isSelected ? _Zal.forest : _Zal.limeDark) : _Zal.muted)),
                   ],
                 ),
               ),
@@ -998,19 +1003,19 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           Text('День ${day.dayNumber}', style: _T.headline),
           if (!day.isRestDay && day.exercises.isNotEmpty) ...[
             const SizedBox(width: 8),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: _P.greenSoft, borderRadius: BorderRadius.circular(8)), child: Text('${day.exercises.length} УПР.', style: _T.overline.copyWith(color: _P.greenText, fontSize: 9))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: _Zal.lime.withOpacity(0.15), borderRadius: BorderRadius.circular(8)), child: Text('${day.exercises.length} УПР.', style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9))),
           ],
           const Spacer(),
           Text('ОТДЫХ', style: _T.caption),
           Switch(
             value: day.isRestDay,
             onChanged: (v) => setState(() => _days[_editingDayIndex] = day.copyWith(isRestDay: v)),
-            activeColor: Colors.white, activeTrackColor: _P.greenDeep, inactiveTrackColor: _P.border,
+            activeColor: _Zal.lime, activeTrackColor: _Zal.limeDark, inactiveTrackColor: _Zal.line,
           ),
           if (!day.isRestDay) ...[
             const SizedBox(width: 8),
-            IconButton(icon: const Icon(Icons.search_rounded, size: 20), onPressed: () => _showExerciseSearch(context)),
-            IconButton(icon: const Icon(Icons.list_alt_rounded, size: 20), onPressed: () => _showExerciseList(context)),
+            IconButton(icon: const Icon(Icons.search_rounded, size: 20, color: _Zal.ink), onPressed: () => _showExerciseSearch(context)),
+            IconButton(icon: const Icon(Icons.list_alt_rounded, size: 20, color: _Zal.ink), onPressed: () => _showExerciseList(context)),
           ],
         ],
       ),
@@ -1044,24 +1049,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                   (e) => e.id == we.exerciseId,
               orElse: () => Exercise(id: '', name: '???'),
             );
-            final hasImage =
-                exData.imageUrl != null && exData.imageUrl!.isNotEmpty;
+            final hasImage = exData.imageUrl != null && exData.imageUrl!.isNotEmpty;
 
             return Container(
               key: ValueKey(we.id),
               width: 145,
               margin: const EdgeInsets.only(right: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: _Zal.paper,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: _P.divider),
-                boxShadow: [
-                  BoxShadow(
-                    color: _P.text.withOpacity(0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(color: _Zal.line),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
@@ -1077,7 +1074,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                             path: exData.imageUrl,
                             fit: BoxFit.cover,
                             fallback: Container(
-                              color: _P.greenSoft,
+                              color: _Zal.forest2,
                               alignment: Alignment.center,
                               child: Text(
                                 exData.exerciseType.emoji,
@@ -1093,7 +1090,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                                   end: Alignment.bottomCenter,
                                   colors: [
                                     Colors.transparent,
-                                    Colors.black.withOpacity(0.4),
+                                    Colors.black.withOpacity(0.6),
                                   ],
                                 ),
                               ),
@@ -1107,19 +1104,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                                 width: 24,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.95),
+                                  color: _Zal.roseSoft,
                                   shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.15),
-                                      blurRadius: 4,
-                                    ),
-                                  ],
                                 ),
                                 child: const Icon(
                                   Icons.close_rounded,
                                   size: 14,
-                                  color: _P.redDeep,
+                                  color: _Zal.rose,
                                 ),
                               ),
                             ),
@@ -1137,7 +1128,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: _T.caption.copyWith(
-                              color: _P.text,
+                              color: _Zal.ink,
                               fontWeight: FontWeight.w600,
                               height: 1.2,
                             ),
@@ -1147,7 +1138,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                             '${we.sets.length} ПОДХ',
                             style: _T.overline.copyWith(
                               fontSize: 8,
-                              color: _P.greenDeep,
+                              color: _Zal.limeDark,
                             ),
                           ),
                         ],
@@ -1230,9 +1221,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _P.divider)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: _Zal.line)),
       child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Colors.transparent, highlightColor: Colors.transparent),
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Colors.transparent, highlightColor: Colors.transparent, colorScheme: ColorScheme.dark(primary: _Zal.limeDark, onSurface: _Zal.ink)),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1247,10 +1238,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: OutlinedButton(onPressed: () => _addSet(exIndex, format), style: OutlinedButton.styleFrom(foregroundColor: _P.greenDeep, side: const BorderSide(color: _P.greenDeep), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('+ ДОБАВИТЬ ПОДХОД'))),
+                Expanded(child: OutlinedButton(onPressed: () => _addSet(exIndex, format), style: OutlinedButton.styleFrom(foregroundColor: _Zal.limeDark, side: const BorderSide(color: _Zal.limeDark), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('+ ДОБАВИТЬ ПОДХОД'))),
                 if (we.sets.length > 1) ...[
                   const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton(onPressed: () => _applyFirstToAll(exIndex), style: OutlinedButton.styleFrom(foregroundColor: _P.textMuted, side: const BorderSide(color: _P.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('КОПИРОВАТЬ'))),
+                  Expanded(child: OutlinedButton(onPressed: () => _applyFirstToAll(exIndex), style: OutlinedButton.styleFrom(foregroundColor: _Zal.muted, side: const BorderSide(color: _Zal.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('КОПИРОВАТЬ'))),
                 ],
               ],
             ),
@@ -1269,8 +1260,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           onTap: () => _changeFormat(exIndex, f),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: isSelected ? _P.greenSoft : _P.bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: isSelected ? _P.greenDeep : Colors.transparent)),
-            child: Text(f.shortName, style: _T.caption.copyWith(color: isSelected ? _P.greenText : _P.textMuted, fontWeight: FontWeight.w600)),
+            decoration: BoxDecoration(color: isSelected ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, borderRadius: BorderRadius.circular(10), border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line)),
+            child: Text(f.shortName, style: _T.caption.copyWith(color: isSelected ? _Zal.limeDark : _Zal.muted, fontWeight: FontWeight.w800)),
           ),
         );
       }).toList(),
@@ -1288,8 +1279,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           onTap: () => _applyPreset(exIndex, format, p['id']!),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: _P.bg, borderRadius: BorderRadius.circular(8)),
-            child: Text(p['label']!, style: _T.caption.copyWith(color: _P.text)),
+            decoration: BoxDecoration(color: _Zal.forest2, borderRadius: BorderRadius.circular(8), border: Border.all(color: _Zal.line)),
+            child: Text(p['label']!, style: _T.caption.copyWith(color: _Zal.ink)),
           ),
         )).toList(),
       ),
@@ -1300,15 +1291,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: _P.bg, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: _Zal.forest2, borderRadius: BorderRadius.circular(12), border: Border.all(color: _Zal.line)),
       child: Column(
         children: [
           Row(
             children: [
-              Text('ПОДХОД ${setIndex + 1}', style: _T.overline.copyWith(color: _P.textMuted)),
+              Text('ПОДХОД ${setIndex + 1}', style: _T.overline.copyWith(color: _Zal.muted)),
               const Spacer(),
               if (_days[_editingDayIndex].exercises[exIndex].sets.length > 1)
-                GestureDetector(onTap: () => _removeSet(exIndex, setIndex), child: const Icon(Icons.close_rounded, size: 16, color: _P.redDeep)),
+                GestureDetector(onTap: () => _removeSet(exIndex, setIndex), child: const Icon(Icons.close_rounded, size: 16, color: _Zal.rose)),
             ],
           ),
           const SizedBox(height: 8),
@@ -1339,8 +1330,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           return Row(
             children: [
               Text(m.shortLabel, style: _T.caption),
-              Expanded(child: Slider(value: v, min: 1, max: 10, divisions: 9, activeColor: _P.greenDeep, onChanged: (nv) => _updateSetMetric(exIndex, setIndex, m, nv))),
-              Text('${v.toInt()}', style: _T.number),
+              Expanded(child: Slider(value: v, min: 1, max: 10, divisions: 9, activeColor: _Zal.limeDark, onChanged: (nv) => _updateSetMetric(exIndex, setIndex, m, nv))),
+              Text('${v.toInt()}', style: _T.number.copyWith(color: _Zal.ink)),
             ],
           );
         }
@@ -1426,7 +1417,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                 child: _AppImage(
                   path: _backgroundImage,
                   fit: BoxFit.cover,
-                  fallback: Container(color: _P.greenSoft),
+                  fallback: Container(color: _Zal.forest),
                 ),
               ),
             Positioned.fill(
@@ -1437,14 +1428,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                     end: Alignment.bottomCenter,
                     colors: hasCover
                         ? [
-                      Colors.black.withOpacity(0.15),
-                      Colors.black.withOpacity(0.55),
-                      Colors.black.withOpacity(0.88),
+                      Colors.black.withOpacity(0.25),
+                      Colors.black.withOpacity(0.65),
+                      Colors.black.withOpacity(0.95),
                     ]
                         : [
-                      _accentColor.withOpacity(0.06),
-                      _accentColor.withOpacity(0.14),
-                      Colors.white.withOpacity(0.6),
+                      _accentColor.withOpacity(0.15),
+                      _Zal.paper,
+                      _Zal.canvas,
                     ],
                     stops: const [0.0, 0.55, 1.0],
                   ),
@@ -1465,10 +1456,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                         decoration: BoxDecoration(
                           color: hasCover
                               ? Colors.white.withOpacity(0.2)
-                              : Colors.white.withOpacity(0.85),
+                              : _Zal.forest2,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.5),
+                            color: hasCover ? Colors.white.withOpacity(0.5) : _Zal.line,
                             width: 2,
                           ),
                         ),
@@ -1488,7 +1479,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                               style: _T.overline.copyWith(
                                 color: hasCover
                                     ? Colors.white.withOpacity(0.75)
-                                    : _P.greenText,
+                                    : _Zal.limeDark,
                                 fontSize: 9,
                                 letterSpacing: 1.6,
                               ),
@@ -1502,7 +1493,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                               overflow: TextOverflow.ellipsis,
                               style: _T.title1.copyWith(
                                 fontSize: 24,
-                                color: hasCover ? Colors.white : _P.text,
+                                color: hasCover ? Colors.white : _Zal.ink,
                                 height: 1.15,
                               ),
                             ),
@@ -1527,11 +1518,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                     decoration: BoxDecoration(
                       color: hasCover
                           ? Colors.white.withOpacity(0.14)
-                          : Colors.white.withOpacity(0.7),
+                          : _Zal.forest2,
                       borderRadius: BorderRadius.circular(18),
                       border: hasCover
                           ? Border.all(color: Colors.white.withOpacity(0.15))
-                          : null,
+                          : Border.all(color: _Zal.line),
                     ),
                     child: Row(
                       children: [
@@ -1558,14 +1549,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: onDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.65),
+        color: onDark ? Colors.white.withOpacity(0.16) : _Zal.lime.withOpacity(0.15),
         borderRadius: BorderRadius.circular(10),
-        border: onDark ? Border.all(color: Colors.white.withOpacity(0.12)) : null,
+        border: onDark ? Border.all(color: Colors.white.withOpacity(0.12)) : Border.all(color: _Zal.limeDark.withOpacity(0.3)),
       ),
       child: Text(
         label,
         style: _T.overline.copyWith(
-          color: onDark ? Colors.white : _P.greenText,
+          color: onDark ? Colors.white : _Zal.limeDark,
           fontSize: 9,
           letterSpacing: 0.6,
         ),
@@ -1581,7 +1572,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             value,
             style: _T.number.copyWith(
               fontSize: 22,
-              color: onDark ? Colors.white : _P.text,
+              color: onDark ? Colors.white : _Zal.ink,
               letterSpacing: -0.8,
             ),
           ),
@@ -1590,7 +1581,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             label,
             style: _T.overline.copyWith(
               fontSize: 8,
-              color: onDark ? Colors.white.withOpacity(0.6) : _P.textMuted,
+              color: onDark ? Colors.white.withOpacity(0.6) : _Zal.muted,
               letterSpacing: 1.2,
             ),
           ),
@@ -1603,9 +1594,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Container(
       width: 1,
       height: 28,
-      color: onDark
-          ? Colors.white.withOpacity(0.15)
-          : _P.divider,
+      color: onDark ? Colors.white.withOpacity(0.15) : _Zal.line,
     );
   }
 
@@ -1622,9 +1611,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _P.divider),
+        border: Border.all(color: _Zal.line),
       ),
       child: Row(
         children: [
@@ -1652,7 +1641,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: _P.bg,
+                        color: _Zal.forest2,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
@@ -1660,7 +1649,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                         '+${day.exercises.length - 3}',
                         style: _T.overline.copyWith(
                           fontSize: 8,
-                          color: _P.textMuted,
+                          color: _Zal.muted,
                         ),
                       ),
                     ),
@@ -1677,8 +1666,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              color: day.isRestDay ? _P.skySoft : _P.greenSoft,
+              color: day.isRestDay ? _Zal.blue.withOpacity(0.15) : _Zal.lime.withOpacity(0.15),
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: day.isRestDay ? _Zal.blue.withOpacity(0.3) : _Zal.limeDark.withOpacity(0.3)),
             ),
             child: Text(
               day.isRestDay
@@ -1686,7 +1676,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                   : '${day.exercises.fold<int>(0, (s, e) => s + e.sets.length)} ПОДХ',
               style: _T.overline.copyWith(
                 fontSize: 9,
-                color: day.isRestDay ? _P.skyDeep : _P.greenText,
+                color: day.isRestDay ? _Zal.blue : _Zal.limeDark,
                 letterSpacing: 0.4,
               ),
             ),
@@ -1751,12 +1741,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: _Zal.paper, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Сменить формат?', style: _T.headline),
         content: Text('Заполненные подходы будут сброшены.', style: _T.caption),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Отмена', style: _T.caption)),
-          TextButton(onPressed: () { Navigator.pop(ctx); apply(); }, child: Text('Сбросить', style: _T.headline.copyWith(color: _P.redDeep))),
+          TextButton(onPressed: () { Navigator.pop(ctx); apply(); }, child: Text('Сбросить', style: _T.headline.copyWith(color: _Zal.rose, fontSize: 14))),
         ],
       ),
     );
@@ -1905,18 +1895,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     });
   }
 
-  bool _hasSetConfigured(ExerciseSet s, ExerciseFormat format) {
-    switch (format) {
-      case ExerciseFormat.setsReps: return s.reps > 0 && s.weight > 0;
-      case ExerciseFormat.timedSets: return (s.duration ?? 0) > 0;
-      case ExerciseFormat.intervals: return (s.distance ?? 0) > 0 || (s.duration ?? 0) > 0;
-      case ExerciseFormat.rounds: return (s.rounds ?? 0) > 0 && (s.roundDuration ?? 0) > 0;
-      case ExerciseFormat.continuous: return (s.distance ?? 0) > 0 || (s.duration ?? 0) > 0;
-      case ExerciseFormat.hold: return (s.holdSeconds ?? 0) > 0;
-      case ExerciseFormat.freeform: return (s.duration ?? 0) > 0;
-    }
-  }
-
   bool _hasAnySetData(List<ExerciseSet> sets) {
     for (final s in sets) { if (s.reps > 0) return true; if (s.weight > 0) return true; if (s.hasAnyMetricData) return true; }
     return false;
@@ -1925,9 +1903,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   Future<void> _saveProgram() async {
     HapticFeedback.mediumImpact();
     final name = _nameController.text.trim();
-    if (name.isEmpty) { _showSnack('Введите название программы', _P.redDeep); return; }
+    if (name.isEmpty) { _showSnack('Введите название программы', _Zal.rose); return; }
     final activeDays = _days.where((d) => !d.isRestDay).toList();
-    if (activeDays.isNotEmpty && activeDays.every((d) => d.exercises.isEmpty)) { _showSnack('Добавьте хотя бы одно упражнение', _P.redDeep); return; }
+    if (activeDays.isNotEmpty && activeDays.every((d) => d.exercises.isEmpty)) { _showSnack('Добавьте хотя бы одно упражнение', _Zal.rose); return; }
 
     final provider = context.read<FitnessProvider>();
     final daysData = _days.map((d) => {
@@ -1941,9 +1919,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       } else {
         await provider.addFullProgram(name: name, type: _programType, daysData: daysData, description: _descriptionController.text, emoji: _selectedEmoji, accentColorValue: _accentColor.value, difficulty: _difficulty, goal: _goal, sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60, backgroundImage: _backgroundImage);
       }
-      if (mounted) { _showSnack('Программа «$name» сохранена', _P.greenDeep, success: true); Navigator.pop(context); }
+      if (mounted) { _showSnack('Программа «$name» сохранена', _Zal.limeDark, success: true); Navigator.pop(context); }
     } catch (e) {
-      if (mounted) _showSnack('Ошибка: $e', _P.redDeep);
+      if (mounted) _showSnack('Ошибка: $e', _Zal.rose);
     }
   }
 
@@ -1976,18 +1954,19 @@ class _FigmaStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 44,
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: _P.divider)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(10), border: Border.all(color: _Zal.line)),
       child: Row(
         children: [
           GestureDetector(
             onTap: () { final nv = (value - step).clamp(0.0, 9999.0); onChanged(nv); if(controller != null) controller!.text = _fmt(nv); },
-            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.remove, size: 14, color: _P.textMuted)),
+            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.remove, size: 14, color: _Zal.muted)),
           ),
           Expanded(
             child: TextField(
               controller: controller, textAlign: TextAlign.center, keyboardType: TextInputType.numberWithOptions(decimal: isDecimal),
-              style: _T.number.copyWith(fontSize: 14, color: _P.text),
-              decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero, hintText: _fmt(value), hintStyle: _T.number.copyWith(fontSize: 14, color: _P.textMuted)),
+              style: _T.number.copyWith(fontSize: 14, color: _Zal.ink),
+              cursorColor: _Zal.limeDark,
+              decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero, hintText: _fmt(value), hintStyle: _T.number.copyWith(fontSize: 14, color: _Zal.muted)),
               onChanged: (v) {
                 if (v.isEmpty) { onChanged(0); return; }
                 final p = isDecimal ? double.tryParse(v.replaceAll(',', '.')) : int.tryParse(v)?.toDouble();
@@ -1997,7 +1976,7 @@ class _FigmaStepper extends StatelessWidget {
           ),
           GestureDetector(
             onTap: () { final nv = (value + step).clamp(0.0, 9999.0); onChanged(nv); if(controller != null) controller!.text = _fmt(nv); },
-            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.add, size: 14, color: _P.greenDeep)),
+            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.add, size: 14, color: _Zal.limeDark)),
           ),
         ],
       ),
@@ -2033,21 +2012,31 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(color: _P.bg, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      decoration: const BoxDecoration(color: _Zal.canvas, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       child: Column(
         children: [
-          Container(width: 40, height: 5, margin: const EdgeInsets.only(top: 16), decoration: BoxDecoration(color: _P.border, borderRadius: BorderRadius.circular(3))),
+          Container(width: 40, height: 5, margin: const EdgeInsets.only(top: 16), decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(3))),
           Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('БЫСТРЫЙ ПОИСК', style: _T.overline),
+                Text('БЫСТРЫЙ ПОИСК', style: _T.overline.copyWith(color: _Zal.limeDark)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _searchController, onChanged: (v) => setState(() => _query = v), autofocus: true,
                   style: _T.headline,
-                  decoration: InputDecoration(hintText: 'Поиск…', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
+                  cursorColor: _Zal.limeDark,
+                  decoration: InputDecoration(
+                    hintText: 'Поиск…',
+                    hintStyle: _T.caption,
+                    prefixIcon: const Icon(Icons.search_rounded, color: _Zal.muted),
+                    filled: true,
+                    fillColor: _Zal.paper,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _Zal.line)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _Zal.limeDark)),
+                  ),
                 ),
               ],
             ),
@@ -2061,14 +2050,14 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
                 final isAdded = _addedIdsSet.contains(ex.id);
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _P.divider)),
+                  decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
                   child: ListTile(
-                    leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12, bg: _P.bg),
+                    leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12, bg: _Zal.forest2),
                     title: Text(ex.name, style: _T.headline),
                     subtitle: Text(ex.muscleGroups.map((m) => m.displayName).join(' • '), style: _T.caption),
                     trailing: GestureDetector(
                       onTap: () => setState(() { if (isAdded) { _addedIdsSet.remove(ex.id); widget.onRemove(ex); } else { _addedIdsSet.add(ex.id); widget.onAdd(ex); } }),
-                      child: Container(width: 34, height: 34, decoration: BoxDecoration(color: isAdded ? _P.greenSoft : _P.bg, shape: BoxShape.circle), child: Icon(isAdded ? Icons.check_rounded : Icons.add_rounded, color: isAdded ? _P.greenDeep : _P.text, size: 18)),
+                      child: Container(width: 34, height: 34, decoration: BoxDecoration(color: isAdded ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, shape: BoxShape.circle, border: Border.all(color: isAdded ? _Zal.limeDark : _Zal.line)), child: Icon(isAdded ? Icons.check_rounded : Icons.add_rounded, color: isAdded ? _Zal.limeDark : _Zal.ink, size: 18)),
                     ),
                   ),
                 );
@@ -2108,11 +2097,11 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
-      decoration: const BoxDecoration(color: _P.bg, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      decoration: const BoxDecoration(color: _Zal.canvas, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(width: 40, height: 5, margin: const EdgeInsets.only(top: 16), decoration: BoxDecoration(color: _P.border, borderRadius: BorderRadius.circular(3))),
+          Container(width: 40, height: 5, margin: const EdgeInsets.only(top: 16), decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(3))),
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text('Упражнения', style: _T.title2),
@@ -2133,8 +2122,8 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
                     margin: const EdgeInsets.only(right: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: isSelected ? _P.greenDeep : Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: isSelected ? _P.greenDeep : _P.divider)),
-                    child: Text(isAll ? 'Все' : group!.displayName, style: _T.caption.copyWith(color: isSelected ? Colors.white : _P.text)),
+                    decoration: BoxDecoration(color: isSelected ? _Zal.limeDark : _Zal.paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line)),
+                    child: Text(isAll ? 'Все' : group!.displayName, style: _T.caption.copyWith(color: isSelected ? _Zal.forest : _Zal.ink)),
                   ),
                 );
               },
@@ -2150,13 +2139,13 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
                 final isAdded = _addedIdsSet.contains(ex.id);
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _P.divider)),
+                  decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
                   child: ListTile(
-                    leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12, bg: _P.bg),
+                    leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12, bg: _Zal.forest2),
                     title: Text(ex.name, style: _T.headline),
                     trailing: GestureDetector(
                       onTap: () => setState(() { if (isAdded) { _addedIdsSet.remove(ex.id); widget.onRemove(ex); } else { _addedIdsSet.add(ex.id); widget.onAdd(ex); } }),
-                      child: Container(width: 34, height: 34, decoration: BoxDecoration(color: isAdded ? _P.greenSoft : _P.bg, shape: BoxShape.circle), child: Icon(isAdded ? Icons.check_rounded : Icons.add_rounded, color: isAdded ? _P.greenDeep : _P.text, size: 18)),
+                      child: Container(width: 34, height: 34, decoration: BoxDecoration(color: isAdded ? _Zal.lime.withOpacity(0.15) : _Zal.forest2, shape: BoxShape.circle, border: Border.all(color: isAdded ? _Zal.limeDark : _Zal.line)), child: Icon(isAdded ? Icons.check_rounded : Icons.add_rounded, color: isAdded ? _Zal.limeDark : _Zal.ink, size: 18)),
                     ),
                   ),
                 );
@@ -2171,7 +2160,6 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
 
 // ═══════════════════════════════════════════════════════════════════
 //  UNIFIED IMAGE HELPERS
-//  Поддерживает: assets/ , http(s):// , локальный файл
 // ═══════════════════════════════════════════════════════════════════
 class _AppImage extends StatelessWidget {
   final String? path;
@@ -2223,8 +2211,6 @@ class _AppImage extends StatelessWidget {
   }
 }
 
-/// Круглая / скруглённая миниатюра упражнения с fallback на emoji.
-/// Используется ВЕЗДЕ: карточки дней, шиты, search, summary.
 class _ExerciseThumb extends StatelessWidget {
   final Exercise exercise;
   final double size;
@@ -2249,9 +2235,9 @@ class _ExerciseThumb extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: bg ?? _P.greenSoft,
+        color: bg ?? _Zal.forest2,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: _P.greenDeep.withOpacity(0.15)),
+        border: Border.all(color: _Zal.line),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,

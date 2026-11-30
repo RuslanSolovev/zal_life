@@ -1,14 +1,13 @@
 // features/fitness/ui/screens/fitness_dashboard.dart
-import 'dart:math' as math;
-import 'dart:ui' show FontFeature;
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../../nutrition/providers/nutrition_provider.dart';
 import '../../../../nutrition/ui/screens/fuel_dashboard_screen.dart';
@@ -29,35 +28,45 @@ import 'workout_execution_screen.dart';
 import 'workout_log_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — Premium Light + Dark Hero
+//  DESIGN SYSTEM — HomeScreen style
 // ═══════════════════════════════════════════════════════════════════
-class _P {
-  static const bg = Color(0xFFF6F7F9);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF1C2026);
-  static const textMuted = Color(0xFF7C818A);
-  static const divider = Color(0xFFE9EBEF);
-  static const elevated = Color(0xFFF0F1F4);
-
-  static const peachSoft = Color(0xFFFBEDE4);
-  static const peachDeep = Color(0xFFEF9563);
-
-  static const lavenderSoft = Color(0xFFEEEAF8);
-  static const lavenderDeep = Color(0xFF9381BB);
-
-  static const greenSoft = Color(0xFFE7F2ED);
-  static const greenDeep = Color(0xFF6C9E88);
-
-  static const skySoft = Color(0xFFE8EFF8);
-  static const skyDeep = Color(0xFF7E9DC6);
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
-class _Hero {
-  static const bgTop = Color(0xFF1B2027);
-  static const bgBottom = Color(0xFF161719);
-  static const accent = Color(0xFFEF9563);
-  static const textHigh = Colors.white;
-  static const textLow = Color(0xFFA4A6AA);
+String _greeting() {
+  final h = DateTime.now().hour;
+  if (h < 6) return 'Доброй ночи';
+  if (h < 12) return 'Доброе утро';
+  if (h < 18) return 'Добрый день';
+  return 'Добрый вечер';
+}
+
+int _statInt(Map<String, dynamic> stats, String key) {
+  final v = stats[key];
+  return v is num ? v.toInt() : 0;
+}
+
+double _statDouble(Map<String, dynamic> stats, String key) {
+  final v = stats[key];
+  return v is num ? v.toDouble() : 0;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -75,13 +84,13 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     with TickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
   late AnimationController _pulseController;
+  late final AnimationController _entranceController;
   NutritionProvider? _nutritionProvider;
   Future<NutritionProvider>? _nutritionFuture;
   String _avatarEmoji = '💪';
   String _profileName = 'Атлет';
   double _savedWeight = 0;
 
-  // 🆕 Настраиваемый фон hero
   String _heroBgImage = 'assets/images/nature_hero4.jpg';
 
   static const _heroBackgrounds = [
@@ -139,6 +148,10 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1250),
+    )..forward();
     _loadProfileData();
   }
 
@@ -154,227 +167,19 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     });
   }
 
-  // ═════════════════════════════════════════════════════════
-  //  BACKGROUND PICKER
-  // ═════════════════════════════════════════════════════════
-  Future<void> _openBackgroundPicker() async {
-    HapticFeedback.selectionClick();
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => ConstrainedBox(
-        // ⬇️ Ограничиваем высоту шторки до 85% экрана
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: _P.bg,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Граббер ──
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: _P.divider,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // ── Заголовок ──
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: _P.greenSoft,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.wallpaper_rounded,
-                          color: _P.greenDeep, size: 19),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Фон экрана фитнеса',
-                              style: GoogleFonts.inter(
-                                  color: _P.text,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.3)),
-                          const SizedBox(height: 2),
-                          Text(
-                              '${_heroBackgrounds.length} вариантов на выбор',
-                              style: GoogleFonts.inter(
-                                  color: _P.textMuted, fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // ⬇️⬇️ СКРОЛЛ ЗДЕСЬ ⬇️⬇️
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: GridView.count(
-                      crossAxisCount: 3,                 // 3 колонки для 21 шт.
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 0.82,
-                      children: _heroBackgrounds.map((path) {
-                        final isSelected = path == _heroBgImage;
-                        final label = _heroBgLabels[path] ?? '';
-                        return GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            Navigator.pop(ctx, path);
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isSelected
-                                    ? _P.greenDeep
-                                    : Colors.white,
-                                width: isSelected ? 3 : 1,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                BoxShadow(
-                                  color: _P.greenDeep.withOpacity(0.25),
-                                  blurRadius: 12,
-                                  spreadRadius: -2,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                                  : null,
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.asset(
-                                  path,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [_Hero.bgTop, _Hero.bgBottom],
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                        Icons.image_not_supported_rounded,
-                                        color: Colors.white.withOpacity(0.5),
-                                        size: 22),
-                                  ),
-                                ),
-                                Positioned.fill(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Colors.black.withOpacity(0.0),
-                                          Colors.black.withOpacity(0.55),
-                                        ],
-                                        stops: const [0.4, 1.0],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // Метка внизу
-                                Positioned(
-                                  left: 8,
-                                  right: 8,
-                                  bottom: 8,
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                              color: Colors.white,
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w700,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black
-                                                      .withOpacity(0.5),
-                                                  blurRadius: 4,
-                                                ),
-                                              ]),
-                                        ),
-                                      ),
-                                      if (isSelected)
-                                        Container(
-                                          width: 18,
-                                          height: 18,
-                                          decoration: const BoxDecoration(
-                                            color: Colors.white,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: const Icon(
-                                              Icons.check_rounded,
-                                              color: _P.greenDeep,
-                                              size: 12),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (result != null && result != _heroBgImage) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('fitness_hero_bg', result);
-      if (mounted) setState(() => _heroBgImage = result);
-      HapticFeedback.lightImpact();
-    }
-  }
-
   @override
   void dispose() {
     _scrollController.dispose();
     _pulseController.dispose();
+    _entranceController.dispose();
     super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    HapticFeedback.mediumImpact();
+    if (mounted) setState(() {});
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    HapticFeedback.lightImpact();
   }
 
   Future<NutritionProvider> _getNutritionProvider() {
@@ -390,6 +195,32 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     return provider;
   }
 
+  // ═════════════════════════════════════════════════════════
+  //  BACKGROUND PICKER
+  // ═════════════════════════════════════════════════════════
+  Future<void> _openBackgroundPicker() async {
+    HapticFeedback.selectionClick();
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _BackgroundPickerSheet(
+        selected: _heroBgImage,
+        backgrounds: _heroBackgrounds,
+        labels: _heroBgLabels,
+      ),
+    );
+    if (result != null && result != _heroBgImage) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('fitness_hero_bg', result);
+      if (mounted) setState(() => _heroBgImage = result);
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  // ═════════════════════════════════════════════════════════
+  //  BUILD
+  // ═════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
@@ -398,96 +229,84 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     final activeSession = provider.activeSession;
 
     return Scaffold(
-      backgroundColor: _P.bg,
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(child: _buildPowerHero(provider, profile, stats)),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          SliverToBoxAdapter(child: _buildKpiStrip(provider, stats)),
-          if (activeSession != null) ...[
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            SliverToBoxAdapter(
-              child: _buildActiveProgramBanner(provider, activeSession),
-            ),
-          ],
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-          SliverToBoxAdapter(
-            child: _buildSectionHeader('Достижения',
-                actionText: 'Все', onTap: () {}),
-          ),
-          SliverToBoxAdapter(child: _buildAchievementsStrip(provider)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(child: _buildTargetsPreview(provider)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(child: _buildSectionHeader('Быстрый старт')),
-          SliverToBoxAdapter(child: _buildQuickActionsGrid(provider, stats)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(
-            child: _buildSectionHeader('Питание',
-                actionText: 'Сегодня',
-                onTap: () async {
-                  final nutritionProvider = await _getNutritionProvider();
-                  if (!mounted) return;
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ChangeNotifierProvider.value(
-                        value: nutritionProvider,
-                        child: const FuelDashboardScreen(isDark: false),
-                      ),
+      backgroundColor: _Zal.canvas,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: RefreshIndicator(
+          color: _Zal.forest,
+          backgroundColor: _Zal.paper,
+          displacement: 48,
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics()),
+            slivers: [
+              SliverToBoxAdapter(
+                  child: _buildPowerHero(provider, profile, stats)),
+              SliverToBoxAdapter(
+                  child: _appear(0.12, _buildKpiStrip(provider, stats))),
+              if (activeSession != null)
+                SliverToBoxAdapter(
+                  child: _appear(
+                    0.22,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                      child:
+                      _buildActiveProgramBanner(provider, activeSession),
                     ),
-                  );
-                }),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                  child: _appear(0.30, _achievementsSection(provider))),
+              SliverToBoxAdapter(
+                  child: _appear(0.38, _targetsSection(provider))),
+              SliverToBoxAdapter(
+                  child: _appear(
+                      0.46, _quickActionsSection(provider, stats))),
+              SliverToBoxAdapter(
+                  child: _appear(0.54, _nutritionSection())),
+              SliverToBoxAdapter(
+                  child: _appear(0.62, _programsSection(provider))),
+              SliverToBoxAdapter(
+                  child: _appear(0.70, _progressSection(provider, stats))),
+              SliverToBoxAdapter(
+                  child: _appear(0.78, _extraSection(provider))),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 40, 18, 100),
+                  child: Center(
+                    child: Text('Маленькие шаги. Большие перемены.',
+                        style: GoogleFonts.inter(
+                            color: _Zal.muted,
+                            fontSize: 10,
+                            letterSpacing: .2)),
+                  ),
+                ),
+              ),
+            ],
           ),
-          SliverToBoxAdapter(child: _buildFuelPreview()),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(
-            child: _buildSectionHeader('Программы',
-                actionText: 'Все',
-                onTap: () => _showProgramsList(context, provider)),
-          ),
-          SliverToBoxAdapter(child: _buildProgramsRow(provider)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(
-            child: _buildSectionHeader('Ваш прогресс',
-                actionText: 'Отчёт',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ChangeNotifierProvider.value(
-                        value: provider,
-                        child: const ProgressScreen(isDark: false),
-                      ),
-                    ),
-                  );
-                }),
-          ),
-          SliverToBoxAdapter(child: _buildProgressCards(provider, stats)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          SliverToBoxAdapter(child: _buildSectionHeader('Больше возможностей')),
-          SliverToBoxAdapter(child: _buildExtraGrid(provider)),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
-          SliverToBoxAdapter(
-            child: Center(
-              child: Text('Маленькие шаги. Большие перемены.',
-                  style: GoogleFonts.inter(
-                      color: _P.textMuted, fontSize: 10, letterSpacing: 0.2)),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _appear(double delay, Widget child) {
+    return AnimatedBuilder(
+      animation: _entranceController,
+      child: child,
+      builder: (context, content) {
+        final t = ((_entranceController.value - delay) / (1 - delay))
+            .clamp(0.0, 1.0)
+            .toDouble();
+        final eased = Curves.easeOutCubic.transform(t);
+        return Opacity(
+          opacity: eased,
+          child: Transform.translate(
+              offset: Offset(0, 25 * (1 - eased)), child: content),
+        );
+      },
     );
   }
 
@@ -495,25 +314,10 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   //  UNIVERSAL IMAGE HELPERS
   // ═════════════════════════════════════════════════════════
   Widget _buildProgramCover(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(color: _P.bg),
-      );
-    }
-    if (path.startsWith('http')) {
-      return CachedNetworkImage(
-        imageUrl: path,
-        fit: BoxFit.cover,
-        placeholder: (_, __) => Container(color: _P.bg),
-        errorWidget: (_, __, ___) => Container(color: _P.bg),
-      );
-    }
-    return Image.file(
-      File(path),
+    return _AppImage(
+      path: path,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(color: _P.bg),
+      fallback: const ColoredBox(color: _Zal.forest),
     );
   }
 
@@ -522,36 +326,15 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       child: Text(emoji, style: TextStyle(fontSize: size * 0.45)),
     );
     if (url == null || url.isEmpty) return fallback();
-    if (url.startsWith('assets/')) {
-      return Image.asset(
-        url,
-        fit: BoxFit.cover,
-        width: size,
-        height: size,
-        errorBuilder: (_, __, ___) => fallback(),
-      );
-    }
-    if (url.startsWith('http')) {
-      return CachedNetworkImage(
-        imageUrl: url,
-        fit: BoxFit.cover,
-        width: size,
-        height: size,
-        placeholder: (_, __) => fallback(),
-        errorWidget: (_, __, ___) => fallback(),
-      );
-    }
-    return Image.file(
-      File(url),
+    return _AppImage(
+      path: url,
       fit: BoxFit.cover,
-      width: size,
-      height: size,
-      errorBuilder: (_, __, ___) => fallback(),
+      fallback: fallback(),
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  HERO SECTION (Nature Premium with Photo)
+  //  HERO
   // ═════════════════════════════════════════════════════════
   Widget _buildPowerHero(FitnessProvider provider, UserFitnessProfile? profile,
       Map<String, dynamic> stats) {
@@ -567,473 +350,335 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                 .length);
     final displayName =
     _profileName.isNotEmpty ? _profileName : (profile?.name ?? 'Атлет');
-    final streak = ((stats['currentStreak'] ?? 0) as num).toInt();
+    final streak = _statInt(stats, 'currentStreak');
     final weight =
     _savedWeight > 0 ? _savedWeight : (profile?.currentWeight ?? 78.5);
-    final volume = ((stats['totalVolume'] ?? 0.0) as num).toDouble();
+    final volume = _statDouble(stats, 'totalVolume');
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        bottomLeft: Radius.circular(32),
-        bottomRight: Radius.circular(32),
-      ),
-      child: Stack(
-        children: [
-          // 1. ФОТОГРАФИЯ (динамический фон)
-          Positioned.fill(
-            child: Image.asset(
-              _heroBgImage,
-              key: ValueKey(_heroBgImage),
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [_Hero.bgTop, _Hero.bgBottom],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // 2. ГРАДИЕНТНЫЙ OVERLAY ДЛЯ ЧИТАЕМОСТИ
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withOpacity(0.45),
-                    Colors.black.withOpacity(0.15),
-                    Colors.black.withOpacity(0.65),
-                    _P.bg.withOpacity(0.0),
-                  ],
-                  stops: const [0.0, 0.3, 0.8, 1.0],
-                ),
-              ),
-            ),
-          ),
-
-          // 3. ПЛАВНЫЙ ПЕРЕХОД В ФОН СТРАНИЦЫ
-          Positioned(
-            left: 0, right: 0, bottom: 0, height: 60,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      _P.bg.withOpacity(0.0),
-                      _P.bg,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // 4. РАДИАЛЬНОЕ СВЕЧЕНИЕ
-          Positioned(
-            top: 100,
-            left: 100,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 310,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _Hero.accent.withOpacity(0.23),
-                      _Hero.accent.withOpacity(0.0),
-                    ],
-                    stops: const [0.0, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // 5. КОНТЕНТ
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
+    Widget metric(String value, String label, Color accent,
+        {VoidCallback? onTap}) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap == null
+              ? null
+              : () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    _buildPowerAvatar(provider),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Доброе утро,',
-                              style: GoogleFonts.inter(
-                                  color: _Hero.textLow,
-                                  fontSize: 12,
-                                  shadows: [
-                                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                  ])),
-                          Text(displayName,
-                              style: GoogleFonts.inter(
-                                  color: _Hero.textHigh,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.4,
-                                  shadows: [
-                                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 6)
-                                  ])),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => _showEditWeightDialog(profile),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 9),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(100),
-                          border: Border.all(
-                              color: Colors.white.withOpacity(0.25),
-                              width: 1),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.monitor_weight_outlined,
-                                color: Colors.white, size: 14),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${weight.toStringAsFixed(1)} кг',
-                              style: GoogleFonts.inter(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    // 🆕 Кнопка настроек фона
-                    GestureDetector(
-                      onTap: _openBackgroundPicker,
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(100),
-                          border: Border.all(
-                              color: Colors.white.withOpacity(0.25),
-                              width: 1),
-                        ),
-                        child: const Icon(Icons.tune_rounded,
-                            color: Colors.white, size: 14),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 130,
-                      height: 130,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: 130,
-                            height: 130,
-                            child: CircularProgressIndicator(
-                              value: (streak / 30).clamp(0.0, 1.0),
-                              strokeWidth: 8,
-                              backgroundColor: Colors.white.withOpacity(0.15),
-                              valueColor: const AlwaysStoppedAnimation(
-                                  _Hero.accent),
-                            ),
-                          ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('$streak',
-                                  style: GoogleFonts.inter(
-                                      color: Colors.white,
-                                      fontSize: 42,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: -2,
-                                      height: 1,
-                                      shadows: [
-                                        Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 6)
-                                      ])),
-                              Text('дней подряд',
-                                  style: GoogleFonts.inter(
-                                      color: _Hero.textLow,
-                                      fontSize: 10,
-                                      shadows: [
-                                        Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                      ])),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                                  children: [
-                                    Text('ЭТА НЕДЕЛЯ',
-                                        style: GoogleFonts.inter(
-                                            color: _Hero.textLow,
-                                            fontSize: 10,
-                                            letterSpacing: 1.2,
-                                            shadows: [
-                                              Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                            ])),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                      textBaseline:
-                                      TextBaseline.alphabetic,
-                                      children: [
-                                        Text('$weekWorkouts',
-                                            style: GoogleFonts.inter(
-                                                color: Colors.white,
-                                                fontSize: 28,
-                                                fontWeight: FontWeight.w500,
-                                                letterSpacing: -1,
-                                                shadows: [
-                                                  Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                                ])),
-                                        const SizedBox(width: 4),
-                                        Text('/ 4',
-                                            style: GoogleFonts.inter(
-                                                color: _Hero.textLow,
-                                                fontSize: 14,
-                                                shadows: [
-                                                  Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                                ])),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                  width: 1,
-                                  height: 40,
-                                  color: Colors.white.withOpacity(0.15)),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                                  children: [
-                                    Text('ОБЪЕМ',
-                                        style: GoogleFonts.inter(
-                                            color: _Hero.textLow,
-                                            fontSize: 10,
-                                            letterSpacing: 1.2,
-                                            shadows: [
-                                              Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                            ])),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                      textBaseline:
-                                      TextBaseline.alphabetic,
-                                      children: [
-                                        Text(_formatVolume(volume),
-                                            style: GoogleFonts.inter(
-                                                color: Colors.white,
-                                                fontSize: 28,
-                                                fontWeight: FontWeight.w500,
-                                                letterSpacing: -1,
-                                                shadows: [
-                                                  Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                                ])),
-                                        const SizedBox(width: 4),
-                                        Text('кг',
-                                            style: GoogleFonts.inter(
-                                                color: _Hero.textLow,
-                                                fontSize: 14,
-                                                shadows: [
-                                                  Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                                ])),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text('Ещё 2 дня до нового достижения',
-                              style: GoogleFonts.inter(
-                                  color: const Color(0xFFC5BBB3),
-                                  fontSize: 11,
-                                  shadows: [
-                                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                                  ])),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _buildHeroChip(
-                            '⚡', '${_formatVolume(volume)} кг')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _buildHeroChip('📏', '12,6 км')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _buildHeroChip('🥊', '24 раунда')),
-                  ],
-                ),
+                Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 22,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.0)),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                          color: accent, shape: BoxShape.circle)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(label.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                            color: _Zal.muted,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: .8)),
+                  ),
+                ]),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPowerAvatar(FitnessProvider provider) {
-    return GestureDetector(
-      onTap: () => _showEditProfileDialog(provider),
-      child: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.5), width: 1.5),
-            color: Colors.white.withOpacity(0.15),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 8)
-            ]
         ),
-        alignment: Alignment.center,
-        child: Text(_avatarEmoji, style: const TextStyle(fontSize: 22)),
-      ),
-    );
-  }
+      );
+    }
 
-  Widget _buildHeroChip(String emoji, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: Colors.white.withOpacity(0.15), width: 1),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 12)),
-          const SizedBox(width: 6),
-          Text(text,
-              style: GoogleFonts.inter(
-                  color: const Color(0xFFDCDDE0), fontSize: 11,
-                  shadows: [
-                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4)
-                  ])),
-        ],
-      ),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════
-  //  KPI STRIP
-  // ═════════════════════════════════════════════════════════
-  Widget _buildKpiStrip(FitnessProvider provider, Map<String, dynamic> stats) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-              child: _buildKpiTile(
-                  '${stats['workoutsThisWeek'] ?? 0}/4',
-                  'Неделя',
-                  Icons.calendar_today_rounded,
-                  _P.lavenderSoft,
-                  _P.lavenderDeep)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _buildKpiTile('${stats['totalWorkouts'] ?? 0}', 'Всего',
-                  Icons.fitness_center_rounded, _P.greenSoft, _P.greenDeep)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _buildKpiTile(
-                  '${provider.activeTargets.length}',
-                  'Цели',
-                  Icons.flag_rounded,
-                  _P.peachSoft,
-                  _P.peachDeep)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _buildKpiTile('${provider.photos.length}', 'Фото',
-                  Icons.photo_camera_rounded, _P.skySoft, _P.skyDeep)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKpiTile(
-      String value, String label, IconData icon, Color soft, Color deep) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _P.divider, width: 1),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFF1D2530).withOpacity(0.02),
-              blurRadius: 14,
-              offset: const Offset(0, 4))
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-                color: soft, borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: deep, size: 16),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () => _showEditProfileDialog(provider),
+          child: Stack(
+            children: [
+              SizedBox(
+                height: 320,
+                width: double.infinity,
+                child: _AppImage(
+                  path: _heroBgImage,
+                  fit: BoxFit.cover,
+                  fallback: const ColoredBox(color: _Zal.forest),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.1),
+                        Colors.black.withOpacity(0.4),
+                        Colors.black.withOpacity(0.85),
+                      ],
+                      stops: const [0.0, 0.5, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 12,
+                left: 18,
+                right: 18,
+                child: Row(
+                  children: [
+                    Text('Fitness',
+                        style: GoogleFonts.manrope(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.8)),
+                    const SizedBox(width: 5),
+                    Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                            color: _Zal.lime, shape: BoxShape.circle)),
+                    const Spacer(),
+                    Material(
+                      color: Colors.black.withOpacity(0.3),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _showEditWeightDialog(profile),
+                        child: const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Icon(Icons.monitor_weight_rounded,
+                                color: Colors.white, size: 17)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: Colors.black.withOpacity(0.3),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _openBackgroundPicker,
+                        child: const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Icon(Icons.wallpaper_rounded,
+                                color: Colors.white, size: 17)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 18,
+                right: 18,
+                bottom: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_greeting().toUpperCase(),
+                        style: GoogleFonts.inter(
+                            color: Colors.white.withOpacity(0.72),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.6)),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14)),
+                          child: Text(_avatarEmoji,
+                              style: const TextStyle(fontSize: 22)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(displayName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.manrope(
+                                  color: Colors.white,
+                                  fontSize: 27,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1.3)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        const Icon(Icons.monitor_weight_outlined,
+                            color: Colors.white70, size: 12),
+                        const SizedBox(width: 5),
+                        Text(
+                            '${weight.toStringAsFixed(1)} КГ · ${weekWorkouts}/4 НЕДЕЛЯ · СЕРИЯ $streak',
+                            style: GoogleFonts.inter(
+                                color: Colors.white.withOpacity(0.76),
+                                fontSize: 8,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: .8)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 7),
-          Text(value,
-              style: GoogleFonts.inter(
-                  color: _P.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.5)),
-          Text(label,
-              style: GoogleFonts.inter(color: _P.textMuted, fontSize: 10)),
-        ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 19, 18, 8),
+          child: Row(children: [
+            metric('$streak', 'Серия', _Zal.peach,
+                onTap: () => _openProgress(provider)),
+            Container(width: 1, height: 37, color: _Zal.line),
+            metric('$weekWorkouts/4', 'Неделя', _Zal.limeDark,
+                onTap: () => _openWorkoutLog(provider)),
+            Container(width: 1, height: 37, color: _Zal.line),
+            metric(_formatVolume(volume), 'Тоннаж', _Zal.blue,
+                onTap: () => _openProgress(provider)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+          child: Row(children: [
+            Expanded(
+                child: _editorialAction(Icons.bolt_rounded, 'БЫСТРЫЙ СТАРТ',
+                        () => _quickStartWorkout(provider), true)),
+            const SizedBox(width: 9),
+            Expanded(
+                child: _editorialAction(Icons.flag_rounded, 'ЦЕЛИ',
+                        () => _openTargets(provider), false)),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _editorialAction(
+      IconData icon, String label, VoidCallback onTap, bool filled) {
+    final fg = filled ? const Color(0xFF10160D) : _Zal.ink;
+    return Material(
+      color: filled ? _Zal.lime : _Zal.paper,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: filled ? _Zal.lime : _Zal.line)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 8),
+              Text(label,
+                  style: GoogleFonts.inter(
+                      color: fg,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .65)),
+            ],
+          ),
+        ),
       ),
     );
   }
 
+  Widget _buildKpiStrip(FitnessProvider provider, Map<String, dynamic> stats) {
+    Widget tile(String value, String label, IconData icon, Color accent,
+        {VoidCallback? onTap}) {
+      return Expanded(
+        child: _PressCard(
+          onTap: onTap,
+          padding: const EdgeInsets.all(13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                        color: accent.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(9)),
+                    child: Icon(icon, color: accent, size: 14)),
+                const Spacer(),
+                const Icon(Icons.arrow_outward_rounded,
+                    color: _Zal.muted, size: 12),
+              ]),
+              const SizedBox(height: 10),
+              Text(value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.7,
+                      height: 1)),
+              const SizedBox(height: 3),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9.5)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(children: [
+        tile('${stats['workoutsThisWeek'] ?? 0}/4', 'Неделя',
+            Icons.calendar_today_rounded, _Zal.limeDark,
+            onTap: () => _openWorkoutLog(provider)),
+        const SizedBox(width: 8),
+        tile('${stats['totalWorkouts'] ?? 0}', 'Всего',
+            Icons.fitness_center_rounded, _Zal.sage,
+            onTap: () => _openProgress(provider)),
+        const SizedBox(width: 8),
+        tile('${provider.activeTargets.length}', 'Цели',
+            Icons.flag_rounded, _Zal.peach,
+            onTap: () => _openTargets(provider)),
+        const SizedBox(width: 8),
+        tile('${provider.photos.length}', 'Фото',
+            Icons.photo_camera_rounded, _Zal.blue,
+            onTap: () => _openPhotoComparison(provider)),
+      ]),
+    );
+  }
+
   // ═════════════════════════════════════════════════════════
-  //  ACTIVE PROGRAM — with cover
+  //  ACTIVE PROGRAM BANNER
   // ═════════════════════════════════════════════════════════
   Widget _buildActiveProgramBanner(
       FitnessProvider provider, ProgramSession session) {
@@ -1045,197 +690,341 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     final hasCover = program.backgroundImage != null &&
         program.backgroundImage!.isNotEmpty;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: GestureDetector(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ChangeNotifierProvider.value(
-                value: provider,
-                child: ActiveProgramScreen(program: program, isDark: false),
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: provider,
+              child: ActiveProgramScreen(program: program, isDark: false),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+                color: _Zal.forest.withOpacity(0.17),
+                blurRadius: 24,
+                offset: const Offset(0, 12)),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            if (hasCover)
+              Positioned.fill(
+                child: _AppImage(
+                    path: program.backgroundImage!,
+                    fit: BoxFit.cover,
+                    fallback: const ColoredBox(color: _Zal.forest)),
+              ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: hasCover
+                        ? [
+                      Colors.black.withOpacity(0.4),
+                      Colors.black.withOpacity(0.85)
+                    ]
+                        : [_Zal.forest, _Zal.forest2],
+                  ),
+                ),
               ),
             ),
-          );
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            color: _P.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: _P.divider, width: 1),
-            boxShadow: [
-              BoxShadow(
-                  color: const Color(0xFF1D2530).withOpacity(0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4))
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── COVER ──
-              SizedBox(
-                height: 140,
-                width: double.infinity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (hasCover)
-                      _buildProgramCover(program.backgroundImage!)
-                    else
+            if (!hasCover)
+              Positioned(
+                right: -14,
+                top: -38,
+                child: Icon(Icons.fitness_center_rounded,
+                    size: 176, color: Colors.white.withOpacity(0.045)),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 19, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
                       Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFEEEBF7), Color(0xFFE7F0E8)],
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(program.emoji,
-                              style: const TextStyle(fontSize: 56)),
-                        ),
-                      ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: hasCover
-                              ? [
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.75)
-                          ]
-                              : [
-                            Colors.transparent,
-                            Colors.transparent
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Badge
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
+                        width: 33,
+                        height: 33,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.94),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: _P.greenDeep,
-                                shape: BoxShape.circle,
-                              ),
+                            color: _Zal.lime.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(11)),
+                        child: const Icon(Icons.play_arrow_rounded,
+                            color: _Zal.lime, size: 19),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('ПРОДОЛЖИТЬ ПУТЬ',
+                          style: GoogleFonts.inter(
+                              color: _Zal.lime,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.5)),
+                      const Spacer(),
+                      Text('${(progress * 100).round()}%',
+                          style: GoogleFonts.manrope(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Text(program.emoji,
+                        style: const TextStyle(fontSize: 22)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(program.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                              color: Colors.white,
+                              fontSize: 23,
+                              height: 1.08,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.55)),
+                    ),
+                  ]),
+                  const SizedBox(height: 7),
+                  Text(
+                      'День ${currentDayIndex + 1} из ${program.days.length} · ${program.sessionDurationMinutes} мин',
+                      style: GoogleFonts.inter(
+                          color: Colors.white.withOpacity(0.69),
+                          fontSize: 12,
+                          height: 1.45)),
+                  const SizedBox(height: 16),
+                  _ProgressTrack(
+                      value: progress,
+                      color: _Zal.lime,
+                      trackColor: Colors.white.withOpacity(0.14),
+                      height: 6),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChangeNotifierProvider.value(
+                              value: provider,
+                              child: ActiveProgramScreen(
+                                  program: program, isDark: false),
                             ),
-                            const SizedBox(width: 6),
-                            Text('ВАША ПРОГРАММА',
-                                style: GoogleFonts.inter(
-                                    color: _P.greenDeep,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8)),
-                          ],
-                        ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                      label: Text('Продолжить',
+                          style: GoogleFonts.inter(
+                              fontSize: 13, fontWeight: FontWeight.w800)),
+                      style: FilledButton.styleFrom(
+                        foregroundColor: _Zal.forest,
+                        backgroundColor: _Zal.lime,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15)),
                       ),
                     ),
-                    // Title on cover
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 14,
-                      child: Text(
-                        program.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: hasCover ? Colors.white : _P.text,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.6,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              // ── BODY ──
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                            'День ${currentDayIndex + 1} из ${program.days.length}',
-                            style: GoogleFonts.inter(
-                                color: _P.text,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500)),
-                        const Spacer(),
-                        Text('${(progress * 100).round()}%',
-                            style: GoogleFonts.inter(
-                                color: _P.textMuted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 5,
-                        backgroundColor: _P.elevated,
-                        valueColor:
-                        const AlwaysStoppedAnimation(_P.greenDeep),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: _P.greenDeep,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.play_arrow_rounded,
-                              color: Colors.white, size: 18),
-                          const SizedBox(width: 6),
-                          Text('Продолжить',
-                              style: GoogleFonts.inter(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  ACHIEVEMENTS
+  //  SECTIONS
+  // ═════════════════════════════════════════════════════════
+  Widget _achievementsSection(FitnessProvider provider) {
+    return _SectionBlock(
+      number: '01',
+      title: 'Достижения',
+      subtitle: 'Твой путь в наградах',
+      accent: _Zal.limeDark,
+      action: 'Все',
+      onAction: () {
+        HapticFeedback.selectionClick();
+      },
+      children: [_buildAchievementsStrip(provider)],
+    );
+  }
+
+  Widget _targetsSection(FitnessProvider provider) {
+    return _SectionBlock(
+      number: '02',
+      title: 'Ваши цели',
+      subtitle: 'К чему идёшь',
+      accent: _Zal.peach,
+      action: 'Изменить',
+      onAction: () => _openTargets(provider),
+      children: [_buildTargetsPreview(provider)],
+    );
+  }
+
+  Widget _quickActionsSection(
+      FitnessProvider provider, Map<String, dynamic> stats) {
+    final items = [
+      _QuickItemData(
+        title: 'Начать тренировку',
+        subtitle: 'Быстрый старт',
+        icon: Icons.play_arrow_rounded,
+        soft: _Zal.peachSoft,
+        deep: _Zal.peach,
+        onTap: () => _quickStartWorkout(provider),
+      ),
+      _QuickItemData(
+        title: 'Упражнения',
+        subtitle: 'Библиотека',
+        icon: Icons.fitness_center_rounded,
+        soft: _Zal.roseSoft,
+        deep: _Zal.rose,
+        onTap: () => _openExerciseLibrary(provider),
+      ),
+      _QuickItemData(
+        title: 'Дневник',
+        subtitle: 'Все тренировки',
+        icon: Icons.book_rounded,
+        soft: const Color(0xFF1A2330),
+        deep: _Zal.blue,
+        onTap: () => _openWorkoutLog(provider),
+      ),
+      _QuickItemData(
+        title: 'Самочувствие',
+        subtitle: 'Настроение',
+        icon: Icons.mood_rounded,
+        soft: _Zal.sageSoft,
+        deep: _Zal.sage,
+        onTap: () => _openWellbeing(provider),
+      ),
+    ];
+    return _SectionBlock(
+      number: '03',
+      title: 'Быстрый старт',
+      subtitle: 'Нужное — в одно касание',
+      accent: _Zal.peach,
+      children: [_buildAdaptiveGrid(items)],
+    );
+  }
+
+  Widget _nutritionSection() {
+    return _SectionBlock(
+      number: '04',
+      title: 'Питание',
+      subtitle: 'Еда — тоже часть прогресса',
+      accent: _Zal.rose,
+      action: 'Сегодня',
+      onAction: () async {
+        final nutritionProvider = await _getNutritionProvider();
+        if (!mounted) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: nutritionProvider,
+              child: const FuelDashboardScreen(isDark: false),
+            ),
+          ),
+        );
+      },
+      children: [_buildFuelPreview()],
+    );
+  }
+
+  Widget _programsSection(FitnessProvider provider) {
+    return _SectionBlock(
+      number: '05',
+      title: 'Программы',
+      subtitle: 'Твой тренировочный план',
+      accent: _Zal.sage,
+      action: 'Все',
+      onAction: () => _showProgramsList(context, provider),
+      children: [_buildProgramsRow(provider)],
+    );
+  }
+
+  Widget _progressSection(FitnessProvider provider, Map<String, dynamic> stats) {
+    return _SectionBlock(
+      number: '06',
+      title: 'Ваш прогресс',
+      subtitle: 'Каждый день — шаг вперёд',
+      accent: _Zal.blue,
+      action: 'Отчёт',
+      onAction: () => _openProgress(provider),
+      children: [_buildProgressCards(provider, stats)],
+    );
+  }
+
+  Widget _extraSection(FitnessProvider provider) {
+    final items = [
+      _QuickItemData(
+        title: 'Шаблоны',
+        subtitle: 'Пресеты',
+        icon: Icons.bookmark_border_rounded,
+        soft: _Zal.roseSoft,
+        deep: _Zal.rose,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Шаблоны скоро появятся'),
+              backgroundColor: _Zal.forest2,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+          );
+        },
+      ),
+      _QuickItemData(
+        title: 'Фотографии',
+        subtitle: 'Прогресс в кадрах',
+        icon: Icons.photo_library_outlined,
+        soft: _Zal.peachSoft,
+        deep: _Zal.peach,
+        onTap: () => _openPhotoComparison(provider),
+      ),
+      _QuickItemData(
+        title: 'История',
+        subtitle: 'Программы',
+        icon: Icons.history_rounded,
+        soft: const Color(0xFF1A2330),
+        deep: _Zal.blue,
+        onTap: () => _openCompletedPrograms(provider),
+      ),
+      _QuickItemData(
+        title: 'Самочувствие',
+        subtitle: 'Сон и энергия',
+        icon: Icons.self_improvement_rounded,
+        soft: _Zal.sageSoft,
+        deep: _Zal.sage,
+        onTap: () => _openWellbeing(provider),
+      ),
+    ];
+    return _SectionBlock(
+      number: '07',
+      title: 'Больше возможностей',
+      subtitle: 'Инструменты для роста',
+      accent: _Zal.yellow,
+      children: [_buildAdaptiveGrid(items)],
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════
+  //  ACHIEVEMENTS STRIP
   // ═════════════════════════════════════════════════════════
   Widget _buildAchievementsStrip(FitnessProvider provider) {
     final achievements = _getAchievements(provider);
@@ -1243,50 +1032,50 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         (b.isUnlocked ? 1 : 0).compareTo(a.isUnlocked ? 1 : 0));
 
     return SizedBox(
-      height: 150,
+      height: 156,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
         physics: const BouncingScrollPhysics(),
         itemCount: achievements.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 9),
         itemBuilder: (context, index) {
           final a = achievements[index];
           final isLocked = !a.isUnlocked;
           return Container(
-            width: 144,
-            padding: const EdgeInsets.all(14),
+            width: 148,
+            padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: isLocked ? _P.elevated : _P.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: _P.divider, width: 1),
+              color: isLocked ? _Zal.forest2.withOpacity(0.55) : _Zal.paper,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                  color: isLocked ? _Zal.line : a.color.withOpacity(0.35)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                      color: isLocked
-                          ? _P.elevated
-                          : a.color.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(14)),
-                  alignment: Alignment.center,
-                  child: Text(a.emoji,
+                Row(children: [
+                  Text(a.emoji,
                       style: TextStyle(
                           fontSize: 22,
-                          color: isLocked ? _P.textMuted : null)),
-                ),
+                          color: isLocked ? _Zal.muted : null)),
+                  const Spacer(),
+                  Icon(
+                      a.isUnlocked
+                          ? Icons.verified_rounded
+                          : Icons.lock_outline_rounded,
+                      color: a.isUnlocked ? a.color : _Zal.muted,
+                      size: 14),
+                ]),
                 const Spacer(),
                 Text(a.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                        color: isLocked ? _P.textMuted : _P.text,
+                    style: GoogleFonts.manrope(
+                        color: isLocked ? _Zal.muted : _Zal.ink,
                         fontSize: 13,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.3)),
+                const SizedBox(height: 3),
                 Text(
                     isLocked
                         ? '${(a.progress * 100).round()}% выполнено'
@@ -1294,7 +1083,13 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
-                        color: _P.textMuted, fontSize: 10)),
+                        color: _Zal.muted, fontSize: 9.5)),
+                const SizedBox(height: 8),
+                _ProgressTrack(
+                    value: a.progress,
+                    color: isLocked ? _Zal.line : a.color,
+                    trackColor: _Zal.line,
+                    height: 3),
               ],
             ),
           );
@@ -1304,57 +1099,27 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  TARGETS — thumbnails + dual tap
+  //  TARGETS PREVIEW
   // ═════════════════════════════════════════════════════════
   Widget _buildTargetsPreview(FitnessProvider provider) {
     final active = provider.activeTargets;
+    if (active.isEmpty) return _buildEmptyTarget(provider);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => _openTargets(provider),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: _P.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: _P.divider, width: 1),
-            boxShadow: [
-              BoxShadow(
-                  color: const Color(0xFF1D2530).withOpacity(0.02),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4))
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Ваши цели',
-                      style: GoogleFonts.inter(
-                          color: _P.text,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.6)),
-                  GestureDetector(
-                    onTap: () => _openTargets(provider),
-                    child: Text('Изменить',
-                        style: GoogleFonts.inter(
-                            color: _P.textMuted, fontSize: 12)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (active.isEmpty)
-                _buildEmptyTarget(provider)
-              else
-                ...active.take(2).map((t) => _buildTargetRow(t, provider)),
-            ],
-          ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_Zal.paper, _Zal.canvas],
         ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children:
+        active.take(2).map((t) => _buildTargetRow(t, provider)).toList(),
       ),
     );
   }
@@ -1373,8 +1138,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     final imageUrl = exercise?.imageUrl;
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
         Navigator.push(
@@ -1382,70 +1146,61 @@ class _FitnessDashboardState extends State<FitnessDashboard>
           MaterialPageRoute(
             builder: (_) => ChangeNotifierProvider.value(
               value: provider,
-              child: FitnessTargetDetailsScreen(
-                  target: target, isDark: false),
+              child: FitnessTargetDetailsScreen(target: target, isDark: false),
             ),
           ),
         );
       },
+      borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: target.accentColor.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: target.accentColor.withOpacity(0.20),
-                    width: 0.8),
-              ),
-              clipBehavior: Clip.antiAlias,
-              alignment: Alignment.center,
-              child: hasImage
-                  ? _buildThumbImage(imageUrl, emoji, 42)
-                  : Text(emoji, style: const TextStyle(fontSize: 18)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            Row(
+              children: [
+                Container(
+                  width: 43,
+                  height: 43,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: target.accentColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: hasImage
+                      ? _buildThumbImage(imageUrl, emoji, 43)
+                      : Center(
+                      child:
+                      Text(emoji, style: const TextStyle(fontSize: 20))),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(target.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                                color: _P.text,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600)),
-                      ),
-                      Text('${(target.progressPercent * 100).round()}%',
+                      Text(target.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
-                              color: _P.textMuted, fontSize: 11)),
+                              color: _Zal.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text('Прогресс · ${(target.progressPercent * 100).round()}%',
+                          style: GoogleFonts.inter(
+                              color: _Zal.muted, fontSize: 10)),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: target.progressPercent.clamp(0.0, 1.0),
-                      minHeight: 4,
-                      backgroundColor: _P.elevated,
-                      valueColor:
-                      AlwaysStoppedAnimation(target.accentColor),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                const Icon(Icons.arrow_outward_rounded,
+                    color: _Zal.muted, size: 16),
+              ],
             ),
-            const SizedBox(width: 6),
-            const Icon(Icons.chevron_right_rounded,
-                size: 18, color: _P.textMuted),
+            const SizedBox(height: 9),
+            _ProgressTrack(
+                value: target.progressPercent.clamp(0.0, 1.0).toDouble(),
+                color: target.accentColor,
+                trackColor: _Zal.line,
+                height: 5),
           ],
         ),
       ),
@@ -1453,20 +1208,25 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   }
 
   Widget _buildEmptyTarget(FitnessProvider provider) {
-    return GestureDetector(
+    return InkWell(
       onTap: () => _openTargets(provider),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: _P.elevated, borderRadius: BorderRadius.circular(16)),
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _Zal.line)),
         child: Row(
           children: [
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                  color: _P.peachDeep, shape: BoxShape.circle),
-              child: const Icon(Icons.add_rounded, color: Colors.white),
+              decoration: BoxDecoration(
+                  color: _Zal.sageSoft,
+                  borderRadius: BorderRadius.circular(12)),
+              child:
+              const Icon(Icons.add_rounded, color: _Zal.limeDark, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1475,16 +1235,17 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                 children: [
                   Text('Поставить первую цель',
                       style: GoogleFonts.inter(
-                          color: _P.text,
+                          color: _Zal.ink,
                           fontSize: 13,
-                          fontWeight: FontWeight.w600)),
+                          fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 3),
                   Text('Например, жим 100 кг',
-                      style: GoogleFonts.inter(
-                          color: _P.textMuted, fontSize: 11)),
+                      style:
+                      GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _P.textMuted),
+            const Icon(Icons.chevron_right_rounded, color: _Zal.muted),
           ],
         ),
       ),
@@ -1492,212 +1253,60 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  QUICK ACTIONS — adaptive grid
+  //  ADAPTIVE GRID + QUICK CARD
   // ═════════════════════════════════════════════════════════
-  Widget _buildQuickActionsGrid(
-      FitnessProvider provider, Map<String, dynamic> stats) {
-    final items = [
-      _QuickItemData(
-        title: 'Начать тренировку',
-        subtitle: 'Быстрый старт',
-        icon: Icons.play_arrow_rounded,
-        soft: _P.peachSoft,
-        deep: _P.peachDeep,
-        onTap: () => _quickStartWorkout(provider),
-      ),
-      _QuickItemData(
-        title: 'Упражнения',
-        subtitle: 'Библиотека',
-        icon: Icons.fitness_center_rounded,
-        soft: _P.lavenderSoft,
-        deep: _P.lavenderDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const ExerciseLibraryScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-      _QuickItemData(
-        title: 'Дневник',
-        subtitle: 'Все тренировки',
-        icon: Icons.book_rounded,
-        soft: _P.skySoft,
-        deep: _P.skyDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const WorkoutLogScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-      _QuickItemData(
-        title: 'Самочувствие',
-        subtitle: 'Настроение',
-        icon: Icons.mood_rounded,
-        soft: _P.greenSoft,
-        deep: _P.greenDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const WellbeingScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-    ];
-    return _buildAdaptiveGrid(items);
-  }
-
-  Widget _buildExtraGrid(FitnessProvider provider) {
-    final items = [
-      _QuickItemData(
-        title: 'Шаблоны',
-        subtitle: 'Пресеты',
-        icon: Icons.bookmark_border_rounded,
-        soft: _P.lavenderSoft,
-        deep: _P.lavenderDeep,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Шаблоны скоро появятся'),
-              backgroundColor: _P.lavenderDeep,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-          );
-        },
-      ),
-      _QuickItemData(
-        title: 'Фотографии',
-        subtitle: 'Прогресс в кадрах',
-        icon: Icons.photo_library_outlined,
-        soft: _P.peachSoft,
-        deep: _P.peachDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const PhotoComparisonScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-      _QuickItemData(
-        title: 'История',
-        subtitle: 'Программы',
-        icon: Icons.history_rounded,
-        soft: _P.skySoft,
-        deep: _P.skyDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const CompletedProgramsScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-      _QuickItemData(
-        title: 'Самочувствие',
-        subtitle: 'Сон и энергия',
-        icon: Icons.self_improvement_rounded,
-        soft: _P.greenSoft,
-        deep: _P.greenDeep,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: const WellbeingScreen(isDark: false),
-            ),
-          ),
-        ),
-      ),
-    ];
-    return _buildAdaptiveGrid(items);
-  }
-
   Widget _buildAdaptiveGrid(List<_QuickItemData> items) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          mainAxisExtent: 128,
-        ),
-        itemCount: items.length,
-        itemBuilder: (context, index) => _buildQuickCard(items[index]),
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        mainAxisExtent: 128,
       ),
+      itemCount: items.length,
+      itemBuilder: (context, index) => _buildQuickCard(items[index]),
     );
   }
 
   Widget _buildQuickCard(_QuickItemData item) {
-    return GestureDetector(
+    return _PressCard(
       onTap: () {
         HapticFeedback.lightImpact();
         item.onTap();
       },
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _P.divider, width: 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                      color: item.soft,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Icon(item.icon, color: item.deep, size: 18),
-                ),
-                const Spacer(),
-                const Icon(Icons.arrow_outward_rounded,
-                    color: _P.textMuted, size: 14),
-              ],
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                  color: item.soft, borderRadius: BorderRadius.circular(10)),
+              child: Icon(item.icon, color: item.deep, size: 18),
             ),
             const Spacer(),
-            Text(
-              item.title,
+            const Icon(Icons.arrow_outward_rounded,
+                color: _Zal.muted, size: 14),
+          ]),
+          const Spacer(),
+          Text(item.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
-                  color: _P.text,
+              style: GoogleFonts.manrope(
+                  color: _Zal.ink,
                   fontSize: 14,
-                  fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              item.subtitle,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.2)),
+          const SizedBox(height: 2),
+          Text(item.subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(color: _P.textMuted, fontSize: 10),
-            ),
-          ],
-        ),
+              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10)),
+        ],
       ),
     );
   }
@@ -1724,135 +1333,85 @@ class _FitnessDashboardState extends State<FitnessDashboard>
               final percent = summary.percentOf(goals);
               final water = summary.waterPercentOf(goals);
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider.value(
-                          value: provider,
-                          child: const FuelDashboardScreen(isDark: false),
-                        ),
+              return _PressCard(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChangeNotifierProvider.value(
+                        value: provider,
+                        child: const FuelDashboardScreen(isDark: false),
                       ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: _P.surface,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: _P.divider, width: 1),
                     ),
-                    child: Column(
+                  );
+                },
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 100,
-                              height: 100,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 100,
-                                    height: 100,
-                                    child: CircularProgressIndicator(
-                                        value: 1,
-                                        strokeWidth: 8,
-                                        valueColor:
-                                        const AlwaysStoppedAnimation(
-                                            _P.peachSoft)),
-                                  ),
-                                  SizedBox(
-                                    width: 100,
-                                    height: 100,
-                                    child: CircularProgressIndicator(
-                                        value: percent.clamp(0.0, 1.0),
-                                        strokeWidth: 8,
-                                        strokeCap: StrokeCap.round,
-                                        valueColor:
-                                        const AlwaysStoppedAnimation(
-                                            _P.peachDeep)),
-                                  ),
-                                  Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text('${summary.calories.round()}',
-                                          style: GoogleFonts.inter(
-                                              color: _P.text,
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.w600,
-                                              letterSpacing: -0.5,
-                                              height: 1)),
-                                      Text(
-                                          'из ${goals.calories.round()}',
-                                          style: GoogleFonts.inter(
-                                              color: _P.textMuted,
-                                              fontSize: 9)),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  _buildMacroRow('Белки', summary.protein,
-                                      goals.protein, _P.lavenderDeep),
-                                  const SizedBox(height: 12),
-                                  _buildMacroRow('Жиры', summary.fat,
-                                      goals.fat, _P.peachDeep),
-                                  const SizedBox(height: 12),
-                                  _buildMacroRow('Углеводы', summary.carbs,
-                                      goals.carbs, _P.greenDeep),
-                                ],
-                              ),
-                            ),
-                          ],
+                        _ProgressRing(
+                          value: percent.clamp(0.0, 1.0).toDouble(),
+                          size: 100,
+                          color: _Zal.rose,
+                          track: _Zal.line,
+                          label:
+                          '${summary.calories.round()}\n/ ${goals.calories.round()}',
                         ),
-                        const SizedBox(height: 20),
-                        Container(height: 1, color: _P.divider),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            const Icon(Icons.water_drop_rounded,
-                                color: _P.skyDeep, size: 16),
-                            const SizedBox(width: 6),
-                            Text('Вода',
-                                style: GoogleFonts.inter(
-                                    color: _P.text,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500)),
-                            const Spacer(),
-                            Text(
-                                '${(summary.waterMl / 1000).toStringAsFixed(1)} / ${(goals.waterMl / 1000).toStringAsFixed(1)} л',
-                                style: GoogleFonts.inter(
-                                    color: _P.textMuted, fontSize: 11)),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: List.generate(10, (i) {
-                            final filled = (i / 10) < water;
-                            return Expanded(
-                              child: Container(
-                                margin:
-                                EdgeInsets.only(right: i < 9 ? 4 : 0),
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: filled ? _P.skyDeep : _P.skySoft,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                            );
-                          }),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildMacroRow('Белки', summary.protein,
+                                  goals.protein, _Zal.rose),
+                              const SizedBox(height: 12),
+                              _buildMacroRow('Жиры', summary.fat, goals.fat,
+                                  _Zal.peach),
+                              const SizedBox(height: 12),
+                              _buildMacroRow('Углеводы', summary.carbs,
+                                  goals.carbs, _Zal.sage),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 20),
+                    Container(height: 1, color: _Zal.line),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const Icon(Icons.water_drop_rounded,
+                            color: _Zal.blue, size: 16),
+                        const SizedBox(width: 6),
+                        Text('Вода',
+                            style: GoogleFonts.inter(
+                                color: _Zal.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700)),
+                        const Spacer(),
+                        Text(
+                            '${(summary.waterMl / 1000).toStringAsFixed(1)} / ${(goals.waterMl / 1000).toStringAsFixed(1)} л',
+                            style: GoogleFonts.inter(
+                                color: _Zal.muted, fontSize: 11)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: List.generate(10, (i) {
+                        final filled = (i / 10) < water;
+                        return Expanded(
+                          child: Container(
+                            margin: EdgeInsets.only(right: i < 9 ? 4 : 0),
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: filled ? _Zal.blue : _Zal.line,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
                 ),
               );
             },
@@ -1872,34 +1431,24 @@ class _FitnessDashboardState extends State<FitnessDashboard>
           children: [
             Text(label,
                 style: GoogleFonts.inter(
-                    color: _P.text,
+                    color: _Zal.ink,
                     fontSize: 11,
-                    fontWeight: FontWeight.w500)),
+                    fontWeight: FontWeight.w700)),
             Text('${current.round()} / ${goal.round()} г',
-                style: GoogleFonts.inter(
-                    color: _P.textMuted, fontSize: 9)),
+                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9)),
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-              value: pct,
-              minHeight: 4,
-              backgroundColor: _P.elevated,
-              valueColor: AlwaysStoppedAnimation(color)),
-        ),
+        _ProgressTrack(
+            value: pct.toDouble(), color: color, trackColor: _Zal.line, height: 4),
       ],
     );
   }
 
   Widget _buildLoadingCard() => Container(
     height: 200,
-    margin: const EdgeInsets.symmetric(horizontal: 24),
     decoration: BoxDecoration(
-      color: _P.elevated,
-      borderRadius: BorderRadius.circular(24),
-    ),
+        color: _Zal.paper, borderRadius: BorderRadius.circular(24)),
   );
 
   // ═════════════════════════════════════════════════════════
@@ -1910,51 +1459,52 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       height: 250,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
         physics: const BouncingScrollPhysics(),
         itemCount: provider.programs.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, __) => const SizedBox(width: 11),
         itemBuilder: (context, index) {
           if (index == provider.programs.length) {
-            return GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ChangeNotifierProvider.value(
-                    value: provider,
-                    child: const ProgramBuilderScreen(isDark: false),
-                  ),
-                ),
-              ),
-              child: Container(
-                width: 150,
-                decoration: BoxDecoration(
-                    color: _P.surface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: _P.divider, width: 1)),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                        width: 50,
-                        height: 50,
-                        decoration: const BoxDecoration(
-                            color: _P.peachSoft, shape: BoxShape.circle),
-                        child: const Icon(Icons.add_rounded,
-                            color: _P.peachDeep)),
-                    const SizedBox(height: 12),
-                    Text('Создать',
-                        style: GoogleFonts.inter(
-                            color: _P.text, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-            );
+            return _buildAddProgramCard(provider);
           }
           final p = provider.programs[index];
           final isActive = provider.activeSession?.programId == p.id;
           return _buildProgramCard(p, isActive, provider);
         },
+      ),
+    );
+  }
+
+  Widget _buildAddProgramCard(FitnessProvider provider) {
+    return _PressCard(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: provider,
+              child: const ProgramBuilderScreen(isDark: false),
+            ),
+          ),
+        );
+      },
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        width: 150,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                    color: _Zal.sageSoft, shape: BoxShape.circle),
+                child: const Icon(Icons.add_rounded, color: _Zal.limeDark)),
+            const SizedBox(height: 12),
+            Text('Создать',
+                style: GoogleFonts.manrope(
+                    color: _Zal.ink, fontWeight: FontWeight.w800)),
+          ],
+        ),
       ),
     );
   }
@@ -1965,174 +1515,160 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         p.backgroundImage != null && p.backgroundImage!.isNotEmpty;
 
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ChangeNotifierProvider.value(
-            value: provider,
-            child: isActive
-                ? ActiveProgramScreen(program: p, isDark: false)
-                : ProgramViewScreen(program: p, isDark: false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: provider,
+              child: isActive
+                  ? ActiveProgramScreen(program: p, isDark: false)
+                  : ProgramViewScreen(program: p, isDark: false),
+            ),
           ),
-        ),
-      ),
+        );
+      },
       child: Container(
         width: 220,
         decoration: BoxDecoration(
-          color: _P.surface,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: _P.divider, width: 1),
+          border: Border.all(color: _Zal.line),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(23),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (hasBg) _buildProgramCover(p.backgroundImage!),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: hasBg
-                        ? [
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.85)
-                    ]
-                        : [
-                      Colors.transparent,
-                      Colors.transparent
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (hasBg)
+              _AppImage(
+                  path: p.backgroundImage!,
+                  fit: BoxFit.cover,
+                  fallback: const ColoredBox(color: _Zal.forest)),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: hasBg
+                      ? [Colors.transparent, Colors.black.withOpacity(0.85)]
+                      : [_Zal.forest, _Zal.dark],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: hasBg
+                              ? Colors.white.withOpacity(0.2)
+                              : _Zal.sageSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child:
+                        Text(p.emoji, style: const TextStyle(fontSize: 20)),
+                      ),
+                      const Spacer(),
+                      if (isActive)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: _Zal.limeDark,
+                              borderRadius: BorderRadius.circular(8)),
+                          child: Text('АКТИВНА',
+                              style: GoogleFonts.inter(
+                                  color: _Zal.canvas,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: .3)),
+                        ),
                     ],
                   ),
-                ),
+                  const Spacer(),
+                  Text(
+                    p.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${p.days.length} дней · ${p.sessionDurationMinutes} мин',
+                    style: GoogleFonts.inter(
+                        color: Colors.white70, fontSize: 11),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: hasBg
-                                ? Colors.white.withOpacity(0.2)
-                                : _P.elevated,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(p.emoji,
-                              style: const TextStyle(fontSize: 20)),
-                        ),
-                        const Spacer(),
-                        if (isActive)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                                color: _P.greenDeep,
-                                borderRadius: BorderRadius.circular(8)),
-                            child: Text('АКТИВНА',
-                                style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w800)),
-                          ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      p.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: hasBg ? Colors.white : _P.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${p.days.length} дней · ${p.sessionDurationMinutes} мин',
-                      style: GoogleFonts.inter(
-                        color: hasBg ? Colors.white70 : _P.textMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  PROGRESS CARDS — tappable, clear, real progress
+  //  PROGRESS CARDS
   // ═════════════════════════════════════════════════════════
   Widget _buildProgressCards(
       FitnessProvider provider, Map<String, dynamic> stats) {
-    final streak = ((stats['currentStreak'] ?? 0) as num).toInt();
-    final total = ((stats['totalWorkouts'] ?? 0) as num).toInt();
-    final week = ((stats['workoutsThisWeek'] ?? 0) as num).toInt();
+    final streak = _statInt(stats, 'currentStreak');
+    final total = _statInt(stats, 'totalWorkouts');
+    final week = _statInt(stats, 'workoutsThisWeek');
     const weekGoal = 4;
 
-    void open() => Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: provider,
-          child: const ProgressScreen(isDark: false),
-        ),
-      ),
-    );
+    void open() => _openProgress(provider);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildProgressCard(
-              title: 'Серия',
-              value: '$streak',
-              unit: 'дн.',
-              label: 'подряд',
-              deep: _P.peachDeep,
-              progress: (streak / 30).clamp(0.0, 1.0),
-              onTap: open,
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: _buildProgressCard(
+            title: 'Серия',
+            value: '$streak',
+            unit: 'дн.',
+            label: 'подряд',
+            deep: _Zal.peach,
+            progress: (streak / 30).clamp(0.0, 1.0).toDouble(),
+            onTap: open,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _buildProgressCard(
-              title: 'Всего',
-              value: '$total',
-              unit: '',
-              label: 'тренировок',
-              deep: _P.lavenderDeep,
-              progress: (total / 50).clamp(0.0, 1.0),
-              onTap: open,
-            ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: _buildProgressCard(
+            title: 'Всего',
+            value: '$total',
+            unit: '',
+            label: 'тренировок',
+            deep: _Zal.rose,
+            progress: (total / 50).clamp(0.0, 1.0).toDouble(),
+            onTap: open,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _buildProgressCard(
-              title: 'Неделя',
-              value: '$week',
-              unit: '/$weekGoal',
-              label: 'тренировок',
-              deep: _P.greenDeep,
-              progress: (week / weekGoal).clamp(0.0, 1.0),
-              onTap: open,
-            ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: _buildProgressCard(
+            title: 'Неделя',
+            value: '$week',
+            unit: '/$weekGoal',
+            label: 'тренировок',
+            deep: _Zal.limeDark,
+            progress: (week / weekGoal).clamp(0.0, 1.0).toDouble(),
+            onTap: open,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -2145,111 +1681,58 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     required double progress,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _P.divider, width: 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(title,
-                    style: GoogleFonts.inter(
-                        color: _P.textMuted, fontSize: 10)),
-                const Spacer(),
-                const Icon(Icons.arrow_outward_rounded,
-                    size: 12, color: _P.textMuted),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                          color: _P.text,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -1,
-                          height: 1)),
-                ),
-                if (unit.isNotEmpty) ...[
-                  const SizedBox(width: 2),
-                  Text(unit,
-                      style: GoogleFonts.inter(
-                          color: _P.textMuted, fontSize: 11)),
-                ],
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(label,
-                style: GoogleFonts.inter(
-                    color: _P.textMuted, fontSize: 10)),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 4,
-                backgroundColor: _P.elevated,
-                valueColor: AlwaysStoppedAnimation(deep),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════
-  //  HEADER & HELPERS
-  // ═════════════════════════════════════════════════════════
-  Widget _buildSectionHeader(String title,
-      {String? actionText, VoidCallback? onTap}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return _PressCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: GoogleFonts.inter(
-                  color: _P.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.6)),
-          if (actionText != null && onTap != null)
-            GestureDetector(
-              onTap: onTap,
-              child: Row(
-                children: [
-                  Text(actionText,
-                      style: GoogleFonts.inter(
-                          color: _P.textMuted, fontSize: 12)),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: _P.textMuted, size: 14),
-                ],
+          Row(children: [
+            Text(title,
+                style: GoogleFonts.inter(
+                    color: _Zal.muted, fontSize: 10, letterSpacing: .5)),
+            const Spacer(),
+            const Icon(Icons.arrow_outward_rounded,
+                size: 12, color: _Zal.muted),
+          ]),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        height: 1)),
               ),
-            ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 2),
+                Text(unit,
+                    style: GoogleFonts.inter(
+                        color: _Zal.muted, fontSize: 11)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(label,
+              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10)),
+          const SizedBox(height: 12),
+          _ProgressTrack(
+              value: progress, color: deep, trackColor: _Zal.line, height: 4),
         ],
       ),
     );
   }
 
+  // ═════════════════════════════════════════════════════════
+  //  HELPERS
+  // ═════════════════════════════════════════════════════════
   String _formatVolume(double volume) {
     if (volume >= 1000) return '${(volume / 1000).toStringAsFixed(1)}k';
     return volume.toStringAsFixed(0);
@@ -2270,108 +1753,177 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     );
   }
 
-  void _showProgramsList(BuildContext context, FitnessProvider provider) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  void _openProgress(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const ProgressScreen(isDark: false),
         ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: _P.divider,
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Text('Все программы',
-                      style: GoogleFonts.inter(
-                          fontSize: 20, fontWeight: FontWeight.w600)),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(ctx),
-                    child: const Icon(Icons.close_rounded,
-                        color: _P.textMuted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(ctx).size.height * 0.6),
-                child: provider.programs.isEmpty
-                    ? Padding(
-                  padding: const EdgeInsets.all(40),
-                  child: Text('Пока нет программ',
-                      style: GoogleFonts.inter(color: _P.textMuted)),
-                )
-                    : ListView.builder(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: provider.programs.length,
-                  itemBuilder: (context, i) {
-                    final p = provider.programs[i];
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: _P.elevated,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(p.emoji,
-                            style: const TextStyle(fontSize: 22)),
-                      ),
-                      title: Text(p.name,
-                          style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w600)),
-                      subtitle: Text(
-                          '${p.days.length} дней · ${p.sessionDurationMinutes} мин',
-                          style: GoogleFonts.inter(
-                              color: _P.textMuted, fontSize: 12)),
-                      trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: _P.textMuted),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ChangeNotifierProvider.value(
-                                  value: provider,
-                                  child: ProgramViewScreen(
-                                      program: p, isDark: false),
-                                ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+      ),
+    );
+  }
+
+  void _openWorkoutLog(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const WorkoutLogScreen(isDark: false),
+        ),
+      ),
+    );
+  }
+
+  void _openExerciseLibrary(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const ExerciseLibraryScreen(isDark: false),
+        ),
+      ),
+    );
+  }
+
+  void _openWellbeing(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const WellbeingScreen(isDark: false),
+        ),
+      ),
+    );
+  }
+
+  void _openPhotoComparison(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const PhotoComparisonScreen(isDark: false),
+        ),
+      ),
+    );
+  }
+
+  void _openCompletedPrograms(FitnessProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const CompletedProgramsScreen(isDark: false),
         ),
       ),
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  QUICK START WORKOUT (Исправленный и улучшенный)
+  //  PROGRAMS LIST SHEET
+  // ═════════════════════════════════════════════════════════
+  void _showProgramsList(BuildContext context, FitnessProvider provider) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _SheetFrame(
+        heightFactor: 0.86,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SheetHandle(),
+            const SizedBox(height: 16),
+            Row(children: [
+              Text('Все программы',
+                  style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900)),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => Navigator.pop(ctx),
+                child: const Icon(Icons.close_rounded, color: _Zal.muted),
+              ),
+            ]),
+            const SizedBox(height: 15),
+            Expanded(
+              child: provider.programs.isEmpty
+                  ? Center(
+                  child: Text('Пока нет программ',
+                      style: GoogleFonts.inter(color: _Zal.muted)))
+                  : ListView.separated(
+                physics: const BouncingScrollPhysics(),
+                itemCount: provider.programs.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final p = provider.programs[i];
+                  return _PressCard(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ChangeNotifierProvider.value(
+                                value: provider,
+                                child: ProgramViewScreen(
+                                    program: p, isDark: false),
+                              ),
+                        ),
+                      );
+                    },
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                            color: _Zal.sageSoft,
+                            borderRadius: BorderRadius.circular(12)),
+                        alignment: Alignment.center,
+                        child: Text(p.emoji,
+                            style: const TextStyle(fontSize: 22)),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(p.name,
+                                style: GoogleFonts.manrope(
+                                    color: _Zal.ink,
+                                    fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 3),
+                            Text(
+                                '${p.days.length} дней · ${p.sessionDurationMinutes} мин',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.muted,
+                                    fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded,
+                          color: _Zal.muted),
+                    ]),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════
+  //  QUICK START WORKOUT
   // ═════════════════════════════════════════════════════════
   void _quickStartWorkout(FitnessProvider provider) {
     HapticFeedback.mediumImpact();
@@ -2397,200 +1949,246 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                 .toList();
             final canStart = quickDay.exercises.isNotEmpty;
 
-            // Используем Stack, чтобы кнопка "Начать" плавала ПОВЕРХ списка
             return Stack(
               children: [
                 Container(
                   height: MediaQuery.of(ctx).size.height * 0.85,
                   decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                    color: _Zal.canvas,
+                    borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(30)),
                   ),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(18, 11, 18, 12),
                   child: Column(
                     children: [
-                      // Граббер
                       Container(
-                        width: 36,
+                        width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: _P.divider,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+                            color: _Zal.line,
+                            borderRadius: BorderRadius.circular(5)),
                       ),
                       const SizedBox(height: 16),
-
-                      // Компактный заголовок
                       Row(
                         children: [
                           Container(
-                            width: 36,
-                            height: 36,
+                            width: 43,
+                            height: 43,
                             decoration: BoxDecoration(
-                              color: _P.greenSoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                                color: _Zal.lime.withOpacity(0.35),
+                                borderRadius: BorderRadius.circular(14)),
                             child: const Icon(Icons.bolt_rounded,
-                                color: _P.greenDeep, size: 20),
+                                color: _Zal.forest, size: 23),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 11),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Быстрая тренировка',
+                                    style: GoogleFonts.manrope(
+                                        color: _Zal.ink,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 2),
+                                Text('Выбери упражнения для своей сессии',
                                     style: GoogleFonts.inter(
-                                        color: _P.text,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.3)),
-                                const SizedBox(height: 1),
-                                Text('Нажмите на упражнение, чтобы добавить',
-                                    style: GoogleFonts.inter(
-                                        color: _P.textMuted,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500)),
+                                        color: _Zal.muted, fontSize: 10)),
                               ],
                             ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 7),
+                            decoration: BoxDecoration(
+                                color: _Zal.paper,
+                                borderRadius: BorderRadius.circular(20)),
+                            child: Text(
+                                '${quickDay.exercises.length} выбрано',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.limeDark,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800)),
                           ),
                         ],
                       ),
                       const SizedBox(height: 14),
-
-                      // Поиск с крестиком очистки
                       TextField(
                         controller: searchCtrl,
                         onChanged: (_) => setSheetState(() {}),
-                        style: GoogleFonts.inter(color: _P.text, fontSize: 14),
+                        style:
+                        GoogleFonts.inter(color: _Zal.ink, fontSize: 13),
                         decoration: InputDecoration(
-                          hintText: 'Поиск...',
-                          hintStyle: GoogleFonts.inter(color: _P.textMuted, fontSize: 13),
+                          hintText: 'Найти упражнение…',
+                          hintStyle: GoogleFonts.inter(
+                              color: _Zal.muted, fontSize: 12),
                           prefixIcon: const Icon(Icons.search_rounded,
-                              color: _P.textMuted, size: 20),
-                          // 🆕 КРЕСТИК ОЧИСТКИ
-                          suffixIcon: searchCtrl.text.isNotEmpty
-                              ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 20, color: _P.textMuted),
+                              color: _Zal.muted, size: 20),
+                          suffixIcon: searchCtrl.text.isEmpty
+                              ? null
+                              : IconButton(
+                            tooltip: 'Очистить поиск',
                             onPressed: () {
                               searchCtrl.clear();
                               setSheetState(() {});
+                              HapticFeedback.selectionClick();
                             },
-                          )
-                              : null,
+                            icon: const Icon(Icons.close_rounded,
+                                color: _Zal.muted, size: 18),
+                          ),
                           filled: true,
-                          fillColor: _P.bg,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          fillColor: _Zal.paper,
+                          contentPadding:
+                          const EdgeInsets.symmetric(vertical: 13),
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: _P.divider, width: 1)),
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: _P.divider, width: 1)),
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: const BorderSide(color: _Zal.line)),
                           focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: _P.greenDeep.withOpacity(0.4), width: 1.5)),
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: const BorderSide(
+                                  color: _Zal.limeDark, width: 1.3)),
                         ),
                       ),
-                      const SizedBox(height: 10),
-
-                      // Список упражнений
+                      const SizedBox(height: 12),
                       Expanded(
                         child: filtered.isEmpty
                             ? Center(
-                            child: Text('Ничего не найдено',
+                            child: Text('Упражнения не найдены',
                                 style: GoogleFonts.inter(
-                                    color: _P.textMuted, fontSize: 13)))
+                                    color: _Zal.muted, fontSize: 12)))
                             : ListView.separated(
                           physics: const BouncingScrollPhysics(),
-                          // 🆕 ОТСТУП СНИЗУ, чтобы плавающая кнопка не перекрывала последние элементы
-                          padding: const EdgeInsets.only(bottom: 90),
+                          padding:
+                          const EdgeInsets.only(bottom: 105),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          separatorBuilder: (_, __) =>
+                          const SizedBox(height: 7),
                           itemBuilder: (context, index) {
                             final exercise = filtered[index];
                             final added = quickDay.exercises.any(
-                                    (item) => item.exerciseId == exercise.id);
-                            final accent = exercise.muscleGroups.isNotEmpty
-                                ? exercise.muscleGroups.first.color
-                                : _P.greenDeep;
+                                    (item) =>
+                                item.exerciseId == exercise.id);
+                            final accent =
+                            exercise.muscleGroups.isNotEmpty
+                                ? _Zal.limeDark
+                                : _Zal.sage;
                             final hasImage =
                                 exercise.imageUrl != null &&
                                     exercise.imageUrl!.isNotEmpty;
 
-                            // 🆕 НАЖАТИЕ НА ВСЮ СТРОКУ (GestureDetector обёртывает контейнер)
-                            return GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setSheetState(() {
-                                  if (added) {
-                                    quickDay.exercises.removeWhere(
-                                            (item) => item.exerciseId == exercise.id);
-                                  } else {
-                                    quickDay.exercises.add(WorkoutExercise(
-                                      id: 'quick_ex_${quickDay.exercises.length}',
-                                      exerciseId: exercise.id,
-                                      order: quickDay.exercises.length,
-                                      sets: [
-                                        ExerciseSet(
-                                            setNumber: 1, reps: 10, weight: 0)
-                                      ],
-                                    ));
-                                  }
-                                });
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: _P.bg,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                      color: added ? _P.greenDeep.withOpacity(0.3) : _P.divider,
-                                      width: added ? 1.2 : 0.6),
-                                ),
-                                child: ListTile(
-                                  contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                  leading: Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: accent.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: hasImage
-                                        ? _buildThumbImage(
-                                        exercise.imageUrl,
-                                        exercise.exerciseType.emoji,
-                                        40)
-                                        : Center(
-                                      child: Text(
-                                          exercise.exerciseType.emoji,
-                                          style: const TextStyle(fontSize: 18)),
-                                    ),
+                            return Material(
+                              color: _Zal.paper,
+                              borderRadius: BorderRadius.circular(16),
+                              child: InkWell(
+                                borderRadius:
+                                BorderRadius.circular(16),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setSheetState(() {
+                                    if (added) {
+                                      quickDay.exercises.removeWhere(
+                                              (item) =>
+                                          item.exerciseId ==
+                                              exercise.id);
+                                    } else {
+                                      quickDay.exercises.add(
+                                          WorkoutExercise(
+                                            id:
+                                            'quick_ex_${quickDay.exercises.length}',
+                                            exerciseId: exercise.id,
+                                            order:
+                                            quickDay.exercises.length,
+                                            sets: [
+                                              ExerciseSet(
+                                                  setNumber: 1,
+                                                  reps: 10,
+                                                  weight: 0)
+                                            ],
+                                          ));
+                                    }
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    borderRadius:
+                                    BorderRadius.circular(16),
+                                    border: Border.all(
+                                        color: added
+                                            ? _Zal.limeDark
+                                            .withOpacity(0.6)
+                                            : _Zal.line,
+                                        width: added ? 1.3 : 0.8),
                                   ),
-                                  title: Text(exercise.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                          color: _P.text,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14)),
-                                  // 🆕 ИКОНКА ТЕПЕРЬ ПРОСТО ВИЗУАЛЬНЫЙ ИНДИКАТОР (без своего GestureDetector)
-                                  trailing: Container(
-                                    width: 30,
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: added ? _P.greenSoft : Colors.transparent,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      added
-                                          ? Icons.check_circle_rounded
-                                          : Icons.check_circle_outline_rounded,
-                                      color: added ? _P.greenDeep : _P.divider,
-                                      size: 26,
-                                    ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 46,
+                                        height: 46,
+                                        clipBehavior:
+                                        Clip.antiAlias,
+                                        decoration: BoxDecoration(
+                                          color: accent.withOpacity(
+                                              0.13),
+                                          borderRadius:
+                                          BorderRadius.circular(
+                                              13),
+                                        ),
+                                        child: hasImage
+                                            ? _buildThumbImage(
+                                            exercise.imageUrl,
+                                            exercise
+                                                .exerciseType
+                                                .emoji,
+                                            46)
+                                            : Center(
+                                          child: Text(
+                                            exercise
+                                                .exerciseType
+                                                .emoji,
+                                            style: const TextStyle(
+                                                fontSize: 21),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Text(exercise.name,
+                                            maxLines: 2,
+                                            overflow: TextOverflow
+                                                .ellipsis,
+                                            style: GoogleFonts.inter(
+                                                color: _Zal.ink,
+                                                fontSize: 12,
+                                                fontWeight:
+                                                FontWeight
+                                                    .w700)),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: added
+                                              ? _Zal.lime
+                                              : _Zal.canvas,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          added
+                                              ? Icons.check_rounded
+                                              : Icons.add_rounded,
+                                          color: added
+                                              ? _Zal.forest
+                                              : _Zal.muted,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -2601,8 +2199,6 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                     ],
                   ),
                 ),
-
-                // 🆕 ПЛАВАЮЩАЯ КНОПКА "НАЧАТЬ" (поверх контента, не ломает Column)
                 if (canStart)
                   Positioned(
                     bottom: 24,
@@ -2610,48 +2206,38 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                     right: 0,
                     child: Center(
                       child: SizedBox(
-                        width: MediaQuery.of(ctx).size.width * 0.35, // ~1/3 ширины
+                        width: MediaQuery.of(ctx).size.width * 0.45,
                         height: 52,
-                        child: ElevatedButton(
+                        child: FilledButton.icon(
                           onPressed: () {
                             Navigator.pop(ctx);
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => ChangeNotifierProvider.value(
-                                  value: provider,
-                                  child: WorkoutExecutionScreen(
-                                      day: quickDay, isDark: false),
-                                ),
+                                builder: (_) =>
+                                    ChangeNotifierProvider.value(
+                                      value: provider,
+                                      child: WorkoutExecutionScreen(
+                                          day: quickDay, isDark: false),
+                                    ),
                               ),
                             );
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _P.greenDeep,
-                            foregroundColor: Colors.white,
-                            elevation: 4,
-                            shadowColor: _P.greenDeep.withOpacity(0.4),
+                          icon: const Icon(Icons.play_arrow_rounded,
+                              size: 20),
+                          label: Text(
+                              'НАЧАТЬ · ${quickDay.exercises.length}',
+                              style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.7),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1),
+                          style: FilledButton.styleFrom(
+                            foregroundColor: _Zal.forest,
+                            backgroundColor: _Zal.lime,
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16)),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.play_arrow_rounded, size: 20),
-                              const SizedBox(width: 6),
-                              // 🆕 Flexible + TextOverflow.ellipsis ГАРАНТИРОВАННО СПАСАЮТ ОТ RenderFlex OVERFLOW
-                              Flexible(
-                                child: Text(
-                                  'НАЧАТЬ · ${quickDay.exercises.length}',
-                                  style: GoogleFonts.inter(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 10,
-                                      letterSpacing: 0.5),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -2666,12 +2252,11 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  WEIGHT & PROFILE DIALOGS
+  //  WEIGHT DIALOG
   // ═════════════════════════════════════════════════════════
   Future<void> _showEditWeightDialog(UserFitnessProfile? profile) async {
-    final currentWeight = _savedWeight > 0
-        ? _savedWeight
-        : (profile?.currentWeight ?? 78.5);
+    final currentWeight =
+    _savedWeight > 0 ? _savedWeight : (profile?.currentWeight ?? 78.5);
     final controller =
     TextEditingController(text: currentWeight.toStringAsFixed(1));
 
@@ -2682,95 +2267,76 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       builder: (ctx) => Padding(
         padding:
         EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                          color: _P.divider,
-                          borderRadius: BorderRadius.circular(2))),
-                ),
-                const SizedBox(height: 20),
-                Text('ВАШ ВЕС',
-                    style: GoogleFonts.inter(
-                        color: _P.greenDeep,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.8)),
-                const SizedBox(height: 4),
-                Text('Вес тела',
-                    style: GoogleFonts.inter(
-                        color: _P.text,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.6)),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: controller,
-                  keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true),
-                  autofocus: true,
-                  textAlign: TextAlign.center,
+        child: _SheetFrame(
+          heightFactor: 0.55,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _SheetHandle(),
+              const SizedBox(height: 18),
+              Text('ВАШ ВЕС',
                   style: GoogleFonts.inter(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      color: _P.text),
-                  decoration: InputDecoration(
-                    suffixText: 'кг',
-                    suffixStyle: GoogleFonts.inter(
-                        color: _P.textMuted,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600),
-                    filled: true,
-                    fillColor: _P.bg,
-                    border: OutlineInputBorder(
+                      color: _Zal.limeDark,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.8)),
+              const SizedBox(height: 4),
+              Text('Вес тела',
+                  style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 20),
+              TextField(
+                controller: controller,
+                keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+                autofocus: true,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.manrope(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    color: _Zal.ink),
+                decoration: InputDecoration(
+                  suffixText: 'кг',
+                  suffixStyle: GoogleFonts.inter(
+                      color: _Zal.muted,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600),
+                  filled: true,
+                  fillColor: _Zal.paper,
+                  border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 18),
-                  ),
+                      borderSide: BorderSide.none),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 18),
                 ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      final v = double.tryParse(
-                          controller.text.replaceAll(',', '.'));
-                      if (v == null || v <= 0 || v > 500) {
-                        HapticFeedback.mediumImpact();
-                        return;
-                      }
-                      Navigator.pop(ctx, v);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _P.greenDeep,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                    ),
-                    child: Text('СОХРАНИТЬ',
-                        style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0)),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: () {
+                    final v = double.tryParse(
+                        controller.text.replaceAll(',', '.'));
+                    if (v == null || v <= 0 || v > 500) {
+                      HapticFeedback.mediumImpact();
+                      return;
+                    }
+                    Navigator.pop(ctx, v);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _Zal.lime,
+                    foregroundColor: _Zal.forest,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
+                  child: Text('СОХРАНИТЬ',
+                      style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2785,6 +2351,9 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     }
   }
 
+  // ═════════════════════════════════════════════════════════
+  //  PROFILE DIALOG
+  // ═════════════════════════════════════════════════════════
   void _showEditProfileDialog(FitnessProvider provider) {
     final controller = TextEditingController(
         text: _profileName.isNotEmpty
@@ -2804,56 +2373,38 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         builder: (sheetContext, setSheetState) {
           return Padding(
             padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 16,
-                bottom:
-                MediaQuery.of(sheetContext).viewInsets.bottom),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-              ),
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
+            child: _SheetFrame(
+              heightFactor: 0.78,
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                        width: 38,
-                        height: 5,
-                        decoration: BoxDecoration(
-                            color: _P.divider,
-                            borderRadius: BorderRadius.circular(3))),
-                  ),
-                  const SizedBox(height: 20),
+                  const _SheetHandle(),
+                  const SizedBox(height: 18),
                   Text('ПРОФИЛЬ',
                       style: GoogleFonts.inter(
-                          color: _P.greenDeep,
+                          color: _Zal.limeDark,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2.0)),
                   const SizedBox(height: 4),
                   Text('Атлет',
-                      style: GoogleFonts.inter(
-                          color: _P.text,
+                      style: GoogleFonts.manrope(
+                          color: _Zal.ink,
                           fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.8)),
+                          fontWeight: FontWeight.w900)),
                   const SizedBox(height: 20),
                   TextField(
                     controller: controller,
                     style: GoogleFonts.inter(
-                        color: _P.text,
+                        color: _Zal.ink,
                         fontSize: 17,
-                        fontWeight: FontWeight.w500),
+                        fontWeight: FontWeight.w600),
                     decoration: InputDecoration(
                       hintText: 'Введите имя',
-                      hintStyle:
-                      GoogleFonts.inter(color: _P.textMuted),
+                      hintStyle: GoogleFonts.inter(color: _Zal.muted),
                       filled: true,
-                      fillColor: _P.bg,
+                      fillColor: _Zal.paper,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 16),
                       border: OutlineInputBorder(
@@ -2864,7 +2415,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                   const SizedBox(height: 20),
                   Text('АВАТАР',
                       style: GoogleFonts.inter(
-                          color: _P.textMuted,
+                          color: _Zal.muted,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4)),
@@ -2883,12 +2434,13 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: selected ? _P.greenSoft : _P.bg,
+                            color:
+                            selected ? _Zal.sageSoft : _Zal.paper,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                                 color: selected
-                                    ? _P.greenDeep
-                                    : Colors.transparent,
+                                    ? _Zal.limeDark
+                                    : _Zal.line,
                                 width: 1.5),
                           ),
                           child: Center(
@@ -2898,10 +2450,11 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 22),
+                  const Spacer(),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    height: 52,
+                    child: FilledButton(
                       onPressed: () async {
                         final newName = controller.text.trim();
                         final prefs =
@@ -2919,12 +2472,9 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                         });
                         Navigator.pop(sheetContext);
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _P.greenDeep,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding:
-                        const EdgeInsets.symmetric(vertical: 16),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _Zal.lime,
+                        foregroundColor: _Zal.forest,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
@@ -2943,35 +2493,452 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     );
   }
 
+  // ═════════════════════════════════════════════════════════
+  //  ACHIEVEMENTS DATA
+  // ═════════════════════════════════════════════════════════
   List<Achievement> _getAchievements(FitnessProvider provider) {
     final stats = provider.getStats();
-    final streak = ((stats['currentStreak'] ?? 0) as num).toInt();
-    final total = ((stats['totalWorkouts'] ?? 0) as num).toInt();
-    final volume = ((stats['totalVolume'] ?? 0) as num).toDouble();
-    final week = ((stats['workoutsThisWeek'] ?? 0) as num).toInt();
+    final streak = _statInt(stats, 'currentStreak');
+    final total = _statInt(stats, 'totalWorkouts');
+    final volume = _statDouble(stats, 'totalVolume');
+    final week = _statInt(stats, 'workoutsThisWeek');
 
     double progress(num current, num goal) =>
         goal <= 0 ? 0 : (current / goal).clamp(0.0, 1.0).toDouble();
 
     return [
-      Achievement('🏁', 'Первый шаг', 'Проведи первую тренировку', 'Тренировки',
-          _P.greenDeep, total >= 1, progress(total, 1), '1 тренировка'),
-      Achievement('💪', 'Десятка', '10 полноценных тренировок', 'Тренировки',
-          _P.skyDeep, total >= 10, progress(total, 10), '10 тренировок'),
+      Achievement('🏁', 'Первый шаг', 'Проведи первую тренировку',
+          'Тренировки', _Zal.sage, total >= 1, progress(total, 1),
+          '1 тренировка'),
+      Achievement('💪', 'Десятка', '10 полноценных тренировок',
+          'Тренировки', _Zal.blue, total >= 10, progress(total, 10),
+          '10 тренировок'),
       Achievement('🎖️', 'Полтинник', 'Пройди отметку в 50 тренировок',
-          'Тренировки', _P.lavenderDeep, total >= 50, progress(total, 50),
+          'Тренировки', _Zal.rose, total >= 50, progress(total, 50),
           '50 тренировок'),
       Achievement('🔥', 'Серия 3', '3 дня тренировок подряд', 'Серии',
-          _P.peachDeep, streak >= 3, progress(streak, 3), '3 дня подряд'),
+          _Zal.peach, streak >= 3, progress(streak, 3), '3 дня подряд'),
       Achievement('🚀', 'Неделя силы', '7 дней тренировок подряд', 'Серии',
-          _P.lavenderDeep, streak >= 7, progress(streak, 7), '7 дней подряд'),
+          _Zal.rose, streak >= 7, progress(streak, 7), '7 дней подряд'),
       Achievement('🏋️', 'Тонна', 'Набери 10 000 кг тоннажа', 'Объёмы',
-          _P.peachDeep, volume >= 10000, progress(volume, 10000),
-          '10 000 кг'),
+          _Zal.peach, volume >= 10000, progress(volume, 10000), '10 000 кг'),
       Achievement('⚡', 'Неделя в ударе', '3 тренировки за неделю',
-          'Тренировки', _P.peachDeep, week >= 3, progress(week, 3),
+          'Тренировки', _Zal.yellow, week >= 3, progress(week, 3),
           '3 тренировки'),
     ];
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SHARED WIDGETS
+// ═══════════════════════════════════════════════════════════════════
+class _SectionBlock extends StatelessWidget {
+  final String number, title, subtitle;
+  final Color accent;
+  final String? action;
+  final VoidCallback? onAction;
+  final List<Widget> children;
+  const _SectionBlock({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    this.action,
+    this.onAction,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cb = onAction;
+    final label = action;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 30, 18, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                  width: 3,
+                  height: 35,
+                  decoration: BoxDecoration(
+                      color: accent, borderRadius: BorderRadius.circular(4))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(number,
+                              style: GoogleFonts.inter(
+                                  color: accent,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2)),
+                          const SizedBox(width: 8),
+                          Text(title,
+                              style: GoogleFonts.manrope(
+                                  color: _Zal.ink,
+                                  fontSize: 21,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.7)),
+                        ]),
+                    const SizedBox(height: 5),
+                    Text(subtitle,
+                        style: GoogleFonts.inter(
+                            color: _Zal.muted, fontSize: 10, height: 1.2)),
+                  ],
+                ),
+              ),
+              if (cb != null && label != null)
+                Material(
+                  color: _Zal.paper,
+                  borderRadius: BorderRadius.circular(30),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(30),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      cb();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 8),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(label,
+                            style: GoogleFonts.inter(
+                                color: _Zal.ink,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700)),
+                        const SizedBox(width: 5),
+                        const Icon(Icons.arrow_outward_rounded,
+                            color: _Zal.muted, size: 12),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _PressCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color color;
+  final EdgeInsets padding;
+  const _PressCard({
+    required this.child,
+    this.onTap,
+    this.color = _Zal.paper,
+    this.padding = const EdgeInsets.all(14),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+          HapticFeedback.selectionClick();
+          onTap!();
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          padding: padding,
+          decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _Zal.line, width: 1)),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressTrack extends StatelessWidget {
+  final double value;
+  final Color color, trackColor;
+  final double height;
+  const _ProgressTrack({
+    required this.value,
+    required this.color,
+    required this.trackColor,
+    this.height = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = value.clamp(0.0, 1.0).toDouble();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: SizedBox(
+        height: height,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            children: [
+              Positioned.fill(child: ColoredBox(color: trackColor)),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 750),
+                curve: Curves.easeOutCubic,
+                width: constraints.maxWidth * progress,
+                decoration: BoxDecoration(
+                    color: color, borderRadius: BorderRadius.circular(99)),
+              ),
+              if (progress > 0.025)
+                Positioned(
+                  left: (constraints.maxWidth * progress - height * 0.72)
+                      .clamp(0.0, constraints.maxWidth)
+                      .toDouble(),
+                  top: height * 0.16,
+                  child: Container(
+                      width: height * 0.68,
+                      height: height * 0.68,
+                      decoration: const BoxDecoration(
+                          color: Colors.white, shape: BoxShape.circle)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressRing extends StatelessWidget {
+  final double value;
+  final double size;
+  final Color color, track;
+  final String label;
+  const _ProgressRing({
+    required this.value,
+    required this.size,
+    required this.color,
+    required this.track,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, animated, __) => CircularProgressIndicator(
+                value: animated,
+                strokeWidth: 8,
+                strokeCap: StrokeCap.round,
+                backgroundColor: track,
+                valueColor: AlwaysStoppedAnimation(color),
+              ),
+            ),
+          ),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.3,
+                  height: 1.1)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppImage extends StatelessWidget {
+  final String? path;
+  final BoxFit fit;
+  final Widget? fallback;
+  const _AppImage({this.path, this.fit = BoxFit.cover, this.fallback});
+
+  @override
+  Widget build(BuildContext context) {
+    final source = path;
+    final placeholder = fallback ?? const SizedBox.shrink();
+    if (source == null || source.isEmpty) return placeholder;
+    if (source.startsWith('assets/')) {
+      return Image.asset(source,
+          fit: fit, errorBuilder: (_, __, ___) => placeholder);
+    }
+    if (source.startsWith('http://') || source.startsWith('https://')) {
+      return CachedNetworkImage(
+        imageUrl: source,
+        fit: fit,
+        placeholder: (_, __) => placeholder,
+        errorWidget: (_, __, ___) => placeholder,
+      );
+    }
+    return Image.file(File(source),
+        fit: fit, errorBuilder: (_, __, ___) => placeholder);
+  }
+}
+
+class _SheetFrame extends StatelessWidget {
+  final Widget child;
+  final double heightFactor;
+  const _SheetFrame({required this.child, required this.heightFactor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.sizeOf(context).height * heightFactor,
+      decoration: const BoxDecoration(
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+            padding: const EdgeInsets.fromLTRB(19, 10, 19, 10), child: child),
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+        width: 38,
+        height: 4,
+        decoration: BoxDecoration(
+            color: _Zal.line, borderRadius: BorderRadius.circular(5))),
+  );
+}
+
+class _BackgroundPickerSheet extends StatelessWidget {
+  final String selected;
+  final List<String> backgrounds;
+  final Map<String, String> labels;
+  const _BackgroundPickerSheet({
+    required this.selected,
+    required this.backgrounds,
+    required this.labels,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _SheetFrame(
+      heightFactor: 0.84,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SheetHandle(),
+          const SizedBox(height: 16),
+          Text('Фон экрана фитнеса',
+              style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text('${backgrounds.length} вариантов на выбор',
+              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5)),
+          const SizedBox(height: 15),
+          Expanded(
+            child: GridView.builder(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 18),
+              gridDelegate:
+              const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 9,
+                crossAxisSpacing: 9,
+                childAspectRatio: 0.9,
+              ),
+              itemCount: backgrounds.length,
+              itemBuilder: (context, index) {
+                final path = backgrounds[index];
+                final isSelected = path == selected;
+                final label = labels[path] ?? '';
+                return InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.pop(context, path);
+                  },
+                  borderRadius: BorderRadius.circular(15),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _AppImage(
+                            path: path,
+                            fit: BoxFit.cover,
+                            fallback:
+                            const ColoredBox(color: _Zal.forest2)),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Color(0xB9000000)
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 8,
+                          right: 6,
+                          bottom: 8,
+                          child: Row(children: [
+                            Expanded(
+                              child: Text(label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800)),
+                            ),
+                            if (isSelected)
+                              const Icon(Icons.check_circle_rounded,
+                                  color: _Zal.lime, size: 15),
+                          ]),
+                        ),
+                        if (isSelected)
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                    color: _Zal.lime, width: 3),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -1,10 +1,16 @@
-// features/fitness/ui/screens/program_summary_screen.dart
-// 🎨 design refinement: tokens, pressable, layered elevation, tabular figures
+// features/fitness/database/ui/screens/program_summary_screen.dart
+//
+// ZAL LIFE — EDITORIAL DARK REDESIGN
+// — Вся функциональность исходного экрана сохранена полностью.
+// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
+//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ═══════════════════════════════════════════════════════════════════
 import 'dart:math';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/enums.dart';
@@ -12,158 +18,60 @@ import '../../../models/fitness_models.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
 
-// ==================== POWER MODE TOKENS ====================
-
-class _Power {
-  static const Color heroBase = Color(0xFF050505);
-  static const Color heroDeep = Color(0xFF120700);
-
-  static const Color volt = Color(0xFFFF5500);
-  static const Color voltBright = Color(0xFFFF7A1A);
-  static const Color magma = Color(0xFFFF2D55);
-  static const Color plasma = Color(0xFFFFCC00);
-  static const Color ice = Color(0xFF00E5FF);
-  static const Color lime = Color(0xFFB4FF39);
-  static const Color green = Color(0xFF00C853);
-  static const Color red = Color(0xFFFF3B30);
-
-  static const Color darkBg = Color(0xFF0A0A0A);
-  static const Color darkCard = Color(0xFF1C1C1E);
-  static const Color darkCard2 = Color(0xFF2C2C2E);
-  static const Color lightBg = Color(0xFFF2F2F7);
-  static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color lightCard2 = Color(0xFFF9FAFB);
-
-  static Color bg(bool isDark) => isDark ? darkBg : lightBg;
-  static Color card(bool isDark) => isDark ? darkCard : lightCard;
-  static Color card2(bool isDark) => isDark ? darkCard2 : lightCard2;
-  static Color textPrimary(bool isDark) =>
-      isDark ? Colors.white : const Color(0xFF0A0A0A);
-  static Color textSecondary(bool isDark) => isDark
-      ? Colors.white.withOpacity(0.62)
-      : const Color(0xFF3C3C43).withOpacity(0.62);
-  static Color textTertiary(bool isDark) => isDark
-      ? Colors.white.withOpacity(0.32)
-      : const Color(0xFF3C3C43).withOpacity(0.32);
-  static Color separator(bool isDark) =>
-      isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06);
-
-  static List<BoxShadow> softGlow(Color color, {double strength = 0.18}) => [
-    BoxShadow(color: color.withOpacity(strength), blurRadius: 16),
-  ];
-
-  static List<BoxShadow> glow(
-      Color color, {
-        double strength = 0.4,
-        double blur = 24,
-      }) =>
-      [
-        BoxShadow(
-          color: color.withOpacity(strength),
-          blurRadius: blur,
-          offset: const Offset(0, 6),
-        ),
-      ];
-
-  static List<BoxShadow> cardShadow(bool isDark, Color tint) => isDark
-      ? [
-    BoxShadow(
-      color: Colors.black.withOpacity(0.45),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: Colors.black.withOpacity(0.25),
-      blurRadius: 14,
-      offset: const Offset(0, 6),
-    ),
-  ]
-      : [
-    BoxShadow(
-      color: tint.withOpacity(0.04),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: tint.withOpacity(0.06),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
-  ];
+// ═══════════════════════════════════════════════════════════════════
+//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+// ═══════════════════════════════════════════════════════════════════
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
-class _R {
-  static const xs = 8.0;
-  static const sm = 12.0;
-  static const md = 14.0;
-  static const lg = 18.0;
-  static const xl = 22.0;
-  static const xxl = 28.0;
+class _T {
+  static TextStyle title1 = GoogleFonts.manrope(
+      fontSize: 24,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.8,
+      color: _Zal.ink);
+  static TextStyle title2 = GoogleFonts.manrope(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.6,
+      color: _Zal.ink);
+  static TextStyle headline = GoogleFonts.manrope(
+      fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle body = GoogleFonts.inter(
+      fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle caption = GoogleFonts.inter(
+      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle overline = GoogleFonts.inter(
+      fontSize: 10,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.4,
+      color: _Zal.muted);
+  static TextStyle number = GoogleFonts.manrope(
+      fontWeight: FontWeight.w800,
+      fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
-class _Sp {
-  static const xs = 4.0;
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 20.0;
-  static const xxl = 24.0;
-}
-
-class _Num {
-  static const _feat = <FontFeature>[FontFeature.tabularFigures()];
-  static TextStyle t(TextStyle base) => base.copyWith(fontFeatures: _feat);
-}
-
-// ==================== PRESSABLE ====================
-
-class _Pressable extends StatefulWidget {
-  const _Pressable({
-    required this.child,
-    required this.onTap,
-    this.scale = 0.97,
-    this.haptic = true,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final double scale;
-  final bool haptic;
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  bool _pressed = false;
-
-  void _set(bool v) {
-    if (_pressed != v) setState(() => _pressed = v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      onTap: () {
-        if (widget.haptic) HapticFeedback.lightImpact();
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? widget.scale : 1.0,
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-// ==================== SCREEN ====================
-
+// ═══════════════════════════════════════════════════════════════════
+//  SCREEN
+// ═══════════════════════════════════════════════════════════════════
 class ProgramSummaryScreen extends StatefulWidget {
   final ProgramSession session;
   final WorkoutProgram program;
@@ -173,7 +81,7 @@ class ProgramSummaryScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.program,
-    required this.isDark,
+    this.isDark = true,
   });
 
   @override
@@ -189,7 +97,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
     super.initState();
     _heroController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 1200),
     )..forward();
     HapticFeedback.heavyImpact();
   }
@@ -224,14 +132,14 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
       return (
       label: 'КМ',
       value: km.toStringAsFixed(km >= 10 ? 1 : 2),
-      color: _Power.ice,
+      color: _Zal.blue,
       );
     }
     if (rounds > 0) {
       return (
       label: 'РАУНД',
       value: rounds.toStringAsFixed(0),
-      color: _Power.plasma,
+      color: _Zal.peach,
       );
     }
     if (kg > 0) {
@@ -240,7 +148,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
       value: kg >= 1000
           ? '${(kg / 1000).toStringAsFixed(1)}k'
           : kg.toStringAsFixed(0),
-      color: _Power.lime,
+      color: _Zal.limeDark,
       );
     }
     if (sec > 0) {
@@ -248,16 +156,16 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         return (
         label: 'ЧАС',
         value: (sec / 3600).toStringAsFixed(1),
-        color: _Power.ice,
+        color: _Zal.sage,
         );
       }
       return (
       label: 'МИН',
       value: (sec / 60).toStringAsFixed(0),
-      color: _Power.ice,
+      color: _Zal.sage,
       );
     }
-    return (label: '—', value: '0', color: _Power.textTertiary(true));
+    return (label: '—', value: '0', color: _Zal.muted);
   }
 
   ExerciseFormat _formatFor(Exercise ex) => ex.resolveFormat();
@@ -291,28 +199,27 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         (summary['durationDays'] as num?)?.toInt() ?? session.durationDays;
 
     return Scaffold(
-      backgroundColor: _Power.bg(isDark),
+      backgroundColor: _Zal.canvas,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
           _buildHero(isDark, program, session, durationDays),
-
           SliverPadding(
-            padding: const EdgeInsets.all(_Sp.lg),
+            padding: const EdgeInsets.fromLTRB(18, 24, 18, 40),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _buildMainStats(
                     isDark, session, completedDays, totalDays, durationDays),
-                const SizedBox(height: _Sp.lg),
+                const SizedBox(height: 16),
                 _buildCompletionChart(
                     isDark, completedDays, skippedDays, totalDays),
-                const SizedBox(height: _Sp.lg),
+                const SizedBox(height: 16),
                 _buildExerciseProgress(isDark),
-                const SizedBox(height: _Sp.lg),
+                const SizedBox(height: 16),
                 _buildPerformanceHighlights(isDark, session),
-                const SizedBox(height: _Sp.lg),
+                const SizedBox(height: 16),
                 _buildDailyTimeline(isDark, session, program),
-                const SizedBox(height: _Sp.xxl + 4),
+                const SizedBox(height: 32),
                 _buildActionButtons(isDark, session),
                 const SizedBox(height: 40),
               ]),
@@ -339,56 +246,41 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF050505),
-              Color(0xFF0F0700),
-              Color(0xFF1A0A00),
-            ],
-            stops: [0.0, 0.55, 1.0],
+            colors: [_Zal.forest, _Zal.canvas, _Zal.dark],
           ),
         ),
         child: Stack(
-          clipBehavior: Clip.none,
           children: [
-            // Bottom accent line
             Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 2,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      _Power.volt.withOpacity(0.0),
-                      _Power.volt,
-                      _Power.magma,
-                      _Power.volt,
-                      _Power.volt.withOpacity(0.0),
-                    ],
+              top: -100,
+              right: -100,
+              child: IgnorePointer(
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [
+                      _Zal.limeDark.withOpacity(0.15),
+                      Colors.transparent
+                    ]),
                   ),
                 ),
               ),
             ),
-            // Warm radial glow behind trophy
             Positioned(
-              top: 40,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: IgnorePointer(
-                  child: Container(
-                    width: 300,
-                    height: 300,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          _Power.volt.withOpacity(0.18),
-                          _Power.volt.withOpacity(0.0),
-                        ],
-                      ),
-                    ),
+              bottom: -50,
+              left: -50,
+              child: IgnorePointer(
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [
+                      _Zal.yellow.withOpacity(0.08),
+                      Colors.transparent
+                    ]),
                   ),
                 ),
               ),
@@ -397,36 +289,33 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
               bottom: false,
               child: Column(
                 children: [
-                  Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding:
-                      const EdgeInsets.fromLTRB(_Sp.lg, _Sp.sm, _Sp.lg, 0),
-                      child: _Pressable(
-                        onTap: () => Navigator.pop(context),
-                        scale: 0.9,
-                        haptic: false,
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.08),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.1),
-                              width: 0.5,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: _Zal.paper,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: _Zal.line),
                             ),
-                          ),
-                          child: const Icon(
-                            Icons.close_rounded,
-                            color: Colors.white,
-                            size: 20,
+                            child: const Icon(Icons.close_rounded,
+                                color: _Zal.ink, size: 20),
                           ),
                         ),
-                      ),
+                        const Spacer(),
+                        Text('ИТОГИ',
+                            style: _T.overline.copyWith(color: _Zal.limeDark)),
+                        const Spacer(),
+                        const SizedBox(width: 40),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: _Sp.xs),
+                  const SizedBox(height: 24),
                   AnimatedBuilder(
                     animation: _heroController,
                     builder: (ctx, child) {
@@ -438,131 +327,60 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                         child: child,
                       );
                     },
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        ...List.generate(8, (i) {
-                          return Transform.rotate(
-                            angle: (i * pi / 4),
-                            child: Container(
-                              width: 2,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    _Power.plasma.withOpacity(0.5),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                        Container(
-                          width: 160,
-                          height: 160,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                _Power.volt.withOpacity(0.35),
-                                _Power.volt.withOpacity(0.05),
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.4, 1.0],
-                            ),
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _Zal.paper,
+                        border: Border.all(
+                            color: _Zal.limeDark.withOpacity(0.4), width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _Zal.limeDark.withOpacity(0.2),
+                            blurRadius: 40,
+                            spreadRadius: -10,
                           ),
-                        ),
-                        Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: _Power.darkCard,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _Power.volt.withOpacity(0.6),
-                              width: 2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _Power.volt.withOpacity(0.5),
-                                blurRadius: 40,
-                              ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Text(
-                              '🏆',
-                              style: TextStyle(fontSize: 60),
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: const Center(
+                        child: Text('🏆', style: TextStyle(fontSize: 56)),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: _Sp.xxl),
-                  const Text(
-                    'ПРОГРАММА ЗАВЕРШЕНА',
-                    style: TextStyle(
-                      color: _Power.volt,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2.4,
-                    ),
-                  ),
-                  const SizedBox(height: _Sp.sm),
+                  const SizedBox(height: 24),
+                  Text('ПРОГРАММА ЗАВЕРШЕНА',
+                      style: _T.overline.copyWith(color: _Zal.limeDark)),
+                  const SizedBox(height: 8),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: _Sp.xxl),
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Text(
                       program.name,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1.0,
-                        height: 1.1,
-                      ),
+                      style: _T.title1.copyWith(fontSize: 28, color: _Zal.ink),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Text(
                     '${_formatDate(session.startDate)} — ${_formatDate(session.endDate ?? DateTime.now())}',
-                    style: _Num.t(TextStyle(
-                      color: Colors.white.withOpacity(0.5),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    )),
+                    style: _T.caption.copyWith(color: _Zal.muted),
                   ),
-                  const SizedBox(height: _Sp.lg),
+                  const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _R.md,
-                      vertical: 7,
-                    ),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.1),
-                        width: 0.5,
-                      ),
+                      color: _Zal.limeDark.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border:
+                      Border.all(color: _Zal.limeDark.withOpacity(0.3)),
                     ),
                     child: Text(
                       _getDifficultyLabel(session.difficulty).toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.4,
-                        height: 1,
-                      ),
+                      style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9),
                     ),
                   ),
-                  const SizedBox(height: _Sp.xxl + 4),
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -597,156 +415,107 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
     final dominant = _dominantMetric();
 
     return Container(
-      padding: const EdgeInsets.all(_Sp.xl),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Power.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl),
-        border: Border.all(color: _Power.separator(isDark), width: 0.5),
-        boxShadow: _Power.cardShadow(isDark, _Power.plasma),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _iconBadge(
-                icon: Icons.emoji_events_rounded,
-                color: _Power.plasma,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'ИТОГИ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.8,
-                  color: _Power.textPrimary(isDark),
-                ),
-              ),
+              _iconBadge(Icons.emoji_events_rounded, _Zal.yellow),
+              const SizedBox(width: 12),
+              Text('ОСНОВНЫЕ ПОКАЗАТЕЛИ', style: _T.overline),
             ],
           ),
-          const SizedBox(height: _Sp.xl),
+          const SizedBox(height: 24),
           Row(
             children: [
+              _buildMainStat('📅', '$duration', 'ДНЕЙ', _Zal.blue),
+              _mainDivider(),
               _buildMainStat(
-                isDark,
-                emoji: '📅',
-                value: '$duration',
-                label: 'ДНЕЙ',
-                color: _Power.ice,
-              ),
-              _mainDivider(isDark),
+                  '🏋️', '${session.totalWorkoutsCompleted}', 'ТРЕН.', _Zal.peach),
+              _mainDivider(),
               _buildMainStat(
-                isDark,
-                emoji: '🏋️',
-                value: '${session.totalWorkoutsCompleted}',
-                label: 'ТРЕН.',
-                color: _Power.volt,
-              ),
-              _mainDivider(isDark),
-              _buildMainStat(
-                isDark,
-                emoji: dominant.label == 'КМ'
+                dominant.label == 'КМ'
                     ? '📏'
                     : dominant.label == 'РАУНД'
                     ? '🥊'
                     : dominant.label == 'КГ'
                     ? '⚡'
                     : '⏱️',
-                value: dominant.value,
-                label: dominant.label,
-                color: dominant.color,
+                dominant.value,
+                dominant.label,
+                dominant.color,
               ),
             ],
           ),
-
           if (_totalByMetric.isNotEmpty) ...[
-            const SizedBox(height: _R.md),
-            Container(height: 0.5, color: _Power.separator(isDark)),
-            const SizedBox(height: _R.md),
+            const SizedBox(height: 20),
+            Container(height: 1, color: _Zal.line),
+            const SizedBox(height: 20),
             _buildAllMetricsRow(isDark),
           ],
-
-          const SizedBox(height: _Sp.xl),
-          if (total > 0) ...[
+          const SizedBox(height: 24),
+          if (total > 0)
             Container(
-              padding: const EdgeInsets.all(_R.md),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: _Power.card2(isDark),
-                borderRadius: BorderRadius.circular(_R.md),
+                color: _Zal.forest2,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _Zal.line),
               ),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      const Icon(
-                        Icons.flag_rounded,
-                        size: 15,
-                        color: _Power.volt,
-                      ),
-                      const SizedBox(width: _Sp.sm),
-                      Text(
-                        'ВЫПОЛНЕНО $completed ИЗ $total',
-                        style: _Num.t(TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0,
-                          color: _Power.textSecondary(isDark),
-                        )),
-                      ),
+                      const Icon(Icons.flag_rounded,
+                          size: 16, color: _Zal.limeDark),
+                      const SizedBox(width: 8),
+                      Text('ВЫПОЛНЕНО $completed ИЗ $total',
+                          style: _T.overline.copyWith(
+                              color: _Zal.muted, fontSize: 9)),
                       const Spacer(),
-                      Text(
-                        '${((completed / total) * 100).toInt()}%',
-                        style: _Num.t(const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.4,
-                          color: _Power.volt,
-                        )),
-                      ),
+                      Text('${((completed / total) * 100).toInt()}%',
+                          style: _T.number.copyWith(
+                              fontSize: 18, color: _Zal.limeDark)),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
                       value: total > 0
                           ? (completed / total).clamp(0.0, 1.0)
                           : 0.0,
-                      backgroundColor: _Power.separator(isDark),
-                      valueColor: const AlwaysStoppedAnimation(_Power.volt),
+                      backgroundColor: _Zal.line,
+                      valueColor: const AlwaysStoppedAnimation(_Zal.limeDark),
                       minHeight: 6,
                     ),
                   ),
                 ],
               ),
-            ),
-          ] else
+            )
+          else
             Container(
-              padding: const EdgeInsets.all(_R.md),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: _Power.plasma.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(_R.md),
-                border: Border.all(
-                  color: _Power.plasma.withOpacity(0.25),
-                  width: 0.8,
-                ),
+                color: _Zal.forest2,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _Zal.line),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    color: _Power.plasma,
-                    size: 18,
-                  ),
-                  const SizedBox(width: _Sp.sm),
+                  const Icon(Icons.info_outline_rounded,
+                      color: _Zal.muted, size: 18),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Нет данных о выполнении',
-                      style: TextStyle(
-                        color: _Power.textSecondary(isDark),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: _T.body.copyWith(color: _Zal.muted),
                     ),
                   ),
                 ],
@@ -757,27 +526,16 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
     );
   }
 
-  Widget _iconBadge({
-    required IconData icon,
-    required Color color,
-    double size = 32,
-  }) {
+  Widget _iconBadge(IconData icon, Color color) {
     return Container(
-      width: size,
-      height: size,
+      width: 32,
+      height: 32,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withOpacity(0.20),
-            color.withOpacity(0.06),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.31),
-        boxShadow: _Power.softGlow(color, strength: 0.18),
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withOpacity(0.25)),
       ),
-      child: Icon(icon, color: color, size: size * 0.55),
+      child: Icon(icon, color: color, size: 16),
     );
   }
 
@@ -787,41 +545,22 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
 
     void addChip(String emoji, String value, String label, Color color) {
       chips.add(Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: color.withOpacity(0.25),
-            width: 0.6,
-          ),
+          color: _Zal.forest2,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 11)),
-            const SizedBox(width: 5),
-            Text(
-              value,
-              style: _Num.t(TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.2,
-                height: 1,
-                color: color,
-              )),
-            ),
-            const SizedBox(width: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.6,
-                height: 1,
-                color: color.withOpacity(0.85),
-              ),
-            ),
+            Text(emoji, style: const TextStyle(fontSize: 12)),
+            const SizedBox(width: 6),
+            Text(value,
+                style: _T.number.copyWith(fontSize: 14, color: color)),
+            const SizedBox(width: 4),
+            Text(label,
+                style: _T.overline.copyWith(fontSize: 8, color: _Zal.muted)),
           ],
         ),
       ));
@@ -835,58 +574,57 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
             ? '${(kg / 1000).toStringAsFixed(1)}k'
             : kg.toStringAsFixed(0),
         'КГ',
-        _Power.lime,
+        _Zal.limeDark,
       );
     }
     if ((m['km'] ?? 0) > 0) {
       final km = m['km']!;
-      addChip('📏', km.toStringAsFixed(km >= 10 ? 1 : 2), 'КМ', _Power.ice);
+      addChip('📏', km.toStringAsFixed(km >= 10 ? 1 : 2), 'КМ', _Zal.blue);
     }
     if ((m['rounds'] ?? 0) > 0) {
-      addChip('🥊', m['rounds']!.toStringAsFixed(0), 'РАУНД', _Power.plasma);
+      addChip('🥊', m['rounds']!.toStringAsFixed(0), 'РАУНД', _Zal.peach);
     }
     if ((m['sec'] ?? 0) > 0) {
       final sec = m['sec']!;
       final label = sec >= 3600
           ? '${(sec / 3600).toStringAsFixed(1)}ч'
           : '${(sec / 60).toStringAsFixed(0)}м';
-      addChip('⏱️', label, 'ВРЕМЯ', _Power.ice);
+      addChip('⏱️', label, 'ВРЕМЯ', _Zal.sage);
     }
     if ((m['punches'] ?? 0) > 0) {
-      addChip('👊', m['punches']!.toStringAsFixed(0), 'УДАР', _Power.magma);
+      addChip('👊', m['punches']!.toStringAsFixed(0), 'УДАР', _Zal.rose);
     }
     if ((m['kcal'] ?? 0) > 0) {
-      addChip('🔥', m['kcal']!.toStringAsFixed(0), 'ККАЛ', _Power.magma);
+      addChip('🔥', m['kcal']!.toStringAsFixed(0), 'ККАЛ', _Zal.peach);
     }
     if ((m['reps'] ?? 0) > 0 && (m['kg'] ?? 0) == 0) {
-      addChip('🔢', m['reps']!.toStringAsFixed(0), 'ПОВТ', _Power.volt);
+      addChip('🔢', m['reps']!.toStringAsFixed(0), 'ПОВТ', _Zal.yellow);
     }
 
     if (chips.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.start,
       children: chips,
     );
   }
 
-  Widget _mainDivider(bool isDark) {
+  Widget _mainDivider() {
     return Container(
-      width: 0.5,
+      width: 1,
       height: 40,
-      color: _Power.separator(isDark),
+      color: _Zal.line,
     );
   }
 
   Widget _buildMainStat(
-      bool isDark, {
-        required String emoji,
-        required String value,
-        required String label,
-        required Color color,
-      }) {
+      String emoji,
+      String value,
+      String label,
+      Color color,
+      ) {
     return Expanded(
       child: Column(
         children: [
@@ -894,39 +632,27 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  color.withOpacity(0.22),
-                  color.withOpacity(0.06),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(_R.sm),
-              boxShadow: _Power.softGlow(color, strength: 0.18),
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: color.withOpacity(0.25)),
             ),
             alignment: Alignment.center,
             child: Text(emoji, style: const TextStyle(fontSize: 20)),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             value,
-            style: _Num.t(TextStyle(
+            style: _T.number.copyWith(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.9,
-              height: 1,
-              color: _Power.textPrimary(isDark),
-            )),
+              color: _Zal.ink,
+            ),
           ),
-          const SizedBox(height: _Sp.xs),
+          const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 8,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.4,
-              color: _Power.textTertiary(isDark),
+            style: _T.overline.copyWith(
+              fontSize: 9,
+              color: _Zal.muted,
             ),
           ),
         ],
@@ -947,47 +673,36 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
     final rest = total - completed - skipped;
 
     return Container(
-      padding: const EdgeInsets.all(_Sp.xl),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Power.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl),
-        border: Border.all(color: _Power.separator(isDark), width: 0.5),
-        boxShadow: _Power.cardShadow(isDark, _Power.ice),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _iconBadge(icon: Icons.pie_chart_rounded, color: _Power.ice),
-              const SizedBox(width: 10),
-              Text(
-                'РАСПРЕДЕЛЕНИЕ ДНЕЙ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.6,
-                  color: _Power.textPrimary(isDark),
-                ),
-              ),
+              _iconBadge(Icons.pie_chart_rounded, _Zal.blue),
+              const SizedBox(width: 12),
+              Text('РАСПРЕДЕЛЕНИЕ ДНЕЙ', style: _T.overline),
             ],
           ),
-          const SizedBox(height: _Sp.xl),
+          const SizedBox(height: 24),
           Row(
             children: [
               SizedBox(
-                width: 130,
-                height: 130,
+                width: 120,
+                height: 120,
                 child: CustomPaint(
                   painter: _DonutChartPainter(
                     segments: [
-                      _ChartSegment(completed.toDouble(), _Power.green),
-                      _ChartSegment(skipped.toDouble(), _Power.red),
+                      _ChartSegment(completed.toDouble(), _Zal.limeDark),
+                      _ChartSegment(skipped.toDouble(), _Zal.rose),
                       _ChartSegment(
                         rest.toDouble().clamp(0, double.infinity),
-                        isDark
-                            ? Colors.white.withOpacity(0.12)
-                            : Colors.grey.shade300,
+                        _Zal.line,
                       ),
                     ],
                     isDark: isDark,
@@ -996,61 +711,28 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '$completed',
-                          style: _Num.t(TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.4,
-                            height: 1,
-                            color: _Power.textPrimary(isDark),
-                          )),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'ДНЕЙ',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.4,
-                            color: _Power.textTertiary(isDark),
-                          ),
-                        ),
+                        Text('$completed',
+                            style: _T.number.copyWith(
+                                fontSize: 32, color: _Zal.ink)),
+                        Text('ДНЕЙ',
+                            style: _T.overline.copyWith(
+                                fontSize: 8, color: _Zal.muted)),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: _Sp.xl),
+              const SizedBox(width: 24),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildLegendRow(
-                      isDark,
-                      _Power.green,
-                      'Выполнено',
-                      '$completed',
-                      total,
-                    ),
-                    const SizedBox(height: _R.md),
-                    _buildLegendRow(
-                      isDark,
-                      _Power.red,
-                      'Пропущено',
-                      '$skipped',
-                      total,
-                    ),
-                    const SizedBox(height: _R.md),
-                    _buildLegendRow(
-                      isDark,
-                      isDark
-                          ? Colors.white.withOpacity(0.3)
-                          : Colors.grey.shade400,
-                      'Отдых',
-                      '$rest',
-                      total,
-                    ),
+                        _Zal.limeDark, 'Выполнено', '$completed', total),
+                    const SizedBox(height: 12),
+                    _buildLegendRow(_Zal.rose, 'Пропущено', '$skipped', total),
+                    const SizedBox(height: 12),
+                    _buildLegendRow(_Zal.muted, 'Отдых', '$rest', total),
                   ],
                 ),
               ),
@@ -1062,7 +744,6 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
   }
 
   Widget _buildLegendRow(
-      bool isDark,
       Color color,
       String label,
       String value,
@@ -1083,50 +764,37 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: BorderRadius.circular(3),
-                boxShadow: _Power.softGlow(color, strength: 0.4),
               ),
             ),
-            const SizedBox(width: _Sp.sm),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.1,
-                  color: _Power.textSecondary(isDark),
-                ),
+                style: _T.caption.copyWith(color: _Zal.ink, fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
             Text(
               value,
-              style: _Num.t(TextStyle(
+              style: _T.number.copyWith(
                 fontSize: 14,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-                height: 1,
-                color: _Power.textPrimary(isDark),
-              )),
+                color: _Zal.ink,
+              ),
             ),
-            const SizedBox(width: _Sp.xs),
+            const SizedBox(width: 4),
             Text(
               '($percent%)',
-              style: _Num.t(TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: _Power.textTertiary(isDark),
-              )),
+              style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted),
             ),
           ],
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(2),
           child: LinearProgressIndicator(
             value: progressValue,
             backgroundColor: color.withOpacity(0.15),
             valueColor: AlwaysStoppedAnimation<Color>(color),
-            minHeight: 3,
+            minHeight: 4,
           ),
         ),
       ],
@@ -1179,48 +847,35 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
     final top = items.take(5).toList();
 
     return Container(
-      padding: const EdgeInsets.all(_Sp.xl),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Power.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl),
-        border: Border.all(color: _Power.separator(isDark), width: 0.5),
-        boxShadow: _Power.cardShadow(isDark, _Power.green),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _iconBadge(icon: Icons.trending_up_rounded, color: _Power.green),
-              const SizedBox(width: 10),
+              _iconBadge(Icons.trending_up_rounded, _Zal.limeDark),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'ПРОГРЕСС ПО УПРАЖНЕНИЯМ',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.6,
-                        color: _Power.textPrimary(isDark),
-                      ),
-                    ),
+                    Text('ПРОГРЕСС ПО УПРАЖНЕНИЯМ', style: _T.overline),
                     const SizedBox(height: 2),
                     Text(
                       'Топ-${top.length} по росту',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: _Power.textTertiary(isDark),
-                      ),
+                      style: _T.caption.copyWith(fontSize: 10),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 20),
           ...top.map((item) => _buildExerciseProgressCard(isDark, item)),
         ],
       ),
@@ -1323,17 +978,15 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
       bool isDark, _ExerciseProgressItem item) {
     final stat = item.stat;
     final isPositive = stat.isPositive;
-    final accent = item.exercise.muscleGroups.isNotEmpty
-        ? item.exercise.muscleGroups.first.color
-        : _Power.volt;
+    final accent = _Zal.limeDark;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: _R.md),
-      padding: const EdgeInsets.all(_R.md),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _Power.card2(isDark),
-        borderRadius: BorderRadius.circular(_R.lg - 2),
-        boxShadow: _Power.cardShadow(isDark, accent),
+        color: _Zal.forest2,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1341,153 +994,72 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      accent.withOpacity(0.22),
-                      accent.withOpacity(0.06),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(_R.sm - 1),
-                  boxShadow: _Power.softGlow(accent, strength: 0.18),
+                  color: accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: accent.withOpacity(0.25)),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  item.exercise.exerciseType.emoji,
-                  style: const TextStyle(fontSize: 18),
-                ),
+                child: Text(item.exercise.exerciseType.emoji,
+                    style: const TextStyle(fontSize: 20)),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.exercise.name,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: _Power.textPrimary(isDark),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: _Power.ice.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            '${item.format.emoji} ${item.format.shortName}',
-                            style: const TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.4,
-                              height: 1,
-                              color: _Power.ice,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${item.workoutsCount} ${_getWorkoutsWord(item.workoutsCount)}',
-                          style: _Num.t(TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: _Power.textTertiary(isDark),
-                          )),
-                        ),
-                      ],
-                    ),
+                    Text(item.exercise.name,
+                        style: _T.headline.copyWith(fontSize: 14),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 4),
+                    Text('${item.format.shortName} · ${item.workoutsCount} трен.',
+                        style: _T.caption.copyWith(fontSize: 10)),
                   ],
                 ),
               ),
               if (stat.percentChange != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _Sp.sm,
-                    vertical: 5,
-                  ),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: (isPositive ? _Power.green : _Power.red)
-                        .withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(9),
+                    color: (isPositive ? _Zal.limeDark : _Zal.rose)
+                        .withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isPositive
-                            ? Icons.arrow_upward_rounded
-                            : Icons.arrow_downward_rounded,
-                        size: 11,
-                        color: isPositive ? _Power.green : _Power.red,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${stat.percentChange! >= 0 ? "+" : ""}${stat.percentChange!.toStringAsFixed(0)}%',
-                        style: _Num.t(TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.2,
-                          height: 1,
-                          color: isPositive ? _Power.green : _Power.red,
-                        )),
-                      ),
-                    ],
+                  child: Text(
+                    '${stat.percentChange! >= 0 ? "+" : ""}${stat.percentChange!.toStringAsFixed(0)}%',
+                    style: _T.number.copyWith(
+                        fontSize: 12,
+                        color: isPositive ? _Zal.limeDark : _Zal.rose),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: _R.md),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _Power.card(isDark),
-              borderRadius: BorderRadius.circular(_R.sm),
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _Zal.line),
             ),
             child: Row(
               children: [
+                _buildChangeChip('БЫЛО', stat.fromValue, _Zal.muted),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_rounded,
+                    size: 14, color: _Zal.muted),
+                const SizedBox(width: 8),
                 _buildChangeChip(
-                  isDark,
-                  'БЫЛО',
-                  stat.fromValue,
-                  _Power.textSecondary(isDark),
-                ),
-                const SizedBox(width: _Sp.sm),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 14,
-                  color: _Power.textTertiary(isDark),
-                ),
-                const SizedBox(width: _Sp.sm),
-                _buildChangeChip(
-                  isDark,
-                  'СТАЛО',
-                  stat.toValue,
-                  isPositive ? _Power.green : _Power.red,
-                ),
-                const SizedBox(width: _Sp.sm),
-                Text(
-                  stat.deltaLabel,
-                  style: _Num.t(TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
-                    height: 1,
-                    color: isPositive ? _Power.green : _Power.red,
-                  )),
-                ),
+                    'СТАЛО', stat.toValue, isPositive ? _Zal.limeDark : _Zal.rose),
+                const Spacer(),
+                Text(stat.deltaLabel,
+                    style: _T.number.copyWith(
+                        fontSize: 14,
+                        color: isPositive ? _Zal.limeDark : _Zal.rose)),
               ],
             ),
           ),
@@ -1497,42 +1069,31 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
   }
 
   Widget _buildChangeChip(
-      bool isDark,
       String label,
       String value,
       Color color,
       ) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: _Sp.sm),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-                height: 1,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: _Sp.xs),
+            Text(label,
+                style: _T.overline.copyWith(
+                    fontSize: 8, color: color, letterSpacing: 1.0)),
+            const SizedBox(height: 4),
             Text(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _Num.t(TextStyle(
+              style: _T.number.copyWith(
                 fontSize: 13,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-                height: 1,
-                color: _Power.textPrimary(isDark),
-              )),
+                color: _Zal.ink,
+              ),
             ),
           ],
         ),
@@ -1561,7 +1122,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🔥',
         title: 'Серия ${session.longestStreak} дней',
         subtitle: 'Максимальная серия без пропусков',
-        color: _Power.volt,
+        color: _Zal.peach,
       ));
     }
     if (kg >= 10000) {
@@ -1569,7 +1130,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '💪',
         title: '10 000+ КГ',
         subtitle: 'Общий тоннаж превысил 10 тонн',
-        color: _Power.ice,
+        color: _Zal.blue,
       ));
     }
     if (kg >= 50000) {
@@ -1577,7 +1138,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🏋️',
         title: '50 000+ КГ',
         subtitle: 'Полсотни тонн за программу',
-        color: _Power.magma,
+        color: _Zal.rose,
       ));
     }
     if (km >= 10) {
@@ -1585,7 +1146,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🏃',
         title: '10+ КМ',
         subtitle: 'Первые 10 километров пройдены',
-        color: _Power.ice,
+        color: _Zal.blue,
       ));
     }
     if (km >= 50) {
@@ -1593,7 +1154,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🌍',
         title: '50+ КМ',
         subtitle: 'Полсотни километров',
-        color: _Power.lime,
+        color: _Zal.limeDark,
       ));
     }
     if (rounds >= 50) {
@@ -1601,7 +1162,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🥊',
         title: '50+ РАУНДОВ',
         subtitle: 'Пятьдесят раундов на ринге',
-        color: _Power.plasma,
+        color: _Zal.yellow,
       ));
     }
     if (rounds >= 100) {
@@ -1609,7 +1170,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🏆',
         title: '100+ РАУНДОВ',
         subtitle: 'Сотня раундов — серьёзный объём',
-        color: _Power.magma,
+        color: _Zal.rose,
       ));
     }
     if (sec >= 1800) {
@@ -1617,7 +1178,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🧘',
         title: '30+ МИНУТ СТАТИКИ',
         subtitle: 'Полчаса в статических позах',
-        color: _Power.lime,
+        color: _Zal.limeDark,
       ));
     }
     if (sec >= 3600) {
@@ -1625,7 +1186,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '⏱️',
         title: '1+ ЧАС ВРЕМЕНИ',
         subtitle: 'Более часа под нагрузкой',
-        color: _Power.ice,
+        color: _Zal.blue,
       ));
     }
     if (session.averageRpe >= 7) {
@@ -1633,7 +1194,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '⚡',
         title: 'Интенсивная работа',
         subtitle: 'Средний RPE: ${session.averageRpe.toStringAsFixed(1)}',
-        color: _Power.plasma,
+        color: _Zal.yellow,
       ));
     }
     if (session.totalWorkoutsSkipped == 0 &&
@@ -1642,7 +1203,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '🎯',
         title: 'Без пропусков',
         subtitle: 'Ни одной пропущенной тренировки',
-        color: _Power.green,
+        color: _Zal.limeDark,
       ));
     }
     if (session.durationDays <= 30 &&
@@ -1652,7 +1213,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         title: 'Плотный график',
         subtitle:
         '${session.totalWorkoutsCompleted} тренировок за ${session.durationDays} дней',
-        color: _Power.lime,
+        color: _Zal.limeDark,
       ));
     }
 
@@ -1661,48 +1222,38 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
         emoji: '✨',
         title: 'Программа пройдена',
         subtitle: 'Вы успешно завершили программу',
-        color: _Power.volt,
+        color: _Zal.limeDark,
       ));
     }
 
     return Container(
-      padding: const EdgeInsets.all(_Sp.xl),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Power.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl),
-        border: Border.all(color: _Power.separator(isDark), width: 0.5),
-        boxShadow: _Power.cardShadow(isDark, _Power.plasma),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _iconBadge(icon: Icons.stars_rounded, color: _Power.plasma),
-              const SizedBox(width: 10),
-              Text(
-                'ДОСТИЖЕНИЯ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.8,
-                  color: _Power.textPrimary(isDark),
-                ),
-              ),
+              _iconBadge(Icons.stars_rounded, _Zal.yellow),
+              const SizedBox(width: 12),
+              Text('ДОСТИЖЕНИЯ', style: _T.overline),
             ],
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 20),
           ...achievements.map((a) => Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(_R.md),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: a.color.withOpacity(0.10),
-              borderRadius: BorderRadius.circular(_R.lg - 2),
+              color: a.color.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: a.color.withOpacity(0.25),
-                width: 0.8,
+                width: 1,
               ),
-              boxShadow: _Power.softGlow(a.color, strength: 0.10),
             ),
             child: Row(
               children: [
@@ -1710,16 +1261,9 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        a.color.withOpacity(0.28),
-                        a.color.withOpacity(0.08),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(_R.sm),
-                    boxShadow: _Power.softGlow(a.color, strength: 0.25),
+                    color: a.color.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: a.color.withOpacity(0.3)),
                   ),
                   alignment: Alignment.center,
                   child: Text(
@@ -1727,29 +1271,19 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                     style: const TextStyle(fontSize: 22),
                   ),
                 ),
-                const SizedBox(width: _R.md),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         a.title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.3,
-                          height: 1.1,
-                          color: _Power.textPrimary(isDark),
-                        ),
+                        style: _T.headline.copyWith(fontSize: 14),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         a.subtitle,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _Power.textSecondary(isDark),
-                        ),
+                        style: _T.caption.copyWith(fontSize: 11),
                       ),
                     ],
                   ),
@@ -1777,32 +1311,23 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
       WorkoutProgram program,
       ) {
     return Container(
-      padding: const EdgeInsets.all(_Sp.xl),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Power.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl),
-        border: Border.all(color: _Power.separator(isDark), width: 0.5),
-        boxShadow: _Power.cardShadow(isDark, _Power.ice),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _iconBadge(icon: Icons.calendar_month_rounded, color: _Power.ice),
-              const SizedBox(width: 10),
-              Text(
-                'КАЛЕНДАРЬ ПРОГРАММЫ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.6,
-                  color: _Power.textPrimary(isDark),
-                ),
-              ),
+              _iconBadge(Icons.calendar_month_rounded, _Zal.blue),
+              const SizedBox(width: 12),
+              Text('КАЛЕНДАРЬ ПРОГРАММЫ', style: _T.overline),
             ],
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 20),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -1820,19 +1345,19 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
 
               switch (daySession.status) {
                 case DaySessionStatus.completed:
-                  accent = _Power.green;
+                  accent = _Zal.limeDark;
                   emoji = '✓';
                   break;
                 case DaySessionStatus.skipped:
-                  accent = _Power.red;
+                  accent = _Zal.rose;
                   emoji = '×';
                   break;
                 case DaySessionStatus.current:
-                  accent = _Power.volt;
+                  accent = _Zal.peach;
                   emoji = '🔥';
                   break;
                 default:
-                  accent = _Power.textTertiary(isDark);
+                  accent = _Zal.muted;
                   emoji = '—';
               }
 
@@ -1842,7 +1367,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: accent.withOpacity(0.3),
-                    width: 0.6,
+                    width: 1,
                   ),
                 ),
                 child: Column(
@@ -1852,7 +1377,7 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                       emoji,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: accent,
                         height: 1,
                       ),
@@ -1860,13 +1385,10 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
                     const SizedBox(height: 2),
                     Text(
                       '${index + 1}',
-                      style: _Num.t(TextStyle(
+                      style: _T.number.copyWith(
                         fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                        height: 1,
-                        color: _Power.textPrimary(isDark),
-                      )),
+                        color: _Zal.ink,
+                      ),
                     ),
                   ],
                 ),
@@ -1887,104 +1409,57 @@ class _ProgramSummaryScreenState extends State<ProgramSummaryScreen>
       children: [
         SizedBox(
           width: double.infinity,
-          height: 54,
-          child: _Pressable(
-            onTap: () => _shareResult(session),
-            scale: 0.97,
-            haptic: false,
-            child: Container(
-              decoration: BoxDecoration(
-                color: _Power.ice,
-                borderRadius: BorderRadius.circular(_R.md),
-                boxShadow: _Power.softGlow(_Power.ice, strength: 0.4),
-              ),
-              alignment: Alignment.center,
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.share_rounded, size: 20, color: Colors.black),
-                  SizedBox(width: _Sp.sm),
-                  Text(
-                    'ПОДЕЛИТЬСЯ',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
+          height: 56,
+          child: ElevatedButton.icon(
+            onPressed: () => _shareResult(session),
+            icon: const Icon(Icons.share_rounded, size: 18),
+            label: Text('ПОДЕЛИТЬСЯ',
+                style: _T.headline.copyWith(color: _Zal.forest, fontSize: 13)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _Zal.lime,
+              foregroundColor: _Zal.forest,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              elevation: 0,
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          height: 54,
-          child: _Pressable(
-            onTap: () {
+          height: 56,
+          child: OutlinedButton.icon(
+            onPressed: () {
               HapticFeedback.mediumImpact();
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
-            scale: 0.97,
-            haptic: false,
-            child: Container(
-              decoration: BoxDecoration(
-                color: _Power.volt,
-                borderRadius: BorderRadius.circular(_R.md),
-                boxShadow: _Power.softGlow(_Power.volt, strength: 0.4),
-              ),
-              alignment: Alignment.center,
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add_rounded, size: 20, color: Colors.white),
-                  SizedBox(width: _Sp.sm),
-                  Text(
-                    'НОВАЯ ПРОГРАММА',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text('НОВАЯ ПРОГРАММА',
+                style: _T.headline.copyWith(color: _Zal.ink, fontSize: 13)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _Zal.ink,
+              side: const BorderSide(color: _Zal.line),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        _Pressable(
+        const SizedBox(height: 16),
+        GestureDetector(
           onTap: () {
             HapticFeedback.selectionClick();
             Navigator.of(context).popUntil((route) => route.isFirst);
           },
-          scale: 0.96,
-          haptic: false,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: _R.md),
-            alignment: Alignment.center,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.home_rounded,
-                  size: 16,
-                  color: _Power.textSecondary(isDark),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'НА ГЛАВНУЮ',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                    color: _Power.textSecondary(isDark),
-                  ),
-                ),
+                const Icon(Icons.home_rounded,
+                    size: 16, color: _Zal.muted),
+                const SizedBox(width: 8),
+                Text('НА ГЛАВНУЮ',
+                    style: _T.overline.copyWith(color: _Zal.muted)),
               ],
             ),
           ),
@@ -2037,22 +1512,24 @@ ${metricLines.join('\n')}
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: _Sp.md),
+            const Icon(Icons.check_circle_rounded,
+                color: Colors.white, size: 20),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Результат скопирован!',
-                style: TextStyle(color: Colors.white),
+                style: GoogleFonts.inter(
+                    color: Colors.white, fontWeight: FontWeight.w600),
               ),
             ),
           ],
         ),
-        backgroundColor: _Power.green,
+        backgroundColor: _Zal.limeDark,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_R.md),
+          borderRadius: BorderRadius.circular(12),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -2132,7 +1609,7 @@ class _DonutChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = min(size.width, size.height) / 2;
-    final strokeWidth = radius * 0.28;
+    final strokeWidth = radius * 0.22;
 
     final total = segments.fold<double>(0, (sum, s) => sum + s.value);
     if (total == 0) return;
@@ -2147,23 +1624,6 @@ class _DonutChartPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.butt;
-
-      if (segment.value > 0) {
-        final glowPaint = Paint()
-          ..color = segment.color.withOpacity(0.3)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 4
-          ..strokeCap = StrokeCap.butt
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius - strokeWidth / 2),
-          startAngle,
-          sweepAngle,
-          false,
-          glowPaint,
-        );
-      }
 
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius - strokeWidth / 2),

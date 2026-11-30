@@ -1,110 +1,82 @@
-// features/fitness/ui/screens/photo_comparison_screen.dart
-// 🎨 design refinement: tokens, pressable, layered elevation, unified sheets
+// features/fitness/database/ui/screens/photo_comparison_screen.dart
+//
+// ZAL LIFE — EDITORIAL DARK REDESIGN
+// — Вся функциональность исходного экрана сохранена полностью.
+// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
+//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
 
-// ==================== DESIGN TOKENS ====================
-
-class _P {
-  static const orange       = Color(0xFFFF6B35);
-  static const orangeBright = Color(0xFFFF8B5C);
-  static const orangeDeep   = Color(0xFFFF3D00);
-  static const orangeSoft   = Color(0xFFFFF0EB);
-
-  static const green     = Color(0xFF4CAF50);
-  static const greenSoft = Color(0xFFE8F5E9);
-  static const blue      = Color(0xFF4A9BFF);
-  static const blueSoft  = Color(0xFFE8F1FF);
-  static const red       = Color(0xFFF44336);
-  static const redSoft   = Color(0xFFFFEBEA);
-  static const grey      = Color(0xFF6C7A8A);
-  static const greySoft  = Color(0xFFEEF1F4);
-
-  static const darkBg    = Color(0xFF0A0D14);
-  static const darkCard  = Color(0xFF1A1D24);
-  static const darkCard2 = Color(0xFF252830);
-  static const lightBg   = Color(0xFFF2F5F9);
-  static const lightCard = Color(0xFFFFFFFF);
-  static const lightCard2 = Color(0xFFF8F9FA);
-
-  static Color bg(bool d) => d ? darkBg : lightBg;
-  static Color card(bool d) => d ? darkCard : lightCard;
-  static Color card2(bool d) => d ? darkCard2 : lightCard2;
-  static Color textPrimary(bool d) =>
-      d ? Colors.white : const Color(0xFF1A1D24);
-  static Color textSecondary(bool d) => d
-      ? Colors.white.withOpacity(0.62)
-      : const Color(0xFF3C3C43).withOpacity(0.62);
-  static Color textTertiary(bool d) => d
-      ? Colors.white.withOpacity(0.32)
-      : const Color(0xFF3C3C43).withOpacity(0.32);
-  static Color separator(bool d) =>
-      d ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06);
-
-  static List<BoxShadow> softGlow(Color c, {double strength = 0.18}) =>
-      [BoxShadow(color: c.withOpacity(strength), blurRadius: 16)];
-
-  static List<BoxShadow> cardShadow(bool isDark, Color tint) => isDark
-      ? [
-    BoxShadow(
-      color: Colors.black.withOpacity(0.45),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: Colors.black.withOpacity(0.25),
-      blurRadius: 14,
-      offset: const Offset(0, 6),
-    ),
-  ]
-      : [
-    BoxShadow(
-      color: tint.withOpacity(0.04),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: tint.withOpacity(0.06),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
-  ];
+// ═══════════════════════════════════════════════════════════════════
+//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+// ═══════════════════════════════════════════════════════════════════
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
-class _R {
-  static const xs = 8.0;
-  static const sm = 12.0;
-  static const md = 14.0;
-  static const lg = 18.0;
-  static const xl = 22.0;
-  static const xxl = 28.0;
-}
-
-class _Sp {
-  static const xs = 4.0;
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 20.0;
-  static const xxl = 24.0;
-}
-
-class _Num {
-  static const _feat = <FontFeature>[FontFeature.tabularFigures()];
-  static TextStyle t(TextStyle base) => base.copyWith(fontFeatures: _feat);
+class _T {
+  static TextStyle title1 = GoogleFonts.manrope(
+      fontSize: 24,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.8,
+      color: _Zal.ink);
+  static TextStyle title2 = GoogleFonts.manrope(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.6,
+      color: _Zal.ink);
+  static TextStyle headline = GoogleFonts.manrope(
+      fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle body = GoogleFonts.inter(
+      fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle caption = GoogleFonts.inter(
+      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle overline = GoogleFonts.inter(
+      fontSize: 10,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.4,
+      color: _Zal.muted);
+  static TextStyle number = GoogleFonts.manrope(
+      fontWeight: FontWeight.w800,
+      fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 // ==================== PRESSABLE ====================
 
 class _Pressable extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final double scale;
+  final bool haptic;
+
   const _Pressable({
     required this.child,
     required this.onTap,
@@ -112,17 +84,14 @@ class _Pressable extends StatefulWidget {
     this.scale = 0.97,
     this.haptic = true,
   });
-  final Widget child;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  final double scale;
-  final bool haptic;
+
   @override
   State<_Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<_Pressable> {
   bool _pressed = false;
+
   void _set(bool v) {
     if (_pressed != v) setState(() => _pressed = v);
   }
@@ -153,7 +122,7 @@ class _PressableState extends State<_Pressable> {
 
 class PhotoComparisonScreen extends StatefulWidget {
   final bool isDark;
-  const PhotoComparisonScreen({super.key, this.isDark = false});
+  const PhotoComparisonScreen({super.key, this.isDark = true});
 
   @override
   State<PhotoComparisonScreen> createState() => _PhotoComparisonScreenState();
@@ -175,30 +144,30 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
 
   String _selectedFilter = 'all';
 
-  final List<FilterOption> _filterOptions = const [
+  final List<FilterOption> _filterOptions = [
     FilterOption(
       id: 'all',
       label: 'Все фото',
       icon: Icons.grid_view_rounded,
-      color: _P.grey,
+      color: _Zal.muted,
     ),
     FilterOption(
       id: 'progress',
       label: 'Прогресс',
       icon: Icons.trending_up_rounded,
-      color: _P.green,
+      color: _Zal.limeDark,
     ),
     FilterOption(
       id: 'workout',
       label: 'Тренировки',
       icon: Icons.fitness_center_rounded,
-      color: _P.orange,
+      color: _Zal.peach,
     ),
     FilterOption(
       id: 'measurements',
       label: 'Замеры',
       icon: Icons.straighten_rounded,
-      color: _P.blue,
+      color: _Zal.blue,
     ),
   ];
 
@@ -231,17 +200,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDark;
     final provider = context.watch<FitnessProvider>();
     final photos = provider.photos;
 
     return Scaffold(
-      backgroundColor: _P.bg(isDark),
-      appBar: _buildAppBar(isDark, provider),
+      backgroundColor: _Zal.canvas,
+      appBar: _buildAppBar(provider),
       body: _isCompareMode
-          ? _buildCompareView(isDark, photos)
-          : _buildGalleryView(isDark, photos, provider),
-      floatingActionButton: _buildFloatingButton(isDark, provider),
+          ? _buildCompareView(photos)
+          : _buildGalleryView(photos, provider),
+      floatingActionButton: _buildFloatingButton(provider),
     );
   }
 
@@ -249,15 +217,31 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // APP BAR
   // =====================================================================
 
-  PreferredSizeWidget _buildAppBar(bool isDark, FitnessProvider provider) {
+  PreferredSizeWidget _buildAppBar(FitnessProvider provider) {
     final photos = provider.photos;
 
     return AppBar(
-      backgroundColor: _P.bg(isDark).withOpacity(0.92),
+      backgroundColor: _Zal.canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
+      leadingWidth: 56,
+      leading: GestureDetector(
+        onTap: () => Navigator.pop(context),
+        child: Container(
+          margin: const EdgeInsets.only(left: 18),
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: _Zal.paper,
+            shape: BoxShape.circle,
+            border: Border.all(color: _Zal.line),
+          ),
+          child: const Icon(Icons.chevron_left_rounded,
+              color: _Zal.ink, size: 22),
+        ),
+      ),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -265,65 +249,62 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [_P.orange, _P.orangeDeep],
-                ),
+                color: _Zal.peachSoft,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: _P.softGlow(_P.orange, strength: 0.45),
+                border: Border.all(color: _Zal.peach.withOpacity(0.3)),
               ),
               child: const Icon(Icons.photo_camera_rounded,
-                  color: Colors.white, size: 18),
+                  color: _Zal.peach, size: 18),
             ),
           const SizedBox(width: 10),
           Text(
             _isCompareMode ? 'Сравнение' : 'Фотоотчёты',
-            style: TextStyle(
-              color: _P.textPrimary(isDark),
-              fontWeight: FontWeight.w900,
-              fontSize: 17,
-              letterSpacing: -0.4,
-            ),
+            style: _T.headline.copyWith(fontSize: 16),
           ),
           if (!_isCompareMode && photos.isNotEmpty)
             Container(
-              margin: const EdgeInsets.only(left: _Sp.sm),
+              margin: const EdgeInsets.only(left: 8),
               padding:
-              const EdgeInsets.symmetric(horizontal: _Sp.sm, vertical: 2),
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: _P.orange.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(_R.sm),
+                color: _Zal.peach.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _Zal.peach.withOpacity(0.3)),
               ),
               child: Text(
                 '${photos.length}',
-                style: _Num.t(const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  color: _P.orange,
-                )),
+                style: _T.number.copyWith(fontSize: 11, color: _Zal.peach),
               ),
             ),
         ],
       ),
       actions: [
         if (_isCompareMode) ...[
-          _Pressable(
+          GestureDetector(
             onTap: () => setState(() => _isSliderMode = !_isSliderMode),
-            scale: 0.9,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, anim) =>
-                  RotationTransition(turns: anim, child: child),
-              child: Icon(
-                _isSliderMode
-                    ? Icons.compare_arrows_rounded
-                    : Icons.swipe_rounded,
-                key: ValueKey(_isSliderMode),
-                color: _P.orange,
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+                border: Border.all(color: _Zal.line),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  _isSliderMode
+                      ? Icons.compare_arrows_rounded
+                      : Icons.swipe_rounded,
+                  key: ValueKey(_isSliderMode),
+                  color: _Zal.peach,
+                  size: 20,
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          _Pressable(
+          GestureDetector(
             onTap: () {
               setState(() {
                 _isCompareMode = false;
@@ -331,80 +312,64 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 _selectedPhotoIndex2 = null;
               });
             },
-            scale: 0.9,
-            child: Icon(Icons.close_rounded,
-                color: _P.textTertiary(isDark)),
-          ),
-          const SizedBox(width: _Sp.sm),
-        ] else if (photos.length >= 2) ...[
-          _Pressable(
-            onTap: () => setState(() => _isCompareMode = true),
-            scale: 0.94,
             child: Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              margin: const EdgeInsets.only(right: 18),
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: _P.orangeSoft,
-                borderRadius: BorderRadius.circular(_R.sm),
-                border: Border.all(
-                    color: _P.orange.withOpacity(0.22), width: 0.8),
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+                border: Border.all(color: _Zal.line),
               ),
-              child: const Row(
+              child: const Icon(Icons.close_rounded,
+                  color: _Zal.ink, size: 20),
+            ),
+          ),
+        ] else if (photos.length >= 2) ...[
+          GestureDetector(
+            onTap: () => setState(() => _isCompareMode = true),
+            child: Container(
+              margin: const EdgeInsets.only(right: 18),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _Zal.peachSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _Zal.peach.withOpacity(0.3)),
+              ),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.compare_rounded, size: 14, color: _P.orange),
-                  SizedBox(width: 5),
+                  const Icon(Icons.compare_rounded,
+                      size: 14, color: _Zal.peach),
+                  const SizedBox(width: 6),
                   Text(
                     'Сравнить',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: _P.orange,
-                      letterSpacing: -0.1,
-                    ),
+                    style: _T.caption.copyWith(
+                        color: _Zal.peach, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: _Sp.sm),
         ],
-        const SizedBox(width: _Sp.sm),
       ],
     );
   }
 
-  Widget _buildFloatingButton(bool isDark, FitnessProvider provider) {
-    return AnimatedScale(
-      scale: _scaleAnimation.value,
-      duration: const Duration(milliseconds: 400),
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow:
-          _P.softGlow(_P.orange, strength: 0.45),
-        ),
-        child: FloatingActionButton.extended(
-          onPressed: () {
-            HapticFeedback.mediumImpact();
-            _showAddPhotoDialog(context, isDark, provider);
-          },
-          backgroundColor: _P.orange,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_R.md),
-          ),
-          icon: const Icon(Icons.add_a_photo_rounded, color: Colors.white),
-          label: const Text(
-            'Добавить фото',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-              letterSpacing: -0.1,
-            ),
-          ),
-        ),
+  Widget _buildFloatingButton(FitnessProvider provider) {
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: FloatingActionButton(
+        onPressed: () {
+          HapticFeedback.mediumImpact();
+          _showAddPhotoDialog(context, provider);
+        },
+        backgroundColor: _Zal.lime,
+        foregroundColor: _Zal.forest,
+        elevation: 0,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add_a_photo_rounded, size: 26),
       ),
     );
   }
@@ -414,23 +379,22 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // =====================================================================
 
   Widget _buildGalleryView(
-      bool isDark,
       List<FitnessPhoto> photos,
       FitnessProvider provider,
       ) {
     final filteredPhotos = _applyFilter(photos);
 
-    if (photos.isEmpty) return _buildEmptyState(isDark, provider);
+    if (photos.isEmpty) return _buildEmptyState(provider);
 
     return Column(
       children: [
-        if (!_isCompareMode) _buildBeautifulFilterBar(isDark, photos),
-        if (_isCompareMode) _buildCompareInfoBanner(isDark),
+        if (!_isCompareMode) _buildBeautifulFilterBar(photos),
+        if (_isCompareMode) _buildCompareInfoBanner(),
         Expanded(
           child: filteredPhotos.isEmpty
-              ? _buildEmptyFilterState(isDark)
+              ? _buildEmptyFilterState()
               : GridView.builder(
-            padding: const EdgeInsets.all(_R.md),
+            padding: const EdgeInsets.all(18),
             gridDelegate:
             const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
@@ -444,8 +408,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
               final realIndex = photos.indexOf(photo);
               final isSelected = _selectedPhotoIndex1 == realIndex ||
                   _selectedPhotoIndex2 == realIndex;
-              final selectionNumber =
-              _selectedPhotoIndex1 == realIndex
+              final selectionNumber = _selectedPhotoIndex1 == realIndex
                   ? 1
                   : _selectedPhotoIndex2 == realIndex
                   ? 2
@@ -459,11 +422,10 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                     onTap: () => _handlePhotoTap(realIndex, provider),
                     onLongPress: () {
                       HapticFeedback.mediumImpact();
-                      _showPhotoOptions(
-                          context, isDark, photo, provider);
+                      _showPhotoOptions(context, photo, provider);
                     },
                     child: _buildPhotoCard(
-                        isDark, photo, isSelected, selectionNumber),
+                        photo, isSelected, selectionNumber),
                   ),
                 ),
               );
@@ -478,93 +440,64 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // FILTER BAR
   // =====================================================================
 
-  Widget _buildBeautifulFilterBar(
-      bool isDark, List<FitnessPhoto> photos) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(_Sp.lg, _Sp.sm, _Sp.lg, _Sp.sm),
-      child: SingleChildScrollView(
+  Widget _buildBeautifulFilterBar(List<FitnessPhoto> photos) {
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        child: Row(
-          children: _filterOptions.map((filter) {
-            final count = _getFilteredCount(photos, filter.id);
-            final isActive = _selectedFilter == filter.id;
-            return Padding(
-              padding: const EdgeInsets.only(right: _Sp.sm),
-              child: _buildFilterChip(isDark, filter, count, isActive),
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(
-      bool isDark, FilterOption filter, int count, bool isActive) {
-    return _Pressable(
-      onTap: () => setState(() => _selectedFilter = filter.id),
-      scale: 0.94,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(horizontal: _R.md, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive
-              ? filter.color
-              : _P.card2(isDark),
-          borderRadius: BorderRadius.circular(_R.xl),
-          border: Border.all(
-            color: isActive
-                ? filter.color
-                : _P.separator(isDark),
-            width: 1,
-          ),
-          boxShadow: isActive
-              ? _P.softGlow(filter.color, strength: 0.32)
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              filter.icon,
-              color: isActive ? Colors.white : filter.color,
-              size: 16,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              filter.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        itemCount: _filterOptions.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final filter = _filterOptions[index];
+          final count = _getFilteredCount(photos, filter.id);
+          final isActive = _selectedFilter == filter.id;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedFilter = filter.id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
                 color: isActive
-                    ? Colors.white
-                    : _P.textSecondary(isDark),
-                letterSpacing: -0.1,
+                    ? filter.color.withOpacity(0.12)
+                    : _Zal.paper,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isActive
+                      ? filter.color.withOpacity(0.4)
+                      : _Zal.line,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(filter.icon,
+                      color: isActive ? filter.color : _Zal.muted,
+                      size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    filter.label,
+                    style: _T.caption.copyWith(
+                      color: isActive ? filter.color : _Zal.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (filter.id != 'all') ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '$count',
+                      style: _T.number.copyWith(
+                          fontSize: 11,
+                          color: isActive ? filter.color : _Zal.muted),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (filter.id != 'all') ...[
-              const SizedBox(width: _Sp.xs),
-              Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? Colors.white.withOpacity(0.22)
-                      : filter.color.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(_R.xs),
-                ),
-                child: Text(
-                  '$count',
-                  style: _Num.t(TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w900,
-                    color: isActive ? Colors.white : filter.color,
-                  )),
-                ),
-              ),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -599,7 +532,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     }
   }
 
-  Widget _buildEmptyFilterState(bool isDark) {
+  Widget _buildEmptyFilterState() {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -608,60 +541,43 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             width: 88,
             height: 88,
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                colors: [
-                  _P.grey.withOpacity(0.14),
-                  _P.grey.withOpacity(0.02),
-                ],
-              ),
+              color: _Zal.paper,
               shape: BoxShape.circle,
+              border: Border.all(color: _Zal.line),
             ),
-            child: Icon(
+            child: const Icon(
               Icons.filter_alt_rounded,
               size: 40,
-              color: _P.textTertiary(isDark),
+              color: _Zal.muted,
             ),
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 16),
           Text(
             'Нет фото в этой категории',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: _P.textSecondary(isDark),
-            ),
+            style: _T.headline.copyWith(fontSize: 14),
           ),
-          const SizedBox(height: _Sp.xs),
+          const SizedBox(height: 4),
           Text(
             'Попробуйте выбрать другой фильтр',
-            style: TextStyle(
-              fontSize: 12,
-              color: _P.textTertiary(isDark),
-            ),
+            style: _T.caption,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCompareInfoBanner(bool isDark) {
+  Widget _buildCompareInfoBanner() {
     return Container(
-      padding: const EdgeInsets.all(_R.md),
-      margin: const EdgeInsets.fromLTRB(_Sp.lg, _Sp.sm, _Sp.lg, 0),
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.fromLTRB(18, 8, 18, 0),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _P.orange.withOpacity(0.12),
-            _P.orange.withOpacity(0.04),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(_R.md),
-        border: Border.all(color: _P.orange.withOpacity(0.22), width: 0.8),
+        color: _Zal.peachSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _Zal.peach.withOpacity(0.3)),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_rounded,
-              color: _P.orange, size: 18),
+          const Icon(Icons.info_rounded, color: _Zal.peach, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -670,30 +586,23 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                   : _selectedPhotoIndex2 == null
                   ? '👆 Выберите второе фото для сравнения'
                   : '✅ Готово! Нажмите на фото для просмотра',
-              style: const TextStyle(
-                fontSize: 12,
-                color: _P.orange,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.1,
-              ),
+              style: _T.caption.copyWith(
+                  color: _Zal.peach, fontWeight: FontWeight.w700),
             ),
           ),
-          if (_selectedPhotoIndex1 != null &&
-              _selectedPhotoIndex2 != null)
+          if (_selectedPhotoIndex1 != null && _selectedPhotoIndex2 != null)
             Container(
               padding:
-              const EdgeInsets.symmetric(horizontal: _Sp.sm, vertical: 4),
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: _P.green.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(_R.xs),
+                color: _Zal.limeDark.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _Zal.limeDark.withOpacity(0.3)),
               ),
               child: Text(
                 '2/2',
-                style: _Num.t(const TextStyle(
-                  color: _P.green,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                )),
+                style: _T.number.copyWith(
+                    color: _Zal.limeDark, fontSize: 10),
               ),
             ),
         ],
@@ -706,107 +615,85 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // =====================================================================
 
   Widget _buildPhotoCard(
-      bool isDark,
       FitnessPhoto photo,
       bool isSelected,
       int? selectionNumber,
       ) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_R.lg - 2),
-        border: isSelected
-            ? Border.all(color: _P.orange, width: 3)
-            : Border.all(
-            color: isDark
-                ? Colors.white.withOpacity(0.06)
-                : Colors.black.withOpacity(0.04),
-            width: 1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isSelected ? _Zal.limeDark : _Zal.line,
+          width: isSelected ? 2 : 1,
+        ),
         boxShadow: isSelected
             ? [
           BoxShadow(
-            color: _P.orange.withOpacity(0.35),
+            color: _Zal.limeDark.withOpacity(0.15),
             blurRadius: 16,
-            spreadRadius: 2,
+            spreadRadius: 1,
           ),
         ]
-            : _P.cardShadow(isDark, _P.orange),
+            : null,
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(isSelected ? 12 : 16),
-            child: _buildPhotoImage(photo, isDark),
+            borderRadius:
+            BorderRadius.circular(isSelected ? 16 : 17),
+            child: _buildPhotoImage(photo),
           ),
-          // Bottom gradient for label overlay
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_R.lg - 2),
+              borderRadius: BorderRadius.circular(17),
               gradient: LinearGradient(
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
                 colors: [
-                  Colors.black.withOpacity(0.7),
-                  Colors.transparent,
+                  Colors.black.withOpacity(0.8),
                   Colors.transparent,
                 ],
-                stops: const [0.0, 0.3, 1.0],
+                stops: const [0.0, 0.5],
               ),
             ),
           ),
           if (selectionNumber != null)
             Positioned(
-              top: _Sp.sm,
-              left: _Sp.sm,
+              top: 10,
+              left: 10,
               child: Container(
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [_P.orange, _P.orangeDeep],
-                  ),
+                  color: _Zal.lime,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: _P.orange.withOpacity(0.5),
-                      blurRadius: 10,
-                    ),
-                  ],
+                  border: Border.all(color: _Zal.forest, width: 1.5),
                 ),
                 child: Center(
-                  child: Text(
-                    '$selectionNumber',
-                    style: _Num.t(const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14,
-                    )),
-                  ),
+                  child: Text('$selectionNumber',
+                      style: _T.number.copyWith(
+                          fontSize: 13, color: _Zal.forest)),
                 ),
               ),
             ),
           if (photo.label != null && photo.label!.isNotEmpty)
             Positioned(
-              top: _Sp.sm,
-              right: _Sp.sm,
+              top: 10,
+              right: 10,
               child: Container(
                 padding:
-                const EdgeInsets.symmetric(horizontal: _Sp.sm, vertical: 3),
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.65),
-                  borderRadius: BorderRadius.circular(_R.xs),
-                  border: Border.all(
-                      color: Colors.white.withOpacity(0.12), width: 0.6),
+                  color: Colors.black.withOpacity(0.6),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.white.withOpacity(0.1)),
                 ),
-                child: Text(
-                  photo.label!,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                ),
+                child: Text(photo.label!,
+                    style: _T.caption.copyWith(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700)),
               ),
             ),
           Positioned(
@@ -823,22 +710,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _formatDate(photo.date),
-                          style: _Num.t(const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          )),
-                        ),
+                        Text(_formatDate(photo.date),
+                            style: _T.number.copyWith(
+                                fontSize: 11, color: Colors.white)),
                         if (photo.weight != null)
-                          Text(
-                            '⚖️ ${photo.weight!.toStringAsFixed(1)} кг',
-                            style: _Num.t(TextStyle(
-                              color: Colors.white.withOpacity(0.85),
-                              fontSize: 9,
-                            )),
-                          ),
+                          Text('⚖️ ${photo.weight!.toStringAsFixed(1)} кг',
+                              style: _T.caption.copyWith(
+                                  color: Colors.white.withOpacity(0.8),
+                                  fontSize: 10)),
                       ],
                     ),
                   ),
@@ -847,17 +726,12 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
-                        color: _P.orange.withOpacity(0.9),
+                        color: _Zal.blue.withOpacity(0.9),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
-                        '📏 ${photo.measurementsCount}',
-                        style: _Num.t(const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                        )),
-                      ),
+                      child: Text('📏 ${photo.measurementsCount}',
+                          style: _T.number.copyWith(
+                              fontSize: 10, color: Colors.white)),
                     ),
                 ],
               ),
@@ -868,16 +742,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _buildPhotoImage(FitnessPhoto photo, bool isDark) {
+  Widget _buildPhotoImage(FitnessPhoto photo) {
     final file = File(photo.imageUrl);
     if (file.existsSync()) return Image.file(file, fit: BoxFit.cover);
     return Container(
-      color: isDark ? _P.darkCard : _P.greySoft,
-      child: Center(
+      color: _Zal.forest2,
+      child: const Center(
         child: Icon(
           Icons.image_rounded,
           size: 48,
-          color: _P.textTertiary(isDark),
+          color: _Zal.muted,
         ),
       ),
     );
@@ -901,7 +775,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
         }
       });
     } else {
-      _showPhotoDetail(context, widget.isDark, provider.photos[index], provider);
+      _showPhotoDetail(context, provider.photos[index], provider);
     }
   }
 
@@ -909,7 +783,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // EMPTY STATE
   // =====================================================================
 
-  Widget _buildEmptyState(bool isDark, FitnessProvider provider) {
+  Widget _buildEmptyState(FitnessProvider provider) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -918,66 +792,48 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             width: 120,
             height: 120,
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                colors: [
-                  _P.orange.withOpacity(0.16),
-                  _P.orange.withOpacity(0.02),
-                ],
-              ),
+              color: _Zal.paper,
               shape: BoxShape.circle,
-              boxShadow: _P.softGlow(_P.orange, strength: 0.14),
+              border: Border.all(color: _Zal.line),
             ),
-            child: Icon(
+            child: const Icon(
               Icons.photo_camera_rounded,
               size: 56,
-              color: _P.orange.withOpacity(0.7),
+              color: _Zal.muted,
             ),
           ),
-          const SizedBox(height: _Sp.xxl),
+          const SizedBox(height: 24),
           Text(
             'Нет фотографий',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
-              color: _P.textPrimary(isDark),
-            ),
+            style: _T.title2.copyWith(fontSize: 18),
           ),
-          const SizedBox(height: _Sp.sm),
+          const SizedBox(height: 8),
           Text(
             'Добавьте фото, чтобы отслеживать\nвизуальный прогресс',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: _P.textSecondary(isDark),
-              height: 1.4,
-            ),
+            style: _T.body,
           ),
           const SizedBox(height: 32),
           _Pressable(
-            onTap: () => _showAddPhotoDialog(context, isDark, provider),
+            onTap: () => _showAddPhotoDialog(context, provider),
             scale: 0.96,
             child: Container(
               padding:
               const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
               decoration: BoxDecoration(
-                color: _P.orange,
-                borderRadius: BorderRadius.circular(_R.md),
-                boxShadow: _P.softGlow(_P.orange, strength: 0.4),
+                color: _Zal.lime,
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_a_photo_rounded,
-                      color: Colors.white, size: 20),
-                  SizedBox(width: _Sp.sm),
+                  const Icon(Icons.add_a_photo_rounded,
+                      color: _Zal.forest, size: 20),
+                  const SizedBox(width: 8),
                   Text(
                     'Добавить первое фото',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
+                    style: _T.headline.copyWith(
+                        color: _Zal.forest, fontSize: 13),
                   ),
                 ],
               ),
@@ -992,10 +848,10 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // COMPARE VIEW
   // =====================================================================
 
-  Widget _buildCompareView(bool isDark, List<FitnessPhoto> photos) {
+  Widget _buildCompareView(List<FitnessPhoto> photos) {
     if (_selectedPhotoIndex1 == null || _selectedPhotoIndex2 == null) {
       return _buildGalleryView(
-          isDark, photos, context.read<FitnessProvider>());
+          photos, context.read<FitnessProvider>());
     }
 
     final photo1 = photos[_selectedPhotoIndex1!];
@@ -1009,46 +865,41 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(_Sp.lg),
+            padding: const EdgeInsets.all(18),
             child: Container(
-              padding: const EdgeInsets.all(_Sp.lg),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: _P.card(isDark),
-                borderRadius: BorderRadius.circular(_R.xl - 2),
-                boxShadow: _P.cardShadow(isDark, _P.orange),
+                color: _Zal.paper,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: _Zal.line),
               ),
               child: Row(
                 children: [
-                  _buildCompareInfoChip(isDark, 'ДО', beforePhoto, true),
+                  _buildCompareInfoChip('ДО', beforePhoto, true),
                   const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: _R.md, vertical: 6),
+                        horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_P.orange, _P.orangeDeep],
-                      ),
-                      borderRadius: BorderRadius.circular(_R.xl),
-                      boxShadow: _P.softGlow(_P.orange, strength: 0.4),
+                      color: _Zal.peachSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _Zal.peach.withOpacity(0.3)),
                     ),
                     child: Text(
                       '⏳ ${_getDaysBetween(beforePhoto.date, afterPhoto.date)}',
-                      style: _Num.t(const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                      )),
+                      style: _T.number.copyWith(
+                          color: _Zal.peach, fontSize: 12),
                     ),
                   ),
                   const Spacer(),
-                  _buildCompareInfoChip(isDark, 'ПОСЛЕ', afterPhoto, false),
+                  _buildCompareInfoChip('ПОСЛЕ', afterPhoto, false),
                 ],
               ),
             ),
           ),
-          _buildCompareImages(isDark, beforePhoto, afterPhoto),
-          const SizedBox(height: _Sp.lg),
-          _buildMeasurementsComparison(isDark, beforePhoto, afterPhoto),
+          _buildCompareImages(beforePhoto, afterPhoto),
+          const SizedBox(height: 18),
+          _buildMeasurementsComparison(beforePhoto, afterPhoto),
           const SizedBox(height: 40),
         ],
       ),
@@ -1056,85 +907,70 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildCompareInfoChip(
-      bool isDark,
       String label,
       FitnessPhoto photo,
       bool isBefore,
       ) {
-    final color = isBefore ? _P.orange : _P.green;
+    final color = isBefore ? _Zal.peach : _Zal.limeDark;
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: _Sp.sm, vertical: 3),
+          padding:
+          const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(_R.xs),
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color.withOpacity(0.3)),
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              color: color,
-              letterSpacing: 0.6,
-            ),
+            style: _T.overline.copyWith(
+                fontSize: 9, color: color, letterSpacing: 1.0),
           ),
         ),
-        const SizedBox(height: _Sp.xs),
+        const SizedBox(height: 6),
         Text(
           _formatDate(photo.date),
-          style: _Num.t(TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: _P.textSecondary(isDark),
-          )),
+          style: _T.number.copyWith(fontSize: 12, color: _Zal.muted),
         ),
         if (photo.weight != null)
           Text(
             '${photo.weight!.toStringAsFixed(1)} кг',
-            style: _Num.t(TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              color: _P.textPrimary(isDark),
-            )),
+            style: _T.number.copyWith(fontSize: 14, color: _Zal.ink),
           ),
       ],
     );
   }
 
-  Widget _buildCompareImages(
-      bool isDark, FitnessPhoto before, FitnessPhoto after) {
+  Widget _buildCompareImages(FitnessPhoto before, FitnessPhoto after) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _Sp.lg),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       child: _isSliderMode
-          ? _buildSliderCompare(isDark, before, after)
-          : _buildSideBySideCompare(isDark, before, after),
+          ? _buildSliderCompare(before, after)
+          : _buildSideBySideCompare(before, after),
     );
   }
 
-  Widget _buildSideBySideCompare(
-      bool isDark, FitnessPhoto before, FitnessPhoto after) {
+  Widget _buildSideBySideCompare(FitnessPhoto before, FitnessPhoto after) {
     return AspectRatio(
       aspectRatio: 1.0,
       child: Row(
         children: [
           Expanded(
-            child: _buildCompareImageContainer(
-                isDark, before, 'ДО', _P.orange),
+            child: _buildCompareImageContainer(before, 'ДО', _Zal.peach),
           ),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 6),
             width: 2,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(1),
-              gradient: const LinearGradient(
-                colors: [_P.orange, _P.green],
+              gradient: LinearGradient(
+                colors: [_Zal.peach, _Zal.limeDark],
               ),
             ),
           ),
           Expanded(
-            child: _buildCompareImageContainer(
-                isDark, after, 'ПОСЛЕ', _P.green),
+            child: _buildCompareImageContainer(after, 'ПОСЛЕ', _Zal.limeDark),
           ),
         ],
       ),
@@ -1142,7 +978,6 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildCompareImageContainer(
-      bool isDark,
       FitnessPhoto photo,
       String label,
       Color borderColor,
@@ -1150,36 +985,30 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     final file = File(photo.imageUrl);
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_R.lg - 2),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor.withOpacity(0.4), width: 2),
-        boxShadow: _P.cardShadow(isDark, borderColor),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Container(
-              color: isDark ? _P.darkBg : _P.greySoft,
-            ),
+            Container(color: _Zal.forest2),
             file.existsSync()
                 ? Image.file(file, fit: BoxFit.contain)
-                : Center(
-              child: Icon(
-                Icons.image_rounded,
-                size: 48,
-                color: _P.textTertiary(isDark),
-              ),
+                : const Center(
+              child: Icon(Icons.image_rounded,
+                  size: 48, color: _Zal.muted),
             ),
             Positioned(
-              top: _Sp.sm,
-              left: _Sp.sm,
+              top: 10,
+              left: 10,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 4),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(_R.xs),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                       color: borderColor.withOpacity(0.5), width: 1),
                 ),
@@ -1196,22 +1025,19 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             ),
             if (photo.measurementsCount > 0)
               Positioned(
-                bottom: _Sp.sm,
-                right: _Sp.sm,
+                bottom: 10,
+                right: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: _Sp.sm, vertical: 3),
+                      horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '📏 ${photo.measurementsCount}',
-                    style: _Num.t(const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                    )),
+                    style: _T.number.copyWith(
+                        color: Colors.white70, fontSize: 10),
                   ),
                 ),
               ),
@@ -1225,8 +1051,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // SLIDER COMPARE
   // =====================================================================
 
-  Widget _buildSliderCompare(
-      bool isDark, FitnessPhoto before, FitnessPhoto after) {
+  Widget _buildSliderCompare(FitnessPhoto before, FitnessPhoto after) {
     return AspectRatio(
       aspectRatio: 0.85,
       child: LayoutBuilder(
@@ -1246,26 +1071,21 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             },
             child: Stack(
               children: [
-                // AFTER — background
                 _buildSliderLayer(
-                  isDark: isDark,
                   photo: after,
                   label: 'ПОСЛЕ',
-                  color: _P.green,
+                  color: _Zal.limeDark,
                   alignment: Alignment.topRight,
                 ),
-                // BEFORE — clipped
                 ClipRect(
                   clipper: _HalfClipper(_sliderPosition),
                   child: _buildSliderLayer(
-                    isDark: isDark,
                     photo: before,
                     label: 'ДО',
-                    color: _P.orange,
+                    color: _Zal.peach,
                     alignment: Alignment.topLeft,
                   ),
                 ),
-                // Divider line
                 Positioned(
                   left: constraints.maxWidth * _sliderPosition - 2,
                   top: 0,
@@ -1273,19 +1093,18 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                   child: Container(
                     width: 4,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_P.orange, _P.green],
+                      gradient: LinearGradient(
+                        colors: [_Zal.peach, _Zal.limeDark],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: _P.orange.withOpacity(0.4),
+                          color: _Zal.peach.withOpacity(0.4),
                           blurRadius: 8,
                         ),
                       ],
                     ),
                   ),
                 ),
-                // Handle
                 Positioned(
                   left: constraints.maxWidth * _sliderPosition - 22,
                   top: constraints.maxHeight / 2 - 22,
@@ -1294,25 +1113,27 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_P.orange, _P.orangeDeep],
-                      ),
+                      color: _Zal.lime,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      boxShadow: _P.softGlow(_P.orange, strength: 0.45),
+                      border: Border.all(color: _Zal.forest, width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _Zal.limeDark.withOpacity(0.4),
+                          blurRadius: 12,
+                        ),
+                      ],
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.chevron_left_rounded,
-                            color: Colors.white, size: 18),
+                            color: _Zal.forest, size: 18),
                         Icon(Icons.chevron_right_rounded,
-                            color: Colors.white, size: 18),
+                            color: _Zal.forest, size: 18),
                       ],
                     ),
                   ),
                 ),
-                // Percent indicator
                 Positioned(
                   bottom: 10,
                   left: 0,
@@ -1320,18 +1141,15 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: _R.md, vertical: 4),
+                          horizontal: 14, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(_R.md),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '${(_sliderPosition * 100).toInt()}%',
-                        style: _Num.t(const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        )),
+                        style: _T.number.copyWith(
+                            color: Colors.white, fontSize: 10),
                       ),
                     ),
                   ),
@@ -1345,7 +1163,6 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildSliderLayer({
-    required bool isDark,
     required FitnessPhoto photo,
     required String label,
     required Color color,
@@ -1353,27 +1170,26 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_R.lg - 2),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: color.withOpacity(0.4), width: 2),
-        boxShadow: _P.cardShadow(isDark, color),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Container(color: isDark ? _P.darkBg : _P.greySoft),
-            _buildCompareImageForSlider(isDark, photo),
+            Container(color: _Zal.forest2),
+            _buildCompareImageForSlider(photo),
             Positioned(
-              top: _Sp.sm,
-              left: alignment == Alignment.topLeft ? _Sp.sm : null,
-              right: alignment == Alignment.topRight ? _Sp.sm : null,
+              top: 10,
+              left: alignment == Alignment.topLeft ? 10 : null,
+              right: alignment == Alignment.topRight ? 10 : null,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 4),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(_R.xs),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: color.withOpacity(0.5), width: 1),
                 ),
                 child: Text(
@@ -1393,14 +1209,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _buildCompareImageForSlider(bool isDark, FitnessPhoto photo) {
+  Widget _buildCompareImageForSlider(FitnessPhoto photo) {
     final file = File(photo.imageUrl);
     if (file.existsSync()) return Image.file(file, fit: BoxFit.contain);
-    return Center(
+    return const Center(
       child: Icon(
         Icons.image_rounded,
         size: 48,
-        color: _P.textTertiary(isDark),
+        color: _Zal.muted,
       ),
     );
   }
@@ -1409,8 +1225,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // MEASUREMENTS COMPARISON
   // =====================================================================
 
-  Widget _buildMeasurementsComparison(
-      bool isDark, FitnessPhoto before, FitnessPhoto after) {
+  Widget _buildMeasurementsComparison(FitnessPhoto before, FitnessPhoto after) {
     final measurements = <_MeasurementItem>[
       _MeasurementItem('Вес', 'кг', before.weight, after.weight,
           isWeight: true),
@@ -1435,16 +1250,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
         .toList();
 
     if (comparableItems.isEmpty && partialItems.isEmpty) {
-      return _buildEmptyMeasurementsCard(isDark);
+      return _buildEmptyMeasurementsCard();
     }
 
     return Container(
-      margin: const EdgeInsets.all(_Sp.lg),
-      padding: const EdgeInsets.all(_R.lg),
+      margin: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _P.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl - 2),
-        boxShadow: _P.cardShadow(isDark, _P.orange),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1455,100 +1270,84 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _P.orange.withOpacity(0.20),
-                      _P.orange.withOpacity(0.06),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(_R.sm),
-                  boxShadow: _P.softGlow(_P.orange, strength: 0.22),
+                  color: _Zal.peachSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _Zal.peach.withOpacity(0.3)),
                 ),
                 child: const Icon(Icons.straighten_rounded,
-                    color: _P.orange, size: 20),
+                    color: _Zal.peach, size: 20),
               ),
-              const SizedBox(width: _Sp.md),
+              const SizedBox(width: 14),
               Text(
                 'Измерения тела',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.4,
-                  color: _P.textPrimary(isDark),
-                ),
+                style: _T.headline,
               ),
               const Spacer(),
               if (comparableItems.isNotEmpty)
                 Container(
                   padding:
-                  const EdgeInsets.symmetric(horizontal: _Sp.sm, vertical: 3),
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _P.green.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(_R.xs),
+                    color: _Zal.limeDark.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _Zal.limeDark.withOpacity(0.3)),
                   ),
                   child: Text(
                     '${comparableItems.length} совпад.',
-                    style: _Num.t(const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      color: _P.green,
-                    )),
+                    style: _T.number.copyWith(
+                        fontSize: 10, color: _Zal.limeDark),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: _R.md),
-          // Table header
+          const SizedBox(height: 16),
           Container(
             padding:
-            const EdgeInsets.symmetric(vertical: _Sp.sm, horizontal: 10),
+            const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
             decoration: BoxDecoration(
-              color: _P.card2(isDark),
-              borderRadius: BorderRadius.circular(_R.xs),
+              color: _Zal.forest2,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _Zal.line),
             ),
             child: Row(
               children: [
-                _headerCell('Параметр', isDark, flex: 2, align: TextAlign.left),
-                _headerCell('До', isDark),
-                _headerCell('После', isDark),
-                _headerCell('Δ', isDark),
+                _headerCell('Параметр', flex: 2, align: TextAlign.left),
+                _headerCell('До'),
+                _headerCell('После'),
+                _headerCell('Δ'),
               ],
             ),
           ),
-          const SizedBox(height: _Sp.xs),
+          const SizedBox(height: 8),
           ...comparableItems.map((item) =>
-              _buildMeasurementRow(isDark, item, showDiff: true)),
+              _buildMeasurementRow(item, showDiff: true)),
           if (partialItems.isNotEmpty) ...[
-            const SizedBox(height: _Sp.md),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(
-                  horizontal: 10, vertical: _Sp.xs),
+                  horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: _P.card2(isDark),
-                borderRadius: BorderRadius.circular(_R.xs),
+                color: _Zal.forest2,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _Zal.line),
               ),
               child: Row(
                 children: [
                   Icon(Icons.info_outline_rounded,
-                      size: 14, color: _P.textTertiary(isDark)),
+                      size: 14, color: _Zal.muted),
                   const SizedBox(width: 6),
                   Text(
                     'Частичные данные',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: _P.textTertiary(isDark),
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: _T.caption.copyWith(
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: _Sp.xs),
+            const SizedBox(height: 8),
             ...partialItems.map((item) =>
-                _buildMeasurementRow(isDark, item, showDiff: false)),
+                _buildMeasurementRow(item, showDiff: false)),
           ],
         ],
       ),
@@ -1556,8 +1355,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _headerCell(
-      String label,
-      bool isDark, {
+      String label, {
         int flex = 1,
         TextAlign align = TextAlign.center,
       }) {
@@ -1566,24 +1364,19 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       child: Text(
         label,
         textAlign: align,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.4,
-          color: _P.textTertiary(isDark),
-        ),
+        style: _T.overline.copyWith(fontSize: 9, color: _Zal.muted),
       ),
     );
   }
 
-  Widget _buildEmptyMeasurementsCard(bool isDark) {
+  Widget _buildEmptyMeasurementsCard() {
     return Container(
-      margin: const EdgeInsets.all(_Sp.lg),
-      padding: const EdgeInsets.all(_R.xxl),
+      margin: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: _P.card(isDark),
-        borderRadius: BorderRadius.circular(_R.xl - 2),
-        boxShadow: _P.cardShadow(isDark, _P.orange),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         children: [
@@ -1591,59 +1384,45 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                colors: [
-                  _P.orange.withOpacity(0.15),
-                  _P.orange.withOpacity(0.03),
-                ],
-              ),
+              color: _Zal.forest2,
               shape: BoxShape.circle,
+              border: Border.all(color: _Zal.line),
             ),
-            child: Icon(Icons.straighten_rounded,
-                size: 32, color: _P.textTertiary(isDark)),
+            child: const Icon(Icons.straighten_rounded,
+                size: 32, color: _Zal.muted),
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 16),
           Text(
             'Нет данных для сравнения',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: _P.textPrimary(isDark),
-            ),
+            style: _T.headline.copyWith(fontSize: 14),
           ),
-          const SizedBox(height: _Sp.xs),
+          const SizedBox(height: 4),
           Text(
             'Добавьте измерения к фото',
-            style: TextStyle(
-              fontSize: 12,
-              color: _P.textSecondary(isDark),
-            ),
+            style: _T.caption,
           ),
-          const SizedBox(height: _R.md),
+          const SizedBox(height: 16),
           _Pressable(
             onTap: () => setState(() => _isCompareMode = false),
             scale: 0.96,
             child: Container(
               padding:
-              const EdgeInsets.symmetric(horizontal: _Sp.lg, vertical: _Sp.sm),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               decoration: BoxDecoration(
-                color: _P.orangeSoft,
-                borderRadius: BorderRadius.circular(_R.sm),
-                border: Border.all(
-                    color: _P.orange.withOpacity(0.22), width: 0.8),
+                color: _Zal.peachSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _Zal.peach.withOpacity(0.3)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.arrow_back_rounded, size: 16, color: _P.orange),
-                  SizedBox(width: 6),
+                  const Icon(Icons.arrow_back_rounded,
+                      size: 16, color: _Zal.peach),
+                  const SizedBox(width: 6),
                   Text(
                     'Вернуться к галерее',
-                    style: TextStyle(
-                      color: _P.orange,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: _T.caption.copyWith(
+                        color: _Zal.peach, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -1655,7 +1434,6 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildMeasurementRow(
-      bool isDark,
       _MeasurementItem item, {
         bool showDiff = true,
       }) {
@@ -1665,20 +1443,20 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     Color diffColor;
     IconData? diffIcon;
     if (!hasBoth || diff.abs() < 0.05) {
-      diffColor = _P.textTertiary(isDark);
+      diffColor = _Zal.muted;
     } else {
       final isPositive = item.smallerIsBetter ? diff < 0 : diff > 0;
-      diffColor = isPositive ? _P.green : _P.red;
+      diffColor = isPositive ? _Zal.limeDark : _Zal.rose;
       diffIcon = diff > 0
           ? Icons.arrow_upward_rounded
           : Icons.arrow_downward_rounded;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: const BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: _P.separator(isDark), width: 0.5),
+          bottom: BorderSide(color: _Zal.line, width: 0.5),
         ),
       ),
       child: Row(
@@ -1692,12 +1470,8 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 Expanded(
                   child: Text(
                     item.name,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.1,
-                      color: _P.textPrimary(isDark),
-                    ),
+                    style: _T.body.copyWith(
+                        color: _Zal.ink, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -1707,22 +1481,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             child: Text(
               item.before != null ? item.before!.toStringAsFixed(1) : '—',
               textAlign: TextAlign.center,
-              style: _Num.t(TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: _P.textSecondary(isDark),
-              )),
+              style: _T.number.copyWith(fontSize: 13, color: _Zal.muted),
             ),
           ),
           Expanded(
             child: Text(
               item.after != null ? item.after!.toStringAsFixed(1) : '—',
               textAlign: TextAlign.center,
-              style: _Num.t(TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: _P.textSecondary(isDark),
-              )),
+              style: _T.number.copyWith(fontSize: 13, color: _Zal.muted),
             ),
           ),
           if (showDiff)
@@ -1741,11 +1507,8 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                     hasBoth
                         ? '${diff > 0 ? '+' : ''}${diff.toStringAsFixed(1)}'
                         : '—',
-                    style: _Num.t(TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: diffColor,
-                    )),
+                    style: _T.number.copyWith(
+                        fontSize: 12, color: diffColor),
                   ),
                 ],
               ),
@@ -1759,19 +1522,19 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // PHOTO DETAIL SHEET
   // =====================================================================
 
-  void _showPhotoDetail(BuildContext context, bool isDark, FitnessPhoto photo,
-      FitnessProvider provider) {
+  void _showPhotoDetail(
+      BuildContext context, FitnessPhoto photo, FitnessProvider provider) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         height: MediaQuery.of(context).size.height * 0.9,
-        padding: const EdgeInsets.all(_Sp.xl),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: _P.card(isDark),
-          borderRadius:
-          const BorderRadius.vertical(top: Radius.circular(_R.xxl)),
+          color: _Zal.canvas,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: _Zal.line, width: 1),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1782,43 +1545,40 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: _P.textTertiary(isDark),
+                  color: _Zal.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const SizedBox(height: _Sp.lg),
+            const SizedBox(height: 18),
             Expanded(
               flex: 3,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(_R.lg),
+                borderRadius: BorderRadius.circular(18),
                 child: File(photo.imageUrl).existsSync()
                     ? Image.file(File(photo.imageUrl), fit: BoxFit.contain)
                     : Container(
-                  color: _P.card2(isDark),
-                  child: Icon(Icons.image_rounded,
-                      size: 80,
-                      color: _P.textTertiary(isDark)),
+                  color: _Zal.forest2,
+                  child: const Icon(Icons.image_rounded,
+                      size: 80, color: _Zal.muted),
                 ),
               ),
             ),
-            const SizedBox(height: _Sp.lg),
+            const SizedBox(height: 18),
             Row(
               children: [
                 Container(
                   padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _P.orangeSoft,
-                    borderRadius: BorderRadius.circular(_R.xs),
+                    color: _Zal.peachSoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _Zal.peach.withOpacity(0.3)),
                   ),
                   child: Text(
                     _formatDate(photo.date),
-                    style: _Num.t(const TextStyle(
-                      color: _P.orange,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    )),
+                    style: _T.number.copyWith(
+                        color: _Zal.peach, fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1827,58 +1587,50 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: _P.card2(isDark),
-                      borderRadius: BorderRadius.circular(_R.xs),
+                      color: _Zal.forest2,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: _Zal.line),
                     ),
                     child: Text(
                       photo.label!,
-                      style: TextStyle(
-                        color: _P.textSecondary(isDark),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: _T.caption.copyWith(color: _Zal.ink),
                     ),
                   ),
               ],
             ),
             if (photo.notes != null && photo.notes!.isNotEmpty) ...[
-              const SizedBox(height: _Sp.sm),
+              const SizedBox(height: 12),
               Text(
                 photo.notes!,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: _P.textSecondary(isDark),
-                  height: 1.4,
-                ),
+                style: _T.body,
               ),
             ],
             if (photo.measurementsCount > 0) ...[
-              const SizedBox(height: _Sp.sm),
-              _buildMeasurementsPreview(isDark, photo),
+              const SizedBox(height: 12),
+              _buildMeasurementsPreview(photo),
             ],
-            const SizedBox(height: _R.md),
+            const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _buildActionButton(
                   icon: Icons.edit_rounded,
                   label: 'Изменить',
-                  color: _P.orange,
+                  color: _Zal.peach,
                   onTap: () {
                     Navigator.pop(ctx);
-                    _showEditPhotoDialog(context, isDark, photo, provider);
+                    _showEditPhotoDialog(context, photo, provider);
                   },
                 ),
                 _buildActionButton(
                   icon: Icons.compare_rounded,
                   label: 'Сравнить',
-                  color: _P.blue,
+                  color: _Zal.blue,
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() {
                       _isCompareMode = true;
-                      _selectedPhotoIndex1 =
-                          provider.photos.indexOf(photo);
+                      _selectedPhotoIndex1 = provider.photos.indexOf(photo);
                       _selectedPhotoIndex2 = null;
                     });
                   },
@@ -1886,15 +1638,15 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 _buildActionButton(
                   icon: Icons.delete_rounded,
                   label: 'Удалить',
-                  color: _P.red,
+                  color: _Zal.rose,
                   onTap: () {
                     Navigator.pop(ctx);
-                    _confirmDeletePhoto(context, isDark, photo, provider);
+                    _confirmDeletePhoto(context, photo, provider);
                   },
                 ),
               ],
             ),
-            const SizedBox(height: _Sp.sm),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -1913,29 +1665,26 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(_R.md),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: color.withOpacity(0.12),
               shape: BoxShape.circle,
+              border: Border.all(color: color.withOpacity(0.3)),
             ),
             child: Icon(icon, color: color, size: 24),
           ),
-          const SizedBox(height: _Sp.xs),
+          const SizedBox(height: 6),
           Text(
             label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.1,
-            ),
+            style: _T.caption.copyWith(
+                color: color, fontWeight: FontWeight.w700),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMeasurementsPreview(bool isDark, FitnessPhoto photo) {
+  Widget _buildMeasurementsPreview(FitnessPhoto photo) {
     final measurements = <MapEntry<String, String>>[];
     if (photo.weight != null)
       measurements.add(MapEntry(
@@ -1966,30 +1715,28 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           '💪 Предплечье', '${photo.forearm!.toStringAsFixed(1)} см'));
 
     return Container(
-      padding: const EdgeInsets.all(_R.md),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _P.card2(isDark),
-        borderRadius: BorderRadius.circular(_R.md),
+        color: _Zal.forest2,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _Zal.line),
       ),
       child: Wrap(
-        spacing: _Sp.sm,
-        runSpacing: _Sp.sm,
+        spacing: 8,
+        runSpacing: 8,
         children: measurements.map((m) {
           return Container(
             padding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: _P.card(isDark),
-              borderRadius: BorderRadius.circular(_R.xs),
-              border: Border.all(color: _P.separator(isDark), width: 0.6),
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _Zal.line, width: 0.6),
             ),
             child: Text(
               '${m.key}: ${m.value}',
-              style: _Num.t(TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: _P.textPrimary(isDark),
-              )),
+              style: _T.number.copyWith(
+                  fontSize: 11, color: _Zal.ink),
             ),
           );
         }).toList(),
@@ -2001,17 +1748,17 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // PHOTO OPTIONS (long-press)
   // =====================================================================
 
-  void _showPhotoOptions(BuildContext context, bool isDark, FitnessPhoto photo,
+  void _showPhotoOptions(BuildContext context, FitnessPhoto photo,
       FitnessProvider provider) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.all(_Sp.xl),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: _P.card(isDark),
-          borderRadius:
-          const BorderRadius.vertical(top: Radius.circular(_R.xxl)),
+          color: _Zal.canvas,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: _Zal.line, width: 1),
         ),
         child: SafeArea(
           top: false,
@@ -2022,25 +1769,23 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: _P.textTertiary(isDark),
+                  color: _Zal.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: _Sp.xl),
+              const SizedBox(height: 20),
               _menuTile(
-                isDark,
                 icon: Icons.edit_rounded,
-                color: _P.orange,
+                color: _Zal.peach,
                 label: 'Редактировать',
                 onTap: () {
                   Navigator.pop(ctx);
-                  _showEditPhotoDialog(context, isDark, photo, provider);
+                  _showEditPhotoDialog(context, photo, provider);
                 },
               ),
               _menuTile(
-                isDark,
                 icon: Icons.compare_rounded,
-                color: _P.blue,
+                color: _Zal.blue,
                 label: 'Сравнить с другим',
                 onTap: () {
                   Navigator.pop(ctx);
@@ -2052,13 +1797,12 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 },
               ),
               _menuTile(
-                isDark,
                 icon: Icons.delete_rounded,
-                color: _P.red,
+                color: _Zal.rose,
                 label: 'Удалить',
                 onTap: () {
                   Navigator.pop(ctx);
-                  _confirmDeletePhoto(context, isDark, photo, provider);
+                  _confirmDeletePhoto(context, photo, provider);
                 },
               ),
             ],
@@ -2068,23 +1812,23 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _menuTile(
-      bool isDark, {
-        required IconData icon,
-        required Color color,
-        required String label,
-        required VoidCallback onTap,
-      }) {
+  Widget _menuTile({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return _Pressable(
       onTap: onTap,
       scale: 0.98,
       haptic: false,
       child: Container(
-        margin: const EdgeInsets.only(bottom: _Sp.sm),
-        padding: const EdgeInsets.all(_R.md),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _P.card2(isDark),
-          borderRadius: BorderRadius.circular(_R.md),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
@@ -2092,29 +1836,20 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [color.withOpacity(0.20), color.withOpacity(0.06)],
-                ),
-                borderRadius: BorderRadius.circular(_R.sm - 1),
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: color.withOpacity(0.3)),
               ),
               child: Icon(icon, color: color, size: 20),
             ),
-            const SizedBox(width: _Sp.md),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: color,
-                ),
+                style: _T.headline.copyWith(color: color, fontSize: 14),
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                color: _P.textTertiary(isDark), size: 20),
+            Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 20),
           ],
         ),
       ),
@@ -2125,8 +1860,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // ADD PHOTO DIALOG
   // =====================================================================
 
-  void _showAddPhotoDialog(
-      BuildContext context, bool isDark, FitnessProvider provider) {
+  void _showAddPhotoDialog(BuildContext context, FitnessProvider provider) {
     final labelController = TextEditingController();
     final weightController = TextEditingController();
     final notesController = TextEditingController();
@@ -2150,102 +1884,93 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => Dialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_R.xxl),
+            borderRadius: BorderRadius.circular(28),
           ),
-          backgroundColor: _P.card(isDark),
-          insetPadding: const EdgeInsets.all(_Sp.xl),
+          backgroundColor: _Zal.canvas,
+          insetPadding: const EdgeInsets.all(20),
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 400),
-            padding: const EdgeInsets.all(_Sp.xxl),
+            padding: const EdgeInsets.all(24),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildDialogHeader(
-                    isDark,
                     icon: Icons.add_a_photo_rounded,
                     title: 'Новое фото',
                     subtitle: 'Добавьте фото для отслеживания прогресса',
                   ),
-                  const SizedBox(height: _Sp.xl),
+                  const SizedBox(height: 20),
                   _buildImagePicker(
-                    isDark,
                     selectedImage: selectedImage,
-                    onTap: () => _showImageSourcePicker(
-                      context,
-                      isDark,
-                          (source) async {
-                        try {
-                          final XFile? image = await picker.pickImage(
-                              source: source, imageQuality: 85);
-                          if (image != null) {
-                            setDialogState(
-                                    () => selectedImage = File(image.path));
-                          }
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Ошибка: $e'),
-                              backgroundColor: _P.red,
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(_R.md),
-                              ),
-                            ),
-                          );
+                    onTap: () => _showImageSourcePicker(context, (source) async {
+                      try {
+                        final XFile? image = await picker.pickImage(
+                            source: source, imageQuality: 85);
+                        if (image != null) {
+                          setDialogState(
+                                  () => selectedImage = File(image.path));
                         }
-                      },
-                    ),
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Ошибка: $e'),
+                            backgroundColor: _Zal.rose,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        );
+                      }
+                    }),
                   ),
-                  const SizedBox(height: _Sp.lg),
+                  const SizedBox(height: 18),
                   _buildCategorySelector(
-                    isDark,
                     selectedCategory,
                         (category) =>
                         setDialogState(() => selectedCategory = category),
                   ),
-                  const SizedBox(height: _R.md),
-                  _buildFieldGroup(isDark, [
+                  const SizedBox(height: 16),
+                  _buildFieldGroup([
                     _styledTextField('Подпись', labelController,
-                        Icons.label_rounded, isDark),
+                        Icons.label_rounded),
                     _styledTextField('Вес (кг)', weightController,
-                        Icons.monitor_weight_outlined, isDark,
+                        Icons.monitor_weight_outlined,
                         isNumber: true),
                   ]),
-                  const SizedBox(height: _R.md),
+                  const SizedBox(height: 16),
                   _buildMeasurementToggle(
-                      isDark, showMeasurements, setDialogState),
+                      showMeasurements, setDialogState),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 300),
                     curve: Curves.easeInOut,
                     child: showMeasurements
                         ? Padding(
-                      padding: const EdgeInsets.only(top: _R.md),
-                      child: _buildFieldGroup(isDark, [
+                      padding: const EdgeInsets.only(top: 16),
+                      child: _buildFieldGroup([
                         _measurementField('Грудь (см)', chestController,
-                            isDark, Icons.favorite_outline),
+                            Icons.favorite_outline),
                         _measurementField('Талия (см)', waistController,
-                            isDark, Icons.hourglass_empty),
+                            Icons.hourglass_empty),
                         _measurementField('Бёдра (см)', hipsController,
-                            isDark, Icons.water_drop_outlined),
+                            Icons.water_drop_outlined),
                         Row(
                           children: [
                             Expanded(
                               child: _measurementField(
                                   'Бицепс',
                                   bicepsController,
-                                  isDark,
                                   Icons.fitness_center),
                             ),
-                            const SizedBox(width: _Sp.sm),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _measurementField(
                                   'Предплечье',
                                   forearmController,
-                                  isDark,
                                   Icons.fitness_center),
                             ),
                           ],
@@ -2256,32 +1981,29 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                               child: _measurementField(
                                   'Бедро',
                                   thighController,
-                                  isDark,
                                   Icons.airline_seat_legroom_extra),
                             ),
-                            const SizedBox(width: _Sp.sm),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _measurementField(
                                   'Икра',
                                   calfController,
-                                  isDark,
                                   Icons.airline_seat_legroom_extra),
                             ),
                           ],
                         ),
                         _measurementField('Шея (см)', neckController,
-                            isDark, Icons.panorama_fish_eye),
+                            Icons.panorama_fish_eye),
                       ]),
                     )
                         : const SizedBox.shrink(),
                   ),
-                  const SizedBox(height: _R.md),
+                  const SizedBox(height: 16),
                   _styledTextField('Заметки', notesController,
-                      Icons.note_rounded, isDark,
+                      Icons.note_rounded,
                       maxLines: 2),
-                  const SizedBox(height: _Sp.xl),
+                  const SizedBox(height: 24),
                   _buildDialogActions(
-                    isDark,
                     isLoading: isLoading,
                     onCancel: () => Navigator.pop(ctx),
                     onConfirm: () async {
@@ -2290,7 +2012,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                         _showSnack(
                           context,
                           'Выберите фото',
-                          _P.orange,
+                          _Zal.peach,
                           icon: Icons.warning_rounded,
                         );
                         return;
@@ -2335,14 +2057,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                           _showSnack(
                             context,
                             'Фото добавлено! 📸',
-                            _P.orange,
+                            _Zal.limeDark,
                             icon: Icons.check_circle_rounded,
                           );
                         }
                       } catch (e) {
                         setDialogState(() => isLoading = false);
                         if (!context.mounted) return;
-                        _showSnack(context, 'Ошибка: $e', _P.red);
+                        _showSnack(context, 'Ошибка: $e', _Zal.rose);
                       }
                     },
                     confirmLabel: 'Добавить',
@@ -2360,7 +2082,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // EDIT PHOTO DIALOG
   // =====================================================================
 
-  void _showEditPhotoDialog(BuildContext context, bool isDark,
+  void _showEditPhotoDialog(BuildContext context,
       FitnessPhoto photo, FitnessProvider provider) {
     final labelController = TextEditingController(text: photo.label);
     final weightController =
@@ -2391,85 +2113,80 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => Dialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_R.xxl),
+            borderRadius: BorderRadius.circular(28),
           ),
-          backgroundColor: _P.card(isDark),
-          insetPadding: const EdgeInsets.all(_Sp.xl),
+          backgroundColor: _Zal.canvas,
+          insetPadding: const EdgeInsets.all(20),
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 400),
-            padding: const EdgeInsets.all(_Sp.xxl),
+            padding: const EdgeInsets.all(24),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildDialogHeader(
-                    isDark,
                     icon: Icons.edit_rounded,
                     title: 'Редактировать фото',
                     subtitle: 'Измените данные фото',
                   ),
-                  const SizedBox(height: _Sp.lg),
+                  const SizedBox(height: 18),
                   Container(
                     height: 120,
                     decoration: BoxDecoration(
-                      color: _P.card2(isDark),
-                      borderRadius: BorderRadius.circular(_R.md),
-                      border: Border.all(
-                          color: _P.separator(isDark), width: 0.5),
+                      color: _Zal.forest2,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _Zal.line, width: 0.5),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(_R.md),
+                      borderRadius: BorderRadius.circular(14),
                       child: File(photo.imageUrl).existsSync()
                           ? Image.file(File(photo.imageUrl),
                           fit: BoxFit.contain)
-                          : Center(
+                          : const Center(
                         child: Icon(Icons.image_rounded,
-                            size: 48,
-                            color: _P.textTertiary(isDark)),
+                            size: 48, color: _Zal.muted),
                       ),
                     ),
                   ),
-                  const SizedBox(height: _Sp.lg),
-                  _buildFieldGroup(isDark, [
+                  const SizedBox(height: 18),
+                  _buildFieldGroup([
                     _styledTextField('Подпись', labelController,
-                        Icons.label_rounded, isDark),
+                        Icons.label_rounded),
                     _styledTextField('Вес (кг)', weightController,
-                        Icons.monitor_weight_outlined, isDark,
+                        Icons.monitor_weight_outlined,
                         isNumber: true),
                   ]),
-                  const SizedBox(height: _R.md),
+                  const SizedBox(height: 16),
                   _buildMeasurementToggle(
-                      isDark, showMeasurements, setDialogState),
+                      showMeasurements, setDialogState),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 300),
                     curve: Curves.easeInOut,
                     child: showMeasurements
                         ? Padding(
-                      padding: const EdgeInsets.only(top: _R.md),
-                      child: _buildFieldGroup(isDark, [
+                      padding: const EdgeInsets.only(top: 16),
+                      child: _buildFieldGroup([
                         _measurementField('Грудь (см)', chestController,
-                            isDark, Icons.favorite_outline),
+                            Icons.favorite_outline),
                         _measurementField('Талия (см)', waistController,
-                            isDark, Icons.hourglass_empty),
+                            Icons.hourglass_empty),
                         _measurementField('Бёдра (см)', hipsController,
-                            isDark, Icons.water_drop_outlined),
+                            Icons.water_drop_outlined),
                         Row(
                           children: [
                             Expanded(
                               child: _measurementField(
                                   'Бицепс',
                                   bicepsController,
-                                  isDark,
                                   Icons.fitness_center),
                             ),
-                            const SizedBox(width: _Sp.sm),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _measurementField(
                                   'Предплечье',
                                   forearmController,
-                                  isDark,
                                   Icons.fitness_center),
                             ),
                           ],
@@ -2480,32 +2197,29 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                               child: _measurementField(
                                   'Бедро',
                                   thighController,
-                                  isDark,
                                   Icons.airline_seat_legroom_extra),
                             ),
-                            const SizedBox(width: _Sp.sm),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _measurementField(
                                   'Икра',
                                   calfController,
-                                  isDark,
                                   Icons.airline_seat_legroom_extra),
                             ),
                           ],
                         ),
                         _measurementField('Шея (см)', neckController,
-                            isDark, Icons.panorama_fish_eye),
+                            Icons.panorama_fish_eye),
                       ]),
                     )
                         : const SizedBox.shrink(),
                   ),
-                  const SizedBox(height: _R.md),
+                  const SizedBox(height: 16),
                   _styledTextField('Заметки', notesController,
-                      Icons.note_rounded, isDark,
+                      Icons.note_rounded,
                       maxLines: 2),
-                  const SizedBox(height: _Sp.xl),
+                  const SizedBox(height: 24),
                   _buildDialogActions(
-                    isDark,
                     isLoading: isLoading,
                     onCancel: () => Navigator.pop(ctx),
                     onConfirm: () async {
@@ -2543,14 +2257,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                           _showSnack(
                             context,
                             'Фото обновлено! ✨',
-                            _P.orange,
+                            _Zal.limeDark,
                             icon: Icons.check_circle_rounded,
                           );
                         }
                       } catch (e) {
                         setDialogState(() => isLoading = false);
                         if (!context.mounted) return;
-                        _showSnack(context, 'Ошибка: $e', _P.red);
+                        _showSnack(context, 'Ошибка: $e', _Zal.rose);
                       }
                     },
                     confirmLabel: 'Сохранить',
@@ -2568,46 +2282,29 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // SHARED DIALOG PIECES
   // =====================================================================
 
-  Widget _buildDialogHeader(
-      bool isDark, {
-        required IconData icon,
-        required String title,
-        required String subtitle,
-      }) {
+  Widget _buildDialogHeader({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [_P.orange, _P.orangeDeep],
-            ),
-            borderRadius: BorderRadius.circular(_R.md),
-            boxShadow: _P.softGlow(_P.orange, strength: 0.4),
+            color: _Zal.peachSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _Zal.peach.withOpacity(0.3)),
           ),
-          child: Icon(icon, color: Colors.white, size: 22),
+          child: Icon(icon, color: _Zal.peach, size: 22),
         ),
-        const SizedBox(width: _R.md),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: _P.textPrimary(isDark),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: _P.textSecondary(isDark),
-                  fontSize: 13,
-                ),
-              ),
+              Text(title, style: _T.title2.copyWith(fontSize: 18)),
+              Text(subtitle, style: _T.caption),
             ],
           ),
         ),
@@ -2615,11 +2312,10 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _buildImagePicker(
-      bool isDark, {
-        required File? selectedImage,
-        required VoidCallback onTap,
-      }) {
+  Widget _buildImagePicker({
+    required File? selectedImage,
+    required VoidCallback onTap,
+  }) {
     return _Pressable(
       onTap: onTap,
       scale: 0.98,
@@ -2628,21 +2324,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
         duration: const Duration(milliseconds: 300),
         height: selectedImage == null ? 180 : 220,
         decoration: BoxDecoration(
-          color: _P.card2(isDark),
-          borderRadius: BorderRadius.circular(_R.lg - 2),
+          color: _Zal.forest2,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selectedImage != null
-                ? _P.orange
-                : _P.separator(isDark),
+            color: selectedImage != null ? _Zal.limeDark : _Zal.line,
             width: selectedImage != null ? 2 : 1,
           ),
-          boxShadow: selectedImage != null
-              ? _P.softGlow(_P.orange, strength: 0.25)
-              : null,
         ),
         child: selectedImage != null
             ? ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -2651,17 +2342,13 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 top: 10,
                 right: 10,
                 child: Container(
-                  padding: const EdgeInsets.all(_Sp.sm),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [_P.orange, _P.orangeDeep],
-                    ),
-                    borderRadius: BorderRadius.circular(_R.xs),
-                    boxShadow:
-                    _P.softGlow(_P.orange, strength: 0.4),
+                    color: _Zal.lime,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.check_rounded,
-                      color: Colors.white, size: 18),
+                      color: _Zal.forest, size: 18),
                 ),
               ),
               Positioned(
@@ -2669,8 +2356,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 left: 0,
                 right: 0,
                 child: Container(
-                  padding:
-                  const EdgeInsets.symmetric(vertical: _R.md),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
@@ -2681,14 +2367,12 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                       ],
                     ),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'Нажмите, чтобы изменить фото',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: _T.caption.copyWith(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -2700,29 +2384,24 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(_R.xl),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: _P.orangeSoft,
+                color: _Zal.peachSoft,
                 shape: BoxShape.circle,
+                border: Border.all(color: _Zal.peach.withOpacity(0.3)),
               ),
               child: const Icon(Icons.add_a_photo_rounded,
-                  color: _P.orange, size: 44),
+                  color: _Zal.peach, size: 44),
             ),
-            const SizedBox(height: _R.md),
+            const SizedBox(height: 14),
             Text(
               'Нажмите, чтобы выбрать фото',
-              style: TextStyle(
-                color: _P.textSecondary(isDark),
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: _T.body.copyWith(
+                  color: _Zal.ink, fontWeight: FontWeight.w700),
             ),
             Text(
               'Камера или галерея',
-              style: TextStyle(
-                color: _P.textTertiary(isDark),
-                fontSize: 12,
-              ),
+              style: _T.caption,
             ),
           ],
         ),
@@ -2730,14 +2409,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _buildFieldGroup(bool isDark, List<Widget> children) {
+  Widget _buildFieldGroup(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-        color: _P.card2(isDark),
-        borderRadius: BorderRadius.circular(_R.md),
-        border: Border.all(color: _P.separator(isDark), width: 0.5),
+        color: _Zal.forest2,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _Zal.line, width: 0.5),
       ),
-      padding: const EdgeInsets.all(_R.md),
+      padding: const EdgeInsets.all(14),
       child: Column(
         children: [
           for (int i = 0; i < children.length; i++) ...[
@@ -2750,26 +2429,22 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildMeasurementToggle(
-      bool isDark,
       bool showMeasurements,
       StateSetter setDialogState,
       ) {
     return _Pressable(
-      onTap: () => setDialogState(
-              () => showMeasurements = !showMeasurements),
+      onTap: () => setDialogState(() => showMeasurements = !showMeasurements),
       scale: 0.98,
       haptic: false,
       child: Container(
-        padding: const EdgeInsets.all(_R.md),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: showMeasurements
-              ? _P.orangeSoft
-              : _P.card2(isDark),
-          borderRadius: BorderRadius.circular(_R.md),
+          color: showMeasurements ? _Zal.peachSoft : _Zal.forest2,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: showMeasurements
-                ? _P.orange.withOpacity(0.28)
-                : _P.separator(isDark),
+                ? _Zal.peach.withOpacity(0.4)
+                : _Zal.line,
             width: 0.6,
           ),
         ),
@@ -2777,46 +2452,35 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 300),
-              padding: const EdgeInsets.all(_Sp.sm),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: showMeasurements
-                    ? _P.orange
-                    : _P.card(isDark),
-                borderRadius: BorderRadius.circular(_R.xs + 2),
-                boxShadow: showMeasurements
-                    ? _P.softGlow(_P.orange, strength: 0.3)
-                    : null,
+                color: showMeasurements ? _Zal.peach : _Zal.paper,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: showMeasurements
+                        ? _Zal.peach
+                        : _Zal.line),
               ),
               child: Icon(
                 Icons.straighten_rounded,
-                color: showMeasurements
-                    ? Colors.white
-                    : _P.textTertiary(isDark),
+                color: showMeasurements ? Colors.white : _Zal.muted,
                 size: 20,
               ),
             ),
-            const SizedBox(width: _R.md),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Обхваты тела',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: _P.textPrimary(isDark),
-                    ),
+                    style: _T.headline.copyWith(fontSize: 14),
                   ),
                   Text(
                     showMeasurements
                         ? 'Скрыть измерения'
                         : 'Добавить измерения',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _P.textTertiary(isDark),
-                    ),
+                    style: _T.caption.copyWith(fontSize: 11),
                   ),
                 ],
               ),
@@ -2824,8 +2488,8 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             AnimatedRotation(
               duration: const Duration(milliseconds: 300),
               turns: showMeasurements ? 0.5 : 0,
-              child: Icon(Icons.expand_more_rounded,
-                  color: _P.textTertiary(isDark), size: 24),
+              child: const Icon(Icons.expand_more_rounded,
+                  color: _Zal.muted, size: 24),
             ),
           ],
         ),
@@ -2836,8 +2500,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   Widget _styledTextField(
       String label,
       TextEditingController controller,
-      IconData icon,
-      bool isDark, {
+      IconData icon, {
         bool isNumber = false,
         int maxLines = 1,
       }) {
@@ -2847,29 +2510,29 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
       maxLines: maxLines,
-      style: TextStyle(
-        color: _P.textPrimary(isDark),
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
+      style: _T.body.copyWith(color: _Zal.ink, fontWeight: FontWeight.w600),
+      cursorColor: _Zal.limeDark,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: _P.orange, size: 20),
+        prefixIcon: Icon(icon, color: _Zal.peach, size: 20),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_R.sm),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         filled: true,
-        fillColor: _P.card(isDark),
+        fillColor: _Zal.paper,
         contentPadding:
-        const EdgeInsets.symmetric(horizontal: _R.md, vertical: _R.md),
-        labelStyle: TextStyle(
-          fontSize: 13,
-          color: _P.textTertiary(isDark),
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        labelStyle: _T.caption,
+        floatingLabelStyle: _T.caption.copyWith(
+            color: _Zal.limeDark, fontWeight: FontWeight.w700),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _Zal.line),
         ),
-        floatingLabelStyle: const TextStyle(
-          color: _P.orange,
-          fontWeight: FontWeight.w700,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _Zal.limeDark, width: 1.5),
         ),
       ),
     );
@@ -2878,48 +2541,46 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   Widget _measurementField(
       String label,
       TextEditingController controller,
-      bool isDark,
       IconData icon,
       ) {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      style: _Num.t(TextStyle(
-        color: _P.textPrimary(isDark),
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      )),
+      style: _T.number.copyWith(color: _Zal.ink, fontSize: 13),
+      cursorColor: _Zal.limeDark,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: _P.orange, size: 18),
-        labelStyle: TextStyle(
-          fontSize: 12,
-          color: _P.textTertiary(isDark),
-        ),
-        floatingLabelStyle: const TextStyle(
-          color: _P.orange,
-          fontWeight: FontWeight.w700,
-        ),
+        prefixIcon: Icon(icon, color: _Zal.peach, size: 18),
+        labelStyle: _T.caption.copyWith(fontSize: 11),
+        floatingLabelStyle: _T.caption.copyWith(
+            color: _Zal.limeDark, fontWeight: FontWeight.w700),
         contentPadding:
-        const EdgeInsets.symmetric(horizontal: _R.md, vertical: 10),
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_R.xs + 2),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide.none,
         ),
         filled: true,
-        fillColor: _P.card(isDark),
+        fillColor: _Zal.paper,
         isDense: true,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _Zal.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _Zal.limeDark, width: 1.5),
+        ),
       ),
     );
   }
 
-  Widget _buildDialogActions(
-      bool isDark, {
-        required bool isLoading,
-        required VoidCallback onCancel,
-        required VoidCallback onConfirm,
-        required String confirmLabel,
-      }) {
+  Widget _buildDialogActions({
+    required bool isLoading,
+    required VoidCallback onCancel,
+    required VoidCallback onConfirm,
+    required String confirmLabel,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -2928,19 +2589,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             scale: 0.96,
             haptic: false,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: _R.md),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _P.card2(isDark),
-                borderRadius: BorderRadius.circular(_R.sm),
+                color: _Zal.forest2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _Zal.line),
               ),
               child: Text(
                 'Отмена',
-                style: TextStyle(
-                  color: _P.textSecondary(isDark),
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                ),
+                style: _T.headline.copyWith(color: _Zal.muted, fontSize: 13),
               ),
             ),
           ),
@@ -2953,13 +2611,11 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
             scale: 0.96,
             haptic: false,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: _R.md),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _P.orange,
-                borderRadius: BorderRadius.circular(_R.sm),
-                boxShadow:
-                isLoading ? null : _P.softGlow(_P.orange, strength: 0.4),
+                color: _Zal.lime,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: isLoading
                   ? const SizedBox(
@@ -2967,17 +2623,13 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: _Zal.forest,
                 ),
               )
                   : Text(
                 confirmLabel,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 14,
-                  letterSpacing: 0.4,
-                ),
+                style: _T.headline.copyWith(
+                    color: _Zal.forest, fontSize: 13),
               ),
             ),
           ),
@@ -2987,7 +2639,6 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }
 
   Widget _buildCategorySelector(
-      bool isDark,
       String? selected,
       ValueChanged<String> onSelect,
       ) {
@@ -2995,19 +2646,19 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       {
         'id': 'progress',
         'label': 'Прогресс',
-        'color': _P.green,
+        'color': _Zal.limeDark,
         'emoji': '📈',
       },
       {
         'id': 'workout',
         'label': 'Тренировка',
-        'color': _P.orange,
+        'color': _Zal.peach,
         'emoji': '💪',
       },
       {
         'id': 'measurement',
         'label': 'Замер',
-        'color': _P.blue,
+        'color': _Zal.blue,
         'emoji': '📏',
       },
     ];
@@ -3017,24 +2668,18 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
       children: [
         Row(
           children: [
-            Icon(Icons.category_rounded,
-                color: _P.textTertiary(isDark), size: 16),
+            Icon(Icons.category_rounded, color: _Zal.muted, size: 16),
             const SizedBox(width: 6),
             Text(
               'Категория',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
-                color: _P.textTertiary(isDark),
-              ),
+              style: _T.overline.copyWith(fontSize: 9),
             ),
           ],
         ),
-        const SizedBox(height: _Sp.sm),
+        const SizedBox(height: 10),
         Wrap(
-          spacing: _Sp.sm,
-          runSpacing: _Sp.sm,
+          spacing: 8,
+          runSpacing: 8,
           children: categories.map((cat) {
             final isSelected = selected == cat['id'];
             final color = cat['color'] as Color;
@@ -3048,16 +2693,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding:
-                const EdgeInsets.symmetric(horizontal: _R.md, vertical: _Sp.sm),
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? color.withOpacity(0.15)
-                      : _P.card2(isDark),
-                  borderRadius: BorderRadius.circular(_R.sm),
+                      ? color.withOpacity(0.12)
+                      : _Zal.forest2,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected
-                        ? color
-                        : _P.separator(isDark),
+                    color: isSelected ? color.withOpacity(0.4) : _Zal.line,
                     width: isSelected ? 1.6 : 0.6,
                   ),
                 ),
@@ -3068,20 +2711,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                     const SizedBox(width: 6),
                     Text(
                       label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color:
-                        isSelected ? color : _P.textSecondary(isDark),
+                      style: _T.caption.copyWith(
+                        color: isSelected ? color : _Zal.ink,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (isSelected)
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
-                        child: Icon(Icons.check_rounded,
-                            size: 16, color: color),
+                        child:
+                        Icon(Icons.check_rounded, size: 16, color: color),
                       ),
                   ],
                 ),
@@ -3098,16 +2737,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // =====================================================================
 
   void _showImageSourcePicker(
-      BuildContext context, bool isDark, ValueChanged<ImageSource> onPick) {
+      BuildContext context, ValueChanged<ImageSource> onPick) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.all(_Sp.xl),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: _P.card(isDark),
-          borderRadius:
-          const BorderRadius.vertical(top: Radius.circular(_R.xxl)),
+          color: _Zal.canvas,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: _Zal.line, width: 1),
         ),
         child: SafeArea(
           top: false,
@@ -3118,25 +2757,19 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: _P.textTertiary(isDark),
+                  color: _Zal.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: _Sp.lg),
+              const SizedBox(height: 18),
               Text(
                 'Выберите источник',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.4,
-                  color: _P.textPrimary(isDark),
-                ),
+                style: _T.title2.copyWith(fontSize: 18),
               ),
-              const SizedBox(height: _Sp.lg),
+              const SizedBox(height: 18),
               _sourceTile(
-                isDark,
                 icon: Icons.camera_alt_rounded,
-                color: _P.orange,
+                color: _Zal.peach,
                 title: 'Камера',
                 subtitle: 'Сделать новое фото',
                 onTap: () {
@@ -3144,11 +2777,10 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                   onPick(ImageSource.camera);
                 },
               ),
-              const SizedBox(height: _Sp.sm),
+              const SizedBox(height: 8),
               _sourceTile(
-                isDark,
                 icon: Icons.photo_library_rounded,
-                color: _P.blue,
+                color: _Zal.blue,
                 title: 'Галерея',
                 subtitle: 'Выбрать из сохранённых',
                 onTap: () {
@@ -3156,7 +2788,7 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                   onPick(ImageSource.gallery);
                 },
               ),
-              const SizedBox(height: _Sp.sm),
+              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -3164,23 +2796,23 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     );
   }
 
-  Widget _sourceTile(
-      bool isDark, {
-        required IconData icon,
-        required Color color,
-        required String title,
-        required String subtitle,
-        required VoidCallback onTap,
-      }) {
+  Widget _sourceTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
     return _Pressable(
       onTap: onTap,
       scale: 0.98,
       haptic: false,
       child: Container(
-        padding: const EdgeInsets.all(_R.md),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _P.card2(isDark),
-          borderRadius: BorderRadius.circular(_R.md),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
@@ -3188,44 +2820,26 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    color.withOpacity(0.20),
-                    color.withOpacity(0.06),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(_R.sm),
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: color.withOpacity(0.3)),
               ),
               child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(width: _R.md),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      letterSpacing: -0.2,
-                      color: _P.textPrimary(isDark),
-                    ),
+                    style: _T.headline.copyWith(fontSize: 14),
                   ),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _P.textSecondary(isDark),
-                    ),
-                  ),
+                  Text(subtitle, style: _T.caption),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                color: _P.textTertiary(isDark), size: 20),
+            Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 20),
           ],
         ),
       ),
@@ -3236,48 +2850,40 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   // DELETE CONFIRM (iOS style)
   // =====================================================================
 
-  void _confirmDeletePhoto(BuildContext context, bool isDark,
-      FitnessPhoto photo, FitnessProvider provider) {
+  void _confirmDeletePhoto(
+      BuildContext context, FitnessPhoto photo, FitnessProvider provider) {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 60),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark ? _P.darkCard2 : Colors.white,
-            borderRadius: BorderRadius.circular(_R.md),
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _Zal.line),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    _Sp.xl, _Sp.xl, _Sp.xl, _Sp.lg),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                 child: Column(
                   children: [
                     Text(
                       'Удалить фото?',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: _P.textPrimary(isDark),
-                      ),
+                      style: _T.title2.copyWith(fontSize: 17),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Фото будет удалено безвозвратно',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: _P.textSecondary(isDark),
-                        height: 1.4,
-                      ),
+                      style: _T.caption,
                     ),
                   ],
                 ),
               ),
-              Container(height: 0.5, color: _P.separator(isDark)),
+              Container(height: 1, color: _Zal.line),
               Row(
                 children: [
                   Expanded(
@@ -3286,24 +2892,17 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                       scale: 0.96,
                       haptic: false,
                       child: Container(
-                        padding:
-                        const EdgeInsets.symmetric(vertical: _Sp.md),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'Отмена',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w400,
-                            color: _P.orange,
-                          ),
+                          style: _T.headline.copyWith(
+                              fontSize: 15, color: _Zal.peach),
                         ),
                       ),
                     ),
                   ),
-                  Container(
-                      width: 0.5,
-                      height: 50,
-                      color: _P.separator(isDark)),
+                  Container(width: 1, height: 50, color: _Zal.line),
                   Expanded(
                     child: _Pressable(
                       onTap: () async {
@@ -3318,16 +2917,12 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
                       scale: 0.96,
                       haptic: false,
                       child: Container(
-                        padding:
-                        const EdgeInsets.symmetric(vertical: _Sp.md),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'Удалить',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: _P.red,
-                          ),
+                          style: _T.headline.copyWith(
+                              fontSize: 15, color: _Zal.rose),
                         ),
                       ),
                     ),
@@ -3357,16 +2952,16 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           children: [
             if (icon != null) ...[
               Icon(icon, color: Colors.white, size: 18),
-              const SizedBox(width: _Sp.sm),
+              const SizedBox(width: 8),
             ],
-            Expanded(child: Text(text)),
+            Expanded(child: Text(text, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w600))),
           ],
         ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_R.md),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
     );

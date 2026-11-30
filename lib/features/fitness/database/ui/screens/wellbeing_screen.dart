@@ -1,164 +1,53 @@
-// features/fitness/ui/screens/wellbeing_screen.dart
+// features/fitness/database/ui/screens/wellbeing_screen.dart
+//
+// ZAL LIFE — EDITORIAL DARK REDESIGN
+// — Вся функциональность исходного экрана сохранена полностью.
+// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
+//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ═══════════════════════════════════════════════════════════════════
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
 
-// ==================== DESIGN TOKENS ====================
-
-class _C {
-  // Surfaces
-  static const lightBg = Color(0xFFF5F5F7);
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurface2 = Color(0xFFFAFAFB);
-  static const lightBorder = Color(0xFFE5E5EA);
-
-  static const darkBg = Color(0xFF0F1012);
-  static const darkSurface = Color(0xFF1A1B1E);
-  static const darkSurface2 = Color(0xFF232427);
-  static const darkBorder = Color(0xFF2C2D31);
-
-  // Text
-  static const lightText = Color(0xFF1A1A1C);
-  static const lightMuted = Color(0xFF6E6F73);
-  static const lightSubtle = Color(0xFFA0A1A6);
-  static const darkText = Color(0xFFF2F2F5);
-  static const darkMuted = Color(0xFF9B9CA1);
-  static const darkSubtle = Color(0xFF63646A);
-
-  // Single slate accent
-  static const accent = Color(0xFF4B5B76);
-  static const accentLight = Color(0xFFE8ECF3);
-  static const accentDark = Color(0xFF7D8BB0);
-
-  // Muted mood scale
-  static const low = Color(0xFFB5564E);   // red muted
-  static const mid = Color(0xFFB8884E);   // amber muted
-  static const high = Color(0xFF5B8F72);  // green muted
+// ═══════════════════════════════════════════════════════════════════
+//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+// ═══════════════════════════════════════════════════════════════════
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
-class _R {
-  static const sm = 10.0;
-  static const md = 14.0;
-  static const lg = 18.0;
-  static const xl = 22.0;
-}
-
-class _Sp {
-  static const xs = 4.0;
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 20.0;
-  static const xxl = 24.0;
-  static const xxxl = 32.0;
-}
-
-class _T {
-  static const _feat = <FontFeature>[FontFeature.tabularFigures()];
-
-  static TextStyle overline(bool isDark) => TextStyle(
-    fontSize: 10,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 1.6,
-    color: isDark ? _C.darkSubtle : _C.lightSubtle,
-  );
-
-  static TextStyle title(bool isDark) => TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.6,
-    color: isDark ? _C.darkText : _C.lightText,
-  );
-
-  static TextStyle section(bool isDark) => TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.1,
-    color: isDark ? _C.darkText : _C.lightText,
-  );
-
-  static TextStyle body(bool isDark) => TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    height: 1.45,
-    color: isDark ? _C.darkText : _C.lightText,
-  );
-
-  static TextStyle muted(bool isDark) => TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    height: 1.4,
-    color: isDark ? _C.darkMuted : _C.lightMuted,
-  );
-
-  static TextStyle number(bool isDark, {double size = 20, FontWeight weight = FontWeight.w600}) =>
-      TextStyle(
-        fontSize: size,
-        fontWeight: weight,
-        letterSpacing: -0.4,
-        fontFeatures: _feat,
-        height: 1,
-        color: isDark ? _C.darkText : _C.lightText,
-      );
-}
-
-// ==================== PRESSABLE ====================
-
-class _Pressable extends StatefulWidget {
-  const _Pressable({
-    required this.child,
-    required this.onTap,
-    this.scale = 0.98,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final double scale;
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  bool _pressed = false;
-  void _set(bool v) {
-    if (_pressed != v) setState(() => _pressed = v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? widget.scale : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-// ==================== SCREEN ====================
-
+// ═══════════════════════════════════════════════════════════════════
+//  SCREEN
+// ═══════════════════════════════════════════════════════════════════
 class WellbeingScreen extends StatefulWidget {
   final bool isDark;
 
   const WellbeingScreen({
     super.key,
-    this.isDark = false,
+    this.isDark = true,
   });
 
   @override
@@ -174,13 +63,11 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   bool _isSubmitting = false;
   bool _showStats = false;
 
-  final List<String> _moodEmojis = [
-    '😫', '😩', '😐', '🙂', '😊', '😁', '🤩', '🔥', '💪', '🚀'
-  ];
   final List<String> _moodLabels = [
     'Ужасно', 'Плохо', 'Средне', 'Нормально', 'Хорошо',
     'Отлично', 'Замечательно', 'Супер', 'Великолепно', 'Невероятно'
   ];
+
   final List<String> _quotes = [
     'Каждый день — шанс стать лучше',
     'Ты сильнее, чем думаешь',
@@ -196,40 +83,33 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDark;
     final provider = context.watch<FitnessProvider>();
     final todayWellbeing = provider.getTodayWellbeing();
     final notes = provider.wellbeingNotes;
 
     return Scaffold(
-      backgroundColor: isDark ? _C.darkBg : _C.lightBg,
+      backgroundColor: _Zal.canvas,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Header
-            SliverToBoxAdapter(child: _buildHeader(isDark, provider)),
-
-            // Content
+            SliverToBoxAdapter(child: _buildHeader(provider)),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(_Sp.xl, _Sp.xl, _Sp.xl, 40),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _buildGreeting(isDark, todayWellbeing),
-                  const SizedBox(height: _Sp.xxl),
-
+                  _buildGreeting(todayWellbeing),
+                  const SizedBox(height: 24),
                   if (todayWellbeing != null) ...[
-                    _buildTodayCard(isDark, todayWellbeing),
-                    const SizedBox(height: _Sp.xxl),
+                    _buildTodayCard(todayWellbeing),
+                    const SizedBox(height: 24),
                   ],
-
-                  _buildFormCard(isDark, provider),
-                  const SizedBox(height: _Sp.xxl),
-
+                  _buildFormCard(provider),
+                  const SizedBox(height: 24),
                   if (notes.isNotEmpty) ...[
-                    _buildStatsSection(isDark, provider),
-                    const SizedBox(height: _Sp.xxl),
-                    _buildHistorySection(isDark, notes, provider),
+                    _buildStatsSection(provider),
+                    const SizedBox(height: 24),
+                    _buildHistorySection(notes, provider),
                   ],
                 ]),
               ),
@@ -243,59 +123,61 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // HEADER
   // =====================================================================
-
-  Widget _buildHeader(bool isDark, FitnessProvider provider) {
+  Widget _buildHeader(FitnessProvider provider) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_Sp.xl, _Sp.md, _Sp.xl, 0),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
       child: Row(
         children: [
-          _Pressable(
+          GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: isDark ? _C.darkSurface : _C.lightSurface,
-                borderRadius: BorderRadius.circular(_R.sm),
-                border: Border.all(
-                  color: isDark ? _C.darkBorder : _C.lightBorder,
-                ),
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+                border: Border.all(color: _Zal.line),
               ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: isDark ? _C.darkText : _C.lightText,
-                size: 15,
-              ),
+              child: const Icon(Icons.chevron_left_rounded, color: _Zal.ink, size: 22),
             ),
           ),
-          const SizedBox(width: _Sp.md),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('WELLBEING', style: _T.overline(isDark)),
+                Row(
+                  children: [
+                    Container(width: 14, height: 2, color: _Zal.limeDark, margin: const EdgeInsets.only(right: 6)),
+                    Text('WELLBEING',
+                        style: GoogleFonts.inter(
+                            color: _Zal.limeDark,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4)),
+                  ],
+                ),
                 const SizedBox(height: 2),
-                Text('Самочувствие', style: _T.title(isDark)),
+                Text('Самочувствие',
+                    style: GoogleFonts.manrope(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        color: _Zal.ink)),
               ],
             ),
           ),
-          _Pressable(
-            onTap: () => _showInfoDialog(context, isDark),
+          GestureDetector(
+            onTap: () => _showInfoDialog(context),
             child: Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: isDark ? _C.darkSurface : _C.lightSurface,
-                borderRadius: BorderRadius.circular(_R.sm),
-                border: Border.all(
-                  color: isDark ? _C.darkBorder : _C.lightBorder,
-                ),
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+                border: Border.all(color: _Zal.line),
               ),
-              child: Icon(
-                Icons.info_outline_rounded,
-                color: isDark ? _C.darkMuted : _C.lightMuted,
-                size: 18,
-              ),
+              child: const Icon(Icons.info_outline_rounded, color: _Zal.muted, size: 20),
             ),
           ),
         ],
@@ -306,8 +188,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // GREETING
   // =====================================================================
-
-  Widget _buildGreeting(bool isDark, WellbeingNote? todayWellbeing) {
+  Widget _buildGreeting(WellbeingNote? todayWellbeing) {
     final hour = DateTime.now().hour;
     String greeting;
     if (hour < 6) {
@@ -328,24 +209,22 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       children: [
         Text(
           greeting,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.3,
-            color: isDark ? _C.darkText : _C.lightText,
+          style: GoogleFonts.manrope(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+            color: _Zal.ink,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           hasRecord ? 'Сегодня уже записано' : quote,
-          style: TextStyle(
+          style: GoogleFonts.inter(
             fontSize: 13,
-            fontWeight: FontWeight.w400,
+            fontWeight: FontWeight.w500,
             fontStyle: hasRecord ? FontStyle.normal : FontStyle.italic,
             height: 1.4,
-            color: hasRecord
-                ? (isDark ? _C.accentDark : _C.accent)
-                : (isDark ? _C.darkMuted : _C.lightMuted),
+            color: hasRecord ? _Zal.limeDark : _Zal.muted,
           ),
         ),
       ],
@@ -355,80 +234,56 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // TODAY CARD
   // =====================================================================
-
-  Widget _buildTodayCard(bool isDark, WellbeingNote note) {
+  Widget _buildTodayCard(WellbeingNote note) {
     return Container(
-      padding: const EdgeInsets.all(_Sp.lg),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? _C.darkSurface : _C.lightSurface,
-        borderRadius: BorderRadius.circular(_R.md),
-        border: Border.all(color: isDark ? _C.darkBorder : _C.lightBorder),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('СЕГОДНЯ', style: _T.overline(isDark)),
+              Text('СЕГОДНЯ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
               const Spacer(),
-              Icon(
-                Icons.check_circle_rounded,
-                size: 14,
-                color: isDark ? _C.accentDark : _C.accent,
-              ),
+              const Icon(Icons.check_circle_rounded, size: 14, color: _Zal.limeDark),
               const SizedBox(width: 4),
               Text(
                 _formatDate(note.date),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? _C.darkMuted : _C.lightMuted,
-                ),
+                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ],
           ),
-          const SizedBox(height: _Sp.lg),
+          const SizedBox(height: 16),
           Row(
             children: [
-              _buildTodayMetric(
-                isDark,
-                'Энергия',
-                note.energyLevel,
-              ),
-              _buildTodayMetric(
-                isDark,
-                'Сон',
-                note.sleepQuality,
-              ),
-              _buildTodayMetric(
-                isDark,
-                'Мотивация',
-                note.motivationLevel,
-              ),
+              _buildTodayMetric('Энергия', note.energyLevel, _Zal.peach),
+              _buildTodayMetric('Сон', note.sleepQuality, _Zal.blue),
+              _buildTodayMetric('Мотивация', note.motivationLevel, _Zal.limeDark),
             ],
           ),
-          if (note.painAreas.isNotEmpty &&
-              !note.painAreas.contains('Нет болей')) ...[
-            const SizedBox(height: _Sp.lg),
-            Container(height: 1, color: isDark ? _C.darkBorder : _C.lightBorder),
-            const SizedBox(height: _Sp.md),
+          if (note.painAreas.isNotEmpty && !note.painAreas.contains('Нет болей')) ...[
+            const SizedBox(height: 16),
+            Container(height: 1, color: _Zal.line),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: note.painAreas.map((area) {
-                return _buildPainChip(isDark, area);
-              }).toList(),
+              children: note.painAreas.map((area) => _buildPainChip(area)).toList(),
             ),
           ],
           if (note.notes != null && note.notes!.isNotEmpty) ...[
-            const SizedBox(height: _Sp.md),
+            const SizedBox(height: 12),
             Text(
               '«${note.notes!}»',
-              style: TextStyle(
+              style: GoogleFonts.inter(
                 fontSize: 12.5,
                 fontStyle: FontStyle.italic,
                 height: 1.5,
-                color: isDark ? _C.darkMuted : _C.lightMuted,
+                color: _Zal.muted,
               ),
             ),
           ],
@@ -437,20 +292,12 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildTodayMetric(bool isDark, String label, int value) {
-    final color = _colorForValue(value);
+  Widget _buildTodayMetric(String label, int value, Color accent) {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: isDark ? _C.darkMuted : _C.lightMuted,
-            ),
-          ),
+          Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -458,18 +305,16 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             children: [
               Text(
                 '$value',
-                style: _T.number(isDark, size: 28, weight: FontWeight.w600)
-                    .copyWith(color: color),
-              ),
-              const SizedBox(width: 2),
-              Text(
-                '/10',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
-                  color: isDark ? _C.darkSubtle : _C.lightSubtle,
+                style: GoogleFonts.manrope(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.0,
+                  color: accent,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              const SizedBox(width: 2),
+              Text('/10', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
             ],
           ),
         ],
@@ -477,25 +322,17 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildPainChip(bool isDark, String area) {
+  Widget _buildPainChip(String area) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: isDark ? _C.darkSurface2 : _C.lightSurface2,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? _C.low.withOpacity(0.30)
-              : _C.low.withOpacity(0.20),
-        ),
+        color: _Zal.roseSoft,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _Zal.rose.withOpacity(0.3)),
       ),
       child: Text(
         area,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: _C.low,
-        ),
+        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: _Zal.rose),
       ),
     );
   }
@@ -503,8 +340,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // STATS SECTION
   // =====================================================================
-
-  Widget _buildStatsSection(bool isDark, FitnessProvider provider) {
+  Widget _buildStatsSection(FitnessProvider provider) {
     final stats = provider.getWellbeingStats();
     final total = stats['total']?.toInt() ?? 0;
     final avgEnergy = stats['avgEnergy'] ?? 0;
@@ -514,46 +350,27 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Pressable(
+        GestureDetector(
           onTap: () => setState(() => _showStats = !_showStats),
           child: Container(
-            padding: const EdgeInsets.all(_Sp.lg),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isDark ? _C.darkSurface : _C.lightSurface,
-              borderRadius: BorderRadius.circular(_R.md),
-              border:
-              Border.all(color: isDark ? _C.darkBorder : _C.lightBorder),
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _Zal.line),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.insights_rounded,
-                  size: 16,
-                  color: isDark ? _C.darkMuted : _C.lightMuted,
-                ),
+                const Icon(Icons.insights_rounded, size: 18, color: _Zal.limeDark),
                 const SizedBox(width: 10),
-                Text(
-                  'Средние показатели',
-                  style: _T.section(isDark),
-                ),
-                const SizedBox(width: _Sp.sm),
-                Text(
-                  '$total записей',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: isDark ? _C.darkSubtle : _C.lightSubtle,
-                  ),
-                ),
+                Text('Средние показатели', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 8),
+                Text('$total записей', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
                 const Spacer(),
                 AnimatedRotation(
                   turns: _showStats ? 0.5 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: isDark ? _C.darkMuted : _C.lightMuted,
-                  ),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: _Zal.muted),
                 ),
               ],
             ),
@@ -563,59 +380,46 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           duration: const Duration(milliseconds: 220),
           firstChild: const SizedBox.shrink(),
           secondChild: Padding(
-            padding: const EdgeInsets.only(top: _Sp.sm),
+            padding: const EdgeInsets.only(top: 8),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: _Sp.lg),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: isDark ? _C.darkSurface : _C.lightSurface,
-                borderRadius: BorderRadius.circular(_R.md),
-                border:
-                Border.all(color: isDark ? _C.darkBorder : _C.lightBorder),
+                color: _Zal.paper,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _Zal.line),
               ),
               child: Row(
                 children: [
-                  _buildAvgStat(isDark, 'Энергия', avgEnergy),
-                  Container(
-                    width: 1,
-                    height: 40,
-                    color: isDark ? _C.darkBorder : _C.lightBorder,
-                  ),
-                  _buildAvgStat(isDark, 'Сон', avgSleep),
-                  Container(
-                    width: 1,
-                    height: 40,
-                    color: isDark ? _C.darkBorder : _C.lightBorder,
-                  ),
-                  _buildAvgStat(isDark, 'Мотивация', avgMotivation),
+                  _buildAvgStat('Энергия', avgEnergy, _Zal.peach),
+                  Container(width: 1, height: 40, color: _Zal.line),
+                  _buildAvgStat('Сон', avgSleep, _Zal.blue),
+                  Container(width: 1, height: 40, color: _Zal.line),
+                  _buildAvgStat('Мотивация', avgMotivation, _Zal.limeDark),
                 ],
               ),
             ),
           ),
-          crossFadeState: _showStats
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
+          crossFadeState: _showStats ? CrossFadeState.showSecond : CrossFadeState.showFirst,
         ),
       ],
     );
   }
 
-  Widget _buildAvgStat(bool isDark, String label, double value) {
+  Widget _buildAvgStat(String label, double value, Color accent) {
     return Expanded(
       child: Column(
         children: [
           Text(
             value.toStringAsFixed(1),
-            style: _T.number(isDark, size: 22, weight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-              color: isDark ? _C.darkMuted : _C.lightMuted,
+            style: GoogleFonts.manrope(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: accent,
+                fontFeatures: const [FontFeature.tabularFigures()]
             ),
           ),
+          const SizedBox(height: 4),
+          Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -624,42 +428,35 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // FORM CARD
   // =====================================================================
-
-  Widget _buildFormCard(bool isDark, FitnessProvider provider) {
+  Widget _buildFormCard(FitnessProvider provider) {
     final hasToday = provider.getTodayWellbeing() != null;
 
     return Container(
-      padding: const EdgeInsets.all(_Sp.lg),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? _C.darkSurface : _C.lightSurface,
-        borderRadius: BorderRadius.circular(_R.md),
-        border: Border.all(color: isDark ? _C.darkBorder : _C.lightBorder),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                hasToday ? 'ОБНОВИТЬ' : 'НОВАЯ ЗАПИСЬ',
-                style: _T.overline(isDark),
-              ),
-            ],
+          Text(
+              hasToday ? 'ОБНОВИТЬ' : 'НОВАЯ ЗАПИСЬ',
+              style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)
           ),
-          const SizedBox(height: _Sp.lg),
-
-          _buildSlider(isDark, 'Энергия', _energy, (v) => setState(() => _energy = v)),
-          const SizedBox(height: _Sp.lg),
-          _buildSlider(isDark, 'Сон', _sleep, (v) => setState(() => _sleep = v)),
-          const SizedBox(height: _Sp.lg),
-          _buildSlider(isDark, 'Мотивация', _motivation, (v) => setState(() => _motivation = v)),
-
-          const SizedBox(height: _Sp.xxl),
-          _buildPainSelector(isDark),
-          const SizedBox(height: _Sp.xxl),
-          _buildNotesField(isDark),
-          const SizedBox(height: _Sp.xl),
-          _buildSubmitButton(isDark, provider, hasToday),
+          const SizedBox(height: 16),
+          _buildSlider('Энергия', _energy, (v) => setState(() => _energy = v), _Zal.peach),
+          const SizedBox(height: 16),
+          _buildSlider('Сон', _sleep, (v) => setState(() => _sleep = v), _Zal.blue),
+          const SizedBox(height: 16),
+          _buildSlider('Мотивация', _motivation, (v) => setState(() => _motivation = v), _Zal.limeDark),
+          const SizedBox(height: 24),
+          _buildPainSelector(),
+          const SizedBox(height: 24),
+          _buildNotesField(),
+          const SizedBox(height: 20),
+          _buildSubmitButton(provider, hasToday),
         ],
       ),
     );
@@ -668,44 +465,38 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // SLIDER
   // =====================================================================
-
-  Widget _buildSlider(
-      bool isDark,
-      String label,
-      int value,
-      ValueChanged<int> onChanged,
-      ) {
-    final color = _colorForValue(value);
+  Widget _buildSlider(String label, int value, ValueChanged<int> onChanged, Color accent) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(label, style: _T.section(isDark)),
+            Text(label, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w800)),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(5),
+                color: accent.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: accent.withOpacity(0.3)),
               ),
               child: Text(
                 '$value',
-                style: _T.number(isDark, size: 14, weight: FontWeight.w600)
-                    .copyWith(color: color),
+                style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                    fontFeatures: const [FontFeature.tabularFigures()]
+                ),
               ),
             ),
             const SizedBox(width: 6),
             SizedBox(
-              width: 68,
+              width: 80,
               child: Text(
                 _moodLabels[value.clamp(1, 10) - 1].toLowerCase(),
                 textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
-                  color: isDark ? _C.darkSubtle : _C.lightSubtle,
-                ),
+                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w500),
               ),
             ),
           ],
@@ -713,17 +504,13 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         const SizedBox(height: 4),
         SliderTheme(
           data: SliderThemeData(
-            trackHeight: 3,
-            thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 8,
-              pressedElevation: 0,
-              elevation: 0,
-            ),
+            trackHeight: 4,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8, elevation: 0),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            overlayColor: color.withOpacity(0.10),
-            thumbColor: color,
-            activeTrackColor: color,
-            inactiveTrackColor: isDark ? _C.darkBorder : _C.lightBorder,
+            overlayColor: accent.withOpacity(0.15),
+            thumbColor: accent,
+            activeTrackColor: accent,
+            inactiveTrackColor: _Zal.line,
           ),
           child: Slider(
             value: value.toDouble(),
@@ -738,101 +525,63 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Color _colorForValue(int value) {
-    if (value <= 3) return _C.low;
-    if (value <= 6) return _C.mid;
-    return _C.high;
-  }
-
-  String _getEmojiForValue(int value) {
-    return _moodEmojis[value.clamp(1, 10) - 1];
-  }
-
   // =====================================================================
   // PAIN SELECTOR
   // =====================================================================
-
-  Widget _buildPainSelector(bool isDark) {
-    final options = [
-      'Спина', 'Плечи', 'Колени', 'Шея',
-      'Голова', 'Ноги', 'Руки', 'Нет болей',
-    ];
+  Widget _buildPainSelector() {
+    final options = ['Спина', 'Плечи', 'Колени', 'Шея', 'Голова', 'Ноги', 'Руки', 'Нет болей'];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('БОЛЕВЫЕ ТОЧКИ', style: _T.overline(isDark)),
+            Text('БОЛЕВЫЕ ТОЧКИ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
             const Spacer(),
             if (_painAreas.isNotEmpty)
-              _Pressable(
+              GestureDetector(
                 onTap: () => setState(() => _painAreas.clear()),
-                child: Text(
-                  'Очистить',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? _C.accentDark : _C.accent,
-                  ),
-                ),
+                child: Text('Очистить', style: GoogleFonts.inter(color: _Zal.rose, fontSize: 11, fontWeight: FontWeight.w700)),
               ),
           ],
         ),
-        const SizedBox(height: _Sp.md),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: options.map((area) {
             final isSelected = _painAreas.contains(area);
             final isNoPain = area == 'Нет болей';
-            final accent = isNoPain
-                ? _C.high
-                : (isSelected ? _C.low : null);
+            final accent = isNoPain ? _Zal.sage : _Zal.rose;
 
-            return _Pressable(
+            return GestureDetector(
               onTap: () {
                 setState(() {
                   if (isSelected) {
                     _painAreas.remove(area);
                   } else {
                     if (isNoPain) {
-                      _painAreas
-                        ..clear()
-                        ..add(area);
+                      _painAreas..clear()..add(area);
                     } else {
-                      _painAreas
-                        ..remove('Нет болей')
-                        ..add(area);
+                      _painAreas..remove('Нет болей')..add(area);
                     }
                   }
                 });
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 7,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? (accent!.withOpacity(0.10))
-                      : (isDark ? _C.darkSurface2 : _C.lightSurface2),
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(
-                    color: isSelected
-                        ? accent!.withOpacity(0.45)
-                        : (isDark ? _C.darkBorder : _C.lightBorder),
-                  ),
+                  color: isSelected ? accent.withOpacity(0.15) : _Zal.forest2,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: isSelected ? accent.withOpacity(0.4) : _Zal.line),
                 ),
                 child: Text(
                   area,
-                  style: TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected
-                        ? accent!
-                        : (isDark ? _C.darkText : _C.lightText),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? accent : _Zal.ink,
                   ),
                 ),
               ),
@@ -846,49 +595,33 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // NOTES FIELD
   // =====================================================================
-
-  Widget _buildNotesField(bool isDark) {
+  Widget _buildNotesField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ЗАМЕТКИ', style: _T.overline(isDark)),
-        const SizedBox(height: _Sp.md),
+        Text('ЗАМЕТКИ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        const SizedBox(height: 12),
         TextField(
           maxLines: 3,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w400,
-            height: 1.4,
-            color: isDark ? _C.darkText : _C.lightText,
-          ),
+          style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+          cursorColor: _Zal.limeDark,
           decoration: InputDecoration(
             hintText: 'Как вы себя чувствуете?',
-            hintStyle: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w400,
-              color: isDark ? _C.darkSubtle : _C.lightSubtle,
-            ),
+            hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: 13),
             filled: true,
-            fillColor: isDark ? _C.darkSurface2 : _C.lightSurface2,
-            contentPadding: const EdgeInsets.all(_Sp.md),
+            fillColor: _Zal.forest2,
+            contentPadding: const EdgeInsets.all(14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(_R.sm),
-              borderSide: BorderSide(
-                color: isDark ? _C.darkBorder : _C.lightBorder,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(_R.sm),
-              borderSide: BorderSide(
-                color: isDark ? _C.darkBorder : _C.lightBorder,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _Zal.line),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(_R.sm),
-              borderSide: BorderSide(
-                color: isDark ? _C.accentDark : _C.accent,
-                width: 1.2,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _Zal.limeDark, width: 1.2),
             ),
           ),
           onChanged: (v) => _notes = v.isEmpty ? null : v,
@@ -900,16 +633,11 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // SUBMIT
   // =====================================================================
-
-  Widget _buildSubmitButton(
-      bool isDark,
-      FitnessProvider provider,
-      bool hasToday,
-      ) {
+  Widget _buildSubmitButton(FitnessProvider provider, bool hasToday) {
     return SizedBox(
       width: double.infinity,
-      height: 50,
-      child: FilledButton(
+      height: 52,
+      child: ElevatedButton(
         onPressed: _isSubmitting
             ? null
             : () async {
@@ -925,9 +653,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             );
             if (!mounted) return;
             _showSnack(
-              hasToday
-                  ? 'Самочувствие обновлено'
-                  : 'Самочувствие записано',
+              hasToday ? 'Самочувствие обновлено' : 'Самочувствие записано',
               success: true,
             );
             setState(() {
@@ -944,33 +670,23 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             if (mounted) setState(() => _isSubmitting = false);
           }
         },
-        style: FilledButton.styleFrom(
-          backgroundColor: isDark ? _C.accentDark : _C.accent,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor:
-          (isDark ? _C.accentDark : _C.accent).withOpacity(0.5),
-          disabledForegroundColor: Colors.white70,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_R.sm),
-          ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _Zal.lime,
+          foregroundColor: _Zal.forest,
+          disabledBackgroundColor: _Zal.line,
+          disabledForegroundColor: _Zal.muted,
           elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         child: _isSubmitting
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: Colors.white,
-          ),
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2, color: _Zal.forest),
         )
             : Text(
           hasToday ? 'Обновить' : 'Сохранить',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.1,
-          ),
+          style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.2),
         ),
       ),
     );
@@ -979,40 +695,24 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // HISTORY
   // =====================================================================
-
-  Widget _buildHistorySection(
-      bool isDark,
-      List<WellbeingNote> notes,
-      FitnessProvider provider,
-      ) {
+  Widget _buildHistorySection(List<WellbeingNote> notes, FitnessProvider provider) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('ИСТОРИЯ', style: _T.overline(isDark)),
+            Text('ИСТОРИЯ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
             const Spacer(),
-            Text(
-              '${notes.length}',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: isDark ? _C.darkSubtle : _C.lightSubtle,
-              ),
-            ),
+            Text('${notes.length}', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w700)),
           ],
         ),
-        const SizedBox(height: _Sp.md),
-        ...notes.take(10).map((note) => _buildHistoryRow(isDark, note, provider)),
+        const SizedBox(height: 12),
+        ...notes.take(10).map((note) => _buildHistoryRow(note, provider)),
       ],
     );
   }
 
-  Widget _buildHistoryRow(
-      bool isDark,
-      WellbeingNote note,
-      FitnessProvider provider,
-      ) {
+  Widget _buildHistoryRow(WellbeingNote note, FitnessProvider provider) {
     return Dismissible(
       key: Key(note.id),
       direction: DismissDirection.endToStart,
@@ -1023,70 +723,47 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         _showSnack('Запись удалена');
       },
       background: Container(
-        margin: const EdgeInsets.only(bottom: _Sp.sm),
-        padding: const EdgeInsets.only(right: _Sp.xl),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(right: 18),
         decoration: BoxDecoration(
-          color: _C.low,
-          borderRadius: BorderRadius.circular(_R.sm),
+          color: _Zal.roseSoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _Zal.rose.withOpacity(0.3)),
         ),
         alignment: Alignment.centerRight,
-        child: const Icon(
-          Icons.delete_outline_rounded,
-          color: Colors.white,
-          size: 20,
-        ),
+        child: const Icon(Icons.delete_outline_rounded, color: _Zal.rose, size: 20),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: _Sp.sm),
-        padding: const EdgeInsets.all(_Sp.md),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isDark ? _C.darkSurface : _C.lightSurface,
-          borderRadius: BorderRadius.circular(_R.sm),
-          border: Border.all(color: isDark ? _C.darkBorder : _C.lightBorder),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _Zal.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text(
-                  _formatDate(note.date),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? _C.darkText : _C.lightText,
-                  ),
-                ),
+                Text(_formatDate(note.date), style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
                 const Spacer(),
-                _buildMiniMetric(isDark, note.energyLevel),
+                _buildMiniMetric(note.energyLevel, _Zal.peach),
                 const SizedBox(width: 4),
-                _buildMiniMetric(isDark, note.sleepQuality),
+                _buildMiniMetric(note.sleepQuality, _Zal.blue),
                 const SizedBox(width: 4),
-                _buildMiniMetric(isDark, note.motivationLevel),
+                _buildMiniMetric(note.motivationLevel, _Zal.limeDark),
               ],
             ),
-            if (note.painAreas.isNotEmpty &&
-                !note.painAreas.contains('Нет болей')) ...[
+            if (note.painAreas.isNotEmpty && !note.painAreas.contains('Нет болей')) ...[
               const SizedBox(height: 6),
-              Text(
-                note.painAreas.join(' · '),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
-                  color: _C.low,
-                ),
-              ),
+              Text(note.painAreas.join(' · '), style: GoogleFonts.inter(color: _Zal.rose, fontSize: 11, fontWeight: FontWeight.w600)),
             ],
             if (note.notes != null && note.notes!.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 note.notes!,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  height: 1.4,
-                  color: isDark ? _C.darkMuted : _C.lightMuted,
-                ),
+                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12, fontStyle: FontStyle.italic, height: 1.4),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1097,21 +774,21 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildMiniMetric(bool isDark, int value) {
-    final color = _colorForValue(value);
+  Widget _buildMiniMetric(int value, Color accent) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(4),
+        color: accent.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: accent.withOpacity(0.3)),
       ),
       child: Text(
         '$value',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          fontFeatures: const [FontFeature.tabularFigures()],
-          color: color,
+        style: GoogleFonts.manrope(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: accent,
+            fontFeatures: const [FontFeature.tabularFigures()]
         ),
       ),
     );
@@ -1120,21 +797,16 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // INFO DIALOG
   // =====================================================================
-
-  void _showInfoDialog(BuildContext context, bool isDark) {
+  void _showInfoDialog(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(
-          _Sp.xl, _Sp.md, _Sp.xl, _Sp.xxl,
-        ),
-        decoration: BoxDecoration(
-          color: isDark ? _C.darkSurface : _C.lightSurface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(_R.lg),
-          ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        decoration: const BoxDecoration(
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           top: false,
@@ -1142,64 +814,43 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: isDark ? _C.darkBorder : _C.lightBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: _Sp.xl),
-              Text('О САМОЧУВСТВИИ', style: _T.overline(isDark)),
+              Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 20),
+              Text('О САМОЧУВСТВИИ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
               const SizedBox(height: 4),
-              Text('Как это работает', style: _T.title(isDark)),
-              const SizedBox(height: _Sp.xl),
-              _buildInfoRow(isDark, 'Энергия', 'Уровень бодрости и активности'),
-              _buildInfoRow(isDark, 'Сон', 'Качество и продолжительность сна'),
-              _buildInfoRow(isDark, 'Мотивация', 'Желание тренироваться'),
-              _buildInfoRow(isDark, 'Болевые точки', 'Отметьте зоны дискомфорта'),
-              _buildInfoRow(isDark, 'Заметки', 'Детали и наблюдения'),
-              const SizedBox(height: _Sp.xl),
+              Text('Как это работает', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+              const SizedBox(height: 20),
+              _buildInfoRow('Энергия', 'Уровень бодрости и активности'),
+              _buildInfoRow('Сон', 'Качество и продолжительность сна'),
+              _buildInfoRow('Мотивация', 'Желание тренироваться'),
+              _buildInfoRow('Болевые точки', 'Отметьте зоны дискомфорта'),
+              _buildInfoRow('Заметки', 'Детали и наблюдения'),
+              const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.all(_Sp.md),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isDark ? _C.darkSurface2 : _C.lightSurface2,
-                  borderRadius: BorderRadius.circular(_R.sm),
+                  color: _Zal.paper,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _Zal.line),
                 ),
                 child: Text(
                   'Записывайте самочувствие ежедневно, чтобы отслеживать прогресс и вовремя замечать изменения.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    fontWeight: FontWeight.w400,
-                    color: isDark ? _C.darkMuted : _C.lightMuted,
-                  ),
+                  style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12, height: 1.5),
                 ),
               ),
-              const SizedBox(height: _Sp.lg),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                height: 48,
-                child: FilledButton(
+                height: 50,
+                child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: isDark ? _C.accentDark : _C.accent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(_R.sm),
-                    ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _Zal.lime,
+                    foregroundColor: _Zal.forest,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     elevation: 0,
                   ),
-                  child: const Text(
-                    'Понятно',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: Text('Понятно', style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -1209,43 +860,21 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildInfoRow(bool isDark, String label, String description) {
+  Widget _buildInfoRow(String label, String description) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: _Sp.md),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            width: 4,
-            height: 4,
-            decoration: BoxDecoration(
-              color: isDark ? _C.darkSubtle : _C.lightSubtle,
-              shape: BoxShape.circle,
-            ),
-          ),
+          Container(margin: const EdgeInsets.only(top: 6), width: 4, height: 4, decoration: const BoxDecoration(color: _Zal.limeDark, shape: BoxShape.circle)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? _C.darkText : _C.lightText,
-                  ),
-                ),
+                Text(label, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: isDark ? _C.darkMuted : _C.lightMuted,
-                  ),
-                ),
+                Text(description, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12)),
               ],
             ),
           ),
@@ -1257,7 +886,6 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   // =====================================================================
   // HELPERS
   // =====================================================================
-
   void _showSnack(String text, {bool success = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1266,16 +894,14 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           children: [
             if (success) ...[
               const Icon(Icons.check_rounded, color: Colors.white, size: 16),
-              const SizedBox(width: _Sp.sm),
+              const SizedBox(width: 8),
             ],
-            Expanded(child: Text(text)),
+            Expanded(child: Text(text, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w600))),
           ],
         ),
-        backgroundColor: success ? _C.high : _C.low,
+        backgroundColor: success ? _Zal.limeDark : _Zal.rose,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_R.sm),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -1287,16 +913,12 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
     ];
     final now = DateTime.now();
-    final isToday = date.day == now.day &&
-        date.month == now.month &&
-        date.year == now.year;
+    final isToday = date.day == now.day && date.month == now.month && date.year == now.year;
 
     if (isToday) return 'Сегодня';
 
     final yesterday = now.subtract(const Duration(days: 1));
-    final isYesterday = date.day == yesterday.day &&
-        date.month == yesterday.month &&
-        date.year == yesterday.year;
+    final isYesterday = date.day == yesterday.day && date.month == yesterday.month && date.year == yesterday.year;
 
     if (isYesterday) return 'Вчера';
 
@@ -1304,8 +926,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   }
 }
 
-// ==================== EXTENSION ====================
-
+// ═══════════════════════════════════════════════════════════════════
+//  EXTENSION
+// ═══════════════════════════════════════════════════════════════════
 extension WellbeingStats on FitnessProvider {
   Map<String, double> getWellbeingStats() {
     if (wellbeingNotes.isEmpty) {
@@ -1318,12 +941,9 @@ extension WellbeingStats on FitnessProvider {
     }
 
     final total = wellbeingNotes.length.toDouble();
-    final avgEnergy =
-        wellbeingNotes.map((n) => n.energyLevel).reduce((a, b) => a + b) / total;
-    final avgSleep =
-        wellbeingNotes.map((n) => n.sleepQuality).reduce((a, b) => a + b) / total;
-    final avgMotivation =
-        wellbeingNotes.map((n) => n.motivationLevel).reduce((a, b) => a + b) / total;
+    final avgEnergy = wellbeingNotes.map((n) => n.energyLevel).reduce((a, b) => a + b) / total;
+    final avgSleep = wellbeingNotes.map((n) => n.sleepQuality).reduce((a, b) => a + b) / total;
+    final avgMotivation = wellbeingNotes.map((n) => n.motivationLevel).reduce((a, b) => a + b) / total;
 
     return {
       'avgEnergy': double.parse(avgEnergy.toStringAsFixed(1)),

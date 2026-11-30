@@ -1,10 +1,17 @@
-// features/fitness/ui/screens/completed_programs_screen.dart
+// features/fitness/database/ui/screens/completed_programs_screen.dart
+//
+// ZAL LIFE — EDITORIAL DARK REDESIGN
+// — Вся функциональность исходного экрана сохранена полностью.
+// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
+//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:ui' show FontFeature;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/fitness_models.dart';
@@ -13,64 +20,44 @@ import '../../../providers/fitness_provider.dart';
 import 'program_summary_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  Design tokens — Premium Editorial
+//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
 // ═══════════════════════════════════════════════════════════════════
-class _P {
-  static const bg           = Color(0xFFF7F4EF);
-  static const surface      = Color(0xFFFFFFFF);
-  static const surfaceMuted = Color(0xFFFAF7F2);
-
-  static const text          = Color(0xFF1B1815);
-  static const textSecondary = Color(0xFF6B655F);
-  static const textTertiary  = Color(0xFFA39D96);
-
-  static const border      = Color(0xFFE8E4DD);
-  static const borderLight = Color(0xFFF0ECE6);
-
-  static const accent     = Color(0xFFB0553B);
-  static const accentSoft = Color(0xFFF5EAE3);
-
-  static const sage       = Color(0xFF4E7059);
-  static const sageSoft   = Color(0xFFEAF0EB);
-  static const brick      = Color(0xFFA1555A);
-  static const brickSoft  = Color(0xFFF3E7E8);
-  static const amber      = Color(0xFFB08332);
-  static const amberSoft  = Color(0xFFF5EEDE);
-  static const slate      = Color(0xFF5B6A7B);
-  static const slateSoft  = Color(0xFFEBEFF3);
-  static const plum       = Color(0xFF6F5F7E);
-  static const plumSoft   = Color(0xFFF0ECF2);
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF27312B);
+  static const forest = Color(0xFF17211A);
+  static const forest2 = Color(0xFF202B22);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF24191D);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17231D);
+  static const peach = Color(0xFFFFB17A);
+  static const peachSoft = Color(0xFF251D17);
+  static const blue = Color(0xFF8EB8FF);
+  static const yellow = Color(0xFFF0D477);
+  static const dark = Color(0xFF202923);
 }
 
 class _T {
-  static const _feat = <FontFeature>[FontFeature.tabularFigures()];
+  static TextStyle title1 = GoogleFonts.manrope(
+      fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: _Zal.ink);
+  static TextStyle title2 = GoogleFonts.manrope(
+      fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: _Zal.ink);
+  static TextStyle headline = GoogleFonts.manrope(
+      fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle body = GoogleFonts.inter(
+      fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle caption = GoogleFonts.inter(
+      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle overline = GoogleFonts.inter(
+      fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: _Zal.muted);
 
-  static const title = TextStyle(
-    fontSize: 22, fontWeight: FontWeight.w700,
-    letterSpacing: -0.5, height: 1.2, color: _P.text,
-  );
-  static const subhead = TextStyle(
-    fontSize: 15, fontWeight: FontWeight.w600,
-    letterSpacing: -0.2, height: 1.3, color: _P.text,
-  );
-  static const body = TextStyle(
-    fontSize: 14, fontWeight: FontWeight.w500,
-    letterSpacing: -0.1, height: 1.4, color: _P.text,
-  );
-  static const caption = TextStyle(
-    fontSize: 12, fontWeight: FontWeight.w500,
-    letterSpacing: 0, height: 1.35, color: _P.textSecondary,
-  );
-  static const captionSm = TextStyle(
-    fontSize: 11, fontWeight: FontWeight.w500,
-    letterSpacing: 0, height: 1.3, color: _P.textSecondary,
-  );
-  static const overline = TextStyle(
-    fontSize: 10, fontWeight: FontWeight.w600,
-    letterSpacing: 1.3, height: 1.2, color: _P.textTertiary,
-  );
-
-  static TextStyle num(TextStyle base) => base.copyWith(fontFeatures: _feat);
+  static TextStyle num(TextStyle base) => base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -78,7 +65,7 @@ class _T {
 class CompletedProgramsScreen extends StatefulWidget {
   final bool isDark;
 
-  const CompletedProgramsScreen({super.key, required this.isDark});
+  const CompletedProgramsScreen({super.key, this.isDark = true});
 
   @override
   State<CompletedProgramsScreen> createState() =>
@@ -98,29 +85,29 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
         return (
         icon: Icons.check_circle_rounded,
         label: 'ЗАВЕРШЕНА',
-        color: _P.sage,
-        soft: _P.sageSoft,
+        color: _Zal.sage,
+        soft: _Zal.sageSoft,
         );
       case ProgramSessionStatus.abandoned:
         return (
         icon: Icons.flag_rounded,
         label: 'БРОШЕНА',
-        color: _P.brick,
-        soft: _P.brickSoft,
+        color: _Zal.rose,
+        soft: _Zal.roseSoft,
         );
       case ProgramSessionStatus.paused:
         return (
         icon: Icons.pause_circle_rounded,
         label: 'ПАУЗА',
-        color: _P.amber,
-        soft: _P.amberSoft,
+        color: _Zal.yellow,
+        soft: _Zal.yellow.withOpacity(0.12),
         );
       case ProgramSessionStatus.active:
         return (
         icon: Icons.play_circle_rounded,
         label: 'АКТИВНА',
-        color: _P.accent,
-        soft: _P.accentSoft,
+        color: _Zal.limeDark,
+        soft: _Zal.lime.withOpacity(0.12),
         );
     }
   }
@@ -147,19 +134,19 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   Color _colorForMetric(String key) {
     switch (key) {
       case 'kg':
-        return _P.sage;
+        return _Zal.sage;
       case 'km':
-        return _P.slate;
+        return _Zal.blue;
       case 'rounds':
-        return _P.amber;
+        return _Zal.yellow;
       case 'sec':
-        return _P.plum;
+        return _Zal.limeDark;
       case 'punches':
-        return _P.brick;
+        return _Zal.rose;
       case 'kcal':
-        return _P.accent;
+        return _Zal.peach;
       default:
-        return _P.textSecondary;
+        return _Zal.muted;
     }
   }
 
@@ -272,7 +259,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     filteredSessions.sort((a, b) => b.startDate.compareTo(a.startDate));
 
     return Scaffold(
-      backgroundColor: _P.bg,
+      backgroundColor: _Zal.canvas,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -291,7 +278,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                       (context, index) =>
@@ -312,10 +299,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   Widget _buildAppBar() {
     return SliverAppBar(
       pinned: true,
-      backgroundColor: _P.bg.withOpacity(0.94),
+      backgroundColor: _Zal.canvas.withOpacity(0.95),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      scrolledUnderElevation: 0.5,
+      scrolledUnderElevation: 0,
       leadingWidth: 56,
       leading: GestureDetector(
         onTap: () {
@@ -323,24 +310,24 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
           Navigator.pop(context);
         },
         child: Container(
-          width: 36,
-          height: 36,
-          margin: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+          width: 40,
+          height: 40,
+          margin: const EdgeInsets.fromLTRB(18, 10, 6, 10),
           decoration: BoxDecoration(
-            color: _P.surface,
+            color: _Zal.paper,
             shape: BoxShape.circle,
-            border: Border.all(color: _P.border, width: 1),
+            border: Border.all(color: _Zal.line, width: 1),
           ),
           child: const Icon(
             Icons.chevron_left_rounded,
-            color: _P.text,
+            color: _Zal.ink,
             size: 22,
           ),
         ),
       ),
       title: Text(
         'История',
-        style: _T.subhead.copyWith(fontSize: 16),
+        style: _T.headline.copyWith(fontSize: 16),
       ),
       centerTitle: true,
     );
@@ -367,8 +354,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: const BoxDecoration(
         border: Border(
-          top: BorderSide(color: _P.border, width: 1),
-          bottom: BorderSide(color: _P.border, width: 1),
+          top: BorderSide(color: _Zal.line, width: 1),
+          bottom: BorderSide(color: _Zal.line, width: 1),
         ),
       ),
       child: Row(
@@ -391,10 +378,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             value,
             style: _T.num(const TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               letterSpacing: -1.0,
               height: 1,
-              color: _P.text,
+              color: _Zal.ink,
             )),
           ),
           const SizedBox(height: 6),
@@ -413,7 +400,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   Widget _vDivider() => Container(
     width: 1,
     height: 32,
-    color: _P.border,
+    color: _Zal.line,
   );
 
   // ══════════════════════════════════════════════════════════
@@ -450,7 +437,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         itemCount: filters.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
@@ -468,10 +455,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: isSelected ? _P.text : _P.surface,
+                color: isSelected ? _Zal.lime : _Zal.paper,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isSelected ? _P.text : _P.border,
+                  color: isSelected ? _Zal.lime : _Zal.line,
                   width: 1,
                 ),
               ),
@@ -482,9 +469,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                     f['label'] as String,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
-                      color: isSelected ? Colors.white : _P.textSecondary,
+                      color: isSelected ? _Zal.forest : _Zal.muted,
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -492,10 +479,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                     '$count',
                     style: _T.num(TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: isSelected
-                          ? Colors.white.withOpacity(0.55)
-                          : _P.textTertiary,
+                          ? _Zal.forest.withOpacity(0.6)
+                          : _Zal.muted,
                     )),
                   ),
                 ],
@@ -547,7 +534,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                 child: ProgramSummaryScreen(
                   session: session,
                   program: program!,
-                  isDark: false,
+                  isDark: true,
                 ),
               ),
             ),
@@ -559,12 +546,12 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _P.border, width: 1),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _Zal.line, width: 1),
           boxShadow: [
             BoxShadow(
-              color: _P.text.withOpacity(0.03),
+              color: _Zal.canvas.withOpacity(0.03),
               blurRadius: 14,
               spreadRadius: -2,
               offset: const Offset(0, 6),
@@ -628,10 +615,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                           programName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _T.subhead.copyWith(
+                          style: _T.headline.copyWith(
                             fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: hasCover ? Colors.white : _P.text,
+                            fontWeight: FontWeight.w800,
+                            color: hasCover ? Colors.white : _Zal.ink,
                             height: 1.2,
                           ),
                         ),
@@ -639,11 +626,11 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                         Text(
                           '${_formatDate(session.startDate)} — '
                               '${session.endDate != null ? _formatDate(session.endDate!) : 'сейчас'}',
-                          style: _T.captionSm.copyWith(
+                          style: _T.caption.copyWith(
                             fontSize: 11,
                             color: hasCover
                                 ? Colors.white.withOpacity(0.78)
-                                : _P.textTertiary,
+                                : _Zal.muted,
                           ),
                         ),
                       ],
@@ -673,9 +660,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                         const SizedBox(width: 6),
                         Text(
                           '$completedDays / $totalDays',
-                          style: _T.num(_T.captionSm.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: _P.text,
+                          style: _T.num(_T.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: _Zal.ink,
                           )),
                         ),
                         const Spacer(),
@@ -683,7 +670,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                           '${(session.progressPercent * 100).toInt()}%',
                           style: _T.num(TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                             color: status.color,
                           )),
@@ -695,7 +682,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
                         value: session.progressPercent,
-                        backgroundColor: _P.borderLight,
+                        backgroundColor: _Zal.line,
                         valueColor: AlwaysStoppedAnimation(status.color),
                         minHeight: 4,
                       ),
@@ -729,7 +716,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                       const Icon(
                         Icons.chevron_right_rounded,
                         size: 18,
-                        color: _P.textTertiary,
+                        color: _Zal.muted,
                       ),
                     ],
                   ),
@@ -737,7 +724,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                   // Чипы дополнительных метрик
                   if (session.totalByMetricCompleted.length > 1) ...[
                     const SizedBox(height: 12),
-                    Container(height: 1, color: _P.borderLight),
+                    Container(height: 1, color: _Zal.line),
                     const SizedBox(height: 12),
                     _buildMetricChips(session),
                   ],
@@ -763,7 +750,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
       // Декоративный «псевдо-cover»: мягкий фон + большой watermark-эмодзи
       return Container(
-        color: _P.surfaceMuted,
+        color: _Zal.forest2,
         child: Stack(
           children: [
             Positioned(
@@ -774,7 +761,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                 emoji!,
                 style: TextStyle(
                   fontSize: 180,
-                  color: _P.text.withOpacity(0.035),
+                  color: _Zal.ink.withOpacity(0.035),
                 ),
               )
                   : Text(
@@ -782,7 +769,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                 style: TextStyle(
                   fontSize: 180,
                   fontWeight: FontWeight.w900,
-                  color: _P.text.withOpacity(0.035),
+                  color: _Zal.ink.withOpacity(0.035),
                 ),
               ),
             ),
@@ -795,9 +782,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: _P.surface,
+                    color: _Zal.paper,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _P.border, width: 1),
+                    border: Border.all(color: _Zal.line, width: 1),
                   ),
                   alignment: Alignment.center,
                   child: Text(emoji!, style: const TextStyle(fontSize: 20)),
@@ -811,7 +798,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return _AppImage(
       path: program!.backgroundImage,
       fit: BoxFit.cover,
-      fallback: Container(color: _P.surfaceMuted),
+      fallback: Container(color: _Zal.forest2),
     );
   }
 
@@ -839,7 +826,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       );
     } else if (hasEmoji) {
       content = Container(
-        color: _P.surfaceMuted,
+        color: _Zal.forest2,
         alignment: Alignment.center,
         child: Text(emoji!, style: const TextStyle(fontSize: 18)),
       );
@@ -852,7 +839,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: _P.border, width: 1),
+        border: Border.all(color: _Zal.line, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,
@@ -861,14 +848,14 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   Widget _thumbFallback(String initial) {
     return Container(
-      color: _P.surfaceMuted,
+      color: _Zal.forest2,
       alignment: Alignment.center,
       child: Text(
         initial,
         style: _T.num(TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: _P.textSecondary,
+          fontWeight: FontWeight.w800,
+          color: _Zal.muted,
         )),
       ),
     );
@@ -904,7 +891,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             s.label,
             style: TextStyle(
               fontSize: 9,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               letterSpacing: 0.5,
               color: s.color,
             ),
@@ -922,22 +909,22 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: _P.textTertiary),
+        Icon(icon, size: 13, color: _Zal.muted),
         const SizedBox(width: 4),
         Text(
           value,
-          style: _T.num(_T.captionSm.copyWith(
-            fontWeight: FontWeight.w600,
-            color: _P.text,
+          style: _T.num(_T.caption.copyWith(
+            fontWeight: FontWeight.w700,
+            color: _Zal.ink,
           )),
         ),
         if (label.isNotEmpty) ...[
           const SizedBox(width: 3),
           Text(
             label,
-            style: _T.captionSm.copyWith(
+            style: _T.caption.copyWith(
               fontSize: 10,
-              color: _P.textTertiary,
+              color: _Zal.muted,
             ),
           ),
         ],
@@ -961,9 +948,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       chips.add(Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: _P.surfaceMuted,
+          color: _Zal.forest2,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: _P.borderLight, width: 0.8),
+          border: Border.all(color: _Zal.line, width: 0.8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -972,9 +959,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             const SizedBox(width: 5),
             Text(
               _formatMetricValue(key, v),
-              style: _T.num(_T.captionSm.copyWith(
-                fontWeight: FontWeight.w600,
-                color: _P.text,
+              style: _T.num(_T.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: _Zal.ink,
               )),
             ),
           ],
@@ -1014,8 +1001,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         decoration: const BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           top: false,
@@ -1026,10 +1013,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
               children: [
                 Center(
                   child: Container(
-                    width: 36,
+                    width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: _P.border,
+                      color: _Zal.line,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1047,13 +1034,13 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
                 Text(
                   program?.name ?? 'Удалённая программа',
-                  style: _T.title,
+                  style: _T.title1,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${_formatDate(session.startDate)} — '
                       '${session.endDate != null ? _formatDate(session.endDate!) : 'сейчас'}',
-                  style: _T.caption.copyWith(color: _P.textTertiary),
+                  style: _T.caption.copyWith(color: _Zal.muted),
                 ),
 
                 const SizedBox(height: 22),
@@ -1066,9 +1053,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _P.surfaceMuted,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _P.borderLight, width: 1),
+                    color: _Zal.paper,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _Zal.line, width: 1),
                   ),
                   child: Column(
                     children: [
@@ -1131,9 +1118,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: _P.surfaceMuted,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _P.borderLight, width: 1),
+                      color: _Zal.paper,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _Zal.line, width: 1),
                     ),
                     child: Column(
                       children: [
@@ -1158,7 +1145,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                 if (session.status == ProgramSessionStatus.paused)
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
+                    height: 52,
                     child: ElevatedButton(
                       onPressed: () async {
                         HapticFeedback.mediumImpact();
@@ -1168,11 +1155,11 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                             .resumeProgramSession(session.id);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _P.text,
-                        foregroundColor: Colors.white,
+                        backgroundColor: _Zal.lime,
+                        foregroundColor: _Zal.forest,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       child: Row(
@@ -1184,9 +1171,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                             'ВОЗОБНОВИТЬ',
                             style: _T.num(TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               letterSpacing: 0.8,
-                              color: Colors.white,
+                              color: _Zal.forest,
                             )),
                           ),
                         ],
@@ -1199,7 +1186,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: s.soft,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: s.color.withOpacity(0.3)),
                     ),
                     child: Row(
                       children: [
@@ -1212,9 +1200,9 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                         Expanded(
                           child: Text(
                             'Программа была брошена. Начните новую, чтобы продолжить.',
-                            style: _T.captionSm.copyWith(
+                            style: _T.caption.copyWith(
                               height: 1.4,
-                              color: _P.textSecondary,
+                              color: _Zal.muted,
                             ),
                           ),
                         ),
@@ -1250,7 +1238,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   Widget _rowDivider() => Container(
     height: 1,
-    color: _P.borderLight,
+    color: _Zal.line,
   );
 
   Widget _buildDetailRow(IconData icon, String label, String value) {
@@ -1258,13 +1246,13 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: _P.textTertiary),
+          Icon(icon, size: 15, color: _Zal.muted),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
               style: _T.caption.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1272,8 +1260,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             value,
             style: _T.num(_T.caption.copyWith(
               fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: _P.text,
+              fontWeight: FontWeight.w700,
+              color: _Zal.ink,
             )),
           ),
         ],
@@ -1291,23 +1279,23 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(
-              color: _P.surfaceMuted,
+              color: _Zal.paper,
               shape: BoxShape.circle,
-              border: Border.all(color: _P.border, width: 1),
+              border: Border.all(color: _Zal.line, width: 1),
             ),
             child: const Icon(
               Icons.history_rounded,
-              size: 24,
-              color: _P.textTertiary,
+              size: 28,
+              color: _Zal.muted,
             ),
           ),
           const SizedBox(height: 20),
           Text(
             'Пока пусто',
-            style: _T.subhead.copyWith(fontSize: 16),
+            style: _T.title2.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1315,7 +1303,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             textAlign: TextAlign.center,
             style: _T.caption.copyWith(
               height: 1.5,
-              color: _P.textTertiary,
+              color: _Zal.muted,
             ),
           ),
         ],
