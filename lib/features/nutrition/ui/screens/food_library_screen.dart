@@ -1,5 +1,6 @@
-// features/nutrition/ui/screens/food_library_screen.dart
+
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,51 +8,106 @@ import 'package:provider/provider.dart';
 
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
-import '../../providers/wellness_provider.dart';
 import 'food_search_screen.dart';
 import 'recipe_editor_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  Design tokens
+// ZAL LIFE — FOOD JOURNAL × NEO MARKET
+// Editorial food library / premium dark interface
 // ═══════════════════════════════════════════════════════════════════
-class _P {
-  static const bg = Color(0xFFF6F7F9);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF1C2026);
-  static const textMuted = Color(0xFF7C818A);
-  static const divider = Color(0xFFE9EBEF);
-  static const elevated = Color(0xFFF0F1F4);
-  static const peachSoft = Color(0xFFFBEDE4);
-  static const peachDeep = Color(0xFFEF9563);
-  static const greenSoft = Color(0xFFE7F2ED);
-  static const greenDeep = Color(0xFF6C9E88);
-  static const skyDeep = Color(0xFF7E9DC6);
-  static const yellowDeep = Color(0xFFE0B054);
-  static const pinkSoft = Color(0xFFFCF0F2);
-  static const pinkDeep = Color(0xFFD17A8F);
-  static const lavenderSoft = Color(0xFFEEEAF8);
-  static const lavenderDeep = Color(0xFF9381BB);
+
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const surface = Color(0xFF111713);
+  static const surface2 = Color(0xFF18211B);
+  static const surface3 = Color(0xFF202B23);
+  static const ink = Color(0xFFF3F5EF);
+  static const muted = Color(0xFF89948C);
+  static const faint = Color(0xFF566159);
+  static const line = Color(0xFF28332B);
+
+  static const lime = Color(0xFFD4FF83);
+  static const limeSoft = Color(0xFF202C18);
+  static const orange = Color(0xFFFFB17A);
+  static const orangeSoft = Color(0xFF2A2019);
+  static const green = Color(0xFF91DDB3);
+  static const blue = Color(0xFF91B9FF);
+  static const yellow = Color(0xFFF0D477);
+  static const rose = Color(0xFFFF929E);
 }
 
-class _T {
-  static final title2 = GoogleFonts.inter(
-      fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: _P.text);
-  static final headline = GoogleFonts.inter(
-      fontSize: 16, fontWeight: FontWeight.w600, color: _P.text);
-  static final caption = GoogleFonts.inter(
-      fontSize: 12, fontWeight: FontWeight.w400, color: _P.textMuted);
-  static TextStyle get overline => GoogleFonts.inter(
-      fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: _P.textMuted);
+class _Type {
+  static TextStyle get display => GoogleFonts.manrope(
+    color: _Zal.ink,
+    fontSize: 32,
+    height: 1.05,
+    letterSpacing: -1.5,
+    fontWeight: FontWeight.w800,
+  );
+
+  static TextStyle get title => GoogleFonts.manrope(
+    color: _Zal.ink,
+    fontSize: 22,
+    height: 1.1,
+    letterSpacing: -0.8,
+    fontWeight: FontWeight.w800,
+  );
+
+  static TextStyle get heading => GoogleFonts.manrope(
+    color: _Zal.ink,
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
+  );
+
+  static TextStyle get body => GoogleFonts.inter(
+    color: _Zal.ink,
+    fontSize: 13,
+    height: 1.45,
+    fontWeight: FontWeight.w500,
+  );
+
+  static TextStyle get muted => GoogleFonts.inter(
+    color: _Zal.muted,
+    fontSize: 12,
+    height: 1.4,
+  );
+
+  static TextStyle get label => GoogleFonts.inter(
+    color: _Zal.muted,
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.3,
+  );
+
+  static TextStyle get number => GoogleFonts.manrope(
+    color: _Zal.ink,
+    fontWeight: FontWeight.w800,
+    fontFeatures: const [ui.FontFeature.tabularFigures()],
+  );
 }
 
-enum RecipeSortMode { name, caloriesDesc, caloriesAsc, proteinDesc, recent }
+enum RecipeSortMode {
+  name,
+  caloriesDesc,
+  caloriesAsc,
+  proteinDesc,
+  recent,
+}
 
 // ═══════════════════════════════════════════════════════════════════
-//  ОБЪЕДИНЁННЫЙ ЭКРАН: Продукты + Блюда
+// MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════════
+
 class FoodLibraryScreen extends StatefulWidget {
-  final int initialTab; // 🆕 0 = Продукты, 1 = Блюда
-  const FoodLibraryScreen({super.key, this.initialTab = 0});
+  final int initialTab;
+  final bool isDark;
+
+  const FoodLibraryScreen({
+    super.key,
+    this.initialTab = 0,
+    this.isDark = true,
+  });
 
   @override
   State<FoodLibraryScreen> createState() => _FoodLibraryScreenState();
@@ -59,49 +115,49 @@ class FoodLibraryScreen extends StatefulWidget {
 
 class _FoodLibraryScreenState extends State<FoodLibraryScreen>
     with SingleTickerProviderStateMixin {
-
-  // 🆕 Убрали 'final', чтобы можно было инициализировать в initState
-  late TabController _tab;
+  late final TabController _tab;
 
   @override
   void initState() {
     super.initState();
-
-    // Инициализируем контроллер с нужным начальным индексом
     _tab = TabController(
       length: 2,
       vsync: this,
       initialIndex: widget.initialTab.clamp(0, 1),
     );
+    _tab.addListener(_onTabChanged);
+  }
 
-    _tab.addListener(() {
-      if (!_tab.indexIsChanging) setState(() {});
-    });
+  void _onTabChanged() {
+    if (!_tab.indexIsChanging && mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
-    _tab.dispose(); // Не забываем освобождать ресурсы контроллера
+    _tab.removeListener(_onTabChanged);
+    _tab.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _P.bg,
+      backgroundColor: _Zal.canvas,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _buildHeader(),
-            _buildSegment(),
+            _header(),
+            _tabs(),
             Expanded(
               child: TabBarView(
                 controller: _tab,
                 physics: const BouncingScrollPhysics(),
                 children: const [
-                  FoodSearchContent(),      // вкладка «Продукты»
-                  _RecipeLibraryTab(),      // вкладка «Блюда»
+                  FoodSearchContent(),
+                  _RecipeLibraryTab(),
                 ],
               ),
             ),
@@ -111,43 +167,58 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+      padding: const EdgeInsets.fromLTRB(18, 8, 20, 0),
       child: Row(
         children: [
           _Press(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
             child: Container(
-              width: 40,
-              height: 40,
-              margin: const EdgeInsets.only(left: 8),
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: _P.surface,
+                color: _Zal.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: _P.divider),
+                border: Border.all(color: _Zal.line),
               ),
-              child: const Icon(Icons.chevron_left_rounded,
-                  color: _P.text, size: 22),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                size: 19,
+                color: _Zal.ink,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('БАЗА ЗНАНИЙ',
-                    style: _T.overline.copyWith(color: _P.peachDeep, fontSize: 9)),
-                Text('Продукты и блюда',
-                    style: GoogleFonts.inter(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.5,
-                        color: _P.text)),
+                Text('ZAL LIFE  /  NUTRITION', style: _Type.label),
+                const SizedBox(height: 3),
+                Text(
+                  'Food library',
+                  style: GoogleFonts.manrope(
+                    color: _Zal.ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
               ],
+            ),
+          ),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: _Zal.limeSoft,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: _Zal.lime,
+              size: 18,
             ),
           ),
         ],
@@ -155,87 +226,99 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
     );
   }
 
-  // ── Стильный сегмент-контрол с ползунком ──
-  Widget _buildSegment() {
-    return Container(
-      height: 50,
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: _P.elevated,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final idx = _tab.index;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                left: idx == 0 ? 0 : w / 2,
-                top: 0,
-                bottom: 0,
-                width: w / 2,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: _P.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+  Widget _tabs() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: _Zal.surface,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth / 2;
+
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  left: _tab.index == 0 ? 0 : width,
+                  top: 0,
+                  bottom: 0,
+                  width: width,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _Zal.surface3,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: _Zal.line),
+                    ),
                   ),
                 ),
-              ),
-              Row(
-                children: [
-                  _segBtn('Продукты', 0, Icons.apple_rounded),
-                  _segBtn('Блюда', 1, Icons.restaurant_menu_rounded),
-                ],
-              )
-            ],
-          );
-        },
+                Row(
+                  children: [
+                    _tabButton(
+                      'Продукты',
+                      '01',
+                      0,
+                      Icons.eco_outlined,
+                    ),
+                    _tabButton(
+                      'Мои блюда',
+                      '02',
+                      1,
+                      Icons.restaurant_outlined,
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _segBtn(String label, int index, IconData icon) {
-    final selected = _tab.index == index;
+  Widget _tabButton(
+      String title,
+      String index,
+      int tabIndex,
+      IconData icon,
+      ) {
+    final selected = _tab.index == tabIndex;
+
     return Expanded(
       child: _Press(
         onTap: () {
           HapticFeedback.selectionClick();
-          _tab.animateTo(index);
+          _tab.animateTo(tabIndex);
         },
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: selected ? _P.peachSoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
+            Icon(
+              icon,
+              size: 17,
+              color: selected ? _Zal.lime : _Zal.faint,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: GoogleFonts.inter(
+                color: selected ? _Zal.ink : _Zal.muted,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
-              alignment: Alignment.center,
-              child: Icon(icon,
-                  size: 15,
-                  color: selected ? _P.peachDeep : _P.textMuted),
             ),
             const SizedBox(width: 6),
             Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? _P.text : _P.textMuted,
+              index,
+              style: _Type.number.copyWith(
+                color: selected ? _Zal.lime : _Zal.faint,
+                fontSize: 9,
               ),
             ),
           ],
@@ -246,16 +329,19 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  ВКЛАДКА «БЛЮДА»
+// RECIPE LIBRARY
 // ═══════════════════════════════════════════════════════════════════
+
 class _RecipeLibraryTab extends StatefulWidget {
   const _RecipeLibraryTab();
+
   @override
   State<_RecipeLibraryTab> createState() => _RecipeLibraryTabState();
 }
 
 class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
-  final _searchCtrl = TextEditingController();
+  final TextEditingController _searchCtrl = TextEditingController();
+
   String _query = '';
   RecipeSortMode _sort = RecipeSortMode.recent;
 
@@ -266,128 +352,262 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
   }
 
   ({double cal, double pro, double fat, double carb}) _macros(
-      NutritionProvider provider, MealTemplate t) {
-    if (t.calories > 0 || t.protein > 0) {
-      return (cal: t.calories, pro: t.protein, fat: t.fat, carb: t.carbs);
+      NutritionProvider provider,
+      MealTemplate template,
+      ) {
+    if (template.calories > 0 || template.protein > 0) {
+      return (
+      cal: template.calories,
+      pro: template.protein,
+      fat: template.fat,
+      carb: template.carbs,
+      );
     }
-    double cal = 0, pro = 0, fat = 0, carb = 0;
-    for (final it in t.items) {
-      final p = provider.products.where((x) => x.id == it.productId).firstOrNull;
-      if (p == null) continue;
-      final m = p.forGrams(it.grams);
-      cal += m.calories;
-      pro += m.protein;
-      fat += m.fat;
-      carb += m.carbs;
+
+    double cal = 0;
+    double pro = 0;
+    double fat = 0;
+    double carb = 0;
+
+    for (final item in template.items) {
+      final product = provider.products
+          .where((x) => x.id == item.productId)
+          .firstOrNull;
+
+      if (product == null) continue;
+
+      final macros = product.forGrams(item.grams);
+      cal += macros.calories;
+      pro += macros.protein;
+      fat += macros.fat;
+      carb += macros.carbs;
     }
+
     return (cal: cal, pro: pro, fat: fat, carb: carb);
   }
 
   List<MealTemplate> _filtered(NutritionProvider provider) {
     var list = List<MealTemplate>.from(provider.templates);
+
     if (_query.trim().isNotEmpty) {
-      final q = _query.toLowerCase();
-      list = list
-          .where((t) =>
-      t.name.toLowerCase().contains(q) ||
-          t.items.any((i) => i.name.toLowerCase().contains(q)))
-          .toList();
+      final query = _query.trim().toLowerCase();
+
+      list = list.where((template) {
+        return template.name.toLowerCase().contains(query) ||
+            template.items.any(
+                  (item) => item.name.toLowerCase().contains(query),
+            );
+      }).toList();
     }
+
     switch (_sort) {
       case RecipeSortMode.name:
         list.sort((a, b) => a.name.compareTo(b.name));
         break;
       case RecipeSortMode.caloriesDesc:
-        list.sort((a, b) =>
-            _macros(provider, b).cal.compareTo(_macros(provider, a).cal));
+        list.sort(
+              (a, b) => _macros(provider, b)
+              .cal
+              .compareTo(_macros(provider, a).cal),
+        );
         break;
       case RecipeSortMode.caloriesAsc:
-        list.sort((a, b) =>
-            _macros(provider, a).cal.compareTo(_macros(provider, b).cal));
+        list.sort(
+              (a, b) => _macros(provider, a)
+              .cal
+              .compareTo(_macros(provider, b).cal),
+        );
         break;
       case RecipeSortMode.proteinDesc:
-        list.sort((a, b) =>
-            _macros(provider, b).pro.compareTo(_macros(provider, a).pro));
+        list.sort(
+              (a, b) => _macros(provider, b)
+              .pro
+              .compareTo(_macros(provider, a).pro),
+        );
         break;
       case RecipeSortMode.recent:
-        list.sort((a, b) =>
-            (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
+        list.sort(
+              (a, b) => (b.createdAt ?? DateTime(2000))
+              .compareTo(a.createdAt ?? DateTime(2000)),
+        );
         break;
     }
+
     return list;
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<NutritionProvider>();
-    final list = _filtered(provider);
+    final recipes = _filtered(provider);
 
     return Stack(
       children: [
         CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _buildSearch()),
-            SliverToBoxAdapter(child: _buildSortRow(list.length)),
-            if (list.isEmpty)
-              SliverToBoxAdapter(child: _buildEmpty())
+            SliverToBoxAdapter(child: _journalIntro(recipes.length)),
+            SliverToBoxAdapter(child: _searchField()),
+            SliverToBoxAdapter(child: _collectionHeader(recipes.length)),
+            if (recipes.isEmpty)
+              SliverToBoxAdapter(child: _emptyState())
             else
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                      (_, i) => _recipeCard(provider, list[i]),
-                  childCount: list.length,
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                      return _recipeCard(provider, recipes[index], index);
+                    },
+                    childCount: recipes.length,
+                  ),
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 116),
+            ),
           ],
         ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: _buildCreateBar(provider),
+          child: _createBar(provider),
         ),
       ],
     );
   }
 
-  Widget _buildSearch() {
+  Widget _journalIntro(int count) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Container(
-        height: 52,
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 20, 18, 18),
         decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _P.divider),
+          color: _Zal.surface2,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -5,
+              top: -13,
+              child: Transform.rotate(
+                angle: -0.18,
+                child: Icon(
+                  Icons.restaurant_rounded,
+                  size: 112,
+                  color: _Zal.lime.withOpacity(0.055),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: _Zal.lime,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'YOUR PERSONAL COOKBOOK',
+                      style: _Type.label.copyWith(color: _Zal.lime),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Еда, которая\\nработает на тебя.',
+                  style: _Type.display.copyWith(fontSize: 29),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Собирай рецепты, сохраняй состав и следи за КБЖУ каждого блюда.',
+                  style: _Type.muted.copyWith(
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Text(
+                      '$count',
+                      style: _Type.number.copyWith(
+                        color: _Zal.lime,
+                        fontSize: 25,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _dishesWord(count).toUpperCase(),
+                      style: _Type.label.copyWith(
+                        color: _Zal.ink,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.arrow_outward_rounded,
+                      color: _Zal.lime,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _searchField() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        decoration: BoxDecoration(
+          color: _Zal.surface,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
-            const SizedBox(width: 12),
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: _P.peachSoft,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(Icons.search_rounded,
-                  size: 16, color: _P.peachDeep),
+            const Icon(
+              Icons.search_rounded,
+              color: _Zal.lime,
+              size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 11),
             Expanded(
               child: TextField(
                 controller: _searchCtrl,
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (value) => setState(() => _query = value),
+                cursorColor: _Zal.lime,
                 style: GoogleFonts.inter(
-                    color: _P.text, fontSize: 14, fontWeight: FontWeight.w500),
+                  color: _Zal.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Найти блюдо или ингредиент…',
-                  hintStyle:
-                  GoogleFonts.inter(color: _P.textMuted, fontSize: 14),
+                  hintText: 'Рецепт или ингредиент',
+                  hintStyle: GoogleFonts.inter(
+                    color: _Zal.faint,
+                    fontSize: 13,
+                  ),
                   border: InputBorder.none,
                   isDense: true,
-                  contentPadding: EdgeInsets.zero,
                 ),
               ),
             ),
@@ -397,54 +617,65 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                   _searchCtrl.clear();
                   setState(() => _query = '');
                 },
-                child: const SizedBox(
-                  width: 44,
-                  height: 44,
-                  child:
-                  Icon(Icons.close_rounded, size: 18, color: _P.textMuted),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: _Zal.muted,
                 ),
-              )
-            else
-              const SizedBox(width: 8),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSortRow(int count) {
+  Widget _collectionHeader(int count) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      padding: const EdgeInsets.fromLTRB(20, 24, 18, 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text('${count} ${_dishesWord(count)}',
-              style: GoogleFonts.inter(
-                  color: _P.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()])),
-          const Spacer(),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('THE COLLECTION', style: _Type.label),
+                const SizedBox(height: 5),
+                Text(
+                  'Мои рецепты',
+                  style: _Type.title.copyWith(fontSize: 23),
+                ),
+              ],
+            ),
+          ),
           _Press(
             onTap: _showSortSheet,
             child: Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 9,
+              ),
               decoration: BoxDecoration(
-                color: _P.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _P.divider),
+                color: _Zal.surface,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: _Zal.line),
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.tune_rounded,
-                      size: 14, color: _P.peachDeep),
-                  const SizedBox(width: 6),
-                  Text(_sortLabel(_sort),
-                      style: GoogleFonts.inter(
-                          color: _P.text,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600)),
+                  const Icon(
+                    Icons.tune_rounded,
+                    color: _Zal.lime,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    _sortLabel(_sort),
+                    style: GoogleFonts.inter(
+                      color: _Zal.ink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -454,8 +685,335 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
-  String _sortLabel(RecipeSortMode m) {
-    switch (m) {
+  Widget _recipeCard(
+      NutritionProvider provider,
+      MealTemplate template,
+      int index,
+      ) {
+    final macros = _macros(provider, template);
+    final portions = template.portions > 0 ? template.portions : 1;
+    final perPortion = macros.cal / portions;
+
+    final accent = index % 4 == 0
+        ? _Zal.lime
+        : index % 4 == 1
+        ? _Zal.orange
+        : index % 4 == 2
+        ? _Zal.green
+        : _Zal.blue;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _Press(
+        onTap: () => _showRecipeDetail(template),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _Zal.surface,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: _Zal.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 15, 15, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _recipeArtwork(accent, index),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'RECIPE  /  ${(index + 1).toString().padLeft(2, '0')}',
+                            style: _Type.label.copyWith(
+                              color: accent,
+                              fontSize: 9,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            template.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.manrope(
+                              color: _Zal.ink,
+                              fontSize: 16,
+                              height: 1.15,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          if ((template.description ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              template.description!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: _Type.muted.copyWith(fontSize: 11),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    const Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 17,
+                      color: _Zal.faint,
+                    ),
+                  ],
+                ),
+              ),
+              Container(height: 1, color: _Zal.line),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _recipeMetric(
+                        '${perPortion.round()}',
+                        'ККАЛ / ПОРЦИЯ',
+                        accent,
+                      ),
+                    ),
+                    _verticalDivider(),
+                    Expanded(
+                      child: _recipeMetric(
+                        '${macros.pro.round()} г',
+                        'БЕЛОК',
+                        _Zal.green,
+                      ),
+                    ),
+                    _verticalDivider(),
+                    Expanded(
+                      child: _recipeMetric(
+                        '${template.items.length}',
+                        'ИНГРЕДИЕНТОВ',
+                        _Zal.blue,
+                      ),
+                    ),
+                    if (template.totalTimeMin != null) ...[
+                      _verticalDivider(),
+                      Expanded(
+                        child: _recipeMetric(
+                          '${template.totalTimeMin}',
+                          'МИНУТ',
+                          _Zal.orange,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _recipeArtwork(Color accent, int index) {
+    final symbols = ['🍲', '🥗', '🍝', '🥑'];
+    final symbol = symbols[index % symbols.length];
+
+    return Container(
+      width: 68,
+      height: 76,
+      decoration: BoxDecoration(
+        color: accent.withOpacity(0.09),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: accent.withOpacity(0.18)),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: 6,
+            top: 5,
+            child: Icon(
+              Icons.circle,
+              size: 8,
+              color: accent.withOpacity(0.6),
+            ),
+          ),
+          Center(
+            child: Text(
+              symbol,
+              style: const TextStyle(fontSize: 31),
+            ),
+          ),
+          Positioned(
+            bottom: 6,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: 18,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recipeMetric(String value, String label, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _Type.number.copyWith(
+            color: color,
+            fontSize: 15,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _Type.label.copyWith(
+            fontSize: 8,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _verticalDivider() {
+    return Container(
+      width: 1,
+      height: 27,
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      color: _Zal.line,
+    );
+  }
+
+  Widget _emptyState() {
+    final hasQuery = _query.trim().isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 55, 28, 30),
+      child: Column(
+        children: [
+          Container(
+            width: 78,
+            height: 78,
+            decoration: BoxDecoration(
+              color: _Zal.limeSoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: _Zal.lime.withOpacity(0.18)),
+            ),
+            child: Icon(
+              hasQuery
+                  ? Icons.search_off_rounded
+                  : Icons.menu_book_rounded,
+              color: _Zal.lime,
+              size: 30,
+            ),
+          ),
+          const SizedBox(height: 19),
+          Text(
+            hasQuery ? 'Ничего не найдено' : 'Твоя книга пока пуста',
+            textAlign: TextAlign.center,
+            style: _Type.title.copyWith(fontSize: 20),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hasQuery
+                ? 'Попробуй изменить запрос или название ингредиента'
+                : 'Добавь первое блюдо — сохрани состав, калорийность и способ приготовления',
+            textAlign: TextAlign.center,
+            style: _Type.muted.copyWith(height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _createBar(NutritionProvider provider) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          decoration: BoxDecoration(
+            color: _Zal.canvas.withOpacity(0.94),
+            border: const Border(
+              top: BorderSide(color: _Zal.line),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 54,
+              child: _Press(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChangeNotifierProvider.value(
+                        value: provider,
+                        child: const RecipeEditorScreen(),
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _Zal.lime,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.add_rounded,
+                        color: _Zal.canvas,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 9),
+                      Text(
+                        'НОВЫЙ РЕЦЕПТ',
+                        style: GoogleFonts.inter(
+                          color: _Zal.canvas,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: _Zal.canvas,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _sortLabel(RecipeSortMode mode) {
+    switch (mode) {
       case RecipeSortMode.name:
         return 'По названию';
       case RecipeSortMode.caloriesDesc:
@@ -473,739 +1031,786 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 5,
-                  decoration: BoxDecoration(
-                      color: _P.divider,
-                      borderRadius: BorderRadius.circular(3)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('Сортировка', style: _T.title2),
-              const SizedBox(height: 8),
-              ...RecipeSortMode.values.map((m) {
-                final selected = _sort == m;
-                return _Press(
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _sort = m);
-                  },
-                  child: SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        Icon(
-                          selected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: selected ? _P.peachDeep : _P.textMuted,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(_sortLabel(m),
-                            style: GoogleFonts.inter(
-                                color: _P.text,
-                                fontSize: 14,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400)),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _recipeCard(NutritionProvider provider, MealTemplate t) {
-    final m = _macros(provider, t);
-    final perPortion = t.portions > 0 ? m.cal / t.portions : m.cal;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: _Press(
-        onTap: () => _showRecipeDetail(t),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _P.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _P.divider),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: _P.peachSoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: const Text('🍱', style: TextStyle(fontSize: 24)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                            color: _P.text,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2)),
-                    if ((t.description ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(t.description!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                              color: _P.textMuted, fontSize: 12)),
-                    ],
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _metaChip('${m.cal.round()} ккал', _P.peachDeep),
-                        _metaChip('Б ${m.pro.round()}', _P.greenDeep),
-                        _metaChip('${t.items.length} инг.', _P.skyDeep),
-                        if (t.totalTimeMin != null)
-                          _metaChip('${t.totalTimeMin} мин', _P.yellowDeep),
-                        _metaChip(t.difficulty.emoji, null),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('${perPortion.round()}',
-                      style: GoogleFonts.inter(
-                          color: _P.peachDeep,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()])),
-                  Text('ккал/порц',
-                      style: GoogleFonts.inter(
-                          color: _P.textMuted, fontSize: 9)),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _metaChip(String label, Color? color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: (color ?? _P.textMuted).withOpacity(0.10),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(label,
-          style: GoogleFonts.inter(
-              color: color ?? _P.textMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [ui.FontFeature.tabularFigures()])),
-    );
-  }
-
-  Widget _buildEmpty() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-      child: Column(
-        children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-                color: _P.peachSoft, shape: BoxShape.circle),
-            child: const Icon(Icons.restaurant_menu_rounded,
-                size: 34, color: _P.peachDeep),
-          ),
-          const SizedBox(height: 16),
-          Text(_query.isEmpty ? 'Пока нет блюд' : 'Ничего не найдено',
-              textAlign: TextAlign.center, style: _T.headline),
-          const SizedBox(height: 4),
-          Text(
-              _query.isEmpty
-                  ? 'Создай первое блюдо — оно появится здесь'
-                  : 'Попробуй другое слово',
-              textAlign: TextAlign.center,
-              style: _T.caption),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCreateBar(NutritionProvider provider) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: _P.surface.withOpacity(0.92),
-            border: const Border(
-                top: BorderSide(color: _P.divider, width: 1)),
+      builder: (sheetContext) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 25),
+          decoration: const BoxDecoration(
+            color: _Zal.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(26),
+            ),
+            border: Border(top: BorderSide(color: _Zal.line)),
           ),
           child: SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: _Press(
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider.value(
-                          value: provider,
-                          child: const RecipeEditorScreen(),
-                        ),
-                      ),
-                    );
-                  },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
                   child: Container(
+                    width: 36,
+                    height: 4,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [_P.peachDeep, Color(0xFFE0845A)],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _P.peachDeep.withOpacity(0.3),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.add_rounded,
-                            size: 18, color: Colors.white),
-                        const SizedBox(width: 8),
-                        Text('СОЗДАТЬ БЛЮДО',
-                            style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8)),
-                      ],
+                      color: _Zal.faint,
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 21),
+                Text('Сортировка', style: _Type.title),
+                const SizedBox(height: 5),
+                Text(
+                  'Выбери порядок отображения рецептов',
+                  style: _Type.muted,
+                ),
+                const SizedBox(height: 14),
+                ...RecipeSortMode.values.map((mode) {
+                  final selected = mode == _sort;
+
+                  return _Press(
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _sort = mode);
+                    },
+                    child: Container(
+                      height: 49,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      margin: const EdgeInsets.only(bottom: 5),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? _Zal.limeSoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            selected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
+                            color: selected ? _Zal.lime : _Zal.faint,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _sortLabel(mode),
+                              style: GoogleFonts.inter(
+                                color: selected ? _Zal.lime : _Zal.ink,
+                                fontSize: 13,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (selected)
+                            const Icon(
+                              Icons.check_rounded,
+                              color: _Zal.lime,
+                              size: 17,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  // ── Просмотр блюда ──
-  void _showRecipeDetail(MealTemplate t) {
+  void _showRecipeDetail(MealTemplate template) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => _RecipeDetailSheet(template: t),
+      builder: (_) => _RecipeDetailSheet(template: template),
     );
   }
 
-  String _dishesWord(int n) {
-    if (n == 1) return 'блюдо';
-    if (n >= 2 && n <= 4) return 'блюда';
+  String _dishesWord(int count) {
+    if (count == 1) return 'блюдо';
+    if (count >= 2 && count <= 4) return 'блюда';
     return 'блюд';
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  ШТОРКА ПРОСМОТРА БЛЮДА
+// RECIPE DETAIL
 // ═══════════════════════════════════════════════════════════════════
+
 class _RecipeDetailSheet extends StatelessWidget {
   final MealTemplate template;
+
   const _RecipeDetailSheet({required this.template});
 
   ({double cal, double pro, double fat, double carb}) _macros(
-      NutritionProvider provider) {
+      NutritionProvider provider,
+      ) {
     if (template.calories > 0 || template.protein > 0) {
       return (
       cal: template.calories,
       pro: template.protein,
       fat: template.fat,
-      carb: template.carbs
+      carb: template.carbs,
       );
     }
-    double cal = 0, pro = 0, fat = 0, carb = 0;
-    for (final it in template.items) {
-      final p = provider.products.where((x) => x.id == it.productId).firstOrNull;
-      if (p == null) continue;
-      final m = p.forGrams(it.grams);
-      cal += m.calories;
-      pro += m.protein;
-      fat += m.fat;
-      carb += m.carbs;
+
+    double cal = 0;
+    double pro = 0;
+    double fat = 0;
+    double carb = 0;
+
+    for (final item in template.items) {
+      final product = provider.products
+          .where((x) => x.id == item.productId)
+          .firstOrNull;
+
+      if (product == null) continue;
+
+      final macros = product.forGrams(item.grams);
+      cal += macros.calories;
+      pro += macros.protein;
+      fat += macros.fat;
+      carb += macros.carbs;
     }
+
     return (cal: cal, pro: pro, fat: fat, carb: carb);
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<NutritionProvider>();
-    final m = _macros(provider);
-    final perPortion =
-    template.portions > 0 ? m.cal / template.portions : m.cal;
+    final macros = _macros(provider);
+    final portions = template.portions > 0 ? template.portions : 1;
+    final perPortion = macros.cal / portions;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.85,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
+      initialChildSize: 0.88,
+      minChildSize: 0.55,
+      maxChildSize: 0.96,
       expand: false,
-      builder: (context, scrollController) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 36,
-              height: 5,
-              decoration: BoxDecoration(
-                  color: _P.divider, borderRadius: BorderRadius.circular(3)),
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: _Zal.canvas,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(27),
             ),
-            Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            border: Border(top: BorderSide(color: _Zal.line)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 37,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _Zal.faint,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 25),
+                  children: [
+                    _detailHeader(context),
+                    if ((template.description ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 17),
+                      Text(
+                        template.description!,
+                        style: _Type.body.copyWith(
+                          color: _Zal.muted,
+                          height: 1.65,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 22),
+                    _detailHero(perPortion),
+                    const SizedBox(height: 24),
+                    _sectionTitle('NUTRITION FACTS', 'КБЖУ на всё блюдо'),
+                    const SizedBox(height: 11),
+                    _macroPanel(macros),
+                    if (template.tags.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _sectionTitle('FOOD PROFILE', 'Категории'),
+                      const SizedBox(height: 11),
+                      _tags(),
+                    ],
+                    const SizedBox(height: 25),
+                    _sectionTitle(
+                      'INGREDIENTS',
+                      'Состав блюда',
+                      trailing: '${template.items.length} позиций',
+                    ),
+                    const SizedBox(height: 12),
+                    ..._ingredients(provider),
+                    if (template.steps.isNotEmpty) ...[
+                      const SizedBox(height: 25),
+                      _sectionTitle(
+                        'COOKING PROCESS',
+                        'Приготовление',
+                        trailing: '${template.steps.length} шагов',
+                      ),
+                      const SizedBox(height: 12),
+                      ..._steps(),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+              _editBar(context, provider),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detailHeader(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: _Zal.limeSoft,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: _Zal.lime.withOpacity(0.18)),
+          ),
+          child: const Center(
+            child: Text('🍲', style: TextStyle(fontSize: 27)),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'YOUR RECIPE',
+                style: _Type.label.copyWith(color: _Zal.lime),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                template.name,
+                style: _Type.title.copyWith(fontSize: 20),
+              ),
+              const SizedBox(height: 5),
+              Row(
                 children: [
-                  // Заголовок
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: _P.peachSoft,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text('🍱',
-                            style: TextStyle(fontSize: 26)),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(template.name,
-                                style: GoogleFonts.inter(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.5,
-                                    color: _P.text)),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Text(template.difficulty.emoji,
-                                    style:
-                                    const TextStyle(fontSize: 13)),
-                                const SizedBox(width: 4),
-                                Text(template.difficulty.displayName,
-                                    style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: _P.textMuted,
-                                        fontWeight: FontWeight.w500)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      _Press(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                              color: _P.bg, shape: BoxShape.circle),
-                          child: const Icon(Icons.close_rounded,
-                              size: 16, color: _P.textMuted),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    template.difficulty.emoji,
+                    style: const TextStyle(fontSize: 12),
                   ),
-                  // Описание
-                  if ((template.description ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(template.description!,
-                        style: GoogleFonts.inter(
-                            fontSize: 13,
-                            color: _P.textMuted,
-                            height: 1.5)),
-                  ],
-                  const SizedBox(height: 16),
-                  // Мета-чипы
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _infoChip('🍽️', '${template.portions} порц.'),
-                      if (template.totalTimeMin != null)
-                        _infoChip('⏱️', '${template.totalTimeMin} мин'),
-                      _infoChip('🔥', '${perPortion.round()} ккал/порц'),
-                      _infoChip('⚖️', '${template.totalGrams.round()} г'),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // КБЖУ
-                  Text('КБЖУ НА ВСЁ БЛЮДО', style: _T.overline),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: _P.bg,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        _macroMini('${m.cal.round()}', 'ккал', _P.peachDeep),
-                        _macroMini(m.pro.toStringAsFixed(0), 'Б', _P.greenDeep),
-                        _macroMini(m.fat.toStringAsFixed(0), 'Ж', _P.yellowDeep),
-                        _macroMini(m.carb.toStringAsFixed(0), 'У', _P.skyDeep),
-                      ],
+                  const SizedBox(width: 5),
+                  Text(
+                    template.difficulty.displayName,
+                    style: _Type.muted.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  // Теги
-                  if (template.tags.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text('ТЕГИ', style: _T.overline),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: template.tags.map((tag) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: _P.lavenderSoft,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(RecipeTags.emoji(tag),
-                                  style: const TextStyle(fontSize: 12)),
-                              const SizedBox(width: 4),
-                              Text(RecipeTags.label(tag),
-                                  style: GoogleFonts.inter(
-                                      color: _P.lavenderDeep,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600)),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _Press(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: 35,
+            height: 35,
+            decoration: BoxDecoration(
+              color: _Zal.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: _Zal.line),
+            ),
+            child: const Icon(
+              Icons.close_rounded,
+              color: _Zal.muted,
+              size: 17,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _detailHero(double perPortion) {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: _Zal.surface2,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('ENERGY PER SERVING', style: _Type.label),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${perPortion.round()}',
+                style: _Type.number.copyWith(
+                  color: _Zal.lime,
+                  fontSize: 42,
+                  height: 1,
+                  letterSpacing: -2,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 5, left: 8),
+                child: Text(
+                  'ККАЛ',
+                  style: TextStyle(
+                    color: _Zal.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          Container(height: 1, color: _Zal.line),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _heroMeta(
+                Icons.restaurant_outlined,
+                '${template.portions} порц.',
+              ),
+              const SizedBox(width: 17),
+              if (template.totalTimeMin != null)
+                _heroMeta(
+                  Icons.schedule_rounded,
+                  '${template.totalTimeMin} мин',
+                ),
+              const Spacer(),
+              _heroMeta(
+                Icons.scale_outlined,
+                '${template.totalGrams.round()} г',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroMeta(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: _Zal.muted),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            color: _Zal.ink,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionTitle(
+      String overline,
+      String title, {
+        String? trailing,
+      }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(overline, style: _Type.label),
+              const SizedBox(height: 4),
+              Text(title, style: _Type.heading),
+            ],
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing,
+            style: _Type.muted.copyWith(fontSize: 10),
+          ),
+      ],
+    );
+  }
+
+  Widget _macroPanel(
+      ({double cal, double pro, double fat, double carb}) macros,
+      ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 10),
+      decoration: BoxDecoration(
+        color: _Zal.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Row(
+        children: [
+          _macroItem('${macros.cal.round()}', 'ККАЛ', _Zal.orange),
+          _macroItem(macros.pro.toStringAsFixed(1), 'БЕЛКИ', _Zal.green),
+          _macroItem(macros.fat.toStringAsFixed(1), 'ЖИРЫ', _Zal.yellow),
+          _macroItem(macros.carb.toStringAsFixed(1), 'УГЛЕВ.', _Zal.blue),
+        ],
+      ),
+    );
+  }
+
+  Widget _macroItem(String value, String label, Color color) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: _Type.number.copyWith(
+              color: color,
+              fontSize: 17,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            style: _Type.label.copyWith(
+              fontSize: 8,
+              letterSpacing: 0.7,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tags() {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: template.tags.map((tag) {
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 11,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: _Zal.surface2,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: _Zal.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                RecipeTags.emoji(tag),
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                RecipeTags.label(tag),
+                style: GoogleFonts.inter(
+                  color: _Zal.ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  List<Widget> _ingredients(NutritionProvider provider) {
+    return template.items.map((item) {
+      final product = provider.products
+          .where((x) => x.id == item.productId)
+          .firstOrNull;
+
+      final ingredientMacros = product?.forGrams(item.grams);
+
+      return Container(
+        margin: const EdgeInsets.only(bottom: 7),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 12,
+        ),
+        decoration: BoxDecoration(
+          color: _Zal.surface,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 37,
+              height: 37,
+              decoration: BoxDecoration(
+                color: _Zal.surface2,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                product?.categoryEmoji ?? '🍽️',
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: GoogleFonts.inter(
+                      color: _Zal.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  // Ингредиенты
-                  Text('ИНГРЕДИЕНТЫ', style: _T.overline),
-                  const SizedBox(height: 10),
-                  ...template.items.map((item) {
-                    final p =
-                        provider.products.where((x) => x.id == item.productId).firstOrNull;
-                    final im = p?.forGrams(item.grams);
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: _P.bg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(p?.categoryEmoji ?? '🍽️',
-                              style: const TextStyle(fontSize: 18)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(item.name,
-                                    style: GoogleFonts.inter(
-                                        color: _P.text,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600)),
-                                Text('${item.grams.round()} г',
-                                    style: GoogleFonts.inter(
-                                        color: _P.textMuted, fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                          Text('${im?.calories.round() ?? 0} ккал',
-                              style: GoogleFonts.inter(
-                                  color: _P.peachDeep,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures()
-                                  ])),
-                        ],
-                      ),
-                    );
-                  }),
-                  // Шаги
-                  if (template.steps.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text('ПРИГОТОВЛЕНИЕ', style: _T.overline),
-                    const SizedBox(height: 10),
-                    ...template.steps.map((s) => Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: _P.bg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: const BoxDecoration(
-                                color: _P.peachDeep,
-                                shape: BoxShape.circle),
-                            alignment: Alignment.center,
-                            child: Text('${s.order}',
-                                style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700)),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(s.text,
-                                style: GoogleFonts.inter(
-                                    color: _P.text,
-                                    fontSize: 13,
-                                    height: 1.4)),
-                          ),
-                          if (s.timerSec != null) ...[
-                            const SizedBox(width: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.timer_outlined,
-                                    size: 13, color: _P.textMuted),
-                                const SizedBox(width: 3),
-                                Text(_fmtTimer(s.timerSec!),
-                                    style: GoogleFonts.inter(
-                                        color: _P.textMuted,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600)),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    )),
-                  ],
-                  const SizedBox(height: 8),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${item.grams.round()} г',
+                    style: _Type.muted.copyWith(fontSize: 10),
+                  ),
                 ],
               ),
             ),
-            // Нижняя панель действий
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                    top: BorderSide(color: _P.divider.withOpacity(0.8))),
+            Text(
+              '${ingredientMacros?.calories.round() ?? 0}',
+              style: _Type.number.copyWith(
+                color: _Zal.orange,
+                fontSize: 15,
               ),
-              child: SafeArea(
-                top: false,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'ккал',
+              style: _Type.muted.copyWith(fontSize: 9),
+            ),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  List<Widget> _steps() {
+    return template.steps.map((step) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: _Zal.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 29,
+              height: 29,
+              decoration: BoxDecoration(
+                color: _Zal.limeSoft,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${step.order}',
+                style: _Type.number.copyWith(
+                  color: _Zal.lime,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  step.text,
+                  style: _Type.body.copyWith(
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            if (step.timerSec != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: _Zal.surface2,
+                  borderRadius: BorderRadius.circular(7),
+                ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: _Press(
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ChangeNotifierProvider.value(
-                                  value: provider,
-                                  child: RecipeEditorScreen(existing: template),
-                                ),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: _P.peachDeep,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            alignment: Alignment.center,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.edit_rounded,
-                                    size: 18, color: Colors.white),
-                                const SizedBox(width: 8),
-                                Text('РЕДАКТИРОВАТЬ',
-                                    style: GoogleFonts.inter(
-                                        color: Colors.white,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.8)),
-                              ],
-                            ),
-                          ),
-                        ),
+                    const Icon(
+                      Icons.timer_outlined,
+                      size: 12,
+                      color: _Zal.lime,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _fmtTimer(step.timerSec!),
+                      style: GoogleFonts.inter(
+                        color: _Zal.ink,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ],
+        ),
+      );
+    }).toList();
+  }
+
+  Widget _editBar(
+      BuildContext context,
+      NutritionProvider provider,
+      ) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 11, 18, 15),
+      decoration: BoxDecoration(
+        color: _Zal.canvas,
+        border: const Border(top: BorderSide(color: _Zal.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 52,
+          width: double.infinity,
+          child: _Press(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChangeNotifierProvider.value(
+                    value: provider,
+                    child: RecipeEditorScreen(existing: template),
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: _Zal.lime,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.edit_rounded,
+                    size: 17,
+                    color: _Zal.canvas,
+                  ),
+                  const SizedBox(width: 9),
+                  Text(
+                    'РЕДАКТИРОВАТЬ РЕЦЕПТ',
+                    style: GoogleFonts.inter(
+                      color: _Zal.canvas,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _infoChip(String emoji, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: _P.bg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _P.divider),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 13)),
-          const SizedBox(width: 5),
-          Text(label,
-              style: GoogleFonts.inter(
-                  color: _P.text,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()])),
-        ],
-      ),
-    );
-  }
+  String _fmtTimer(int seconds) {
+    final minutes = seconds ~/ 60;
+    final remaining = seconds % 60;
 
-  Widget _macroMini(String value, String unit, Color color) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(value,
-              style: GoogleFonts.inter(
-                  color: color,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()])),
-          const SizedBox(height: 2),
-          Text(unit,
-              style: GoogleFonts.inter(
-                  color: _P.textMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500)),
-        ],
-      ),
-    );
-  }
-
-  String _fmtTimer(int sec) {
-    final m = sec ~/ 60;
-    final s = sec % 60;
-    if (m == 0) return '${s}с';
-    return s == 0 ? '${m}м' : '${m}м ${s}с';
+    if (minutes == 0) return '${remaining}с';
+    return remaining == 0 ? '${minutes}м' : '${minutes}м ${remaining}с';
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  _Press — тактильная кнопка
+// PRESS INTERACTION
 // ═══════════════════════════════════════════════════════════════════
+
 class _Press extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  const _Press({required this.child, this.onTap});
+
+  const _Press({
+    required this.child,
+    this.onTap,
+  });
+
   @override
   State<_Press> createState() => _PressState();
 }
 
 class _PressState extends State<_Press> {
   bool _down = false;
-  void _set(bool v) {
-    if (_down != v) setState(() => _down = v);
+
+  void _setDown(bool value) {
+    if (_down != value) {
+      setState(() => _down = value);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final interactive = widget.onTap != null;
-    final child = GestureDetector(
+
+    final content = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: interactive ? (_) => _set(true) : null,
-      onTapUp: interactive ? (_) => _set(false) : null,
-      onTapCancel: interactive ? () => _set(false) : null,
-      onTap: widget.onTap == null
-          ? null
-          : () {
+      onTapDown: interactive ? (_) => _setDown(true) : null,
+      onTapUp: interactive ? (_) => _setDown(false) : null,
+      onTapCancel: interactive ? () => _setDown(false) : null,
+      onTap: interactive
+          ? () {
         HapticFeedback.selectionClick();
         widget.onTap!();
-      },
+      }
+          : null,
       child: widget.child,
     );
-    if (!interactive) return child;
+
+    if (!interactive) return content;
+
     return AnimatedScale(
-      scale: _down ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutBack,
-      child: child,
+      scale: _down ? 0.975 : 1,
+      duration: const Duration(milliseconds: 130),
+      curve: Curves.easeOutCubic,
+      child: content,
     );
   }
 }

@@ -474,7 +474,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                     SliverToBoxAdapter(
                       child: Padding(
                         padding:
-                        const EdgeInsets.fromLTRB(18, 40, 18, 100),
+                        const EdgeInsets.fromLTRB(18, 40, 18, 132),
                         child: Center(
                           child: Text(
                             'Маленькие шаги. Большие перемены.',
@@ -592,9 +592,11 @@ class _PedometerScreenState extends State<PedometerScreen>
                 children: [
                   Row(
                     children: [
-                      _glassBtn(Icons.arrow_back_ios_new_rounded,
-                              () => Navigator.pop(context)),
-                      const SizedBox(width: 10),
+                      if (Navigator.of(context).canPop()) ...[
+                        _glassBtn(Icons.arrow_back_ios_new_rounded,
+                                () => Navigator.pop(context)),
+                        const SizedBox(width: 10),
+                      ],
                       Text('Шагомер',
                           style: GoogleFonts.manrope(
                               color: Colors.white,

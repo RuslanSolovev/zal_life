@@ -1,72 +1,105 @@
-// features/nutrition/ui/screens/food_search_screen.dart
+
 import 'dart:async';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 import '../../providers/wellness_provider.dart';
 import '../widgets/product_knowledge_sheet.dart';
-import 'add_food_screen.dart'; // kept — still reachable from the dashboard
+import 'add_food_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  Design tokens
+// ZAL LIFE — FOOD JOURNAL × NEO MARKET
+// Editorial food discovery + modern product market.
+// Existing NutritionProvider / WellnessProvider APIs are preserved.
 // ═══════════════════════════════════════════════════════════════════
-class _P {
-  static const bg = Color(0xFFF6F7F9);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF1C2026);
-  static const textMuted = Color(0xFF7C818A);
-  static const divider = Color(0xFFE9EBEF);
-  static const elevated = Color(0xFFF0F1F4);
-  static const peachSoft = Color(0xFFFBEDE4);
-  static const peachDeep = Color(0xFFEF9563);
-  static const greenDeep = Color(0xFF6C9E88);
-  static const skyDeep = Color(0xFF7E9DC6);
-  static const yellowDeep = Color(0xFFE0B054);
-  static const pinkSoft = Color(0xFFFCF0F2);
-  static const pinkDeep = Color(0xFFD17A8F);
-  static const lavenderDeep = Color(0xFF9381BB);
+
+class _Zal {
+  static const canvas = Color(0xFF090C0B);
+  static const paper = Color(0xFF141A17);
+  static const paper2 = Color(0xFF1B241E);
+  static const ink = Color(0xFFF2F5EF);
+  static const muted = Color(0xFF89938D);
+  static const line = Color(0xFF29342D);
+  static const lime = Color(0xFFD4FF83);
+  static const limeDark = Color(0xFFB8E968);
+  static const orange = Color(0xFFFFB17A);
+  static const orangeSoft = Color(0xFF291E17);
+  static const sage = Color(0xFF8CD9B4);
+  static const sageSoft = Color(0xFF17251E);
+  static const rose = Color(0xFFFF8F9B);
+  static const roseSoft = Color(0xFF291B20);
+  static const yellow = Color(0xFFF0D477);
+  static const blue = Color(0xFF8EB8FF);
 }
 
-class _T {
-  static final title2 = GoogleFonts.inter(
-      fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: _P.text);
-  static final headline = GoogleFonts.inter(
-      fontSize: 17, fontWeight: FontWeight.w600, color: _P.text);
-  static final body = GoogleFonts.inter(
-      fontSize: 13, fontWeight: FontWeight.w400, color: _P.textMuted);
-  static final caption = GoogleFonts.inter(
-      fontSize: 12, fontWeight: FontWeight.w400, color: _P.textMuted);
-  static TextStyle get overline => GoogleFonts.inter(
-      fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: _P.textMuted);
+class _Type {
+  static TextStyle display(double size) => GoogleFonts.manrope(
+    fontSize: size,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.2,
+    height: 1.02,
+    color: _Zal.ink,
+  );
+
+  static TextStyle title(double size) => GoogleFonts.manrope(
+    fontSize: size,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.55,
+    color: _Zal.ink,
+  );
+
+  static TextStyle body(double size) => GoogleFonts.inter(
+    fontSize: size,
+    fontWeight: FontWeight.w500,
+    color: _Zal.muted,
+  );
+
+  static TextStyle overline({Color color = _Zal.muted}) =>
+      GoogleFonts.inter(
+        fontSize: 9,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.5,
+        color: color,
+      );
+
+  static TextStyle number(double size, {Color color = _Zal.ink}) =>
+      GoogleFonts.manrope(
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+        color: color,
+        fontFeatures: const [ui.FontFeature.tabularFigures()],
+      );
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  SCREEN — тонкая обёртка (используется при открытии отдельно)
-// ═══════════════════════════════════════════════════════════════════
 class FoodSearchScreen extends StatelessWidget {
   final bool isDark;
+
   const FoodSearchScreen({super.key, this.isDark = true});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _P.bg,
-      body: SafeArea(bottom: false, child: const FoodSearchContent()),
+    return const Scaffold(
+      backgroundColor: _Zal.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: FoodSearchContent(),
+      ),
     );
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  CONTENT — переиспользуемый контент (встраивается в FoodLibraryScreen)
-// ═══════════════════════════════════════════════════════════════════
 enum FoodSortMode { name, caloriesAsc, caloriesDesc, proteinDesc }
 
 class FoodSearchContent extends StatefulWidget {
   const FoodSearchContent({super.key});
+
   @override
   State<FoodSearchContent> createState() => _FoodSearchScreenState();
 }
@@ -75,17 +108,20 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   final _searchCtrl = TextEditingController();
   final _searchFocus = FocusNode();
   final _scrollController = ScrollController();
+
   Timer? _debounceTimer;
-  String _rawQuery = ''; // immediate — used for clear button
-  String _query = '';    // debounced — used for filtering
+
+  String _rawQuery = '';
+  String _query = '';
   String? _selectedCategory;
+
   bool _favoritesOnly = false;
-  bool _seasonalOnly = false; // 🌱 фильтр «В сезоне»
-  FoodSortMode _sortMode = FoodSortMode.name;
+  bool _seasonalOnly = false;
   bool _reduceMotion = false;
   bool _initialLoad = true;
 
-  // §13 memoized filter cache
+  FoodSortMode _sortMode = FoodSortMode.name;
+
   List<FoodProduct>? _cacheFiltered;
   String _cacheQuery = '__';
   String? _cacheCategory = '__';
@@ -97,11 +133,12 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   @override
   void initState() {
     super.initState();
+
     _searchFocus.addListener(() {
       if (mounted) setState(() {});
     });
-    // §14 lightweight "loading" heuristic since provider has no loading flag
-    Future.delayed(const Duration(milliseconds: 500), () {
+
+    Future.delayed(const Duration(milliseconds: 450), () {
       if (mounted) setState(() => _initialLoad = false);
     });
   }
@@ -109,14 +146,15 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   }
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
-    _searchFocus.dispose();
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -124,13 +162,13 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   Duration _dur(int ms) =>
       _reduceMotion ? Duration.zero : Duration(milliseconds: ms);
 
-  // §2 debounce
-  void _onSearchChanged(String v) {
-    setState(() => _rawQuery = v);
+  void _onSearchChanged(String value) {
+    setState(() => _rawQuery = value);
     _debounceTimer?.cancel();
+
     _debounceTimer = Timer(const Duration(milliseconds: 200), () {
       if (!mounted) return;
-      setState(() => _query = v.trim());
+      setState(() => _query = value.trim());
     });
   }
 
@@ -146,6 +184,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   void _clearAllFilters() {
     _debounceTimer?.cancel();
     _searchCtrl.clear();
+
     setState(() {
       _rawQuery = '';
       _query = '';
@@ -157,169 +196,385 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
 
   void _focusSearch() {
     _searchFocus.requestFocus();
-    if (_scrollController.hasClients && _scrollController.offset > 0) {
+
+    if (_scrollController.hasClients &&
+        _scrollController.offset > 0) {
       _scrollController.animateTo(
         0,
-        duration: const Duration(milliseconds: 250),
+        duration: _dur(260),
         curve: Curves.easeOutCubic,
       );
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  BUILD
-  // ═══════════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<NutritionProvider>();
-    // читаем wellness один раз — база статична, месяц фиксирован на сессию
     final wellness = context.read<WellnessProvider>();
+
     final products = _filtered(provider);
     final categories = _categories(provider.products);
-    final hasFavorites = provider.products.any((p) => p.isFavorite);
+
+    final hasFavorites =
+    provider.products.any((p) => p.isFavorite);
     final hasSeasonal =
     provider.products.any((p) => wellness.isInSeason(p));
 
-    // §13 compute "already in diary" once per build
-    final nowEntries = provider.getEntriesForDate(DateTime.now());
+    final nowEntries =
+    provider.getEntriesForDate(DateTime.now());
+
     final inDiary = <String, double>{};
-    for (final e in nowEntries) {
-      inDiary[e.productId] = (inDiary[e.productId] ?? 0) + e.grams;
+    for (final entry in nowEntries) {
+      inDiary[entry.productId] =
+          (inDiary[entry.productId] ?? 0) + entry.grams;
     }
 
-    final showShimmer =
-        _initialLoad && products.isEmpty && _query.isEmpty &&
-            _selectedCategory == null && !_favoritesOnly && !_seasonalOnly;
-    final sortActive = _sortMode != FoodSortMode.name;
+    final showShimmer = _initialLoad &&
+        products.isEmpty &&
+        _query.isEmpty &&
+        _selectedCategory == null &&
+        !_favoritesOnly &&
+        !_seasonalOnly;
+
+    final filterActive = _query.isNotEmpty ||
+        _selectedCategory != null ||
+        _favoritesOnly ||
+        _seasonalOnly;
 
     return Stack(
       children: [
         CustomScrollView(
           controller: _scrollController,
           physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics()),
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           slivers: [
-            // §1 sticky header
             SliverPersistentHeader(
               pinned: true,
-              delegate: _StickyHeaderDelegate(
+              delegate: _JournalHeaderDelegate(
                 count: products.length,
-                sortActive: sortActive,
+                sortActive: _sortMode != FoodSortMode.name,
                 reduceMotion: _reduceMotion,
                 onBack: () {
                   HapticFeedback.selectionClick();
-                  Navigator.pop(context);
+                  Navigator.maybePop(context);
                 },
-                onSearchFocus: _focusSearch,
+                onSearch: _focusSearch,
                 onSort: _showSortSheet,
               ),
             ),
+
+            // FOOD JOURNAL COVER
+            if (!filterActive) ...[
+              SliverToBoxAdapter(
+                child: _buildEditorialIntro(
+                  provider.products.length,
+                  categories.length,
+                ),
+              ),
+            ] else ...[
+              SliverToBoxAdapter(
+                child: _buildFilteredIntro(products.length),
+              ),
+            ],
+
             SliverToBoxAdapter(child: _buildSearchField()),
-            SliverToBoxAdapter(child: _buildFilters(
-              categories,
-              hasFavorites: hasFavorites,
-              hasSeasonal: hasSeasonal,
-            )),
+
             SliverToBoxAdapter(
-              child: _buildSectionHeader(products.length),
+              child: _buildCategoryRail(
+                categories,
+                hasFavorites: hasFavorites,
+                hasSeasonal: hasSeasonal,
+              ),
             ),
+
+            if (!filterActive && categories.isNotEmpty)
+              SliverToBoxAdapter(
+                child: _buildMarketSectionTitle(
+                  'Выбирай продукты',
+                  'КАТАЛОГ',
+                  trailing: '${products.length}',
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: _buildResultsHeading(
+                  products.length,
+                  filterActive,
+                ),
+              ),
+
             if (showShimmer)
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                      (_, i) => Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: SizedBox(height: 72, child: _ShimmerBox()),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (_, index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _ShimmerBox(
+                        height: index == 0 ? 150 : 86,
+                      ),
+                    ),
+                    childCount: 4,
                   ),
-                  childCount: 4,
                 ),
               )
             else if (products.isEmpty)
               SliverToBoxAdapter(child: _buildEmpty(provider))
             else
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                      (_, i) {
-                    final p = products[i];
-                    return KeyedSubtree(
-                      key: ValueKey('row_${p.id}'),
-                      child: _staggered(
-                          i, _buildProductRow(p, inDiary, wellness)),
-                    );
-                  },
-                  childCount: products.length,
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                      final product = products[index];
+                      final featured = !filterActive &&
+                          index == 0;
+
+                      return KeyedSubtree(
+                        key: ValueKey('product_${product.id}'),
+                        child: _staggered(
+                          index,
+                          featured
+                              ? _buildFeaturedProduct(
+                            product,
+                            inDiary,
+                            wellness,
+                          )
+                              : _buildMarketProduct(
+                            product,
+                            inDiary,
+                            wellness,
+                            index,
+                          ),
+                        ),
+                      );
+                    },
+                    childCount: products.length,
+                  ),
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 130),
+            ),
           ],
         ),
-        // §8 bottom action bar
+
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: RepaintBoundary(child: _buildActionBar(provider)),
+          child: RepaintBoundary(
+            child: _buildActionBar(provider),
+          ),
         ),
       ],
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  2. SEARCH — command bar
-  // ═══════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════
+  // EDITORIAL INTRO
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildEditorialIntro(int productCount, int categoryCount) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: _Zal.lime,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'ZAL LIFE  /  FOOD LIBRARY',
+                style: _Type.overline(color: _Zal.lime),
+              ),
+              const Spacer(),
+              Text(
+                '01 — 26',
+                style: _Type.overline(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Еда, которая',
+            style: _Type.display(35),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  'работает на тебя.',
+                  style: _Type.display(35).copyWith(
+                    color: _Zal.lime,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Icon(
+                  Icons.north_east_rounded,
+                  color: _Zal.lime.withOpacity(0.9),
+                  size: 25,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Исследуй продукты, сравнивай состав и собирай свой рацион.',
+            style: _Type.body(13).copyWith(height: 1.55),
+          ),
+          const SizedBox(height: 20),
+
+          // Journal statistics strip — not a dashboard card.
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: _Zal.line),
+                bottom: BorderSide(color: _Zal.line),
+              ),
+            ),
+            child: Row(
+              children: [
+                _introMetric(
+                  value: _formatCount(productCount),
+                  label: 'ПРОДУКТОВ',
+                ),
+                const SizedBox(width: 26),
+                Container(width: 1, height: 28, color: _Zal.line),
+                const SizedBox(width: 26),
+                _introMetric(
+                  value: '$categoryCount',
+                  label: 'КАТЕГОРИЙ',
+                ),
+                const Spacer(),
+                Text(
+                  'ЛИСТАЙ ↓',
+                  style: _Type.overline(color: _Zal.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _introMetric({
+    required String value,
+    required String label,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: _Type.number(19, color: _Zal.ink)),
+        const SizedBox(height: 2),
+        Text(label, style: _Type.overline()),
+      ],
+    );
+  }
+
+  String _formatCount(int value) {
+    if (value >= 1000) {
+      return '${(value / 1000).toStringAsFixed(1)}K';
+    }
+    return value.toString();
+  }
+
+  Widget _buildFilteredIntro(int count) {
+    final title = _query.isNotEmpty
+        ? 'Результаты поиска'
+        : _favoritesOnly
+        ? 'Твоя коллекция'
+        : _seasonalOnly
+        ? 'Сейчас в сезоне'
+        : _selectedCategory != null
+        ? _catName(_selectedCategory!)
+        : 'Каталог';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('FOOD JOURNAL  /  КАТАЛОГ',
+              style: _Type.overline(color: _Zal.lime)),
+          const SizedBox(height: 8),
+          Text(title, style: _Type.display(29)),
+          const SizedBox(height: 5),
+          Text(
+            '$count ${_productWord(count)} найдено',
+            style: _Type.body(12),
+          ),
+          const SizedBox(height: 17),
+        ],
+      ),
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // SEARCH
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildSearchField() {
     final focused = _searchFocus.hasFocus;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
       child: AnimatedContainer(
-        duration: _dur(160),
-        height: 56,
+        duration: _dur(180),
+        height: 58,
         decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(16),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(17),
           border: Border.all(
-            color: focused ? _P.peachDeep : _P.divider,
-            width: focused ? 1.2 : 1,
+            color: focused
+                ? _Zal.lime.withOpacity(0.55)
+                : _Zal.line,
+            width: focused ? 1.3 : 1,
           ),
-          boxShadow: focused
-              ? [
-            BoxShadow(
-              color: _P.peachDeep.withOpacity(0.15),
-              blurRadius: 12,
-              spreadRadius: 1,
-            )
-          ]
-              : null,
         ),
         child: Row(
           children: [
-            const SizedBox(width: 10),
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: _P.peachSoft,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(Icons.search_rounded,
-                  size: 16, color: _P.peachDeep),
+            const SizedBox(width: 17),
+            Icon(
+              Icons.search_rounded,
+              size: 21,
+              color: focused ? _Zal.lime : _Zal.muted,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: TextField(
                 controller: _searchCtrl,
                 focusNode: _searchFocus,
                 onChanged: _onSearchChanged,
                 textInputAction: TextInputAction.search,
+                cursorColor: _Zal.lime,
                 style: GoogleFonts.inter(
-                  color: _P.text,
+                  color: _Zal.ink,
                   fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
-                cursorColor: _P.peachDeep,
                 decoration: InputDecoration(
-                  hintText: 'Найти продукт…',
-                  hintStyle:
-                  GoogleFonts.inter(color: _P.textMuted, fontSize: 14),
+                  hintText: 'Продукт, ингредиент, название…',
+                  hintStyle: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 12,
+                  ),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
@@ -327,589 +582,848 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
               ),
             ),
             if (_rawQuery.isNotEmpty)
-              _Press(
+              _Tap(
                 onTap: _clearSearch,
                 child: const SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(Icons.close_rounded,
-                      size: 18, color: _P.textMuted),
+                  width: 45,
+                  height: 48,
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: _Zal.muted,
+                    size: 18,
+                  ),
                 ),
               )
             else
-              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: Text(
+                  '⌘ K',
+                  style: _Type.overline(),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  4. FILTER CHIPS
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildFilters(
+  // ═════════════════════════════════════════════════════════════════
+  // CATEGORY RAIL — editorial categories, not generic chips
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildCategoryRail(
       List<String> categories, {
         required bool hasFavorites,
         required bool hasSeasonal,
       }) {
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: ShaderMask(
-        // §4 subtle horizontal fade-out on trailing edge
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0.0, 0.88, 1.0],
-        ).createShader(rect),
-        blendMode: BlendMode.dstIn,
-        child: SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            physics: const BouncingScrollPhysics(),
-            children: [
-              _filterChip(
-                label: 'Все',
-                selected: _selectedCategory == null &&
-                    !_favoritesOnly &&
-                    !_seasonalOnly,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    _selectedCategory = null;
-                    _favoritesOnly = false;
-                    _seasonalOnly = false;
-                  });
-                },
-              ),
-              if (hasFavorites) ...[
-                const SizedBox(width: 8),
-                _filterChip(
-                  label: 'Избранное',
-                  selected: _favoritesOnly,
-                  accent: _P.pinkDeep,
+      padding: const EdgeInsets.only(top: 23),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Text(
+                  'РАЗДЕЛЫ',
+                  style: _Type.overline(color: _Zal.muted),
+                ),
+                const Spacer(),
+                Text(
+                  'ПРОЛИСТАЙ →',
+                  style: _Type.overline(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 108,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _categoryTile(
+                  title: 'Все',
+                  subtitle: 'Каталог',
+                  emoji: '✳',
+                  selected: _selectedCategory == null &&
+                      !_favoritesOnly &&
+                      !_seasonalOnly,
+                  accent: _Zal.lime,
                   onTap: () {
                     HapticFeedback.selectionClick();
                     setState(() {
-                      _favoritesOnly = !_favoritesOnly;
-                      if (_favoritesOnly) {
-                        _selectedCategory = null;
-                        _seasonalOnly = false;
-                      }
+                      _selectedCategory = null;
+                      _favoritesOnly = false;
+                      _seasonalOnly = false;
                     });
                   },
                 ),
-              ],
-              // 🌱 Сезон — только если есть сезонные продукты
-              if (hasSeasonal) ...[
-                const SizedBox(width: 8),
-                _filterChip(
-                  label: 'Сезон',
-                  leading: Icons.eco_rounded,
-                  selected: _seasonalOnly,
-                  accent: _P.greenDeep,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() {
-                      _seasonalOnly = !_seasonalOnly;
-                      if (_seasonalOnly) {
-                        _favoritesOnly = false;
-                        _selectedCategory = null;
-                      }
-                    });
-                  },
-                ),
-              ],
-              ...categories.map((c) {
-                final selected = _selectedCategory == c;
-                return Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: _filterChip(
-                    label: _catName(c),
-                    selected: selected,
+                if (hasFavorites)
+                  _categoryTile(
+                    title: 'Избранное',
+                    subtitle: 'Твоя подборка',
+                    emoji: '♡',
+                    selected: _favoritesOnly,
+                    accent: _Zal.rose,
                     onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() {
-                        _selectedCategory = selected ? null : c;
+                        _favoritesOnly = !_favoritesOnly;
+                        if (_favoritesOnly) {
+                          _selectedCategory = null;
+                          _seasonalOnly = false;
+                        }
+                      });
+                    },
+                  ),
+                if (hasSeasonal)
+                  _categoryTile(
+                    title: 'Сезон',
+                    subtitle: 'Время урожая',
+                    emoji: '✿',
+                    selected: _seasonalOnly,
+                    accent: _Zal.sage,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _seasonalOnly = !_seasonalOnly;
+                        if (_seasonalOnly) {
+                          _favoritesOnly = false;
+                          _selectedCategory = null;
+                        }
+                      });
+                    },
+                  ),
+                ...categories.map((category) {
+                  final selected = _selectedCategory == category;
+                  final emoji = _categoryEmoji(category);
+
+                  return _categoryTile(
+                    title: _catName(category),
+                    subtitle: 'Открыть раздел',
+                    emoji: emoji,
+                    selected: selected,
+                    accent: _categoryAccent(category),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _selectedCategory =
+                        selected ? null : category;
                         _favoritesOnly = false;
                         _seasonalOnly = false;
                       });
                     },
-                  ),
-                );
-              }),
-              const SizedBox(width: 16),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _filterChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-    Color accent = _P.peachDeep,
-    IconData? leading,
-  }) {
-    return _Press(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: _dur(160),
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? accent.withOpacity(0.10)
-              : _P.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? accent : _P.divider,
-            width: selected ? 1.2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null) ...[
-              Icon(leading, size: 13,
-                  color: selected ? accent : _P.textMuted),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? accent : _P.textMuted,
-              ),
+                  );
+                }),
+              ],
             ),
-            if (selected) ...[
-              const SizedBox(width: 4),
-              Icon(Icons.close_rounded, size: 13, color: accent),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  5. SECTION HEADER
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildSectionHeader(int count) {
-    final filterActive = _query.isNotEmpty ||
-        _selectedCategory != null ||
-        _favoritesOnly ||
-        _seasonalOnly;
-    final title = _query.isNotEmpty
-        ? 'Результаты'
-        : _favoritesOnly
-        ? 'Избранное'
-        : _seasonalOnly
-        ? 'В сезоне'
-        : _selectedCategory != null
-        ? _catName(_selectedCategory!)
-        : 'Все продукты';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (_seasonalOnly) ...[
-                          const Icon(Icons.eco_rounded,
-                              size: 16, color: _P.greenDeep),
-                          const SizedBox(width: 6),
-                        ],
-                        Flexible(child: Text(title, style: _T.title2)),
-                      ],
-                    ),
-                    if (filterActive) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        'Найдено: $count ${_productWord(count)}',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: _P.textMuted,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (filterActive)
-                _Press(
-                  onTap: _clearAllFilters,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 4, vertical: 4),
-                    child: Text(
-                      'Сбросить',
-                      style: GoogleFonts.inter(
-                        color: _P.peachDeep,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
           ),
-          const SizedBox(height: 10),
-          Container(height: 1, color: _P.divider),
         ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  6. PRODUCT ROW
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildProductRow(
-      FoodProduct p, Map<String, double> inDiary, WellnessProvider wellness) {
-    final addedGrams = inDiary[p.id] ?? 0;
-    final isLight = p.calories < 100;
-    final muted = p.calories <= 0;
-    final seasonal = wellness.isInSeason(p); // 🌱
-
+  Widget _categoryTile({
+    required String title,
+    required String subtitle,
+    required String emoji,
+    required bool selected,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Semantics(
-        label:
-        '${p.name}, ${p.calories.round()} ккал на 100 г, ${_catName(p.category).toLowerCase()}',
-        child: Opacity(
-          opacity: muted ? 0.7 : 1.0,
-          child: _Press(
-            onTap: () => _showProductSheet(p),
-            onLongPress: () => _toggleFavorite(p),
-            child: Container(
-              height: 72,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: _P.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _P.divider),
-              ),
-              child: Row(
+      padding: const EdgeInsets.only(right: 9),
+      child: _Tap(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: _dur(180),
+          width: 137,
+          padding: const EdgeInsets.fromLTRB(13, 11, 12, 10),
+          decoration: BoxDecoration(
+            color: selected ? accent.withOpacity(0.11) : _Zal.paper,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: selected
+                  ? accent.withOpacity(0.48)
+                  : _Zal.line,
+              width: selected ? 1.3 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: isLight ? _P.peachSoft : _P.bg,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      p.categoryEmoji.isNotEmpty ? p.categoryEmoji : '🍽️',
-                      style: const TextStyle(fontSize: 24),
+                  Text(
+                    emoji,
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                p.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  color: _P.text,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                            ),
-                            if (seasonal) ...[
-                              const SizedBox(width: 5),
-                              const Icon(Icons.eco_rounded,
-                                  size: 14, color: _P.greenDeep),
-                            ],
-                            if (addedGrams > 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: _P.greenDeep.withOpacity(0.10),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.check_rounded,
-                                        size: 10, color: _P.greenDeep),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      '${addedGrams.round()} г',
-                                      style: GoogleFonts.inter(
-                                        color: _P.greenDeep,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: [
-                                          ui.FontFeature.tabularFigures()
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          p.isCustom
-                              ? '${_catName(p.category).toUpperCase()} · МОЙ'
-                              : _catName(p.category).toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            color: _P.textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ],
+                  const Spacer(),
+                  if (selected)
+                    Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 14,
+                      color: accent,
+                    )
+                  else
+                    Icon(
+                      Icons.north_east_rounded,
+                      size: 13,
+                      color: _Zal.muted.withOpacity(0.6),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 96,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '${p.calories.round()}',
-                              style: GoogleFonts.inter(
-                                color: _P.peachDeep,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.4,
-                                height: 1,
-                                fontFeatures: [
-                                  ui.FontFeature.tabularFigures()
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              'ккал',
-                              style: GoogleFonts.inter(
-                                color: _P.textMuted,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            _dot(_P.greenDeep, p.protein),
-                            const SizedBox(width: 6),
-                            _dot(_P.yellowDeep, p.fat),
-                            const SizedBox(width: 6),
-                            _dot(_P.pinkDeep, p.carbs),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
-            ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  color: selected ? accent : _Zal.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  color: _Zal.muted,
+                  fontSize: 9,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _dot(Color color, double value) {
+  String _categoryEmoji(String category) {
+    const values = {
+      'meat': '🥩',
+      'fish': '🐟',
+      'dairy': '🥛',
+      'grains': '🌾',
+      'vegetables': '🥬',
+      'fruits': '🍊',
+      'nuts': '🥜',
+      'seeds': '🌻',
+      'legumes': '🫘',
+      'oils': '🫒',
+      'sweets': '🍯',
+      'drinks': '🥤',
+      'bakery': '🥐',
+      'fastfood': '🍔',
+      'supplements': '⚡',
+      'sauces': '🫙',
+      'other': '🍽️',
+    };
+    return values[category] ?? '◈';
+  }
+
+  Color _categoryAccent(String category) {
+    switch (category) {
+      case 'meat':
+      case 'fish':
+        return _Zal.orange;
+      case 'vegetables':
+      case 'fruits':
+      case 'legumes':
+        return _Zal.sage;
+      case 'dairy':
+      case 'grains':
+        return _Zal.yellow;
+      case 'sweets':
+      case 'bakery':
+        return _Zal.rose;
+      case 'supplements':
+        return _Zal.blue;
+      default:
+        return _Zal.lime;
+    }
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // SECTION HEADINGS
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildMarketSectionTitle(
+      String title,
+      String eyebrow, {
+        String? trailing,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  eyebrow,
+                  style: _Type.overline(color: _Zal.lime),
+                ),
+                const SizedBox(height: 5),
+                Text(title, style: _Type.title(21)),
+              ],
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing,
+              style: _Type.number(16, color: _Zal.muted),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultsHeading(int count, bool filterActive) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 23, 20, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  filterActive ? 'ВЫБРАННАЯ КОЛЛЕКЦИЯ' : 'КАТАЛОГ',
+                  style: _Type.overline(color: _Zal.lime),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  filterActive ? 'Найдено' : 'Все продукты',
+                  style: _Type.title(21),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '$count',
+            style: _Type.number(19, color: _Zal.muted),
+          ),
+          if (filterActive) ...[
+            const SizedBox(width: 12),
+            _Tap(
+              onTap: _clearAllFilters,
+              child: Text(
+                'СБРОСИТЬ',
+                style: _Type.overline(color: _Zal.lime),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // PRODUCT PRESENTATION
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildFeaturedProduct(
+      FoodProduct product,
+      Map<String, double> inDiary,
+      WellnessProvider wellness,
+      ) {
+    final added = inDiary[product.id] ?? 0;
+    final seasonal = wellness.isInSeason(product);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: _Tap(
+        onTap: () => _showProductSheet(product),
+        onLongPress: () => _toggleFavorite(product),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 178),
+          decoration: BoxDecoration(
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: _Zal.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned(
+                right: -15,
+                top: -23,
+                child: Text(
+                  product.categoryEmoji.isNotEmpty
+                      ? product.categoryEmoji
+                      : '🍽️',
+                  style: TextStyle(
+                    fontSize: 116,
+                    color: _Zal.ink.withOpacity(0.055),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _eyebrowTag(
+                          product.isCustom ? 'ТВОЙ ПРОДУКТ' : 'ВЫБОР РЕДАКЦИИ',
+                          _Zal.lime,
+                        ),
+                        const Spacer(),
+                        if (seasonal)
+                          const Icon(
+                            Icons.eco_rounded,
+                            size: 16,
+                            color: _Zal.sage,
+                          ),
+                        if (added > 0) ...[
+                          const SizedBox(width: 7),
+                          _addedIndicator(added),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                product.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: _Type.title(23).copyWith(
+                                  height: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                _catName(product.category).toUpperCase(),
+                                style: _Type.overline(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${product.calories.round()}',
+                              style: _Type.number(
+                                32,
+                                color: _Zal.lime,
+                              ).copyWith(height: 1),
+                            ),
+                            Text(
+                              'ККАЛ / 100 Г',
+                              style: _Type.overline(),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 17),
+                    Container(height: 1, color: _Zal.line),
+                    const SizedBox(height: 12),
+                    _macroLine(product),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMarketProduct(
+      FoodProduct product,
+      Map<String, double> inDiary,
+      WellnessProvider wellness,
+      int index,
+      ) {
+    final added = inDiary[product.id] ?? 0;
+    final seasonal = wellness.isInSeason(product);
+    final accent = _categoryAccent(product.category);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: _Tap(
+        onTap: () => _showProductSheet(product),
+        onLongPress: () => _toggleFavorite(product),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 91),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 13,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            color: index % 4 == 0 ? _Zal.paper2 : _Zal.paper,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _Zal.line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 49,
+                height: 55,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.09),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  product.categoryEmoji.isNotEmpty
+                      ? product.categoryEmoji
+                      : _categoryEmoji(product.category),
+                  style: const TextStyle(fontSize: 25),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              color: _Zal.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        if (seasonal) ...[
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.eco_rounded,
+                            size: 13,
+                            color: _Zal.sage,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      product.isCustom
+                          ? '${_catName(product.category).toUpperCase()}  ·  МОЙ'
+                          : _catName(product.category).toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _Type.overline(),
+                    ),
+                    const SizedBox(height: 8),
+                    _macroLine(product, compact: true),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 9),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${product.calories.round()}',
+                    style: _Type.number(
+                      20,
+                      color: _Zal.lime,
+                    ),
+                  ),
+                  Text(
+                    'ККАЛ',
+                    style: _Type.overline(),
+                  ),
+                  if (added > 0) ...[
+                    const SizedBox(height: 5),
+                    _addedIndicator(added),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _macroLine(
+      FoodProduct product, {
+        bool compact = false,
+      }) {
+    final size = compact ? 9.5 : 10.5;
+
+    return Row(
+      children: [
+        _macroDot('Б', product.protein, _Zal.sage, size),
+        SizedBox(width: compact ? 9 : 15),
+        _macroDot('Ж', product.fat, _Zal.yellow, size),
+        SizedBox(width: compact ? 9 : 15),
+        _macroDot('У', product.carbs, _Zal.rose, size),
+        const Spacer(),
+        if (!compact)
+          Text(
+            'НА 100 Г',
+            style: _Type.overline(),
+          ),
+      ],
+    );
+  }
+
+  Widget _macroDot(
+      String label,
+      double value,
+      Color color,
+      double size,
+      ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 2),
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
         Text(
-          value.round().toString(),
+          '$label ${value.toStringAsFixed(1)}',
           style: GoogleFonts.inter(
-            color: _P.textMuted,
-            fontSize: 11,
+            color: _Zal.muted,
+            fontSize: size,
             fontWeight: FontWeight.w600,
-            fontFeatures: [ui.FontFeature.tabularFigures()],
+            fontFeatures: const [
+              ui.FontFeature.tabularFigures(),
+            ],
           ),
         ),
       ],
     );
   }
 
-  // §6 long-press to favorite
-  void _toggleFavorite(FoodProduct p) {
-    HapticFeedback.mediumImpact();
-    context.read<NutritionProvider>().toggleFavorite(p.id);
-    final wasFav = p.isFavorite;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(wasFav ? 'Убрано из избранного' : 'Добавлено в избранное'),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: _P.text,
-      duration: const Duration(seconds: 3),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      action: SnackBarAction(
-        label: 'Отменить',
-        textColor: Colors.white,
-        onPressed: () {
-          HapticFeedback.heavyImpact();
-          context.read<NutritionProvider>().toggleFavorite(p.id);
-        },
+  Widget _eyebrowTag(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 6,
       ),
-    ));
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: _Type.overline(color: color).copyWith(
+          fontSize: 8,
+          letterSpacing: 1,
+        ),
+      ),
+    );
   }
 
-  // §11 staggered enter
+  Widget _addedIndicator(double grams) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: _Zal.sage.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.check_rounded,
+            size: 10,
+            color: _Zal.sage,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            '${grams.round()} г',
+            style: GoogleFonts.inter(
+              color: _Zal.sage,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggleFavorite(FoodProduct product) {
+    HapticFeedback.mediumImpact();
+
+    context
+        .read<NutritionProvider>()
+        .toggleFavorite(product.id);
+
+    final wasFavorite = product.isFavorite;
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          wasFavorite
+              ? 'Убрано из избранного'
+              : 'Добавлено в избранное',
+          style: GoogleFonts.inter(
+            color: _Zal.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _Zal.paper2,
+        duration: const Duration(seconds: 3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        action: SnackBarAction(
+          label: 'Отменить',
+          textColor: _Zal.lime,
+          onPressed: () {
+            HapticFeedback.heavyImpact();
+            context
+                .read<NutritionProvider>()
+                .toggleFavorite(product.id);
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _staggered(int index, Widget child) {
     if (_reduceMotion || index >= 8) return child;
-    final start = (index * 40).clamp(0, 320) / 400.0;
+
+    final start = (index * 35).clamp(0, 280) / 400.0;
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 400),
-      curve: Interval(start, 1.0, curve: Curves.easeOutCubic),
-      builder: (_, t, c) => Opacity(
-        opacity: t,
-        child: Transform.translate(offset: Offset(0, (1 - t) * 12), child: c),
+      curve: Interval(
+        start,
+        1,
+        curve: Curves.easeOutCubic,
+      ),
+      builder: (_, value, current) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 12),
+          child: current,
+        ),
       ),
       child: child,
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  10. EMPTY STATES
-  // ═══════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════
+  // EMPTY STATE
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildEmpty(NutritionProvider provider) {
-    final filterActive = _query.isNotEmpty ||
-        _selectedCategory != null ||
-        _favoritesOnly ||
-        _seasonalOnly;
+    final special = _favoritesOnly || _seasonalOnly;
+
     final IconData icon;
     final String title;
     final String subtitle;
     final Color accent;
 
     if (_favoritesOnly) {
-      icon = Icons.favorite_border_rounded;
-      title = 'Избранное пусто';
-      subtitle = 'Нажми и удерживай продукт, чтобы добавить в избранное';
-      accent = _P.pinkDeep;
+      icon = Icons.bookmark_border_rounded;
+      title = 'Здесь пока пусто';
+      subtitle =
+      'Сохраняй продукты в избранное долгим нажатием';
+      accent = _Zal.rose;
     } else if (_seasonalOnly) {
-      icon = Icons.eco_rounded;
-      title = 'Нет сезонных продуктов';
-      subtitle = 'В базе пока нет продуктов, подходящих под этот месяц';
-      accent = _P.greenDeep;
+      icon = Icons.spa_outlined;
+      title = 'Сезонная полка пуста';
+      subtitle =
+      'В базе пока нет продуктов, подходящих под этот месяц';
+      accent = _Zal.sage;
     } else if (_selectedCategory != null && _query.isEmpty) {
       icon = Icons.inventory_2_outlined;
-      title = 'Ничего не найдено';
-      subtitle = 'Попробуй другую категорию';
-      accent = _P.peachDeep;
+      title = 'Раздел пока пуст';
+      subtitle = 'Попробуй выбрать другую категорию';
+      accent = _Zal.orange;
     } else {
       icon = Icons.search_off_rounded;
       title = 'Ничего не найдено';
-      subtitle = 'Попробуй другое слово или категорию';
-      accent = _P.peachDeep;
+      subtitle = 'Измени запрос или создай свой продукт';
+      accent = _Zal.orange;
     }
 
-    final isSpecialEmpty = _favoritesOnly || _seasonalOnly;
+    final active = _query.isNotEmpty ||
+        _selectedCategory != null ||
+        _favoritesOnly ||
+        _seasonalOnly;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      padding: const EdgeInsets.fromLTRB(25, 45, 25, 35),
       child: Column(
         children: [
           Container(
-            width: 88,
-            height: 88,
+            width: 86,
+            height: 86,
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.10),
+              color: accent.withOpacity(0.09),
               shape: BoxShape.circle,
+              border: Border.all(
+                color: accent.withOpacity(0.24),
+              ),
             ),
-            child: Icon(icon, color: accent, size: 36),
+            child: Icon(icon, size: 33, color: accent),
           ),
-          const SizedBox(height: 18),
-          Text(title, textAlign: TextAlign.center, style: _T.headline),
-          const SizedBox(height: 6),
-          Text(subtitle, textAlign: TextAlign.center, style: _T.body),
           const SizedBox(height: 20),
-          if (filterActive)
-            _Press(
+          Text(
+            title,
+            style: _Type.title(21),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 7),
+          Text(
+            subtitle,
+            style: _Type.body(13).copyWith(height: 1.5),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 23),
+          if (active)
+            _primaryButton(
+              label: special ? 'ПОКАЗАТЬ ВСЁ' : 'СБРОСИТЬ ФИЛЬТРЫ',
               onTap: _clearAllFilters,
-              child: Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: BoxDecoration(
-                  color: _P.peachDeep,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  isSpecialEmpty ? 'Показать всё' : 'Сбросить фильтры',
-                  style: GoogleFonts.inter(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
             ),
-          if (!isSpecialEmpty) ...[
+          if (!special) ...[
             const SizedBox(height: 10),
-            _Press(
-              onTap: () => _showCustomProductSheet(),
-              child: Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _P.divider),
-                ),
-                child: Text(
-                  'Создать продукт',
-                  style: GoogleFonts.inter(
-                    color: _P.text,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+            _secondaryButton(
+              label: 'Создать продукт',
+              onTap: _showCustomProductSheet,
             ),
           ],
         ],
@@ -917,46 +1431,111 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  8. BOTTOM ACTION BAR
-  // ═══════════════════════════════════════════════════════════════
+  Widget _primaryButton({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return _Tap(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 13,
+        ),
+        decoration: BoxDecoration(
+          color: _Zal.lime,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.inter(
+            color: _Zal.canvas,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _secondaryButton({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return _Tap(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 13,
+        ),
+        decoration: BoxDecoration(
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.inter(
+            color: _Zal.ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // FLOATING ACTION BAR
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildActionBar(NutritionProvider provider) {
     return ClipRect(
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           decoration: BoxDecoration(
-            color: _P.surface.withOpacity(0.92),
-            border: const Border(top: BorderSide(color: _P.divider, width: 1)),
+            color: _Zal.canvas.withOpacity(0.91),
+            border: const Border(
+              top: BorderSide(color: _Zal.line),
+            ),
           ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              padding: const EdgeInsets.fromLTRB(18, 11, 18, 10),
               child: Row(
                 children: [
                   Expanded(
-                    child: _Press(
-                      onTap: () => _showCustomProductSheet(),
+                    child: _Tap(
+                      onTap: _showCustomProductSheet,
                       child: Container(
-                        height: 52,
+                        height: 51,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                        ),
                         decoration: BoxDecoration(
-                          color: _P.surface,
+                          color: _Zal.paper2,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _P.divider),
+                          border: Border.all(color: _Zal.line),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.add_rounded,
-                                size: 18, color: _P.text),
-                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.add_rounded,
+                              color: _Zal.lime,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
                             Text(
-                              'Создать продукт',
+                              'Свой продукт',
                               style: GoogleFonts.inter(
-                                color: _P.text,
+                                color: _Zal.ink,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -965,27 +1544,23 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _Press(
+                  _Tap(
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      Navigator.pop(context);
+                      Navigator.maybePop(context);
                     },
                     child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: _P.peachDeep,
+                      width: 51,
+                      height: 51,
+                      decoration: const BoxDecoration(
+                        color: _Zal.lime,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _P.peachDeep.withOpacity(0.30),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
-                      child: const Icon(Icons.check_rounded,
-                          size: 24, color: Colors.white),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: _Zal.canvas,
+                        size: 24,
+                      ),
                     ),
                   ),
                 ],
@@ -997,129 +1572,34 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  3. SORT SHEET
-  // ═══════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════
+  // SORT
+  // ═════════════════════════════════════════════════════════════════
+
   void _showSortSheet() {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              _grabber(),
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Сортировка', style: _T.title2),
-                      const SizedBox(height: 3),
-                      Text('Как показать продукты', style: _T.caption),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _sortRow(ctx, FoodSortMode.name, 'По названию',
-                  Icons.sort_by_alpha_rounded),
-              _sortRow(ctx, FoodSortMode.caloriesAsc, 'Меньше калорий',
-                  Icons.south_rounded),
-              _sortRow(ctx, FoodSortMode.caloriesDesc, 'Больше калорий',
-                  Icons.north_rounded),
-              _sortRow(ctx, FoodSortMode.proteinDesc, 'Больше белка',
-                  Icons.fitness_center_rounded),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
+      builder: (sheetContext) => _SortPanel(
+        current: _sortMode,
+        onSelected: (mode) {
+          setState(() => _sortMode = mode);
+        },
       ),
     );
   }
 
-  Widget _sortRow(BuildContext sheetCtx, FoodSortMode mode, String label, IconData icon) {
-    final selected = _sortMode == mode;
-    return _Press(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        Navigator.pop(sheetCtx);
-        setState(() => _sortMode = mode);
-      },
-      child: Container(
-        height: 56,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: selected ? _P.peachSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: selected ? Colors.white : _P.bg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon,
-                  size: 18,
-                  color: selected ? _P.peachDeep : _P.textMuted),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: _P.text,
-                ),
-              ),
-            ),
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected ? _P.peachDeep : Colors.transparent,
-                border: Border.all(
-                  color: selected ? _P.peachDeep : _P.divider,
-                  width: 1.5,
-                ),
-              ),
-              child: selected
-                  ? const Icon(Icons.check_rounded,
-                  size: 14, color: Colors.white)
-                  : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // ═════════════════════════════════════════════════════════════════
+  // PRODUCT DETAIL
+  // ═════════════════════════════════════════════════════════════════
 
-  // ═══════════════════════════════════════════════════════════════
-  //  7. PRODUCT DETAIL SHEET
-  // ═══════════════════════════════════════════════════════════════
-  void _showProductSheet(FoodProduct p) {
+  void _showProductSheet(FoodProduct product) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => _ProductDetailSheet(
-        product: p,
+        product: product,
         provider: context.read<NutritionProvider>(),
         wellness: context.read<WellnessProvider>(),
         date: DateTime.now(),
@@ -1128,9 +1608,10 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  9. CUSTOM PRODUCT SHEET
-  // ═══════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════
+  // CREATE CUSTOM PRODUCT
+  // ═════════════════════════════════════════════════════════════════
+
   Future<void> _showCustomProductSheet() async {
     final createdName = await showModalBottomSheet<String>(
       context: context,
@@ -1141,39 +1622,55 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         reduceMotion: _reduceMotion,
       ),
     );
+
     if (createdName == null || !mounted) return;
 
     final provider = context.read<NutritionProvider>();
+
     FoodProduct? created;
-    for (final p in provider.products) {
-      if (p.isCustom && p.name == createdName) {
-        created = p;
+    for (final product in provider.products) {
+      if (product.isCustom && product.name == createdName) {
+        created = product;
         break;
       }
     }
+
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Продукт добавлен в базу'),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: _P.greenDeep,
-      duration: const Duration(seconds: 3),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      action: created != null
-          ? SnackBarAction(
-        label: 'Открыть',
-        textColor: Colors.white,
-        onPressed: () => _showProductSheet(created!),
-      )
-          : null,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Продукт добавлен в базу',
+          style: GoogleFonts.inter(
+            color: _Zal.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _Zal.paper2,
+        duration: const Duration(seconds: 3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        action: created != null
+            ? SnackBarAction(
+          label: 'Открыть',
+          textColor: _Zal.lime,
+          onPressed: () => _showProductSheet(created!),
+        )
+            : null,
+      ),
+    );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  HELPERS
-  // ═══════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════
+  // FILTERING / SORTING
+  // ═════════════════════════════════════════════════════════════════
+
   List<FoodProduct> _filtered(NutritionProvider provider) {
     final productsId = identityHashCode(provider.products);
+
     if (_cacheFiltered != null &&
         _cacheQuery == _query &&
         _cacheCategory == _selectedCategory &&
@@ -1184,61 +1681,101 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
       return _cacheFiltered!;
     }
 
-    List<FoodProduct> r = _query.isEmpty
+    List<FoodProduct> result = _query.isEmpty
         ? List<FoodProduct>.from(provider.products)
-        : List<FoodProduct>.from(provider.searchProducts(_query));
+        : List<FoodProduct>.from(
+      provider.searchProducts(_query),
+    );
 
-    if (_favoritesOnly) r = r.where((p) => p.isFavorite).toList();
+    if (_favoritesOnly) {
+      result = result.where((p) => p.isFavorite).toList();
+    }
+
     if (_seasonalOnly) {
       final wellness = context.read<WellnessProvider>();
-      r = r.where((p) => wellness.isInSeason(p)).toList();
+      result = result
+          .where((p) => wellness.isInSeason(p))
+          .toList();
     }
+
     if (_selectedCategory != null) {
-      r = r.where((p) => p.category == _selectedCategory).toList();
+      result = result
+          .where((p) => p.category == _selectedCategory)
+          .toList();
     }
 
     switch (_sortMode) {
       case FoodSortMode.name:
-        r.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        result.sort(
+              (a, b) => a.name
+              .toLowerCase()
+              .compareTo(b.name.toLowerCase()),
+        );
         break;
       case FoodSortMode.caloriesAsc:
-        r.sort((a, b) => a.calories.compareTo(b.calories));
+        result.sort(
+              (a, b) => a.calories.compareTo(b.calories),
+        );
         break;
       case FoodSortMode.caloriesDesc:
-        r.sort((a, b) => b.calories.compareTo(a.calories));
+        result.sort(
+              (a, b) => b.calories.compareTo(a.calories),
+        );
         break;
       case FoodSortMode.proteinDesc:
-        r.sort((a, b) => b.protein.compareTo(a.protein));
+        result.sort(
+              (a, b) => b.protein.compareTo(a.protein),
+        );
         break;
     }
 
-    _cacheFiltered = r;
+    _cacheFiltered = result;
     _cacheQuery = _query;
     _cacheCategory = _selectedCategory;
     _cacheFavorites = _favoritesOnly;
     _cacheSeasonal = _seasonalOnly;
     _cacheSort = _sortMode;
     _cacheProductsId = productsId;
-    return r;
+
+    return result;
   }
 
   List<String> _categories(List<FoodProduct> products) {
-    final cats =
-    products.map((p) => p.category).where((c) => c.isNotEmpty).toSet().toList();
-    cats.sort((a, b) => _catName(a).compareTo(_catName(b)));
-    return cats;
+    final result = products
+        .map((p) => p.category)
+        .where((category) => category.isNotEmpty)
+        .toSet()
+        .toList();
+
+    result.sort(
+          (a, b) => _catName(a).compareTo(_catName(b)),
+    );
+
+    return result;
   }
 
-  String _catName(String c) {
-    const m = {
-      'meat': 'Мясо', 'fish': 'Рыба', 'dairy': 'Молочное', 'grains': 'Крупы',
-      'vegetables': 'Овощи', 'fruits': 'Фрукты', 'nuts': 'Орехи',
-      'seeds': 'Семена', 'legumes': 'Бобовые', 'oils': 'Масла',
-      'sweets': 'Сладкое', 'drinks': 'Напитки', 'bakery': 'Выпечка',
-      'fastfood': 'Фастфуд', 'supplements': 'Добавки', 'sauces': 'Соусы',
+  String _catName(String category) {
+    const names = {
+      'meat': 'Мясо',
+      'fish': 'Рыба',
+      'dairy': 'Молочное',
+      'grains': 'Крупы',
+      'vegetables': 'Овощи',
+      'fruits': 'Фрукты',
+      'nuts': 'Орехи',
+      'seeds': 'Семена',
+      'legumes': 'Бобовые',
+      'oils': 'Масла',
+      'sweets': 'Сладкое',
+      'drinks': 'Напитки',
+      'bakery': 'Выпечка',
+      'fastfood': 'Фастфуд',
+      'supplements': 'Добавки',
+      'sauces': 'Соусы',
       'other': 'Другое',
     };
-    return m[c] ?? c;
+
+    return names[category] ?? category;
   }
 
   String _productWord(int count) {
@@ -1246,176 +1783,101 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     if (count >= 2 && count <= 4) return 'продукта';
     return 'продуктов';
   }
-
-  Widget _grabber() => Container(
-    width: 36,
-    height: 5,
-    decoration: BoxDecoration(
-      color: _P.divider,
-      borderRadius: BorderRadius.circular(3),
-    ),
-  );
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  1. STICKY HEADER DELEGATE
+// COLLAPSING JOURNAL HEADER
 // ═══════════════════════════════════════════════════════════════════
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
+
+class _JournalHeaderDelegate extends SliverPersistentHeaderDelegate {
   final int count;
   final bool sortActive;
   final bool reduceMotion;
   final VoidCallback onBack;
-  final VoidCallback onSearchFocus;
+  final VoidCallback onSearch;
   final VoidCallback onSort;
 
-  _StickyHeaderDelegate({
+  _JournalHeaderDelegate({
     required this.count,
     required this.sortActive,
     required this.reduceMotion,
     required this.onBack,
-    required this.onSearchFocus,
+    required this.onSearch,
     required this.onSort,
   });
 
   @override
-  double get minExtent => 52;
-  @override
-  double get maxExtent => 80;
+  double get minExtent => 54;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final t = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
-    final showOverline = t < 0.5;
+  double get maxExtent => 78;
+
+  @override
+  Widget build(
+      BuildContext context,
+      double shrinkOffset,
+      bool overlapsContent,
+      ) {
+    final t = (shrinkOffset / (maxExtent - minExtent))
+        .clamp(0.0, 1.0);
 
     return RepaintBoundary(
       child: ClipRect(
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t),
+          filter: ui.ImageFilter.blur(
+            sigmaX: 14 * t,
+            sigmaY: 14 * t,
+          ),
           child: Container(
+            color: _Zal.canvas.withOpacity(0.93 * t),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
-              color: _P.bg.withOpacity(0.94 * t),
               border: Border(
-                bottom: BorderSide(color: _P.divider.withOpacity(t), width: 1),
+                bottom: BorderSide(
+                  color: _Zal.line.withOpacity(t),
+                ),
               ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               children: [
-                _Press(
+                _HeaderIcon(
+                  icon: Icons.arrow_back_ios_new_rounded,
                   onTap: onBack,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    margin: const EdgeInsets.only(left: 8),
-                    decoration: BoxDecoration(
-                      color: _P.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: _P.divider),
-                    ),
-                    child: const Icon(Icons.chevron_left_rounded,
-                        color: _P.text, size: 22),
-                  ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 13),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (showOverline)
-                        Opacity(
-                          opacity: 1 - t * 2,
-                          child: Text('ПРОДУКТЫ',
-                              style: _T.overline.copyWith(
-                                  color: _P.peachDeep, fontSize: 9)),
+                      Opacity(
+                        opacity: 1 - t,
+                        child: Text(
+                          'ZAL LIFE  /  FOOD JOURNAL',
+                          style: _Type.overline(
+                            color: _Zal.lime,
+                          ).copyWith(fontSize: 8),
                         ),
+                      ),
                       Text(
-                        'База',
-                        style: GoogleFonts.inter(
-                          fontSize: 22 - t * 4, // 22 → 18 when collapsed
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.6,
-                          color: _P.text,
-                          height: 1,
+                        'Продукты',
+                        style: _Type.title(22 - 3 * t).copyWith(
+                          height: 1.05,
                         ),
                       ),
                     ],
                   ),
                 ),
-                _Press(
-                  onTap: onSort,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: sortActive ? _P.peachSoft : _P.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: sortActive
-                            ? _P.peachDeep.withOpacity(0.30)
-                            : _P.divider,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.tune_rounded,
-                      size: 18,
-                      color: sortActive ? _P.peachDeep : _P.text,
-                    ),
-                  ),
+                _HeaderIcon(
+                  icon: Icons.search_rounded,
+                  onTap: onSearch,
                 ),
                 const SizedBox(width: 8),
-                AnimatedSwitcher(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 160),
-                  transitionBuilder: (child, anim) =>
-                      FadeTransition(opacity: anim, child: child),
-                  child: t < 0.5
-                      ? _Press(
-                    key: const ValueKey('hdr_search'),
-                    onTap: onSearchFocus,
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: _P.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _P.divider),
-                      ),
-                      child: Row(children: [
-                        const Icon(Icons.search_rounded,
-                            size: 14, color: _P.textMuted),
-                        const SizedBox(width: 5),
-                        Text('Найти',
-                            style: GoogleFonts.inter(
-                              color: _P.text,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            )),
-                      ]),
-                    ),
-                  )
-                      : Container(
-                    key: const ValueKey('hdr_count'),
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _P.elevated,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: GoogleFonts.inter(
-                        color: _P.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+                _HeaderIcon(
+                  icon: Icons.tune_rounded,
+                  onTap: onSort,
+                  active: sortActive,
                 ),
-                const SizedBox(width: 12),
               ],
             ),
           ),
@@ -1425,15 +1887,212 @@ class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(covariant _StickyHeaderDelegate old) =>
-      old.count != count ||
-          old.sortActive != sortActive ||
-          old.reduceMotion != reduceMotion;
+  bool shouldRebuild(
+      covariant _JournalHeaderDelegate oldDelegate,
+      ) {
+    return oldDelegate.count != count ||
+        oldDelegate.sortActive != sortActive ||
+        oldDelegate.reduceMotion != reduceMotion;
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+
+  const _HeaderIcon({
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _Tap(
+      onTap: onTap,
+      child: Container(
+        width: 39,
+        height: 39,
+        decoration: BoxDecoration(
+          color: active
+              ? _Zal.lime.withOpacity(0.12)
+              : _Zal.paper,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: active
+                ? _Zal.lime.withOpacity(0.4)
+                : _Zal.line,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 17,
+          color: active ? _Zal.lime : _Zal.ink,
+        ),
+      ),
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  7. PRODUCT DETAIL SHEET (add-to-diary in one sheet)
+// SORT PANEL
 // ═══════════════════════════════════════════════════════════════════
+
+class _SortPanel extends StatelessWidget {
+  final FoodSortMode current;
+  final ValueChanged<FoodSortMode> onSelected;
+
+  const _SortPanel({
+    required this.current,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _Zal.canvas,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(27),
+        ),
+        border: Border(top: BorderSide(color: _Zal.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _grabber(),
+              const SizedBox(height: 19),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Упорядочить', style: _Type.title(23)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Как показать каталог',
+                      style: _Type.body(12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 15),
+              _sortOption(
+                context,
+                FoodSortMode.name,
+                'По названию',
+                'А → Я',
+                Icons.sort_by_alpha_rounded,
+              ),
+              _sortOption(
+                context,
+                FoodSortMode.caloriesAsc,
+                'Меньше калорий',
+                'По возрастанию',
+                Icons.south_rounded,
+              ),
+              _sortOption(
+                context,
+                FoodSortMode.caloriesDesc,
+                'Больше калорий',
+                'По убыванию',
+                Icons.north_rounded,
+              ),
+              _sortOption(
+                context,
+                FoodSortMode.proteinDesc,
+                'Больше белка',
+                'Белковый приоритет',
+                Icons.fitness_center_rounded,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sortOption(
+      BuildContext context,
+      FoodSortMode mode,
+      String title,
+      String subtitle,
+      IconData icon,
+      ) {
+    final selected = current == mode;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: _Tap(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          Navigator.pop(context);
+          onSelected(mode);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 13,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? _Zal.lime.withOpacity(0.08)
+                : _Zal.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? _Zal.lime.withOpacity(0.4)
+                  : _Zal.line,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 19,
+                color: selected ? _Zal.lime : _Zal.muted,
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.inter(
+                        color: _Zal.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: _Type.body(10)),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: _Zal.lime,
+                  size: 19,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PRODUCT DETAIL — EDITORIAL NUTRITION VIEW
+// ═══════════════════════════════════════════════════════════════════
+
 class _ProductDetailSheet extends StatefulWidget {
   final FoodProduct product;
   final NutritionProvider provider;
@@ -1450,10 +2109,12 @@ class _ProductDetailSheet extends StatefulWidget {
   });
 
   @override
-  State<_ProductDetailSheet> createState() => _ProductDetailSheetState();
+  State<_ProductDetailSheet> createState() =>
+      _ProductDetailSheetState();
 }
 
-class _ProductDetailSheetState extends State<_ProductDetailSheet> {
+class _ProductDetailSheetState
+    extends State<_ProductDetailSheet> {
   late final TextEditingController _gramsCtrl;
   late MealType _meal;
 
@@ -1470,25 +2131,34 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
     super.dispose();
   }
 
-  Duration _dur(int ms) =>
-      widget.reduceMotion ? Duration.zero : Duration(milliseconds: ms);
+  Duration _dur(int ms) => widget.reduceMotion
+      ? Duration.zero
+      : Duration(milliseconds: ms);
 
   FoodProduct get _current {
     try {
-      return widget.provider.products
-          .firstWhere((p) => p.id == widget.product.id);
+      return widget.provider.products.firstWhere(
+            (p) => p.id == widget.product.id,
+      );
     } catch (_) {
       return widget.product;
     }
   }
 
   Future<void> _add() async {
-    final grams = double.tryParse(_gramsCtrl.text) ?? 0;
+    final grams = double.tryParse(
+      _gramsCtrl.text.replaceAll(',', '.'),
+    ) ??
+        0;
+
     if (grams <= 0) return;
+
     HapticFeedback.mediumImpact();
 
-    final beforeIds =
-    widget.provider.getEntriesForDate(widget.date).map((e) => e.id).toSet();
+    final beforeIds = widget.provider
+        .getEntriesForDate(widget.date)
+        .map((entry) => entry.id)
+        .toSet();
 
     await widget.provider.addEntry(
       product: _current,
@@ -1496,13 +2166,17 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
       mealType: _meal,
       date: widget.date,
     );
+
     if (!mounted) return;
 
-    final after = widget.provider.getEntriesForDate(widget.date);
+    final after =
+    widget.provider.getEntriesForDate(widget.date);
+
     FoodDiaryEntry? newEntry;
-    for (final e in after) {
-      if (!beforeIds.contains(e.id)) {
-        newEntry = e;
+
+    for (final entry in after) {
+      if (!beforeIds.contains(entry.id)) {
+        newEntry = entry;
         break;
       }
     }
@@ -1511,46 +2185,65 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
     final mealName = _meal.displayName.toLowerCase();
 
     Navigator.pop(context);
+
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text('Добавлено в $mealName · ${grams.round()} г'),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: _P.greenDeep,
-      duration: const Duration(seconds: 3),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      action: newEntry != null
-          ? SnackBarAction(
-        label: 'Отменить',
-        textColor: Colors.white,
-        onPressed: () {
-          HapticFeedback.heavyImpact();
-          widget.provider.removeEntry(newEntry!.id);
-        },
-      )
-          : null,
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Добавлено в $mealName · ${grams.round()} г',
+          style: GoogleFonts.inter(
+            color: _Zal.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _Zal.paper2,
+        duration: const Duration(seconds: 3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        action: newEntry != null
+            ? SnackBarAction(
+          label: 'Отменить',
+          textColor: _Zal.rose,
+          onPressed: () {
+            HapticFeedback.heavyImpact();
+            widget.provider.removeEntry(newEntry!.id);
+          },
+        )
+            : null,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final product = _current;
-    final grams = double.tryParse(_gramsCtrl.text) ?? 0;
-    final liveMacros = product.forGrams(grams > 0 ? grams : 0);
-    final canAdd = grams > 0;
+    final grams = double.tryParse(
+      _gramsCtrl.text.replaceAll(',', '.'),
+    ) ??
+        0;
 
-    // 🌱 знания о продукте (может быть null)
+    final liveMacros =
+    product.forGrams(grams > 0 ? grams : 0);
+
+    final canAdd = grams > 0;
     final knowledge = widget.wellness.knowledgeFor(product);
 
     return Padding(
-      padding:
-      EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.92,
+          maxHeight: MediaQuery.of(context).size.height * 0.94,
+        ),
+        decoration: const BoxDecoration(
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(27),
+          ),
+          border: Border(top: BorderSide(color: _Zal.line)),
         ),
         child: SafeArea(
           top: false,
@@ -1560,332 +2253,378 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(child: _grabber()),
-                const SizedBox(height: 18),
-                // header row
+                const SizedBox(height: 21),
+
+                // Product title.
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: _P.peachSoft,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        product.categoryEmoji.isNotEmpty
-                            ? product.categoryEmoji
-                            : '🍽️',
-                        style: const TextStyle(fontSize: 28),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  product.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.5,
-                                    color: _P.text,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ),
-                              if (widget.wellness.isInSeason(product)) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: _P.greenDeep.withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.eco_rounded,
-                                          size: 10, color: _P.greenDeep),
-                                      const SizedBox(width: 2),
-                                      Text('СЕЗОН',
-                                          style: GoogleFonts.inter(
-                                            color: _P.greenDeep,
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.6,)),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
+                          Text(
+                            'FOOD PROFILE  /  100 GRAMS',
+                            style: _Type.overline(
+                              color: _Zal.lime,
+                            ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(_catName(product.category).toUpperCase(),
-                              style: _T.overline),
-                        ],
-                      ),
-                    ),
-                    _Press(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        widget.provider.toggleFavorite(product.id);
-                        setState(() {});
-                      },
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color:
-                          product.isFavorite ? _P.pinkSoft : _P.bg,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          product.isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: product.isFavorite
-                              ? _P.pinkDeep
-                              : _P.textMuted,
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                // НА 100 Г — 4 macro boxes
-                Text('НА 100 Г', style: _T.overline),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _staticMacroBox('ККАЛ',
-                        '${product.calories.round()}', _P.peachDeep),
-                    const SizedBox(width: 8),
-                    _staticMacroBox('БЕЛОК',
-                        product.protein.toStringAsFixed(1), _P.greenDeep),
-                    const SizedBox(width: 8),
-                    _staticMacroBox('ЖИРЫ',
-                        product.fat.toStringAsFixed(1), _P.yellowDeep),
-                    const SizedBox(width: 8),
-                    _staticMacroBox('УГЛЕВ.',
-                        product.carbs.toStringAsFixed(1), _P.pinkDeep),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Container(height: 1, color: _P.divider),
-                const SizedBox(height: 18),
-                // КОЛИЧЕСТВО
-                Text('КОЛИЧЕСТВО', style: _T.overline),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                grams > 0 ? grams.round().toString() : '—',
-                                style: GoogleFonts.inter(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -1.2,
-                                  color: grams > 0 ? _P.text : _P.textMuted,
-                                  height: 1,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Text('г',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                    color: _P.textMuted,
-                                  )),
-                            ],
+                          const SizedBox(height: 9),
+                          Text(
+                            product.name,
+                            style: _Type.display(27),
                           ),
-                          const SizedBox(height: 3),
-                          Text('Укажи вес',
-                              style: GoogleFonts.inter(
-                                  fontSize: 12, color: _P.textMuted)),
+                          const SizedBox(height: 7),
+                          Text(
+                            _catName(product.category).toUpperCase(),
+                            style: _Type.overline(),
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Container(
-                      width: 88,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: _P.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: _P.peachDeep.withOpacity(0.35), width: 1.2),
+                    Column(
+                      children: [
+                        _Tap(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            widget.provider.toggleFavorite(product.id);
+                            setState(() {});
+                          },
+                          child: Container(
+                            width: 43,
+                            height: 43,
+                            decoration: BoxDecoration(
+                              color: product.isFavorite
+                                  ? _Zal.roseSoft
+                                  : _Zal.paper,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: _Zal.line),
+                            ),
+                            child: Icon(
+                              product.isFavorite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: product.isFavorite
+                                  ? _Zal.rose
+                                  : _Zal.muted,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                        if (widget.wellness.isInSeason(product)) ...[
+                          const SizedBox(height: 9),
+                          const Icon(
+                            Icons.eco_rounded,
+                            color: _Zal.sage,
+                            size: 19,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 25),
+
+                // Calorie hero.
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(17, 15, 17, 16),
+                  decoration: BoxDecoration(
+                    color: _Zal.paper,
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: _Zal.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ЭНЕРГЕТИЧЕСКАЯ ЦЕННОСТЬ',
+                        style: _Type.overline(),
                       ),
-                      child: Row(
+                      const SizedBox(height: 5),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _gramsCtrl,
-                              keyboardType:
-                              const TextInputType.numberWithOptions(
-                                  decimal: true),
-                              onChanged: (_) => setState(() {}),
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                color: _P.text,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.4,
-                                fontFeatures: [
-                                  ui.FontFeature.tabularFigures()
-                                ],
-                              ),
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
+                          Text(
+                            '${product.calories.round()}',
+                            style: _Type.number(
+                              49,
+                              color: _Zal.lime,
+                            ).copyWith(height: 1),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.only(
+                              left: 7,
+                              bottom: 7,
+                            ),
+                            child: Text(
+                              'ККАЛ',
+                              style: TextStyle(
+                                color: _Zal.muted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
+                          const Spacer(),
                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: Text('г',
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: _P.textMuted,
-                                )),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'НА 100 Г',
+                              style: _Type.overline(),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      _macroSpectrum(product),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _spectrumLegend('БЕЛКИ', _Zal.sage),
+                          const SizedBox(width: 16),
+                          _spectrumLegend('ЖИРЫ', _Zal.yellow),
+                          const SizedBox(width: 16),
+                          _spectrumLegend('УГЛЕВОДЫ', _Zal.rose),
+                        ],
+                      ),
+                      const SizedBox(height: 17),
+                      Container(height: 1, color: _Zal.line),
+                      const SizedBox(height: 13),
+                      Row(
+                        children: [
+                          _macroStat(
+                            'Б',
+                            product.protein,
+                            _Zal.sage,
+                          ),
+                          _macroStat(
+                            'Ж',
+                            product.fat,
+                            _Zal.yellow,
+                          ),
+                          _macroStat(
+                            'У',
+                            product.carbs,
+                            _Zal.rose,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Grams input.
+                _sectionLabel('КОЛИЧЕСТВО', '01 / PORTION'),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment:
+                            CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                grams > 0
+                                    ? grams.round().toString()
+                                    : '—',
+                                style: _Type.number(38),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'грамм',
+                                style: _Type.body(13),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Укажи вес порции',
+                            style: _Type.body(11),
                           ),
                         ],
                       ),
                     ),
+                    Container(
+                      width: 112,
+                      height: 49,
+                      decoration: BoxDecoration(
+                        color: _Zal.paper,
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: _Zal.lime.withOpacity(0.42),
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _gramsCtrl,
+                        keyboardType:
+                        const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                        textAlign: TextAlign.center,
+                        cursorColor: _Zal.lime,
+                        style: _Type.number(18),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: '100',
+                          hintStyle: _Type.number(
+                            18,
+                            color: _Zal.muted,
+                          ),
+                          suffixText: 'г',
+                          suffixStyle: _Type.body(12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                // presets
+                const SizedBox(height: 13),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final v in const [50, 100, 150, 200, 250])
-                      _presetChip(
-                        label: '$v',
-                        selected: grams.round() == v,
-                        onTap: () {
+                    for (final value in const [
+                      50,
+                      100,
+                      150,
+                      200,
+                      250,
+                    ])
+                      _gramPreset(
+                        '$value',
+                        grams.round() == value,
+                            () {
                           HapticFeedback.selectionClick();
-                          setState(() => _gramsCtrl.text = '$v');
+                          setState(() {
+                            _gramsCtrl.text = '$value';
+                          });
                         },
                       ),
-                    _presetChip(
-                      label: 'Своё',
-                      selected: !const [50, 100, 150, 200, 250]
+                    _gramPreset(
+                      'Своё',
+                      !const [50, 100, 150, 200, 250]
                           .contains(grams.round()),
-                      onTap: () {
-                        FocusScope.of(context).requestFocus(FocusNode());
+                          () {
+                        FocusScope.of(context).requestFocus(
+                          FocusNode(),
+                        );
                       },
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                // live macros
+
+                const SizedBox(height: 19),
+
+                // Live macros.
                 Container(
+                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
                   decoration: BoxDecoration(
-                    color: _P.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _P.divider),
+                    color: _Zal.paper,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _Zal.line),
                   ),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _liveMacroCell(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ТВОЯ ПОРЦИЯ',
+                        style: _Type.overline(
+                          color: _Zal.lime,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _liveStat(
                             'ККАЛ',
                             liveMacros.calories.round().toString(),
-                            _P.peachDeep,
+                            _Zal.lime,
                           ),
-                        ),
-                        _vertDivider(),
-                        Expanded(
-                          child: _liveMacroCell(
-                            'Б',
+                          _liveStat(
+                            'БЕЛКИ',
                             liveMacros.protein.toStringAsFixed(1),
-                            _P.greenDeep,
+                            _Zal.sage,
                           ),
-                        ),
-                        _vertDivider(),
-                        Expanded(
-                          child: _liveMacroCell(
-                            'Ж',
+                          _liveStat(
+                            'ЖИРЫ',
                             liveMacros.fat.toStringAsFixed(1),
-                            _P.yellowDeep,
+                            _Zal.yellow,
                           ),
-                        ),
-                        _vertDivider(),
-                        Expanded(
-                          child: _liveMacroCell(
-                            'У',
+                          _liveStat(
+                            'УГЛЕВ.',
                             liveMacros.carbs.toStringAsFixed(1),
-                            _P.pinkDeep,
+                            _Zal.rose,
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                // ПРИЁМ ПИЩИ
-                Text('ПРИЁМ ПИЩИ', style: _T.overline),
-                const SizedBox(height: 10),
+
+                const SizedBox(height: 25),
+
+                // Meal selector.
+                _sectionLabel('ПРИЁМ ПИЩИ', '02 / MEAL'),
+                const SizedBox(height: 12),
                 SizedBox(
-                  height: 40,
+                  height: 47,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
                     itemCount: MealType.values.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final m = MealType.values[i];
-                      final sel = m == _meal;
-                      return _Press(
+                    separatorBuilder: (_, __) =>
+                    const SizedBox(width: 8),
+                    itemBuilder: (_, index) {
+                      final meal = MealType.values[index];
+                      final selected = meal == _meal;
+
+                      return _Tap(
                         onTap: () {
                           HapticFeedback.selectionClick();
-                          setState(() => _meal = m);
+                          setState(() => _meal = meal);
                         },
                         child: AnimatedContainer(
                           duration: _dur(160),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                          ),
                           decoration: BoxDecoration(
-                            color: sel ? _P.peachSoft : _P.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            color: selected
+                                ? _Zal.lime.withOpacity(0.11)
+                                : _Zal.paper,
+                            borderRadius: BorderRadius.circular(13),
                             border: Border.all(
-                              color: sel ? _P.peachDeep : _P.divider,
-                              width: sel ? 1.2 : 1,
+                              color: selected
+                                  ? _Zal.lime.withOpacity(0.45)
+                                  : _Zal.line,
                             ),
                           ),
-                          child: Text(
-                            '${m.emoji} ${m.displayName}',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight:
-                              sel ? FontWeight.w600 : FontWeight.w500,
-                              color: sel ? _P.peachDeep : _P.textMuted,
+                          child: Center(
+                            child: Text(
+                              '${meal.emoji} ${meal.displayName}',
+                              style: GoogleFonts.inter(
+                                color: selected
+                                    ? _Zal.lime
+                                    : _Zal.muted,
+                                fontSize: 12,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -1893,10 +2632,10 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                     },
                   ),
                 ),
-                // 🌱 Знания о продукте — Богат, полезен, осторожно
+
                 if (knowledge != null) ...[
-                  const SizedBox(height: 14),
-                  _Press(
+                  const SizedBox(height: 17),
+                  _Tap(
                     onTap: () => showProductKnowledgeSheet(
                       context,
                       product: product,
@@ -1904,89 +2643,78 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                       nutrition: widget.provider,
                     ),
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _P.greenDeep.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(12),
+                        color: _Zal.sageSoft,
+                        borderRadius: BorderRadius.circular(15),
                         border: Border.all(
-                            color: _P.greenDeep.withOpacity(0.22)),
+                          color: _Zal.sage.withOpacity(0.25),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(Icons.eco_rounded,
-                                color: _P.greenDeep, size: 16),
+                          const Icon(
+                            Icons.spa_outlined,
+                            color: _Zal.sage,
+                            size: 22,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Богат, полезен, осторожно',
+                                  'Знания о продукте',
                                   style: GoogleFonts.inter(
-                                    color: _P.greenDeep,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.1,
+                                    color: _Zal.sage,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
                                   'Витамины · польза · противопоказания',
-                                  style: GoogleFonts.inter(
-                                    color: _P.textMuted,
-                                    fontSize: 11,
-                                  ),
+                                  style: _Type.body(10),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded,
-                              color: _P.greenDeep, size: 18),
+                          const Icon(
+                            Icons.arrow_outward_rounded,
+                            color: _Zal.sage,
+                            size: 17,
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 22),
-                // CTA
+
+                const SizedBox(height: 25),
+
                 SizedBox(
                   width: double.infinity,
-                  height: 52,
-                  child: _Press(
+                  height: 55,
+                  child: _Tap(
                     onTap: canAdd ? _add : null,
                     child: Opacity(
                       opacity: canAdd ? 1 : 0.4,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: _P.peachDeep,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _P.peachDeep.withOpacity(0.28),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                          color: _Zal.lime,
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Center(
                           child: Text(
                             canAdd
-                                ? 'ДОБАВИТЬ · ${grams.round()} Г'
-                                : 'УКАЖИ ВЕС',
+                                ? 'ДОБАВИТЬ В ДНЕВНИК  ·  ${grams.round()} Г'
+                                : 'УКАЖИ КОЛИЧЕСТВО',
                             style: GoogleFonts.inter(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
+                              color: _Zal.canvas,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.6,
                             ),
                           ),
                         ),
@@ -2002,49 +2730,33 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
     );
   }
 
-  Widget _staticMacroBox(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        decoration: BoxDecoration(
-          color: _P.elevated,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
+  Widget _macroSpectrum(FoodProduct product) {
+    final total = product.protein + product.fat + product.carbs;
+    final safeTotal = total <= 0 ? 1.0 : total;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: SizedBox(
+        height: 8,
+        child: Row(
           children: [
-            Container(
-              height: 3,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(12)),
-              ),
+            Expanded(
+              flex: ((product.protein / safeTotal) * 1000)
+                  .round()
+                  .clamp(1, 1000),
+              child: Container(color: _Zal.sage),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              child: Column(
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(value,
-                        style: GoogleFonts.inter(
-                          color: _P.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.4,
-                          height: 1,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                        )),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(label,
-                      style: GoogleFonts.inter(
-                        color: _P.textMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                      )),
-                ],
-              ),
+            Expanded(
+              flex: ((product.fat / safeTotal) * 1000)
+                  .round()
+                  .clamp(1, 1000),
+              child: Container(color: _Zal.yellow),
+            ),
+            Expanded(
+              flex: ((product.carbs / safeTotal) * 1000)
+                  .round()
+                  .clamp(1, 1000),
+              child: Container(color: _Zal.rose),
             ),
           ],
         ),
@@ -2052,105 +2764,151 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
     );
   }
 
-  Widget _presetChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return _Press(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: _dur(160),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? _P.peachSoft : _P.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? _P.peachDeep : _P.divider,
-            width: selected ? 1.2 : 1,
+  Widget _spectrumLegend(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
           ),
         ),
-        child: Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? _P.peachDeep : _P.text,
-            fontFeatures: [ui.FontFeature.tabularFigures()],
-          ),
-        ),
-      ),
+        const SizedBox(width: 5),
+        Text(label, style: _Type.overline()),
+      ],
     );
   }
 
-  Widget _liveMacroCell(String label, String value, Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+  Widget _macroStat(String label, double value, Color color) {
+    return Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TweenAnimationBuilder<double>(
-            key: ValueKey(value),
-            tween: Tween(begin: 0, end: 1),
-            duration: _dur(240),
-            curve: Curves.easeOutCubic,
-            builder: (_, t, __) => Opacity(
-              opacity: t,
-              child: Transform.translate(
-                offset: Offset(0, (1 - t) * 4),
-                child: Text(value,
-                    style: GoogleFonts.inter(
-                      color: color,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      height: 1,
-                      letterSpacing: -0.3,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    )),
-              ),
-            ),
+          Text(
+            value.toStringAsFixed(1),
+            style: _Type.number(19, color: color),
           ),
           const SizedBox(height: 3),
-          Text(label,
-              style: GoogleFonts.inter(
-                color: _P.textMuted,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-              )),
+          Text(
+            '$label · Г',
+            style: _Type.overline(),
+          ),
         ],
       ),
     );
   }
 
-  Widget _vertDivider() => Container(width: 1, color: _P.divider);
+  Widget _sectionLabel(String title, String index) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: _Type.overline(color: _Zal.ink),
+        ),
+        const Spacer(),
+        Text(index, style: _Type.overline()),
+      ],
+    );
+  }
+
+  Widget _gramPreset(
+      String label,
+      bool selected,
+      VoidCallback onTap,
+      ) {
+    return _Tap(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: _dur(150),
+        height: 39,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected
+              ? _Zal.lime.withOpacity(0.12)
+              : _Zal.paper,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: selected
+                ? _Zal.lime.withOpacity(0.4)
+                : _Zal.line,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: GoogleFonts.inter(
+            color: selected ? _Zal.lime : _Zal.muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _liveStat(String label, String value, Color color) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedSwitcher(
+            duration: _dur(180),
+            child: Text(
+              value,
+              key: ValueKey(value),
+              style: _Type.number(16, color: color),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: _Type.overline().copyWith(fontSize: 8),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _grabber() => Container(
-    width: 36,
-    height: 5,
+    width: 37,
+    height: 4,
     decoration: BoxDecoration(
-      color: _P.divider,
-      borderRadius: BorderRadius.circular(3),
+      color: _Zal.line,
+      borderRadius: BorderRadius.circular(4),
     ),
   );
 
-  String _catName(String c) {
-    const m = {
-      'meat': 'Мясо', 'fish': 'Рыба', 'dairy': 'Молочное', 'grains': 'Крупы',
-      'vegetables': 'Овощи', 'fruits': 'Фрукты', 'nuts': 'Орехи',
-      'seeds': 'Семена', 'legumes': 'Бобовые', 'oils': 'Масла',
-      'sweets': 'Сладкое', 'drinks': 'Напитки', 'bakery': 'Выпечка',
-      'fastfood': 'Фастфуд', 'supplements': 'Добавки', 'sauces': 'Соусы',
+  String _catName(String category) {
+    const names = {
+      'meat': 'Мясо',
+      'fish': 'Рыба',
+      'dairy': 'Молочное',
+      'grains': 'Крупы',
+      'vegetables': 'Овощи',
+      'fruits': 'Фрукты',
+      'nuts': 'Орехи',
+      'seeds': 'Семена',
+      'legumes': 'Бобовые',
+      'oils': 'Масла',
+      'sweets': 'Сладкое',
+      'drinks': 'Напитки',
+      'bakery': 'Выпечка',
+      'fastfood': 'Фастфуд',
+      'supplements': 'Добавки',
+      'sauces': 'Соусы',
       'other': 'Другое',
     };
-    return m[c] ?? c;
+    return names[category] ?? category;
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  9. CUSTOM PRODUCT SHEET
+// CUSTOM PRODUCT — CREATE YOUR OWN PRODUCT
 // ═══════════════════════════════════════════════════════════════════
+
 class _CustomProductSheet extends StatefulWidget {
   final NutritionProvider provider;
   final bool reduceMotion;
@@ -2161,22 +2919,32 @@ class _CustomProductSheet extends StatefulWidget {
   });
 
   @override
-  State<_CustomProductSheet> createState() => _CustomProductSheetState();
+  State<_CustomProductSheet> createState() =>
+      _CustomProductSheetState();
 }
 
-class _CustomProductSheetState extends State<_CustomProductSheet> {
+class _CustomProductSheetState
+    extends State<_CustomProductSheet> {
   final _nameCtrl = TextEditingController();
   final _calCtrl = TextEditingController();
   final _proCtrl = TextEditingController();
   final _fatCtrl = TextEditingController();
   final _carbCtrl = TextEditingController();
+
   String _category = 'other';
   String? _nameError;
   String? _calError;
   bool _saving = false;
 
-  static const _cats = [
-    'meat', 'fish', 'dairy', 'grains', 'vegetables', 'fruits', 'nuts', 'other',
+  static const _categories = [
+    'meat',
+    'fish',
+    'dairy',
+    'grains',
+    'vegetables',
+    'fruits',
+    'nuts',
+    'other',
   ];
 
   @override
@@ -2189,62 +2957,81 @@ class _CustomProductSheetState extends State<_CustomProductSheet> {
     super.dispose();
   }
 
-  Duration _dur(int ms) =>
-      widget.reduceMotion ? Duration.zero : Duration(milliseconds: ms);
+  Duration _dur(int ms) => widget.reduceMotion
+      ? Duration.zero
+      : Duration(milliseconds: ms);
 
-  double _num(TextEditingController c) =>
-      double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
+  double _num(TextEditingController controller) {
+    return double.tryParse(
+      controller.text.replaceAll(',', '.'),
+    ) ??
+        0;
+  }
 
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
-    final cal = _num(_calCtrl);
-    final nameErr = name.isEmpty ? 'Введите название' : null;
-    final calErr = cal <= 0 ? 'Укажите калории' : null;
+    final calories = _num(_calCtrl);
 
-    if (nameErr != null || calErr != null) {
+    final nameError =
+    name.isEmpty ? 'Введите название продукта' : null;
+    final caloriesError =
+    calories <= 0 ? 'Укажите калорийность' : null;
+
+    if (nameError != null || caloriesError != null) {
       HapticFeedback.lightImpact();
       setState(() {
-        _nameError = nameErr;
-        _calError = calErr;
+        _nameError = nameError;
+        _calError = caloriesError;
       });
       return;
     }
 
     setState(() => _saving = true);
     HapticFeedback.mediumImpact();
+
     try {
       await widget.provider.addCustomProduct(
         name: name,
         category: _category,
-        calories: cal,
+        calories: calories,
         protein: _num(_proCtrl),
         fat: _num(_fatCtrl),
         carbs: _num(_carbCtrl),
       );
+
       if (!mounted) return;
       Navigator.pop(context, name);
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cal = _num(_calCtrl);
-    final pro = _num(_proCtrl);
+    final calories = _num(_calCtrl);
+    final protein = _num(_proCtrl);
     final fat = _num(_fatCtrl);
-    final carb = _num(_carbCtrl);
-    final canCreate = _nameCtrl.text.trim().isNotEmpty && cal > 0;
+    final carbs = _num(_carbCtrl);
+
+    final canCreate =
+        _nameCtrl.text.trim().isNotEmpty && calories > 0;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.92,
+          maxHeight: MediaQuery.of(context).size.height * 0.94,
+        ),
+        decoration: const BoxDecoration(
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(27),
+          ),
+          border: Border(top: BorderSide(color: _Zal.line)),
         ),
         child: SafeArea(
           top: false,
@@ -2254,96 +3041,85 @@ class _CustomProductSheetState extends State<_CustomProductSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(child: _grabber()),
-                const SizedBox(height: 16),
-                Text('НОВЫЙ ПРОДУКТ',
-                    style: _T.overline.copyWith(color: _P.peachDeep)),
-                const SizedBox(height: 4),
-                Text('Создать', style: _T.title2),
-                const SizedBox(height: 20),
-                Text('ОСНОВНОЕ', style: _T.overline),
-                const SizedBox(height: 8),
-                Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: _P.bg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _nameError != null ? _P.pinkDeep : _P.divider,
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.edit_rounded,
-                          size: 16, color: _P.peachDeep),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _nameCtrl,
-                          onChanged: (_) {
-                            if (_nameError != null) {
-                              setState(() => _nameError = null);
-                            } else {
-                              setState(() {});
-                            }
-                          },
-                          style: GoogleFonts.inter(
-                            color: _P.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            isDense: true,
-                            hintText: 'Название продукта',
-                            hintStyle: GoogleFonts.inter(
-                                color: _P.textMuted, fontSize: 13),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 23),
+
+                Text(
+                  'YOUR OWN PRODUCT',
+                  style: _Type.overline(color: _Zal.lime),
                 ),
-                if (_nameError != null) ...[
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Text(_nameError!,
-                        style: GoogleFonts.inter(
-                          color: _P.pinkDeep,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        )),
-                  ),
-                ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 7),
+                Text(
+                  'Добавить в каталог.',
+                  style: _Type.display(28),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'Создай собственную запись с точными значениями.',
+                  style: _Type.body(12),
+                ),
+
+                const SizedBox(height: 25),
+
+                _fieldLabel('НАЗВАНИЕ'),
+                const SizedBox(height: 8),
+                _textField(
+                  controller: _nameCtrl,
+                  hint: 'Например, домашняя гранола',
+                  error: _nameError,
+                  keyboard: TextInputType.text,
+                  onChanged: (_) {
+                    setState(() => _nameError = null);
+                  },
+                ),
+                if (_nameError != null)
+                  _errorText(_nameError!),
+
+                const SizedBox(height: 22),
+
+                _fieldLabel('КАТЕГОРИЯ'),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final c in _cats)
-                      _categoryChip(
-                        label: _catName(c),
-                        selected: _category == c,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _category = c);
-                        },
+                    for (final category in _categories)
+                      _categoryChoice(category),
+                  ],
+                ),
+
+                const SizedBox(height: 25),
+
+                Row(
+                  children: [
+                    _fieldLabel('ПИЩЕВАЯ ЦЕННОСТЬ'),
+                    const Spacer(),
+                    Text(
+                      'НА 100 Г',
+                      style: _Type.overline(color: _Zal.lime),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: _macroInput(
+                        'КАЛОРИИ',
+                        'ккал',
+                        _Zal.lime,
+                        _calCtrl,
+                        error: _calError,
                       ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Text('НА 100 Г', style: _T.overline),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _macroField('КАЛОРИИ', 'ккал', _P.peachDeep,
-                          _calCtrl, error: _calError),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _macroField('БЕЛКИ', 'г', _P.greenDeep, _proCtrl),
+                      child: _macroInput(
+                        'БЕЛКИ',
+                        'г',
+                        _Zal.sage,
+                        _proCtrl,
+                      ),
                     ),
                   ],
                 ),
@@ -2351,62 +3127,95 @@ class _CustomProductSheetState extends State<_CustomProductSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: _macroField('ЖИРЫ', 'г', _P.yellowDeep, _fatCtrl),
+                      child: _macroInput(
+                        'ЖИРЫ',
+                        'г',
+                        _Zal.yellow,
+                        _fatCtrl,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _macroField(
-                          'УГЛЕВОДЫ', 'г', _P.pinkDeep, _carbCtrl),
+                      child: _macroInput(
+                        'УГЛЕВОДЫ',
+                        'г',
+                        _Zal.rose,
+                        _carbCtrl,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+
+                if (_calError != null)
+                  _errorText(_calError!),
+
+                const SizedBox(height: 18),
+
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: _P.peachSoft.withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(12),
+                    color: _Zal.paper,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: _Zal.line),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded,
-                          size: 14, color: _P.peachDeep),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'В 100 г: ${cal.round()} ккал · Б ${pro.round()} · Ж ${fat.round()} · У ${carb.round()}',
-                          style: GoogleFonts.inter(
-                            color: _P.text,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                      Text(
+                        'ПРЕДПРОСМОТР',
+                        style: _Type.overline(color: _Zal.lime),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _previewValue(
+                            '${calories.round()}',
+                            'ККАЛ',
+                            _Zal.lime,
                           ),
-                        ),
+                          _previewValue(
+                            protein.toStringAsFixed(1),
+                            'БЕЛКИ',
+                            _Zal.sage,
+                          ),
+                          _previewValue(
+                            fat.toStringAsFixed(1),
+                            'ЖИРЫ',
+                            _Zal.yellow,
+                          ),
+                          _previewValue(
+                            carbs.toStringAsFixed(1),
+                            'УГЛЕВ.',
+                            _Zal.rose,
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+
+                const SizedBox(height: 24),
+
                 Row(
                   children: [
                     Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: _Press(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: _P.divider),
+                      child: _Tap(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: _Zal.paper,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: _Zal.line),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Отмена',
+                            style: GoogleFonts.inter(
+                              color: _Zal.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
-                            alignment: Alignment.center,
-                            child: Text('Отмена',
-                                style: GoogleFonts.inter(
-                                  color: _P.text,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                )),
                           ),
                         ),
                       ),
@@ -2414,41 +3223,35 @@ class _CustomProductSheetState extends State<_CustomProductSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
-                      child: SizedBox(
-                        height: 52,
-                        child: _Press(
-                          onTap: canCreate && !_saving ? _save : null,
-                          child: Opacity(
-                            opacity: canCreate && !_saving ? 1 : 0.5,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _P.peachDeep,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _P.peachDeep.withOpacity(0.25),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
+                      child: _Tap(
+                        onTap: canCreate && !_saving ? _save : null,
+                        child: Opacity(
+                          opacity:
+                          canCreate && !_saving ? 1 : 0.45,
+                          child: Container(
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: _Zal.lime,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: _saving
+                                ? const SizedBox(
+                              width: 19,
+                              height: 19,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: _Zal.canvas,
                               ),
-                              alignment: Alignment.center,
-                              child: _saving
-                                  ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                                  : Text('Создать',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.6,
-                                  )),
+                            )
+                                : Text(
+                              'СОЗДАТЬ ПРОДУКТ',
+                              style: GoogleFonts.inter(
+                                color: _Zal.canvas,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
@@ -2464,212 +3267,337 @@ class _CustomProductSheetState extends State<_CustomProductSheet> {
     );
   }
 
-  Widget _categoryChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
+  Widget _fieldLabel(String text) {
+    return Text(
+      text,
+      style: _Type.overline(color: _Zal.muted),
+    );
+  }
+
+  Widget _textField({
+    required TextEditingController controller,
+    required String hint,
+    required TextInputType keyboard,
+    String? error,
+    ValueChanged<String>? onChanged,
   }) {
-    return _Press(
-      onTap: onTap,
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: error != null ? _Zal.rose : _Zal.line,
+        ),
+      ),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboard,
+        onChanged: onChanged,
+        cursorColor: _Zal.lime,
+        style: GoogleFonts.inter(
+          color: _Zal.ink,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          hintText: hint,
+          hintStyle: _Type.body(12),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 17),
+        ),
+      ),
+    );
+  }
+
+  Widget _macroInput(
+      String label,
+      String unit,
+      Color color,
+      TextEditingController controller, {
+        String? error,
+      }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: _Type.overline()),
+        const SizedBox(height: 7),
+        Container(
+          height: 51,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: error != null ? _Zal.rose : _Zal.line,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  onChanged: (_) => setState(() {}),
+                  keyboardType:
+                  const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  cursorColor: color,
+                  style: _Type.number(15),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: '0',
+                    hintStyle: _Type.number(
+                      15,
+                      color: _Zal.muted,
+                    ),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              Text(
+                unit,
+                style: _Type.body(10),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _categoryChoice(String category) {
+    final selected = _category == category;
+
+    return _Tap(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _category = category);
+      },
       child: AnimatedContainer(
-        duration: _dur(160),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
+        duration: _dur(150),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
-          color: selected ? _P.peachSoft : _P.bg,
-          borderRadius: BorderRadius.circular(12),
+          color: selected
+              ? _Zal.lime.withOpacity(0.1)
+              : _Zal.paper,
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? _P.peachDeep : _P.divider,
-            width: selected ? 1.2 : 1,
+            color: selected
+                ? _Zal.lime.withOpacity(0.4)
+                : _Zal.line,
           ),
         ),
         child: Text(
-          label,
+          _catName(category),
           style: GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? _P.peachDeep : _P.text,
+            color: selected ? _Zal.lime : _Zal.muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
     );
   }
 
-  Widget _macroField(
+  Widget _previewValue(
+      String value,
       String label,
-      String unit,
       Color color,
-      TextEditingController ctrl, {
-        String? error,
-      }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: _T.overline),
-        const SizedBox(height: 6),
-        Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: _P.elevated,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: error != null ? _P.pinkDeep : Colors.transparent,
-            ),
+      ) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: _Type.number(17, color: color),
           ),
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: ctrl,
-                  onChanged: (_) => setState(() {}),
-                  keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true),
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _P.text,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    hintText: '0',
-                    hintStyle: GoogleFonts.inter(
-                        color: _P.textMuted, fontSize: 13),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(unit,
-                    style: GoogleFonts.inter(
-                      color: _P.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    )),
-              ),
-            ],
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: _Type.overline().copyWith(fontSize: 8),
           ),
-        ),
-        if (error != null) ...[
-          const SizedBox(height: 4),
-          Text(error,
-              style: GoogleFonts.inter(
-                color: _P.pinkDeep,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-              )),
         ],
-      ],
+      ),
+    );
+  }
+
+  Widget _errorText(String value) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, left: 2),
+      child: Text(
+        value,
+        style: GoogleFonts.inter(
+          color: _Zal.rose,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
   Widget _grabber() => Container(
-    width: 36,
-    height: 5,
+    width: 37,
+    height: 4,
     decoration: BoxDecoration(
-      color: _P.divider,
-      borderRadius: BorderRadius.circular(3),
+      color: _Zal.line,
+      borderRadius: BorderRadius.circular(4),
     ),
   );
 
-  String _catName(String c) {
-    const m = {
-      'meat': 'Мясо', 'fish': 'Рыба', 'dairy': 'Молочное', 'grains': 'Крупы',
-      'vegetables': 'Овощи', 'fruits': 'Фрукты', 'nuts': 'Орехи', 'other': 'Другое',
+  String _catName(String category) {
+    const names = {
+      'meat': 'Мясо',
+      'fish': 'Рыба',
+      'dairy': 'Молочное',
+      'grains': 'Крупы',
+      'vegetables': 'Овощи',
+      'fruits': 'Фрукты',
+      'nuts': 'Орехи',
+      'other': 'Другое',
     };
-    return m[c] ?? c;
+    return names[category] ?? category;
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  14. SHIMMER placeholder
+// SHIMMER
 // ═══════════════════════════════════════════════════════════════════
+
 class _ShimmerBox extends StatefulWidget {
+  final double height;
+
+  const _ShimmerBox({this.height = 85});
+
   @override
   State<_ShimmerBox> createState() => _ShimmerBoxState();
 }
 
 class _ShimmerBoxState extends State<_ShimmerBox>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
+  late final AnimationController _controller =
+  AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 1300),
   )..repeat();
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (_, __) {
-        final x = _ctrl.value * 2 - 1;
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment(x - 0.6, 0),
-              end: Alignment(x + 0.6, 0),
-              colors: [_P.elevated, _P.divider, _P.elevated],
+    return SizedBox(
+      height: widget.height,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (_, __) {
+          final x = _controller.value * 2 - 1;
+
+          return Container(
+            decoration: BoxDecoration(
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(17),
+              gradient: LinearGradient(
+                begin: Alignment(x - 0.6, 0),
+                end: Alignment(x + 0.6, 0),
+                colors: const [
+                  _Zal.paper,
+                  _Zal.paper2,
+                  _Zal.paper,
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  11. _Press — scale-on-tap wrapper
+// PRESS / TAP FEEDBACK
 // ═══════════════════════════════════════════════════════════════════
-class _Press extends StatefulWidget {
+
+class _Tap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  const _Press({super.key, required this.child, this.onTap, this.onLongPress});
+
+  const _Tap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+  });
+
   @override
-  State<_Press> createState() => _PressState();
+  State<_Tap> createState() => _TapState();
 }
 
-class _PressState extends State<_Press> {
-  bool _down = false;
-  void _set(bool v) {
-    if (_down != v) setState(() => _down = v);
+class _TapState extends State<_Tap> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) {
+      setState(() => _pressed = value);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final interactive = widget.onTap != null || widget.onLongPress != null;
+    final interactive =
+        widget.onTap != null || widget.onLongPress != null;
+
     final child = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: interactive ? (_) => _set(true) : null,
-      onTapUp: interactive ? (_) => _set(false) : null,
-      onTapCancel: interactive ? () => _set(false) : null,
+      onTapDown:
+      interactive ? (_) => _setPressed(true) : null,
+      onTapUp:
+      interactive ? (_) => _setPressed(false) : null,
+      onTapCancel:
+      interactive ? () => _setPressed(false) : null,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: widget.child,
     );
-    if (!interactive) return child;
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce) return child;
+
+    if (!interactive ||
+        (MediaQuery.maybeOf(context)?.disableAnimations ?? false)) {
+      return child;
+    }
+
     return AnimatedScale(
-      scale: _down ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutBack,
+      scale: _pressed ? 0.975 : 1,
+      duration: const Duration(milliseconds: 130),
+      curve: Curves.easeOutCubic,
       child: child,
     );
   }
 }
+
+Widget _grabber() => Container(
+  width: 37,
+  height: 4,
+  decoration: BoxDecoration(
+    color: _Zal.line,
+    borderRadius: BorderRadius.circular(4),
+  ),
+);

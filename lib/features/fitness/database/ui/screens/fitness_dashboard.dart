@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../../zal_nav_bar.dart';
 import '../../../../nutrition/providers/nutrition_provider.dart';
 import '../../../../nutrition/ui/screens/fuel_dashboard_screen.dart';
 import '../../../models/enums.dart';
@@ -188,7 +189,11 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   }
 
   Future<NutritionProvider> _initNutritionProvider() async {
-    if (_nutritionProvider != null) return _nutritionProvider!;
+    try {
+      final existing = context.read<NutritionProvider>();
+      _nutritionProvider = existing;
+      return existing;
+    } catch (_) {}
     final provider = NutritionProvider();
     await provider.init();
     _nutritionProvider = provider;
@@ -275,7 +280,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                   child: _appear(0.78, _extraSection(provider))),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 40, 18, 100),
+                  padding: const EdgeInsets.fromLTRB(18, 40, 18, 132),
                   child: Center(
                     child: Text('Маленькие шаги. Большие перемены.',
                         style: GoogleFonts.inter(
@@ -927,19 +932,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       subtitle: 'Еда — тоже часть прогресса',
       accent: _Zal.rose,
       action: 'Сегодня',
-      onAction: () async {
-        final nutritionProvider = await _getNutritionProvider();
-        if (!mounted) return;
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: nutritionProvider,
-              child: const FuelDashboardScreen(isDark: false),
-            ),
-          ),
-        );
-      },
+      onAction: () => ZalNav.go(context, 2),
       children: [_buildFuelPreview()],
     );
   }
@@ -1334,17 +1327,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
               final water = summary.waterPercentOf(goals);
 
               return _PressCard(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ChangeNotifierProvider.value(
-                        value: provider,
-                        child: const FuelDashboardScreen(isDark: false),
-                      ),
-                    ),
-                  );
-                },
+                onTap: () => ZalNav.go(context, 2),
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [

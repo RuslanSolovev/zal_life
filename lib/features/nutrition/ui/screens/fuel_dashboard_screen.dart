@@ -73,9 +73,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   bool _didAutoExpand = false;
   bool _reduceMotion = false;
   bool _pulseStarted = false;
-
   final Set<String> _expandedDishes = {};
-
   String _heroBgImage = 'assets/images/nature_hero3.jpg';
 
   static const _heroBackgrounds = [
@@ -138,7 +136,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
   final _scrollController = ScrollController();
   final _stickyVisible = ValueNotifier<bool>(false);
-
   late final AnimationController _entrance = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1250));
   late final AnimationController _pulse = AnimationController(
@@ -230,7 +227,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         return Opacity(
           opacity: eased,
           child: Transform.translate(
-              offset: Offset(0, 25 * (1 - eased)), child: content),
+            offset: Offset(0, 25 * (1 - eased)),
+            child: content,
+          ),
         );
       },
     );
@@ -273,7 +272,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
     return Scaffold(
       backgroundColor: _Zal.canvas,
-      floatingActionButton: _buildFab(provider),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 96),
+        child: _buildFab(provider),
+      ),
       body: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
@@ -295,10 +297,17 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics()),
                   slivers: [
+                    // ── Шапка ───────────────────────────────
                     SliverToBoxAdapter(
-                        child: _hero(summary, goals, provider)),
+                      child: _hero(summary, goals, provider),
+                    ),
+
+                    // ── Добавить еду / Цели дня ─────────────
                     SliverToBoxAdapter(
-                        child: _appear(0.10, _metricStrip(summary, goals))),
+                      child: _appear(0.10, _actionButtons(provider)),
+                    ),
+
+                    // ── Профиль, если не настроен ───────────
                     if (!hasProfile && !_profileBannerDismissed)
                       SliverToBoxAdapter(
                         child: _appear(
@@ -310,19 +319,71 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           ),
                         ),
                       ),
+
+                    // ── Кухня / Кладовая ────────────────────
                     SliverToBoxAdapter(
-                        child: _appear(0.22, _todaySection(provider, summary, goals))),
+                      child: _appear(
+                        0.22,
+                        Padding(
+                          padding:
+                          const EdgeInsets.fromLTRB(18, 30, 18, 0),
+                          child: _kitchenCard(provider),
+                        ),
+                      ),
+                    ),
+
+                    // ── Приёмы пищи / Дневник ───────────────
                     SliverToBoxAdapter(
-                        child: _appear(
-                            0.38,
-                            _diarySection(
-                                provider, summary, goals, visibleRecs))),
+                      child: _appear(
+                        0.30,
+                        _diarySection(
+                            provider, summary, goals, visibleRecs),
+                      ),
+                    ),
+
+                    // ── Вода ────────────────────────────────
                     SliverToBoxAdapter(
-                        child: _appear(0.54, _healthSection())),
+                      child: _appear(
+                        0.38,
+                        Padding(
+                          padding:
+                          const EdgeInsets.fromLTRB(18, 30, 18, 0),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: WaterTapCard(
+                              totalMl: provider
+                                  .getWaterForDate(_selectedDate)
+                                  .round(),
+                              goalMl: goals.waterMl,
+                              onAdd: (ml) =>
+                                  provider.addWater(ml, date: _selectedDate),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // ── Продукты и блюда ────────────────────
+                    SliverToBoxAdapter(
+                      child: _appear(
+                        0.46,
+                        Padding(
+                          padding:
+                          const EdgeInsets.fromLTRB(18, 30, 18, 0),
+                          child: _knowledgeBaseCard(provider),
+                        ),
+                      ),
+                    ),
+
+                    // ── Здоровье ────────────────────────────
+                    SliverToBoxAdapter(
+                      child: _appear(0.54, _healthSection()),
+                    ),
+
                     SliverToBoxAdapter(
                       child: Padding(
                         padding:
-                        const EdgeInsets.fromLTRB(18, 40, 18, 110),
+                        const EdgeInsets.fromLTRB(18, 40, 18, 132),
                         child: Center(
                           child: Text(
                             'Еда — тоже часть прогресса.',
@@ -454,12 +515,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     height: 300,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent.withOpacity(o),
-                          accent.withOpacity(0)
-                        ],
-                      ),
+                      gradient: RadialGradient(colors: [
+                        accent.withOpacity(o),
+                        accent.withOpacity(0)
+                      ]),
                     ),
                   );
                 },
@@ -856,97 +915,32 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  METRIC STRIP + EDITORIAL ACTIONS
+  //  ACTION BUTTONS (вместо дублирующего _metricStrip)
   // ═════════════════════════════════════════════════════════
-  Widget _metricStrip(DailyNutritionSummary s, NutritionGoals g) {
-    Widget metric(String value, String label, Color accent,
-        {VoidCallback? onTap}) {
-      return Expanded(
-        child: InkWell(
-          onTap: onTap == null
-              ? null
-              : () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 22,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.0,
-                        fontFeatures: const [
-                          ui.FontFeature.tabularFigures()
-                        ])),
-                const SizedBox(height: 7),
-                Row(children: [
-                  Container(
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                          color: accent, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: .8)),
-                  ),
-                ]),
-              ],
+  Widget _actionButtons(NutritionProvider provider) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: _editorialAction(
+              Icons.add_rounded,
+              'ДОБАВИТЬ ЕДУ',
+                  () => _openAddFood(context, provider),
+              true,
             ),
           ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-          child: Row(children: [
-            metric('${s.calories.round()}', 'ККАЛ СЕГОДНЯ', _Zal.rose,
-                onTap: () => _showGoalsEditor(context)),
-            Container(width: 1, height: 37, color: _Zal.line),
-            metric('${s.protein.round()} г', 'БЕЛКИ', _Zal.sage,
-                onTap: () => _showGoalsEditor(context)),
-            Container(width: 1, height: 37, color: _Zal.line),
-            metric('${(s.waterMl / 1000).toStringAsFixed(1)} л', 'ВОДА',
-                _Zal.blue),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-          child: Row(children: [
-            Expanded(
-                child: _editorialAction(
-                    Icons.add_rounded,
-                    'ДОБАВИТЬ ЕДУ',
-                        () => _openAddFood(
-                        context, context.read<NutritionProvider>()),
-                    true)),
-            const SizedBox(width: 9),
-            Expanded(
-                child: _editorialAction(Icons.tune_rounded, 'ЦЕЛИ ДНЯ',
-                        () => _showGoalsEditor(context), false)),
-          ]),
-        ),
-      ],
+          const SizedBox(width: 9),
+          Expanded(
+            child: _editorialAction(
+              Icons.tune_rounded,
+              'ЦЕЛИ ДНЯ',
+                  () => _showGoalsEditor(context),
+              false,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -966,9 +960,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           padding:
           const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
           decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              border:
-              Border.all(color: filled ? _Zal.lime : _Zal.line)),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: filled ? _Zal.lime : _Zal.line),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1046,162 +1040,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  01 · СЕГОДНЯ — макросы, вода, кухня, база знаний
+  //  КУХНЯ / КЛАДОВАЯ
   // ═════════════════════════════════════════════════════════
-  Widget _todaySection(NutritionProvider provider,
-      DailyNutritionSummary s, NutritionGoals g) {
-    return _SectionBlock(
-      number: '01',
-      title: 'Сегодня',
-      subtitle: 'Баланс и энергия дня',
-      accent: _Zal.peach,
-      action: 'Нормы',
-      onAction: () => _showGoalsEditor(context),
-      children: [
-        _macroCard(s, g),
-        const SizedBox(height: 13),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: WaterTapCard(
-            totalMl: provider.getWaterForDate(_selectedDate).round(),
-            goalMl: g.waterMl,
-            onAdd: (ml) => provider.addWater(ml, date: _selectedDate),
-          ),
-        ),
-        const SizedBox(height: 13),
-        _kitchenCard(provider),
-        const SizedBox(height: 13),
-        _knowledgeBaseCard(provider),
-      ],
-    );
-  }
-
-  Widget _macroCard(DailyNutritionSummary s, NutritionGoals g) {
-    final cols = [
-      _MacroCol('Белки', s.protein, g.protein, _Zal.sage),
-      _MacroCol('Жиры', s.fat, g.fat, _Zal.peach),
-      _MacroCol('Углеводы', s.carbs, g.carbs, _Zal.yellow),
-    ];
-    return _PressCard(
-      onTap: () => _showGoalsEditor(context),
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 13, 16, 0),
-            child: Row(
-              children: [
-                Text('МАКРОСЫ',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3)),
-                const Spacer(),
-                const Icon(Icons.tune_rounded,
-                    size: 13, color: _Zal.peach),
-                const SizedBox(width: 4),
-                Text('изменить',
-                    style: GoogleFonts.inter(
-                        color: _Zal.peach,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                for (var i = 0; i < cols.length; i++) ...[
-                  Expanded(child: _macroColumn(cols[i])),
-                  if (i < cols.length - 1)
-                    Container(width: 1, color: _Zal.line),
-                ]
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-            child: _animBars(
-                  (t) => Row(
-                children: cols.map((c) {
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: _ProgressTrack(
-                        value: (c.pct * t).clamp(0.0, 1.0).toDouble(),
-                        color: c.color,
-                        trackColor: _Zal.line,
-                        height: 4,
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _macroColumn(_MacroCol c) {
-    final over = c.cur > c.goal;
-    final remaining = (c.goal - c.cur).clamp(0.0, 9999.0).toDouble();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Text(c.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 4),
-              Text('${(c.pct * 100).round()}%',
-                  style: GoogleFonts.inter(
-                      color: over ? _Zal.rose : c.color,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [
-                        ui.FontFeature.tabularFigures()
-                      ])),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(c.cur.round().toString(),
-              style: GoogleFonts.manrope(
-                  color: over ? _Zal.rose : _Zal.ink,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.0,
-                  height: 1,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()])),
-          const SizedBox(height: 3),
-          Text(
-            over
-                ? 'на ${(c.cur - c.goal).round()} г сверх'
-                : '${remaining.round()} г до цели',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-                color: over ? _Zal.rose : _Zal.muted,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [ui.FontFeature.tabularFigures()]),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _kitchenCard(NutritionProvider provider) {
     return GestureDetector(
       onTap: () {
@@ -1240,7 +1080,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     _kitchenBackgrounds[_kitchenBgIndex],
                     key: ValueKey(_kitchenBgIndex),
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    errorBuilder: (_, __, ___) =>
+                    const SizedBox.shrink(),
                   ),
                 ),
               ),
@@ -1396,7 +1237,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  02 · ДНЕВНИК — единая тёмная панель
+  //  01 · ПРИЁМЫ ПИЩИ — единая тёмная панель
   // ═════════════════════════════════════════════════════════
   Widget _diarySection(
       NutritionProvider provider,
@@ -1404,9 +1245,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       NutritionGoals goals,
       List<NutritionRecommendation> recs) {
     return _SectionBlock(
-      number: '02',
-      title: 'Дневник',
-      subtitle: 'Приёмы пищи и быстрый ввод',
+      number: '01',
+      title: 'Приёмы пищи',
+      subtitle: 'Дневник и быстрый ввод',
       accent: _Zal.rose,
       action: 'Добавить',
       onAction: () => _openAddFood(context, provider),
@@ -1771,7 +1612,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final protein = entries.fold<double>(0, (s, e) => s + e.protein);
     final fat = entries.fold<double>(0, (s, e) => s + e.fat);
     final carbs = entries.fold<double>(0, (s, e) => s + e.carbs);
-
     final tplGroups = <String, List<FoodDiaryEntry>>{};
     for (final e in entries) {
       final tid = e.templateId;
@@ -1792,7 +1632,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         rows.add(e);
       }
     }
-
     return Column(
       children: [
         InkWell(
@@ -1861,10 +1700,11 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                          '${entries.length} ${_foodWord(entries.length)}',
-                          style: GoogleFonts.inter(
-                              color: Colors.white.withOpacity(0.55),
-                              fontSize: 11)),
+                        '${entries.length} ${_foodWord(entries.length)}',
+                        style: GoogleFonts.inter(
+                            color: Colors.white.withOpacity(0.55),
+                            fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
@@ -2015,14 +1855,15 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                   fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
                           Text(
-                              '${items.length} инг. · Б${protein.round()} Ж${fat.round()} У${carbs.round()}',
-                              style: GoogleFonts.inter(
-                                  color:
-                                  Colors.white.withOpacity(0.55),
-                                  fontSize: 10,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures()
-                                  ])),
+                            '${items.length} инг. · Б${protein.round()} Ж${fat.round()} У${carbs.round()}',
+                            style: GoogleFonts.inter(
+                                color:
+                                Colors.white.withOpacity(0.55),
+                                fontSize: 10,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures()
+                                ]),
+                          ),
                         ],
                       ),
                     ),
@@ -2070,7 +1911,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => _removeDishGroup(provider, items),
+                    onTap: () =>
+                        _removeDishGroup(provider, items),
                     child: Container(
                       height: 36,
                       decoration: BoxDecoration(
@@ -2183,8 +2025,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           color: _Zal.rose.withOpacity(0.25),
           borderRadius: BorderRadius.circular(12),
         ),
-        child:
-        const Icon(Icons.delete_outline_rounded, color: _Zal.rose, size: 18),
+        child: const Icon(Icons.delete_outline_rounded,
+            color: _Zal.rose, size: 18),
       ),
       confirmDismiss: (_) async {
         return _confirmDialog(
@@ -2241,7 +2083,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             const SizedBox(width: 2),
             Text('ккал',
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.5), fontSize: 10)),
+                    color: Colors.white.withOpacity(0.5),
+                    fontSize: 10)),
           ],
         ),
       ),
@@ -2338,16 +2181,17 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             ])),
                     const SizedBox(height: 2),
                     Text(
-                        '${summary.calories.round()} / ${goals.calories.round()} ккал',
-                        style: GoogleFonts.inter(
-                            color: over
-                                ? _Zal.rose
-                                : Colors.white.withOpacity(0.6),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures()
-                            ])),
+                      '${summary.calories.round()} / ${goals.calories.round()} ккал',
+                      style: GoogleFonts.inter(
+                          color: over
+                              ? _Zal.rose
+                              : Colors.white.withOpacity(0.6),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [
+                            ui.FontFeature.tabularFigures()
+                          ]),
+                    ),
                   ],
                 ),
               ),
@@ -2440,14 +2284,14 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  03 · ЗДОРОВЬЕ И СЕЗОН
+  //  02 · ЗДОРОВЬЕ И СЕЗОН
   // ═════════════════════════════════════════════════════════
   Widget _healthSection() {
     final wellness = context.watch<WellnessProvider>();
     final seasonCount = wellness.seasonalNow.length;
     final dailyProduct = wellness.productOfDay;
     return _SectionBlock(
-      number: '03',
+      number: '02',
       title: 'Здоровье',
       subtitle: 'Сезон и продукт дня',
       accent: _Zal.sage,
@@ -2592,7 +2436,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                 letterSpacing: 1.2)),
                         const SizedBox(width: 6),
                         SeasonPill(
-                            month: wellness.currentMonth, dark: true),
+                            month: wellness.currentMonth,
+                            dark: true),
                         const Spacer(),
                         InkWell(
                           borderRadius: BorderRadius.circular(8),
@@ -2771,7 +2616,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final starting = wellness.startingNextMonth.take(6).toList();
     final seasonal = wellness.seasonalNow.take(8).toList();
     final month = wellness.currentMonth;
-
     if (seasonal.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -2782,7 +2626,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 fontStyle: FontStyle.italic)),
       );
     }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3735,6 +3578,7 @@ class _SectionBlock extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
   final List<Widget> children;
+
   const _SectionBlock({
     required this.number,
     required this.title,
@@ -3814,17 +3658,18 @@ class _SectionBlock extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 11, vertical: 8),
                       child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(label,
-                                style: GoogleFonts.inter(
-                                    color: _Zal.ink,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700)),
-                            const SizedBox(width: 5),
-                            const Icon(Icons.arrow_outward_rounded,
-                                color: _Zal.muted, size: 12),
-                          ]),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(label,
+                              style: GoogleFonts.inter(
+                                  color: _Zal.ink,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700)),
+                          const SizedBox(width: 5),
+                          const Icon(Icons.arrow_outward_rounded,
+                              color: _Zal.muted, size: 12),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -3843,6 +3688,7 @@ class _PressCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color color;
   final EdgeInsets padding;
+
   const _PressCard({
     required this.child,
     this.onTap,
@@ -3866,9 +3712,10 @@ class _PressCard extends StatelessWidget {
         child: Ink(
           padding: padding,
           decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _Zal.line, width: 1)),
+            color: color,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _Zal.line, width: 1),
+          ),
           child: child,
         ),
       ),
@@ -3880,6 +3727,7 @@ class _ProgressTrack extends StatelessWidget {
   final double value;
   final Color color, trackColor;
   final double height;
+
   const _ProgressTrack({
     required this.value,
     required this.color,
@@ -3903,8 +3751,9 @@ class _ProgressTrack extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 width: constraints.maxWidth * progress,
                 decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(99)),
+                  color: color,
+                  borderRadius: BorderRadius.circular(99),
+                ),
               ),
               if (progress > 0.025)
                 Positioned(
@@ -3914,11 +3763,12 @@ class _ProgressTrack extends StatelessWidget {
                       .toDouble(),
                   top: height * 0.16,
                   child: Container(
-                      width: height * 0.68,
-                      height: height * 0.68,
-                      decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle)),
+                    width: height * 0.68,
+                    height: height * 0.68,
+                    decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle),
+                  ),
                 ),
             ],
           ),
@@ -3933,6 +3783,7 @@ class _ProgressRing extends StatelessWidget {
   final double size;
   final Color color, track;
   final String label;
+
   const _ProgressRing({
     required this.value,
     required this.size,
@@ -3985,6 +3836,7 @@ class _TinyIcon extends StatelessWidget {
   final IconData icon;
   final Color color;
   final Color background;
+
   const _TinyIcon(
       {required this.icon,
         required this.color,
@@ -4009,8 +3861,8 @@ class _AppImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
   final Widget? fallback;
-  const _AppImage(
-      {this.path, this.fit = BoxFit.cover, this.fallback});
+
+  const _AppImage({this.path, this.fit = BoxFit.cover, this.fallback});
 
   @override
   Widget build(BuildContext context) {
@@ -4038,6 +3890,7 @@ class _AppImage extends StatelessWidget {
 class _SheetFrame extends StatelessWidget {
   final Widget child;
   final double heightFactor;
+
   const _SheetFrame(
       {required this.child, required this.heightFactor});
 
@@ -4046,14 +3899,16 @@ class _SheetFrame extends StatelessWidget {
     return Container(
       height: MediaQuery.sizeOf(context).height * heightFactor,
       decoration: const BoxDecoration(
-          color: _Zal.canvas,
-          borderRadius:
-          BorderRadius.vertical(top: Radius.circular(30))),
+        color: _Zal.canvas,
+        borderRadius:
+        BorderRadius.vertical(top: Radius.circular(30)),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-            padding: const EdgeInsets.fromLTRB(19, 10, 19, 10),
-            child: child),
+          padding: const EdgeInsets.fromLTRB(19, 10, 19, 10),
+          child: child,
+        ),
       ),
     );
   }
@@ -4061,14 +3916,16 @@ class _SheetFrame extends StatelessWidget {
 
 class _SheetHandle extends StatelessWidget {
   const _SheetHandle();
+
   @override
   Widget build(BuildContext context) => Center(
     child: Container(
-        width: 38,
-        height: 4,
-        decoration: BoxDecoration(
-            color: _Zal.line,
-            borderRadius: BorderRadius.circular(5))),
+      width: 38,
+      height: 4,
+      decoration: BoxDecoration(
+          color: _Zal.line,
+          borderRadius: BorderRadius.circular(5)),
+    ),
   );
 }
 
@@ -4099,7 +3956,8 @@ class _SettingsAction extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          padding:
+          const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
           child: Row(
             children: [
               Container(
@@ -4119,10 +3977,9 @@ class _SettingsAction extends StatelessWidget {
                     Text(
                       title,
                       style: GoogleFonts.inter(
-                        color: _Zal.ink,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
+                          color: _Zal.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -4130,9 +3987,7 @@ class _SettingsAction extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 10,
-                      ),
+                          color: _Zal.muted, fontSize: 10),
                     ),
                   ],
                 ),
@@ -4174,10 +4029,9 @@ class _BackgroundPickerSheet extends StatelessWidget {
           Text(
             'Фон экрана питания',
             style: GoogleFonts.manrope(
-              color: _Zal.ink,
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-            ),
+                color: _Zal.ink,
+                fontSize: 21,
+                fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           Text(
@@ -4242,10 +4096,9 @@ class _BackgroundPickerSheet extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800),
                                 ),
                               ),
                               if (isSelected)
@@ -4284,21 +4137,12 @@ class _BackgroundPickerSheet extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 //  SUPPORTING DATA / PAINTERS
 // ═══════════════════════════════════════════════════════════════════
-class _MacroCol {
-  final String label;
-  final double cur;
-  final double goal;
-  final Color color;
-  _MacroCol(this.label, this.cur, this.goal, this.color);
-  double get pct =>
-      goal > 0 ? (cur / goal).clamp(0.0, 1.0).toDouble() : 0.0;
-}
-
 class _HeroGaugePainter extends CustomPainter {
   final double percent;
   final Color color;
   final Color glowColor;
   final Color background;
+
   const _HeroGaugePainter({
     required this.percent,
     required this.color,
@@ -4367,6 +4211,7 @@ class _RingletPainter extends CustomPainter {
   final double percent;
   final Color color;
   final Color background;
+
   const _RingletPainter({
     required this.percent,
     required this.color,
@@ -4412,6 +4257,7 @@ class _DashedBorderPainter extends CustomPainter {
   final double dash;
   final double gap;
   final double stroke;
+
   const _DashedBorderPainter({
     required this.color,
     this.radius = 14,

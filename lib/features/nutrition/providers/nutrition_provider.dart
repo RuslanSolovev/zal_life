@@ -313,6 +313,8 @@ class NutritionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+
+
   // ==================== ПРОДУКТЫ ====================
   List<FoodProduct> searchProducts(String query) {
     final q = query.toLowerCase();
@@ -765,6 +767,44 @@ class NutritionProvider extends ChangeNotifier {
   Future<void> removeMealItem(String mealId) async {
     await _db.delete('plan_meals', where: 'id = ?', whereArgs: [mealId]);
     _planMeals.removeWhere((m) => m.id == mealId);
+    notifyListeners();
+  }
+
+  // 🆕 НОВЫЙ МЕТОД: Обновление порций/граммов существующего приема пищи
+  Future<void> updateMealItem(
+      String mealId, {
+        double? portions,
+        String? note,
+      }) async {
+    final index = _planMeals.indexWhere((m) => m.id == mealId);
+    if (index == -1) return;
+
+    final oldMeal = _planMeals[index];
+    final updatedMeal = PlanMeal(
+      id: oldMeal.id,
+      dayId: oldMeal.dayId,
+      mealType: oldMeal.mealType,
+      templateId: oldMeal.templateId,
+      portions: portions ?? oldMeal.portions,
+      alternatives: oldMeal.alternatives,
+      isCompleted: oldMeal.isCompleted,
+      actualGrams: oldMeal.actualGrams,
+      note: note ?? oldMeal.note,
+      targetCalories: oldMeal.targetCalories,
+      targetProtein: oldMeal.targetProtein,
+      targetFat: oldMeal.targetFat,
+      targetCarbs: oldMeal.targetCarbs,
+    );
+
+    final updateMap = <String, dynamic>{};
+    if (portions != null) updateMap['portions'] = portions;
+    if (note != null) updateMap['note'] = note;
+
+    if (updateMap.isNotEmpty) {
+      await _db.update('plan_meals', updateMap, where: 'id = ?', whereArgs: [mealId]);
+    }
+
+    _planMeals[index] = updatedMeal;
     notifyListeners();
   }
 

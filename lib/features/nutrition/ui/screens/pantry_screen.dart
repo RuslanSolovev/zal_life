@@ -1,51 +1,71 @@
+
 // features/nutrition/ui/screens/pantry_screen.dart
+
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 import '../widgets/transfer_to_shopping_sheet.dart';
 import 'add_pantry_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN TOKENS
+// ZAL LIFE — PANTRY
+// Editorial / Premium / Warm minimalism
 // ═══════════════════════════════════════════════════════════════════
-class _Palette {
-  static const bg = Color(0xFFF7F6F2);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF243A32);
-  static const textMuted = Color(0xFF7C8982);
-  static const green = Color(0xFF3E6A55);
-  static const greenSoft = Color(0xFFE7EFE5);
-  static const peach = Color(0xFFC4886A);
-  static const peachSoft = Color(0xFFF6E8DF);
-  static const pink = Color(0xFFBB8F9D);
-  static const pinkSoft = Color(0xFFF3E6EA);
-  static const brown = Color(0xFFA0764C);
-  static const brownSoft = Color(0xFFF4EBDF);
-  static const sky = Color(0xFF7E9DC6);
-  static const skySoft = Color(0xFFE9F0F8);
-  static const amber = Color(0xFFE0A93F);
-  static const divider = Color(0xFFE7EAE3);
+
+class _P {
+  static const bg = Color(0xFFF5F4EF);
+  static const white = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF202C27);
+  static const muted = Color(0xFF89918B);
+  static const line = Color(0xFFE9E9E2);
+
+  static const green = Color(0xFF315D4A);
+  static const greenLight = Color(0xFFE7EEE7);
+
+  static const orange = Color(0xFFC77F5D);
+  static const orangeLight = Color(0xFFF5E9E1);
+
+  static const red = Color(0xFFB96F7D);
+  static const redLight = Color(0xFFF5E8EB);
+
+  static const blue = Color(0xFF7396B8);
+  static const blueLight = Color(0xFFE9EFF5);
+
+  static const gold = Color(0xFFB38A4E);
+  static const goldLight = Color(0xFFF3EDE1);
 }
 
-class _Dark {
-  static const top = Color(0xFF2B3A32);
-  static const bottom = Color(0xFF1B2027);
+class _Scale {
+  final double value;
+
+  _Scale(BuildContext context)
+      : value = (MediaQuery.sizeOf(context).width / 390).clamp(0.86, 1.16);
+
+  double call(double v) => v * value;
 }
 
-class _R {
-  final double scale;
-  _R(BuildContext context)
-      : scale = (MediaQuery.sizeOf(context).width / 390).clamp(0.85, 1.2);
-  double s(double v) => v * scale;
-  double fs(double v) => v * scale;
+TextStyle _font({
+  double size = 14,
+  FontWeight weight = FontWeight.w500,
+  Color color = _P.ink,
+  double height = 1.15,
+  double spacing = 0,
+}) {
+  return GoogleFonts.inter(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: spacing,
+  );
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  HELPERS
-// ═══════════════════════════════════════════════════════════════════
 String _fmtNum(double v) {
   if (v == v.roundToDouble()) return v.toStringAsFixed(0);
   final s = v.toStringAsFixed(2);
@@ -60,43 +80,83 @@ String _timesWord(int n) =>
 
 String _categoryToAisle(String category) {
   switch (category) {
-    case 'vegetables': return 'Овощи';
-    case 'fruits': return 'Фрукты';
-    case 'meat': return 'Мясо';
-    case 'fish': return 'Рыба';
-    case 'dairy': return 'Молочка';
-    case 'bakery': case 'grains': return 'Бакалея';
-    case 'drinks': return 'Напитки';
-    case 'sweets': return 'Сладости';
-    case 'sauces': return 'Соусы';
-    default: return 'Другое';
+    case 'vegetables':
+      return 'Овощи';
+    case 'fruits':
+      return 'Фрукты';
+    case 'meat':
+      return 'Мясо';
+    case 'fish':
+      return 'Рыба';
+    case 'dairy':
+      return 'Молочка';
+    case 'bakery':
+    case 'grains':
+      return 'Бакалея';
+    case 'drinks':
+      return 'Напитки';
+    case 'sweets':
+      return 'Сладости';
+    case 'sauces':
+      return 'Соусы';
+    default:
+      return 'Другое';
   }
 }
 
 String _aisleEmoji(String aisle) {
   switch (aisle) {
-    case 'Овощи': return '🥬'; case 'Фрукты': return '🍎';
-    case 'Мясо': return '🥩'; case 'Рыба': return '🐟';
-    case 'Молочка': return '🥛'; case 'Хлеб': return '🥐';
-    case 'Бакалея': return '🌾'; case 'Заморозка': return '🧊';
-    case 'Напитки': return '☕'; case 'Сладости': return '🍫';
-    case 'Соусы': return '🧂'; default: return '🍽️';
+    case 'Овощи':
+      return '🥬';
+    case 'Фрукты':
+      return '🍎';
+    case 'Мясо':
+      return '🥩';
+    case 'Рыба':
+      return '🐟';
+    case 'Молочка':
+      return '🥛';
+    case 'Хлеб':
+      return '🥐';
+    case 'Бакалея':
+      return '🌾';
+    case 'Заморозка':
+      return '🧊';
+    case 'Напитки':
+      return '☕';
+    case 'Сладости':
+      return '🍫';
+    case 'Соусы':
+      return '🧂';
+    default:
+      return '🍽️';
   }
 }
 
 Color _aisleAccent(String aisle) {
   switch (aisle) {
-    case 'Овощи': return const Color(0xFF6C9E88);
-    case 'Фрукты': return const Color(0xFFFF8A65);
-    case 'Мясо': return const Color(0xFFFF6B8B);
-    case 'Рыба': return const Color(0xFF7EA8C6);
-    case 'Молочка': return const Color(0xFFE8B858);
-    case 'Хлеб': return const Color(0xFFD4A04A);
-    case 'Бакалея': return const Color(0xFFA5C9AF);
-    case 'Напитки': return const Color(0xFF6C9E88);
-    case 'Сладости': return const Color(0xFFFF6B8B);
-    case 'Соусы': return const Color(0xFFEF9563);
-    default: return const Color(0xFF8E949B);
+    case 'Овощи':
+      return const Color(0xFF6C9E88);
+    case 'Фрукты':
+      return const Color(0xFFFF8A65);
+    case 'Мясо':
+      return const Color(0xFFFF6B8B);
+    case 'Рыба':
+      return const Color(0xFF7EA8C6);
+    case 'Молочка':
+      return const Color(0xFFE0B65F);
+    case 'Хлеб':
+      return const Color(0xFFD4A04A);
+    case 'Бакалея':
+      return const Color(0xFF8DAE96);
+    case 'Напитки':
+      return const Color(0xFF6C9E88);
+    case 'Сладости':
+      return const Color(0xFFFF6B8B);
+    case 'Соусы':
+      return const Color(0xFFEF9563);
+    default:
+      return const Color(0xFF8E949B);
   }
 }
 
@@ -105,20 +165,29 @@ String _dayLabel(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
+
   if (diff == 0) return 'Сегодня';
   if (diff == 1) return 'Вчера';
-  return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+
+  return '${d.day.toString().padLeft(2, '0')}.'
+      '${d.month.toString().padLeft(2, '0')}.'
+      '${d.year}';
 }
 
 String _shortDate(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+    '${d.day.toString().padLeft(2, '0')}.'
+        '${d.month.toString().padLeft(2, '0')}';
 
 // ═══════════════════════════════════════════════════════════════════
-//  АГРЕГАТЫ
+// DATA AGGREGATES
 // ═══════════════════════════════════════════════════════════════════
+
 class _CatalogEntry {
-  final String key, name, emoji;
+  final String key;
+  final String name;
+  final String emoji;
   final String? productId;
+
   int count = 0;
   double totalSpent = 0;
   double lastQty = 1;
@@ -128,36 +197,46 @@ class _CatalogEntry {
   String? category;
   String? fallback;
   DateTime lastAt = DateTime(2000);
+
   _CatalogEntry({
-    required this.key, required this.name,
-    required this.emoji, required this.productId,
+    required this.key,
+    required this.name,
+    required this.emoji,
+    required this.productId,
   });
 }
 
 class _ProductStat {
-  final String name, emoji;
+  final String name;
+  final String emoji;
+
   int count = 0;
   double spent = 0;
   double lastQty = 0;
   String unit = '';
   DateTime lastAt = DateTime(2000);
+
   _ProductStat({required this.name, required this.emoji});
 }
 
 class _AisleStat {
   final String aisle;
+
   int count = 0;
   double spent = 0;
   String topProduct = '';
   double topSpent = 0;
+
   _AisleStat(this.aisle);
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  SCREEN
+// SCREEN
 // ═══════════════════════════════════════════════════════════════════
+
 class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
+
   @override
   State<PantryScreen> createState() => _PantryScreenState();
 }
@@ -166,17 +245,13 @@ class _PantryScreenState extends State<PantryScreen>
     with TickerProviderStateMixin {
   late final TabController _tab = TabController(length: 3, vsync: this);
 
-  // кладовая
   final _stockSearch = TextEditingController();
-  int _stockFilter = 0; // 0 все · 1 скоро · 2 испорчено
-
-  // история
-  int _period = 2;      // 0 неделя · 1 месяц · 2 всё
-  int _historyMode = 0; // 0 дни · 1 продукты · 2 отделы
-
-  // база
   final _catalogSearch = TextEditingController();
-  int _catalogSort = 0; // 0 чаще · 1 недавние · 2 а-я
+
+  int _stockFilter = 0;
+  int _period = 2;
+  int _historyMode = 0;
+  int _catalogSort = 0;
 
   @override
   void dispose() {
@@ -188,120 +263,35 @@ class _PantryScreenState extends State<PantryScreen>
 
   @override
   Widget build(BuildContext context) {
-    final r = _R(context);
+    final s = _Scale(context);
     final provider = context.watch<NutritionProvider>();
+
     final pantry = provider.pantryItems;
-    final bought =
-    provider.shoppingItems.where((i) => i.isBought).toList();
-    final expiring = pantry
-        .where((i) => i.daysUntilExpiry >= 0 && i.daysUntilExpiry <= 3)
-        .length;
+    final bought = provider.shoppingItems.where((i) => i.isBought).toList();
+    final expiring =
+        pantry.where((i) => i.daysUntilExpiry >= 0 && i.daysUntilExpiry <= 3).length;
+    final expired = pantry.where((i) => i.daysUntilExpiry < 0).length;
 
     return Scaffold(
-      backgroundColor: _Palette.bg,
+      backgroundColor: _P.bg,
       body: Column(
         children: [
-          // ── ШАПКА ──
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [_Dark.top, _Dark.bottom],
-              ),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(28),
-                bottomRight: Radius.circular(28),
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(r.s(16), r.s(8), r.s(16), r.s(10)),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        _glassBtn(Icons.arrow_back_rounded,
-                                () => Navigator.pop(context), r),
-                        SizedBox(width: r.s(12)),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('КЛАДОВАЯ',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white.withOpacity(0.55),
-                                    fontSize: r.fs(10),
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.6,
-                                  )),
-                              Text('Полки · история · база',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white, fontSize: r.fs(17),
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.4,
-                                  )),
-                            ],
-                          ),
-                        ),
-                        _glassBtn(Icons.add_rounded,
-                                () => _openAdd(provider), r),
-                      ],
-                    ),
-                    SizedBox(height: r.s(12)),
-                    Row(
-                      children: [
-                        _headChip('🧺', '${pantry.length}', 'на полках',
-                            Colors.white, r),
-                        SizedBox(width: r.s(8)),
-                        _headChip('⏳', '$expiring', 'скоро испортятся',
-                            expiring > 0
-                                ? const Color(0xFFFF8A65)
-                                : Colors.white, r),
-                        SizedBox(width: r.s(8)),
-                        _headChip('🛒', '${bought.length}', 'куплено всего',
-                            const Color(0xFF3DDC84), r),
-                      ],
-                    ),
-                    SizedBox(height: r.s(12)),
-                    TabBar(
-                      controller: _tab,
-                      dividerColor: Colors.transparent,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicatorPadding:
-                      EdgeInsets.symmetric(horizontal: r.s(3), vertical: r.s(5)),
-                      indicator: BoxDecoration(
-                        color: Colors.white.withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(100),
-                        border: Border.all(
-                            color: Colors.white.withOpacity(0.22)),
-                      ),
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white.withOpacity(0.55),
-                      labelStyle: GoogleFonts.inter(
-                          fontSize: r.fs(12), fontWeight: FontWeight.w700),
-                      unselectedLabelStyle: GoogleFonts.inter(
-                          fontSize: r.fs(12), fontWeight: FontWeight.w600),
-                      tabs: const [
-                        Tab(text: 'Кладовая'),
-                        Tab(text: 'История'),
-                        Tab(text: 'База'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          _topSection(
+            provider: provider,
+            pantryCount: pantry.length,
+            boughtCount: bought.length,
+            expiringCount: expiring,
+            expiredCount: expired,
+            s: s,
           ),
-          // ── ВКЛАДКИ ──
           Expanded(
             child: TabBarView(
               controller: _tab,
               physics: const BouncingScrollPhysics(),
               children: [
-                _stockTab(provider, r),
-                _historyTab(provider, r),
-                _catalogTab(provider, r),
+                _stockTab(provider, s),
+                _historyTab(provider, s),
+                _catalogTab(provider, s),
               ],
             ),
           ),
@@ -310,252 +300,550 @@ class _PantryScreenState extends State<PantryScreen>
     );
   }
 
-  Widget _headChip(
-      String emoji, String value, String label, Color color, _R r) {
-    return Expanded(
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: r.s(8), horizontal: r.s(8)),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(r.s(12)),
-          border: Border.all(color: Colors.white.withOpacity(0.12)),
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(emoji, style: TextStyle(fontSize: r.fs(11))),
-                SizedBox(width: r.s(4)),
-                Text(value,
-                    style: GoogleFonts.inter(
-                      color: color, fontSize: r.fs(15),
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    )),
-              ],
-            ),
-            SizedBox(height: r.s(2)),
-            Text(label,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  color: Colors.white.withOpacity(0.55),
-                  fontSize: r.fs(8), fontWeight: FontWeight.w600,
-                )),
-          ],
-        ),
-      ),
-    );
-  }
+  // ═════════════════════════════════════════════════════════════════
+  // TOP AREA
+  // ═════════════════════════════════════════════════════════════════
 
-  Widget _glassBtn(IconData icon, VoidCallback onTap, _R r) {
-    return _TapScale(
-      onTap: onTap,
-      child: Container(
-        width: r.s(40), height: r.s(40),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.12),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
-        ),
-        child: Icon(icon, color: Colors.white, size: r.s(18)),
-      ),
-    );
-  }
-
-  void _openAdd(NutritionProvider provider) {
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => ChangeNotifierProvider.value(
-        value: provider,
-        child: const AddPantryScreen(),
-      ),
-    ));
-  }
-
-  void _snack(String text, Color color) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text,
-          style: GoogleFonts.inter(
-              fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 2),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    ));
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  ВКЛАДКА 1 — КЛАДОВАЯ
-  // ═══════════════════════════════════════════════════════════════
-  Widget _stockTab(NutritionProvider provider, _R r) {
-    final all = provider.pantryItems;
-    final query = _stockSearch.text.trim().toLowerCase();
-    var items = all.where((i) {
-      if (query.isNotEmpty &&
-          !i.displayName.toLowerCase().contains(query)) return false;
-      if (_stockFilter == 1) {
-        return i.daysUntilExpiry >= 0 && i.daysUntilExpiry <= 3;
-      }
-      if (_stockFilter == 2) return i.daysUntilExpiry < 0;
-      return true;
-    }).toList()
-      ..sort((a, b) {
-        final ae = a.expiresAt, be = b.expiresAt;
-        if (ae == null && be == null) return 0;
-        if (ae == null) return 1;
-        if (be == null) return -1;
-        return ae.compareTo(be);
-      });
-
-    final expiredCount = all.where((i) => i.daysUntilExpiry < 0).length;
-    final soonCount = all
-        .where((i) => i.daysUntilExpiry >= 0 && i.daysUntilExpiry <= 3)
-        .length;
-
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(14), r.s(16), 0),
-          child: _searchField(_stockSearch, 'Поиск на полках…', r),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(10), r.s(16), r.s(6)),
-          child: Row(
+  Widget _topSection({
+    required NutritionProvider provider,
+    required int pantryCount,
+    required int boughtCount,
+    required int expiringCount,
+    required int expiredCount,
+    required _Scale s,
+  }) {
+    return Container(
+      color: _P.bg,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(s(20), s(8), s(20), s(12)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _filterChip('Все ${all.length}', _stockFilter == 0,
-                  _Palette.green, () => setState(() => _stockFilter = 0), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('Скоро $soonCount', _stockFilter == 1,
-                  _Palette.peach, () => setState(() => _stockFilter = 1), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('Испорчено $expiredCount', _stockFilter == 2,
-                  _Palette.pink, () => setState(() => _stockFilter = 2), r),
+              Row(
+                children: [
+                  _roundButton(
+                    Icons.arrow_back_rounded,
+                        () => Navigator.pop(context),
+                    s,
+                  ),
+                  const Spacer(),
+                  Text(
+                    'ZAL LIFE  /  NUTRITION',
+                    style: _font(
+                      size: s(9),
+                      weight: FontWeight.w800,
+                      color: _P.muted,
+                      spacing: 1.6,
+                    ),
+                  ),
+                  const Spacer(),
+                  _roundButton(
+                    Icons.add_rounded,
+                        () => _openAdd(provider),
+                    s,
+                    filled: true,
+                  ),
+                ],
+              ),
+              SizedBox(height: s(22)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'МОЁ ПРОСТРАНСТВО',
+                          style: _font(
+                            size: s(9),
+                            weight: FontWeight.w800,
+                            color: _P.green,
+                            spacing: 1.7,
+                          ),
+                        ),
+                        SizedBox(height: s(5)),
+                        Text(
+                          'Кладовая',
+                          style: GoogleFonts.playfairDisplay(
+                            fontSize: s(34),
+                            fontWeight: FontWeight.w600,
+                            color: _P.ink,
+                            height: 1.0,
+                            letterSpacing: -1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: EdgeInsets.only(bottom: s(3)),
+                    child: Text(
+                      '${pantryCount.toString().padLeft(2, '0')} ITEMS',
+                      style: _font(
+                        size: s(9),
+                        weight: FontWeight.w800,
+                        color: _P.muted,
+                        spacing: 1.1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: s(18)),
+              _summaryStrip(
+                pantryCount: pantryCount,
+                expiringCount: expiringCount,
+                expiredCount: expiredCount,
+                boughtCount: boughtCount,
+                s: s,
+              ),
+              SizedBox(height: s(18)),
+              _tabs(s),
             ],
           ),
         ),
-        Expanded(
-          child: items.isEmpty
-              ? _empty('🧺', 'Полки пусты',
-              'Покупки из списка попадают сюда автоматически', r)
-              : ListView.separated(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(r.s(16), r.s(6), r.s(16), r.s(100)),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => SizedBox(height: r.s(8)),
-            itemBuilder: (_, i) => _stockTile(items[i], provider, r),
+      ),
+    );
+  }
+
+  Widget _summaryStrip({
+    required int pantryCount,
+    required int expiringCount,
+    required int expiredCount,
+    required int boughtCount,
+    required _Scale s,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: s(14), horizontal: s(13)),
+      decoration: BoxDecoration(
+        color: _P.white,
+        borderRadius: BorderRadius.circular(s(18)),
+        border: Border.all(color: _P.line),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _summaryMetric(
+              icon: '◉',
+              value: '$pantryCount',
+              label: 'НА ПОЛКАХ',
+              color: _P.green,
+              s: s,
+            ),
+          ),
+          _verticalDivider(s),
+          Expanded(
+            child: _summaryMetric(
+              icon: '◷',
+              value: '$expiringCount',
+              label: 'СКОРО',
+              color: expiringCount > 0 ? _P.orange : _P.muted,
+              s: s,
+            ),
+          ),
+          _verticalDivider(s),
+          Expanded(
+            child: _summaryMetric(
+              icon: '✓',
+              value: '$boughtCount',
+              label: 'КУПЛЕНО',
+              color: _P.blue,
+              s: s,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryMetric({
+    required String icon,
+    required String value,
+    required String label,
+    required Color color,
+    required _Scale s,
+  }) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              icon,
+              style: _font(size: s(12), weight: FontWeight.w800, color: color),
+            ),
+            SizedBox(width: s(5)),
+            Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: s(19),
+                fontWeight: FontWeight.w800,
+                color: _P.ink,
+                letterSpacing: -0.8,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: s(3)),
+        Text(
+          label,
+          style: _font(
+            size: s(8),
+            weight: FontWeight.w800,
+            color: _P.muted,
+            spacing: 0.8,
           ),
         ),
       ],
     );
   }
 
-  // pantry_screen.dart — замени метод _stockTile целиком
-  Widget _stockTile(PantryItem item, NutritionProvider provider, _R r) {
+  Widget _verticalDivider(_Scale s) {
+    return Container(
+      height: s(34),
+      width: 1,
+      color: _P.line,
+    );
+  }
+
+  Widget _tabs(_Scale s) {
+    return Container(
+      padding: EdgeInsets.all(s(4)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAEAE3),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: TabBar(
+        controller: _tab,
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: _P.white,
+          borderRadius: BorderRadius.circular(11),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.055),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        labelColor: _P.ink,
+        unselectedLabelColor: _P.muted,
+        labelStyle: _font(size: s(11), weight: FontWeight.w800),
+        unselectedLabelStyle: _font(size: s(11), weight: FontWeight.w600),
+        tabs: const [
+          Tab(text: 'Полки'),
+          Tab(text: 'История'),
+          Tab(text: 'Мои продукты'),
+        ],
+      ),
+    );
+  }
+
+  Widget _roundButton(
+      IconData icon,
+      VoidCallback onTap,
+      _Scale s, {
+        bool filled = false,
+      }) {
+    return _PressScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: s(42),
+        height: s(42),
+        decoration: BoxDecoration(
+          color: filled ? _P.green : _P.white,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: filled ? _P.green : _P.line,
+          ),
+          boxShadow: filled
+              ? [
+            BoxShadow(
+              color: _P.green.withOpacity(0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ]
+              : null,
+        ),
+        child: Icon(
+          icon,
+          color: filled ? Colors.white : _P.ink,
+          size: s(18),
+        ),
+      ),
+    );
+  }
+
+  void _openAdd(NutritionProvider provider) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const AddPantryScreen(),
+        ),
+      ),
+    );
+  }
+
+  void _snack(String text, Color color) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            text,
+            style: _font(
+              size: 13,
+              weight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+          backgroundColor: color,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      );
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // STOCK TAB
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _stockTab(NutritionProvider provider, _Scale s) {
+    final all = provider.pantryItems;
+    final query = _stockSearch.text.trim().toLowerCase();
+
+    var items = all.where((item) {
+      if (query.isNotEmpty &&
+          !item.displayName.toLowerCase().contains(query)) {
+        return false;
+      }
+
+      if (_stockFilter == 1) {
+        return item.daysUntilExpiry >= 0 && item.daysUntilExpiry <= 3;
+      }
+
+      if (_stockFilter == 2) return item.daysUntilExpiry < 0;
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        final ae = a.expiresAt;
+        final be = b.expiresAt;
+
+        if (ae == null && be == null) return 0;
+        if (ae == null) return 1;
+        if (be == null) return -1;
+
+        return ae.compareTo(be);
+      });
+
+    final expiredCount = all.where((i) => i.daysUntilExpiry < 0).length;
+    final soonCount =
+        all.where((i) => i.daysUntilExpiry >= 0 && i.daysUntilExpiry <= 3).length;
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(s(20), s(16), s(20), s(12)),
+          child: _searchField(
+            _stockSearch,
+            'Найти продукт на полках',
+            s,
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: s(20)),
+          child: Row(
+            children: [
+              _filterChip(
+                'Все',
+                all.length,
+                _stockFilter == 0,
+                _P.green,
+                    () => setState(() => _stockFilter = 0),
+                s,
+              ),
+              SizedBox(width: s(7)),
+              _filterChip(
+                'Скоро',
+                soonCount,
+                _stockFilter == 1,
+                _P.orange,
+                    () => setState(() => _stockFilter = 1),
+                s,
+              ),
+              SizedBox(width: s(7)),
+              _filterChip(
+                'Срок истёк',
+                expiredCount,
+                _stockFilter == 2,
+                _P.red,
+                    () => setState(() => _stockFilter = 2),
+                s,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: s(12)),
+        Expanded(
+          child: items.isEmpty
+              ? _empty(
+            '🧺',
+            query.isNotEmpty ? 'Ничего не найдено' : 'Пока пусто',
+            query.isNotEmpty
+                ? 'Попробуй изменить запрос'
+                : 'Добавь продукты вручную или перенеси купленное из списка покупок',
+            s,
+            actionLabel: query.isEmpty ? 'Добавить продукт' : null,
+            onAction: query.isEmpty ? () => _openAdd(provider) : null,
+          )
+              : ListView.separated(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(s(20), s(2), s(20), s(110)),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => SizedBox(height: s(8)),
+            itemBuilder: (_, i) => _stockTile(items[i], provider, s),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stockTile(PantryItem item, NutritionProvider provider, _Scale s) {
     final product =
         provider.products.where((p) => p.id == item.productId).firstOrNull;
+
     final emoji = product?.categoryEmoji ?? '📦';
     final days = item.daysUntilExpiry;
     final expired = days < 0;
     final urgent = days >= 0 && days <= 1;
     final soon = days >= 0 && days <= 3;
+
     final accent = expired
-        ? _Palette.pink
+        ? _P.red
         : urgent
-        ? const Color(0xFFFF8A65)
+        ? _P.orange
         : soon
-        ? _Palette.amber
-        : _Palette.green;
-    final expiryText = item.expiresAt == null
-        ? 'без срока'
+        ? _P.gold
+        : _P.green;
+
+    final status = item.expiresAt == null
+        ? 'Срок хранения не указан'
         : expired
-        ? '⚠️ срок истёк'
+        ? 'Срок годности истёк'
         : days == 0
-        ? '🔥 сегодня последний день'
-        : '⏳ ещё $days дн. · до ${_shortDate(item.expiresAt!)}';
+        ? 'Лучше использовать сегодня'
+        : days == 1
+        ? 'Остался 1 день'
+        : 'Ещё $days дн. · до ${_shortDate(item.expiresAt!)}';
 
     return Dismissible(
       key: Key('stock_${item.id}'),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: EdgeInsets.only(right: r.s(20)),
+        padding: EdgeInsets.only(right: s(22)),
         decoration: BoxDecoration(
-          color: _Palette.pinkSoft,
-          borderRadius: BorderRadius.circular(r.s(18)),
+          color: _P.redLight,
+          borderRadius: BorderRadius.circular(s(17)),
         ),
-        child:
-        Icon(Icons.delete_rounded, color: _Palette.pink, size: r.s(22)),
+        child: Icon(Icons.delete_outline_rounded, color: _P.red, size: s(22)),
       ),
       confirmDismiss: (_) => _confirm(
-        'Убрать «${item.displayName}»?',
-        'Позиция исчезнет с полок (съел / выбросил).',
+        'Убрать продукт?',
+        '«${item.displayName}» исчезнет с полок.',
         'Убрать',
       ),
       onDismissed: (_) {
         provider.removeFromPantry(item.id);
         HapticFeedback.mediumImpact();
-        _snack('🗑️ «${item.displayName}» убран с полок', _Palette.pink);
+        _snack('«${item.displayName}» убран с полок', _P.red);
       },
       child: Container(
-        padding: EdgeInsets.all(r.s(12)),
+        padding: EdgeInsets.fromLTRB(s(12), s(12), s(10), s(12)),
         decoration: BoxDecoration(
-          color: _Palette.surface,
-          borderRadius: BorderRadius.circular(r.s(18)),
-          border: Border.all(
-              color: expired || soon
-                  ? accent.withOpacity(0.35)
-                  : Colors.white.withOpacity(0.95),
-              width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withOpacity(0.07),
-              blurRadius: 14, spreadRadius: -4, offset: const Offset(0, 5),
-            ),
-          ],
+          color: _P.white,
+          borderRadius: BorderRadius.circular(s(17)),
+          border: Border.all(color: _P.line),
         ),
         child: Row(
           children: [
             Container(
-              width: r.s(42), height: r.s(42),
+              width: s(46),
+              height: s(46),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(r.s(12)),
+                color: accent.withOpacity(0.11),
+                borderRadius: BorderRadius.circular(s(14)),
               ),
               alignment: Alignment.center,
-              child: Text(emoji, style: TextStyle(fontSize: r.s(20))),
+              child: Text(emoji, style: TextStyle(fontSize: s(21))),
             ),
-            SizedBox(width: r.s(10)),
+            SizedBox(width: s(12)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.displayName,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: _Palette.text, fontSize: r.fs(13),
-                        fontWeight: FontWeight.w600,
-                      )),
-                  SizedBox(height: r.s(2)),
-                  Text('${_fmtNum(item.quantity)} ${item.unit}',
-                      style: GoogleFonts.inter(
-                        color: _Palette.textMuted, fontSize: r.fs(11),
-                        fontWeight: FontWeight.w600,
-                      )),
-                  SizedBox(height: r.s(3)),
-                  Text(expiryText,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: accent, fontSize: r.fs(10),
-                        fontWeight: FontWeight.w700,
-                      )),
+                  Text(
+                    item.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _font(size: s(13), weight: FontWeight.w700),
+                  ),
+                  SizedBox(height: s(4)),
+                  Text(
+                    '${_fmtNum(item.quantity)} ${item.unit}',
+                    style: _font(size: s(11), color: _P.muted),
+                  ),
+                  SizedBox(height: s(6)),
+                  Row(
+                    children: [
+                      Container(
+                        width: s(5),
+                        height: s(5),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: s(5)),
+                      Expanded(
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _font(
+                            size: s(10),
+                            weight: FontWeight.w600,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            SizedBox(width: r.s(8)),
-            _TapScale(
-              onTap: () => showTransferToShoppingSheet(
+            SizedBox(width: s(8)),
+            _iconAction(
+              Icons.add_shopping_cart_rounded,
+              _P.blue,
+              _P.blueLight,
+                  () => showTransferToShoppingSheet(
                 context,
                 provider,
                 name: item.customName ?? item.displayName,
@@ -564,15 +852,7 @@ class _PantryScreenState extends State<PantryScreen>
                 unit: item.unit,
                 isUrgent: expired || urgent,
               ),
-              child: Container(
-                width: r.s(34), height: r.s(34),
-                decoration: BoxDecoration(
-                  color: _Palette.skySoft,
-                  borderRadius: BorderRadius.circular(r.s(10)),
-                ),
-                child: Icon(Icons.add_shopping_cart_rounded,
-                    color: _Palette.sky, size: r.s(16)),
-              ),
+              s,
             ),
           ],
         ),
@@ -580,228 +860,341 @@ class _PantryScreenState extends State<PantryScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  ВКЛАДКА 2 — ИСТОРИЯ
-  // ═══════════════════════════════════════════════════════════════
-  Widget _historyTab(NutritionProvider provider, _R r) {
+  // ═════════════════════════════════════════════════════════════════
+  // HISTORY TAB
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _historyTab(NutritionProvider provider, _Scale s) {
     final now = DateTime.now();
     final cutoff = _period == 0
         ? now.subtract(const Duration(days: 7))
         : _period == 1
         ? now.subtract(const Duration(days: 30))
         : null;
+
     final bought = provider.shoppingItems
         .where((i) =>
     i.isBought && (cutoff == null || i.createdAt.isAfter(cutoff)))
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    final totalSpent = bought.fold<double>(0, (s, i) => s + i.totalPrice);
+    final totalSpent =
+    bought.fold<double>(0, (sum, item) => sum + item.totalPrice);
 
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(14), r.s(16), 0),
+          padding: EdgeInsets.fromLTRB(s(20), s(16), s(20), s(12)),
           child: Row(
             children: [
-              _filterChip('7 дней', _period == 0, _Palette.green,
-                      () => setState(() => _period = 0), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('30 дней', _period == 1, _Palette.green,
-                      () => setState(() => _period = 1), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('Всё время', _period == 2, _Palette.green,
-                      () => setState(() => _period = 2), r),
+              _periodButton('7 дней', 0, s),
+              SizedBox(width: s(6)),
+              _periodButton('30 дней', 1, s),
+              SizedBox(width: s(6)),
+              _periodButton('Всё время', 2, s),
             ],
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(10), r.s(16), 0),
-          child: Container(
-            padding: EdgeInsets.all(r.s(16)),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [_Palette.green, Color(0xFF2D4A3E)],
-              ),
-              borderRadius: BorderRadius.circular(r.s(20)),
-              boxShadow: [
-                BoxShadow(
-                  color: _Palette.green.withOpacity(0.25),
-                  blurRadius: 16, spreadRadius: -4, offset: const Offset(0, 7),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('ПОТРАЧЕНО',
-                          style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: r.fs(9), fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                          )),
-                      SizedBox(height: r.s(4)),
-                      Text('${totalSpent.round()} ₽',
-                          style: GoogleFonts.inter(
-                            color: Colors.white, fontSize: r.fs(26),
-                            fontWeight: FontWeight.w800, letterSpacing: -1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          )),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text('${bought.length} ${_itemsWord(bought.length)}',
-                        style: GoogleFonts.inter(
-                          color: Colors.white, fontSize: r.fs(13),
-                          fontWeight: FontWeight.w700,
-                        )),
-                    SizedBox(height: r.s(2)),
-                    Text('за период',
-                        style: GoogleFonts.inter(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: r.fs(10),
-                        )),
-                  ],
-                ),
-              ],
-            ),
+          padding: EdgeInsets.symmetric(horizontal: s(20)),
+          child: _spendingCard(
+            totalSpent: totalSpent,
+            count: bought.length,
+            s: s,
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(10), r.s(16), r.s(6)),
+        SizedBox(height: s(14)),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: s(20)),
           child: Row(
             children: [
-              _filterChip('📅 По дням', _historyMode == 0, _Palette.peach,
-                      () => setState(() => _historyMode = 0), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('🧀 Продукты', _historyMode == 1, _Palette.peach,
-                      () => setState(() => _historyMode = 1), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('🏬 Отделы', _historyMode == 2, _Palette.peach,
-                      () => setState(() => _historyMode = 2), r),
+              _modeButton('По дням', 0, s),
+              SizedBox(width: s(7)),
+              _modeButton('Продукты', 1, s),
+              SizedBox(width: s(7)),
+              _modeButton('Категории', 2, s),
             ],
           ),
         ),
+        SizedBox(height: s(12)),
         Expanded(
           child: bought.isEmpty
-              ? _empty('🧾', 'Пока нет покупок',
-              'Отмечай купленное в списке — история соберётся здесь', r)
+              ? _empty(
+            '🧾',
+            'История пока пуста',
+            'Когда ты отметишь покупки, здесь появится статистика расходов',
+            s,
+          )
               : _historyMode == 0
-              ? _historyByDays(bought, provider, r)
+              ? _historyByDays(bought, provider, s)
               : _historyMode == 1
-              ? _historyByProducts(bought, provider, r)
-              : _historyByAisles(bought, provider, r),
+              ? _historyByProducts(bought, provider, s)
+              : _historyByAisles(bought, provider, s),
         ),
       ],
     );
   }
 
-  Widget _historyByDays(
-      List<ShoppingItem> bought, NutritionProvider provider, _R r) {
-    final groups = <String, List<ShoppingItem>>{};
-    for (final item in bought) {
-      groups.putIfAbsent(_dayLabel(item.createdAt), () => []).add(item);
-    }
-    final keys = groups.keys.toList();
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(r.s(16), r.s(4), r.s(16), r.s(100)),
-      itemCount: keys.length,
-      separatorBuilder: (_, __) => SizedBox(height: r.s(12)),
-      itemBuilder: (_, i) {
-        final day = keys[i];
-        final items = groups[day]!;
-        final dayTotal = items.fold<double>(0, (s, x) => s + x.totalPrice);
-        return Container(
+  Widget _periodButton(String label, int value, _Scale s) {
+    final selected = _period == value;
+
+    return Expanded(
+      child: _PressScale(
+        onTap: () => setState(() => _period = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: s(10)),
           decoration: BoxDecoration(
-            color: _Palette.surface,
-            borderRadius: BorderRadius.circular(r.s(18)),
-            border: Border.all(color: Colors.white.withOpacity(0.95)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 12, spreadRadius: -4, offset: const Offset(0, 4),
-              ),
-            ],
+            color: selected ? _P.green : _P.white,
+            borderRadius: BorderRadius.circular(s(11)),
+            border: Border.all(color: selected ? _P.green : _P.line),
           ),
-          child: Column(
+          child: Center(
+            child: Text(
+              label,
+              style: _font(
+                size: s(10),
+                weight: FontWeight.w700,
+                color: selected ? Colors.white : _P.muted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _spendingCard({
+    required double totalSpent,
+    required int count,
+    required _Scale s,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(s(18)),
+      decoration: BoxDecoration(
+        color: _P.green,
+        borderRadius: BorderRadius.circular(s(20)),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -s(12),
+            top: -s(25),
+            child: Container(
+              width: s(115),
+              height: s(115),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.08),
+                  width: s(22),
+                ),
+              ),
+            ),
+          ),
+          Row(
             children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(r.s(14), r.s(12), r.s(14), r.s(8)),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: r.s(10), vertical: r.s(5)),
-                      decoration: BoxDecoration(
-                        color: _Palette.peachSoft,
-                        borderRadius: BorderRadius.circular(r.s(8)),
+                    Text(
+                      'РАСХОДЫ ЗА ПЕРИОД',
+                      style: _font(
+                        size: s(9),
+                        weight: FontWeight.w800,
+                        color: Colors.white.withOpacity(0.65),
+                        spacing: 1.2,
                       ),
-                      child: Text(day,
-                          style: GoogleFonts.inter(
-                            color: _Palette.peach, fontSize: r.fs(11),
-                            fontWeight: FontWeight.w700,
-                          )),
                     ),
-                    SizedBox(width: r.s(8)),
-                    Text('${items.length} ${_itemsWord(items.length)}',
-                        style: GoogleFonts.inter(
-                          color: _Palette.textMuted, fontSize: r.fs(11),
-                        )),
-                    const Spacer(),
-                    if (dayTotal > 0)
-                      Text('${dayTotal.round()} ₽',
-                          style: GoogleFonts.inter(
-                            color: _Palette.green, fontSize: r.fs(13),
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          )),
+                    SizedBox(height: s(7)),
+                    Text(
+                      '${totalSpent.round()} ₽',
+                      style: GoogleFonts.inter(
+                        fontSize: s(29),
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: -1.3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ],
                 ),
               ),
+              Container(
+                width: 1,
+                height: s(42),
+                color: Colors.white.withOpacity(0.2),
+              ),
+              SizedBox(width: s(16)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$count',
+                    style: GoogleFonts.inter(
+                      fontSize: s(22),
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    _itemsWord(count),
+                    style: _font(
+                      size: s(10),
+                      color: Colors.white.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeButton(String label, int value, _Scale s) {
+    final selected = _historyMode == value;
+
+    return _PressScale(
+      onTap: () => setState(() => _historyMode = value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: s(14), vertical: s(9)),
+        decoration: BoxDecoration(
+          color: selected ? _P.orangeLight : _P.white,
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(
+            color: selected ? _P.orange.withOpacity(0.25) : _P.line,
+          ),
+        ),
+        child: Text(
+          label,
+          style: _font(
+            size: s(10),
+            weight: FontWeight.w700,
+            color: selected ? _P.orange : _P.muted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _historyByDays(
+      List<ShoppingItem> bought,
+      NutritionProvider provider,
+      _Scale s,
+      ) {
+    final groups = <String, List<ShoppingItem>>{};
+
+    for (final item in bought) {
+      groups.putIfAbsent(_dayLabel(item.createdAt), () => []).add(item);
+    }
+
+    final keys = groups.keys.toList();
+
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(s(20), s(2), s(20), s(100)),
+      itemCount: keys.length,
+      separatorBuilder: (_, __) => SizedBox(height: s(12)),
+      itemBuilder: (_, i) {
+        final day = keys[i];
+        final items = groups[day]!;
+        final dayTotal =
+        items.fold<double>(0, (sum, item) => sum + item.totalPrice);
+
+        return Container(
+          padding: EdgeInsets.all(s(14)),
+          decoration: BoxDecoration(
+            color: _P.white,
+            borderRadius: BorderRadius.circular(s(17)),
+            border: Border.all(color: _P.line),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Text(
+                    day.toUpperCase(),
+                    style: _font(
+                      size: s(10),
+                      weight: FontWeight.w800,
+                      color: _P.orange,
+                      spacing: 0.8,
+                    ),
+                  ),
+                  SizedBox(width: s(8)),
+                  Text(
+                    '${items.length} ${_itemsWord(items.length)}',
+                    style: _font(size: s(10), color: _P.muted),
+                  ),
+                  const Spacer(),
+                  if (dayTotal > 0)
+                    Text(
+                      '${dayTotal.round()} ₽',
+                      style: _font(
+                        size: s(13),
+                        weight: FontWeight.w800,
+                        color: _P.green,
+                      ),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: s(10)),
+                child: Divider(height: 1, color: _P.line),
+              ),
               ...items.map((item) {
                 final product = provider.products
-                    .where((p) => p.id == item.productId).firstOrNull;
+                    .where((p) => p.id == item.productId)
+                    .firstOrNull;
+
                 return Padding(
-                  padding: EdgeInsets.fromLTRB(r.s(14), 0, r.s(14), r.s(10)),
+                  padding: EdgeInsets.only(bottom: s(10)),
                   child: Row(
                     children: [
-                      Text(product?.categoryEmoji ?? '📦',
-                          style: TextStyle(fontSize: r.fs(15))),
-                      SizedBox(width: r.s(10)),
-                      Expanded(
-                        child: Text(item.displayName,
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              color: _Palette.text, fontSize: r.fs(12.5),
-                              fontWeight: FontWeight.w600,
-                            )),
-                      ),
-                      SizedBox(width: r.s(8)),
                       Text(
-                        '${_fmtNum(item.quantity)} ${item.unit} · '
-                            '${item.createdAt.hour.toString().padLeft(2, '0')}:'
+                        product?.categoryEmoji ?? '📦',
+                        style: TextStyle(fontSize: s(16)),
+                      ),
+                      SizedBox(width: s(9)),
+                      Expanded(
+                        child: Text(
+                          item.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _font(
+                            size: s(11),
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_fmtNum(item.quantity)} ${item.unit}',
+                        style: _font(size: s(10), color: _P.muted),
+                      ),
+                      SizedBox(width: s(9)),
+                      Text(
+                        '${item.createdAt.hour.toString().padLeft(2, '0')}:'
                             '${item.createdAt.minute.toString().padLeft(2, '0')}',
-                        style: GoogleFonts.inter(
-                          color: _Palette.textMuted, fontSize: r.fs(10.5),
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                        style: _font(
+                          size: s(10),
+                          color: _P.muted,
                         ),
                       ),
                       if (item.totalPrice > 0) ...[
-                        SizedBox(width: r.s(8)),
-                        Text('${item.totalPrice.round()} ₽',
-                            style: GoogleFonts.inter(
-                              color: _Palette.text, fontSize: r.fs(11.5),
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            )),
+                        SizedBox(width: s(9)),
+                        Text(
+                          '${item.totalPrice.round()} ₽',
+                          style: _font(
+                            size: s(10),
+                            weight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -815,95 +1208,101 @@ class _PantryScreenState extends State<PantryScreen>
   }
 
   Widget _historyByProducts(
-      List<ShoppingItem> bought, NutritionProvider provider, _R r) {
+      List<ShoppingItem> bought,
+      NutritionProvider provider,
+      _Scale s,
+      ) {
     final map = <String, _ProductStat>{};
+
     for (final item in bought) {
       final key = item.displayName.toLowerCase().trim();
-      final product =
-          provider.products.where((p) => p.id == item.productId).firstOrNull;
+      final product = provider.products
+          .where((p) => p.id == item.productId)
+          .firstOrNull;
+
       final stat = map.putIfAbsent(
-          key,
-              () => _ProductStat(
-              name: item.displayName,
-              emoji: product?.categoryEmoji ?? '📦'));
+        key,
+            () => _ProductStat(
+          name: item.displayName,
+          emoji: product?.categoryEmoji ?? '📦',
+        ),
+      );
+
       stat.count++;
       stat.spent += item.totalPrice;
+
       if (item.createdAt.isAfter(stat.lastAt)) {
         stat.lastAt = item.createdAt;
         stat.lastQty = item.quantity;
         stat.unit = item.unit;
       }
     }
+
     final stats = map.values.toList()
       ..sort((a, b) => b.spent.compareTo(a.spent));
+
     final maxSpent =
-    stats.isEmpty ? 0.0 : stats.first.spent.clamp(1, double.infinity);
+    stats.isEmpty ? 1.0 : stats.first.spent.clamp(1.0, double.infinity);
 
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(r.s(16), r.s(4), r.s(16), r.s(100)),
+      padding: EdgeInsets.fromLTRB(s(20), s(2), s(20), s(100)),
       itemCount: stats.length,
-      separatorBuilder: (_, __) => SizedBox(height: r.s(8)),
+      separatorBuilder: (_, __) => SizedBox(height: s(8)),
       itemBuilder: (_, i) {
-        final s = stats[i];
+        final item = stats[i];
+        final progress = (item.spent / maxSpent).clamp(0.0, 1.0);
+
         return Container(
-          padding: EdgeInsets.all(r.s(12)),
+          padding: EdgeInsets.all(s(13)),
           decoration: BoxDecoration(
-            color: _Palette.surface,
-            borderRadius: BorderRadius.circular(r.s(16)),
-            border: Border.all(color: Colors.white.withOpacity(0.95)),
+            color: _P.white,
+            borderRadius: BorderRadius.circular(s(16)),
+            border: Border.all(color: _P.line),
           ),
           child: Row(
             children: [
               SizedBox(
-                width: r.s(22),
-                child: Text('${i + 1}',
-                    style: GoogleFonts.inter(
-                      color: _Palette.textMuted, fontSize: r.fs(11),
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    )),
+                width: s(22),
+                child: Text(
+                  '${i + 1}'.padLeft(2, '0'),
+                  style: _font(
+                    size: s(9),
+                    weight: FontWeight.w800,
+                    color: _P.muted,
+                  ),
+                ),
               ),
-              Text(s.emoji, style: TextStyle(fontSize: r.fs(18))),
-              SizedBox(width: r.s(10)),
+              Text(item.emoji, style: TextStyle(fontSize: s(19))),
+              SizedBox(width: s(11)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.name,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: _Palette.text, fontSize: r.fs(12.5),
-                          fontWeight: FontWeight.w600,
-                        )),
-                    SizedBox(height: r.s(2)),
                     Text(
-                        '${s.count} ${_timesWord(s.count)} · '
-                            'последний ${_fmtNum(s.lastQty)} ${s.unit}',
-                        style: GoogleFonts.inter(
-                          color: _Palette.textMuted, fontSize: r.fs(10),
-                        )),
-                    SizedBox(height: r.s(5)),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(100),
-                      child: LinearProgressIndicator(
-                        value: (s.spent / maxSpent).clamp(0.0, 1.0),
-                        minHeight: r.s(4),
-                        backgroundColor: _Palette.divider,
-                        valueColor:
-                        const AlwaysStoppedAnimation(_Palette.peach),
-                      ),
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _font(size: s(12), weight: FontWeight.w700),
                     ),
+                    SizedBox(height: s(4)),
+                    Text(
+                      '${item.count} ${_timesWord(item.count)} · '
+                          'последний раз ${_fmtNum(item.lastQty)} ${item.unit}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _font(size: s(9), color: _P.muted),
+                    ),
+                    SizedBox(height: s(8)),
+                    _progressLine(progress, _P.orange, s),
                   ],
                 ),
               ),
-              SizedBox(width: r.s(10)),
-              Text('${s.spent.round()} ₽',
-                  style: GoogleFonts.inter(
-                    color: _Palette.text, fontSize: r.fs(13),
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
+              SizedBox(width: s(10)),
+              Text(
+                '${item.spent.round()} ₽',
+                style: _font(size: s(12), weight: FontWeight.w800),
+              ),
             ],
           ),
         );
@@ -912,105 +1311,114 @@ class _PantryScreenState extends State<PantryScreen>
   }
 
   Widget _historyByAisles(
-      List<ShoppingItem> bought, NutritionProvider provider, _R r) {
+      List<ShoppingItem> bought,
+      NutritionProvider provider,
+      _Scale s,
+      ) {
     final map = <String, _AisleStat>{};
+
     for (final item in bought) {
-      final product =
-          provider.products.where((p) => p.id == item.productId).firstOrNull;
+      final product = provider.products
+          .where((p) => p.id == item.productId)
+          .firstOrNull;
+
       final aisle = (item.category != null && item.category!.isNotEmpty)
           ? item.category!
           : _categoryToAisle(product?.category ?? 'other');
+
       final stat = map.putIfAbsent(aisle, () => _AisleStat(aisle));
+
       stat.count++;
       stat.spent += item.totalPrice;
+
       if (item.totalPrice > stat.topSpent) {
         stat.topSpent = item.totalPrice;
         stat.topProduct = item.displayName;
       }
     }
+
     final stats = map.values.toList()
       ..sort((a, b) => b.spent.compareTo(a.spent));
-    final total = stats.fold<double>(0, (s, x) => s + x.spent);
+
+    final total = stats.fold<double>(0, (sum, item) => sum + item.spent);
 
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(r.s(16), r.s(4), r.s(16), r.s(100)),
+      padding: EdgeInsets.fromLTRB(s(20), s(2), s(20), s(100)),
       itemCount: stats.length,
-      separatorBuilder: (_, __) => SizedBox(height: r.s(8)),
+      separatorBuilder: (_, __) => SizedBox(height: s(8)),
       itemBuilder: (_, i) {
-        final s = stats[i];
-        final accent = _aisleAccent(s.aisle);
-        final pct = total > 0 ? s.spent / total : 0.0;
+        final item = stats[i];
+        final accent = _aisleAccent(item.aisle);
+        final pct = total > 0 ? item.spent / total : 0.0;
+
         return Container(
-          padding: EdgeInsets.all(r.s(14)),
+          padding: EdgeInsets.all(s(14)),
           decoration: BoxDecoration(
-            color: _Palette.surface,
-            borderRadius: BorderRadius.circular(r.s(18)),
-            border: Border.all(color: accent.withOpacity(0.25)),
+            color: _P.white,
+            borderRadius: BorderRadius.circular(s(17)),
+            border: Border.all(color: _P.line),
           ),
           child: Column(
             children: [
               Row(
                 children: [
                   Container(
-                    width: r.s(40), height: r.s(40),
+                    width: s(42),
+                    height: s(42),
                     decoration: BoxDecoration(
-                      color: accent.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(r.s(12)),
+                      color: accent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(s(13)),
                     ),
                     alignment: Alignment.center,
-                    child: Text(_aisleEmoji(s.aisle),
-                        style: TextStyle(fontSize: r.fs(18))),
+                    child: Text(
+                      _aisleEmoji(item.aisle),
+                      style: TextStyle(fontSize: s(19)),
+                    ),
                   ),
-                  SizedBox(width: r.s(10)),
+                  SizedBox(width: s(11)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s.aisle,
-                            style: GoogleFonts.inter(
-                              color: _Palette.text, fontSize: r.fs(13.5),
-                              fontWeight: FontWeight.w700,
-                            )),
                         Text(
-                            '${s.count} ${_itemsWord(s.count)}'
-                                '${s.topProduct.isNotEmpty ? ' · топ: ${s.topProduct}' : ''}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              color: _Palette.textMuted, fontSize: r.fs(10),
-                            )),
+                          item.aisle,
+                          style: _font(size: s(12), weight: FontWeight.w700),
+                        ),
+                        SizedBox(height: s(3)),
+                        Text(
+                          '${item.count} ${_itemsWord(item.count)}'
+                              '${item.topProduct.isNotEmpty ? ' · ${item.topProduct}' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _font(size: s(9), color: _P.muted),
+                        ),
                       ],
                     ),
                   ),
-                  SizedBox(width: r.s(8)),
+                  SizedBox(width: s(8)),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('${s.spent.round()} ₽',
-                          style: GoogleFonts.inter(
-                            color: _Palette.text, fontSize: r.fs(13),
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          )),
-                      Text('${(pct * 100).round()}%',
-                          style: GoogleFonts.inter(
-                            color: accent, fontSize: r.fs(10),
-                            fontWeight: FontWeight.w700,
-                          )),
+                      Text(
+                        '${item.spent.round()} ₽',
+                        style: _font(size: s(12), weight: FontWeight.w800),
+                      ),
+                      SizedBox(height: s(3)),
+                      Text(
+                        '${(pct * 100).round()}%',
+                        style: _font(
+                          size: s(10),
+                          weight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
                     ],
                   ),
                 ],
               ),
-              SizedBox(height: r.s(8)),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(100),
-                child: LinearProgressIndicator(
-                  value: pct.clamp(0.0, 1.0),
-                  minHeight: r.s(5),
-                  backgroundColor: _Palette.divider,
-                  valueColor: AlwaysStoppedAnimation(accent),
-                ),
-              ),
+              SizedBox(height: s(12)),
+              _progressLine(pct.clamp(0.0, 1.0), accent, s),
             ],
           ),
         );
@@ -1018,45 +1426,53 @@ class _PantryScreenState extends State<PantryScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  ВКЛАДКА 3 — БАЗА ПОКУПОК (без повторов)
-  // ═══════════════════════════════════════════════════════════════
-  Widget _catalogTab(NutritionProvider provider, _R r) {
-    final bought =
-    provider.shoppingItems.where((i) => i.isBought).toList();
+  // ═════════════════════════════════════════════════════════════════
+  // CATALOG TAB
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _catalogTab(NutritionProvider provider, _Scale s) {
+    final bought = provider.shoppingItems.where((i) => i.isBought).toList();
     final map = <String, _CatalogEntry>{};
+
     for (final item in bought) {
       final pid = item.productId;
       final hasPid = pid != null && pid.isNotEmpty;
       final key =
       hasPid ? 'p:$pid' : 'n:${item.displayName.toLowerCase().trim()}';
+
       final product =
           provider.products.where((p) => p.id == pid).firstOrNull;
-      final e = map.putIfAbsent(
-          key,
-              () => _CatalogEntry(
-            key: key,
-            name: item.displayName,
-            emoji: product?.categoryEmoji ?? '📦',
-            productId: pid,
-          ));
-      e.count++;
-      e.totalSpent += item.totalPrice;
-      if (item.createdAt.isAfter(e.lastAt)) {
-        e.lastAt = item.createdAt;
-        e.lastQty = item.quantity;
-        e.unit = item.unit;
-        e.lastPrice = item.estimatedPrice;
-        e.lastBasis = item.priceBasis;
-        e.category = item.category ?? e.category;
-        e.fallback = item.fallbackName ?? e.fallback;
+
+      final entry = map.putIfAbsent(
+        key,
+            () => _CatalogEntry(
+          key: key,
+          name: item.displayName,
+          emoji: product?.categoryEmoji ?? '📦',
+          productId: pid,
+        ),
+      );
+
+      entry.count++;
+      entry.totalSpent += item.totalPrice;
+
+      if (item.createdAt.isAfter(entry.lastAt)) {
+        entry.lastAt = item.createdAt;
+        entry.lastQty = item.quantity;
+        entry.unit = item.unit;
+        entry.lastPrice = item.estimatedPrice;
+        entry.lastBasis = item.priceBasis;
+        entry.category = item.category ?? entry.category;
+        entry.fallback = item.fallbackName ?? entry.fallback;
       }
     }
 
     final query = _catalogSearch.text.trim().toLowerCase();
+
     final entries = map.values
         .where((e) => query.isEmpty || e.name.toLowerCase().contains(query))
         .toList();
+
     switch (_catalogSort) {
       case 0:
         entries.sort((a, b) => b.count.compareTo(a.count));
@@ -1066,7 +1482,8 @@ class _PantryScreenState extends State<PantryScreen>
         break;
       default:
         entries.sort(
-                (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
     }
 
     final active = provider.activeShoppingList;
@@ -1074,48 +1491,60 @@ class _PantryScreenState extends State<PantryScreen>
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(14), r.s(16), 0),
-          child: _searchField(_catalogSearch, 'Поиск в базе…', r),
+          padding: EdgeInsets.fromLTRB(s(20), s(16), s(20), s(12)),
+          child: _searchField(
+            _catalogSearch,
+            'Найти в истории покупок',
+            s,
+          ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(16), r.s(10), r.s(16), r.s(6)),
+          padding: EdgeInsets.symmetric(horizontal: s(20)),
           child: Row(
             children: [
-              _filterChip('🔥 Чаще', _catalogSort == 0, _Palette.brown,
-                      () => setState(() => _catalogSort = 0), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('🕐 Недавние', _catalogSort == 1, _Palette.brown,
-                      () => setState(() => _catalogSort = 1), r),
-              SizedBox(width: r.s(6)),
-              _filterChip('А–Я', _catalogSort == 2, _Palette.brown,
-                      () => setState(() => _catalogSort = 2), r),
+              _sortButton('Частые', 0, s),
+              SizedBox(width: s(6)),
+              _sortButton('Недавние', 1, s),
+              SizedBox(width: s(6)),
+              _sortButton('А–Я', 2, s),
               const Spacer(),
-              Text('${entries.length}',
-                  style: GoogleFonts.inter(
-                    color: _Palette.textMuted, fontSize: r.fs(11),
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
+              Text(
+                '${entries.length} ПРОДУКТОВ',
+                style: _font(
+                  size: s(8),
+                  weight: FontWeight.w800,
+                  color: _P.muted,
+                  spacing: 0.7,
+                ),
+              ),
             ],
           ),
         ),
+        SizedBox(height: s(12)),
         Expanded(
           child: entries.isEmpty
-              ? _empty('📚', 'База пуста',
-              'Каждый купленный продукт появится здесь один раз — для быстрого повтора', r)
+              ? _empty(
+            '📚',
+            'Каталог формируется',
+            'Каждый купленный продукт сохраняется здесь, чтобы его можно было добавить повторно',
+            s,
+          )
               : ListView.separated(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(r.s(16), r.s(4), r.s(16), r.s(100)),
+            padding: EdgeInsets.fromLTRB(s(20), s(2), s(20), s(100)),
             itemCount: entries.length,
-            separatorBuilder: (_, __) => SizedBox(height: r.s(8)),
+            separatorBuilder: (_, __) => SizedBox(height: s(8)),
             itemBuilder: (_, i) {
-              final e = entries[i];
+              final entry = entries[i];
               final inList = active
-                  .where((s) =>
-              s.displayName.toLowerCase().trim() ==
-                  e.name.toLowerCase().trim())
+                  .where(
+                    (item) =>
+                item.displayName.toLowerCase().trim() ==
+                    entry.name.toLowerCase().trim(),
+              )
                   .length;
-              return _catalogTile(e, inList, provider, r);
+
+              return _catalogTile(entry, inList, provider, s);
             },
           ),
         ),
@@ -1123,35 +1552,64 @@ class _PantryScreenState extends State<PantryScreen>
     );
   }
 
-  Widget _catalogTile(_CatalogEntry e, int inList,
-      NutritionProvider provider, _R r) {
-    return _TapScale(
-      onTap: () => _quickAdd(e, provider),
-      child: Container(
-        padding: EdgeInsets.all(r.s(12)),
+  Widget _sortButton(String label, int value, _Scale s) {
+    final selected = _catalogSort == value;
+
+    return _PressScale(
+      onTap: () => setState(() => _catalogSort = value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: s(11), vertical: s(8)),
         decoration: BoxDecoration(
-          color: _Palette.surface,
-          borderRadius: BorderRadius.circular(r.s(18)),
-          border: Border.all(color: Colors.white.withOpacity(0.95)),
-          boxShadow: [
-            BoxShadow(
-              color: _Palette.brown.withOpacity(0.06),
-              blurRadius: 12, spreadRadius: -4, offset: const Offset(0, 4),
-            ),
-          ],
+          color: selected ? _P.goldLight : _P.white,
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(
+            color: selected ? _P.gold.withOpacity(0.3) : _P.line,
+          ),
+        ),
+        child: Text(
+          label,
+          style: _font(
+            size: s(9),
+            weight: FontWeight.w700,
+            color: selected ? _P.gold : _P.muted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _catalogTile(
+      _CatalogEntry entry,
+      int inList,
+      NutritionProvider provider,
+      _Scale s,
+      ) {
+    return _PressScale(
+      onTap: () => _quickAdd(entry, provider),
+      child: Container(
+        padding: EdgeInsets.all(s(12)),
+        decoration: BoxDecoration(
+          color: _P.white,
+          borderRadius: BorderRadius.circular(s(17)),
+          border: Border.all(color: _P.line),
         ),
         child: Row(
           children: [
             Container(
-              width: r.s(44), height: r.s(44),
+              width: s(46),
+              height: s(46),
               decoration: BoxDecoration(
-                color: _Palette.brownSoft,
-                borderRadius: BorderRadius.circular(r.s(13)),
+                color: _P.goldLight,
+                borderRadius: BorderRadius.circular(s(14)),
               ),
               alignment: Alignment.center,
-              child: Text(e.emoji, style: TextStyle(fontSize: r.s(20))),
+              child: Text(
+                entry.emoji,
+                style: TextStyle(fontSize: s(21)),
+              ),
             ),
-            SizedBox(width: r.s(10)),
+            SizedBox(width: s(12)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1159,61 +1617,66 @@ class _PantryScreenState extends State<PantryScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: Text(e.name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              color: _Palette.text, fontSize: r.fs(13),
-                              fontWeight: FontWeight.w600,
-                            )),
-                      ),
-                      if (inList > 0)
-                        Container(
-                          margin: EdgeInsets.only(left: r.s(6)),
-                          padding: EdgeInsets.symmetric(
-                              horizontal: r.s(6), vertical: r.s(2)),
-                          decoration: BoxDecoration(
-                            color: _Palette.greenSoft,
-                            borderRadius: BorderRadius.circular(r.s(6)),
-                          ),
-                          child: Text('в списке${inList > 1 ? ' ×$inList' : ''}',
-                              style: GoogleFonts.inter(
-                                color: _Palette.green, fontSize: r.fs(8.5),
-                                fontWeight: FontWeight.w800,
-                              )),
+                        child: Text(
+                          entry.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _font(size: s(12), weight: FontWeight.w700),
                         ),
+                      ),
+                      if (inList > 0) ...[
+                        SizedBox(width: s(5)),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: s(6),
+                            vertical: s(3),
+                          ),
+                          decoration: BoxDecoration(
+                            color: _P.greenLight,
+                            borderRadius: BorderRadius.circular(s(6)),
+                          ),
+                          child: Text(
+                            inList > 1 ? 'В списке ×$inList' : 'В списке',
+                            style: _font(
+                              size: s(8),
+                              weight: FontWeight.w700,
+                              color: _P.green,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  SizedBox(height: r.s(3)),
+                  SizedBox(height: s(5)),
                   Text(
-                    'куплен ${e.count} ${_timesWord(e.count)} · '
-                        '${_fmtNum(e.lastQty)} ${e.unit} · ${_shortDate(e.lastAt)}'
-                        '${e.lastPrice != null && e.lastPrice! > 0 ? ' · ${e.lastPrice!.round()} ₽' : ''}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      color: _Palette.textMuted, fontSize: r.fs(10.5),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    'Покупали ${entry.count} ${_timesWord(entry.count)}',
+                    style: _font(size: s(9), color: _P.muted),
+                  ),
+                  SizedBox(height: s(3)),
+                  Text(
+                    '${_fmtNum(entry.lastQty)} ${entry.unit}'
+                        ' · ${_shortDate(entry.lastAt)}'
+                        '${entry.lastPrice != null && entry.lastPrice! > 0 ? ' · ${entry.lastPrice!.round()} ₽' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _font(size: s(9), color: _P.muted),
                   ),
                 ],
               ),
             ),
-            SizedBox(width: r.s(8)),
+            SizedBox(width: s(10)),
             Container(
-              width: r.s(36), height: r.s(36),
+              width: s(36),
+              height: s(36),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [Color(0xFF3DDC84), _Palette.green],
-                ),
-                borderRadius: BorderRadius.circular(r.s(11)),
-                boxShadow: [
-                  BoxShadow(
-                    color: _Palette.green.withOpacity(0.3),
-                    blurRadius: 8, offset: const Offset(0, 3),
-                  ),
-                ],
+                color: _P.green,
+                borderRadius: BorderRadius.circular(s(12)),
               ),
-              child: Icon(Icons.add_rounded, color: Colors.white, size: r.s(18)),
+              child: Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: s(19),
+              ),
             ),
           ],
         ),
@@ -1221,169 +1684,360 @@ class _PantryScreenState extends State<PantryScreen>
     );
   }
 
-  void _quickAdd(_CatalogEntry e, NutritionProvider provider) {
+  void _quickAdd(_CatalogEntry entry, NutritionProvider provider) {
     provider.addShoppingItem(
-      productId: e.productId,
-      customName: e.name,
-      quantity: e.lastQty,
-      unit: e.unit,
-      estimatedPrice: e.lastPrice,
-      priceBasis: e.lastBasis ?? PriceBasis.perKg,
-      fallbackName: e.fallback,
-      category: e.category,
+      productId: entry.productId,
+      customName: entry.name,
+      quantity: entry.lastQty,
+      unit: entry.unit,
+      estimatedPrice: entry.lastPrice,
+      priceBasis: entry.lastBasis ?? PriceBasis.perKg,
+      fallbackName: entry.fallback,
+      category: entry.category,
     );
+
     HapticFeedback.mediumImpact();
-    _snack('🛒 «${e.name}» → в список покупок', _Palette.green);
+    _snack('«${entry.name}» добавлен в список покупок', _P.green);
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  ОБЩИЕ ЭЛЕМЕНТЫ
-  // ═══════════════════════════════════════════════════════════════
-  Widget _searchField(TextEditingController ctrl, String hint, _R r) {
+  // ═════════════════════════════════════════════════════════════════
+  // SHARED COMPONENTS
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _searchField(
+      TextEditingController controller,
+      String hint,
+      _Scale s,
+      ) {
     return Container(
+      padding: EdgeInsets.symmetric(horizontal: s(14)),
       decoration: BoxDecoration(
-        color: _Palette.surface,
-        borderRadius: BorderRadius.circular(r.s(14)),
-        border: Border.all(color: _Palette.divider),
+        color: _P.white,
+        borderRadius: BorderRadius.circular(s(14)),
+        border: Border.all(color: _P.line),
       ),
-      padding: EdgeInsets.symmetric(horizontal: r.s(14)),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: _Palette.textMuted, size: r.s(18)),
-          SizedBox(width: r.s(10)),
+          Icon(Icons.search_rounded, color: _P.muted, size: s(19)),
+          SizedBox(width: s(10)),
           Expanded(
             child: TextField(
-              controller: ctrl,
+              controller: controller,
               onChanged: (_) => setState(() {}),
-              style: GoogleFonts.inter(
-                  color: _Palette.text, fontSize: r.fs(13.5)),
+              style: _font(size: s(12)),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: GoogleFonts.inter(
-                    color: _Palette.textMuted, fontSize: r.fs(13)),
+                hintStyle: _font(size: s(12), color: _P.muted),
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: r.s(13)),
+                contentPadding: EdgeInsets.symmetric(vertical: s(14)),
+                isDense: true,
               ),
             ),
           ),
-          if (ctrl.text.isNotEmpty)
-            _TapScale(
-              onTap: () => setState(() => ctrl.clear()),
-              child: Icon(Icons.close_rounded,
-                  color: _Palette.textMuted, size: r.s(16)),
+          if (controller.text.isNotEmpty)
+            _PressScale(
+              onTap: () {
+                controller.clear();
+                setState(() {});
+              },
+              child: Icon(
+                Icons.close_rounded,
+                color: _P.muted,
+                size: s(17),
+              ),
             ),
         ],
       ),
     );
   }
 
-  Widget _filterChip(String label, bool selected, Color color,
-      VoidCallback onTap, _R r) {
-    return _TapScale(
+  Widget _filterChip(
+      String label,
+      int count,
+      bool selected,
+      Color accent,
+      VoidCallback onTap,
+      _Scale s,
+      ) {
+    return _PressScale(
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(horizontal: r.s(11), vertical: r.s(7)),
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: s(13), vertical: s(9)),
         decoration: BoxDecoration(
-          color: selected ? color : _Palette.surface,
+          color: selected ? accent : _P.white,
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-              color: selected ? color : _Palette.divider, width: 1),
-          boxShadow: selected
-              ? [
-            BoxShadow(
-              color: color.withOpacity(0.3),
-              blurRadius: 8, offset: const Offset(0, 2),
-            ),
-          ]
-              : null,
+          border: Border.all(color: selected ? accent : _P.line),
         ),
-        child: Text(label,
-            style: GoogleFonts.inter(
-              color: selected ? Colors.white : _Palette.text,
-              fontSize: r.fs(11), fontWeight: FontWeight.w700,
-            )),
-      ),
-    );
-  }
-
-  Widget _empty(String emoji, String title, String subtitle, _R r) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(r.s(32)),
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: TextStyle(fontSize: r.fs(40))),
-            SizedBox(height: r.s(12)),
-            Text(title,
-                style: GoogleFonts.inter(
-                  color: _Palette.text, fontSize: r.fs(16),
-                  fontWeight: FontWeight.w600,
-                )),
-            SizedBox(height: r.s(6)),
-            Text(subtitle,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  color: _Palette.textMuted, fontSize: r.fs(12), height: 1.4,
-                )),
+            Text(
+              label,
+              style: _font(
+                size: s(10),
+                weight: FontWeight.w700,
+                color: selected ? Colors.white : _P.muted,
+              ),
+            ),
+            SizedBox(width: s(6)),
+            Text(
+              '$count',
+              style: _font(
+                size: s(9),
+                weight: FontWeight.w800,
+                color: selected ? Colors.white.withOpacity(0.8) : _P.ink,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Future<bool> _confirm(String title, String text, String action) async {
-    final r = _R(context);
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _Palette.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(r.s(20))),
-        title: Text(title,
-            style: GoogleFonts.inter(
-              color: _Palette.text, fontSize: r.fs(16),
-              fontWeight: FontWeight.w600,
-            )),
-        content: Text(text,
-            style: GoogleFonts.inter(
-                color: _Palette.textMuted, fontSize: r.fs(13))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Отмена',
-                style: GoogleFonts.inter(color: _Palette.textMuted)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: _Palette.pink),
-            child: Text(action,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-          ),
-        ],
+  Widget _iconAction(
+      IconData icon,
+      Color color,
+      Color background,
+      VoidCallback onTap,
+      _Scale s,
+      ) {
+    return _PressScale(
+      onTap: onTap,
+      child: Container(
+        width: s(36),
+        height: s(36),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(s(11)),
+        ),
+        child: Icon(icon, color: color, size: s(17)),
       ),
     );
+  }
+
+  Widget _progressLine(double value, Color color, _Scale s) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        height: s(4),
+        child: LinearProgressIndicator(
+          value: value,
+          backgroundColor: _P.line,
+          valueColor: AlwaysStoppedAnimation(color),
+        ),
+      ),
+    );
+  }
+
+  Widget _empty(
+      String emoji,
+      String title,
+      String subtitle,
+      _Scale s, {
+        String? actionLabel,
+        VoidCallback? onAction,
+      }) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(s(30)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: s(76),
+              height: s(76),
+              decoration: BoxDecoration(
+                color: _P.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: _P.line),
+              ),
+              alignment: Alignment.center,
+              child: Text(emoji, style: TextStyle(fontSize: s(32))),
+            ),
+            SizedBox(height: s(19)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.playfairDisplay(
+                fontSize: s(21),
+                fontWeight: FontWeight.w600,
+                color: _P.ink,
+              ),
+            ),
+            SizedBox(height: s(8)),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: s(270)),
+              child: Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: _font(
+                  size: s(11),
+                  color: _P.muted,
+                  height: 1.55,
+                ),
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              SizedBox(height: s(20)),
+              _PressScale(
+                onTap: onAction,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: s(18),
+                    vertical: s(12),
+                  ),
+                  decoration: BoxDecoration(
+                    color: _P.green,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(
+                    actionLabel,
+                    style: _font(
+                      size: s(11),
+                      weight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirm(
+      String title,
+      String text,
+      String action,
+      ) async {
+    final s = _Scale(context);
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: _P.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: s(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(s(22)),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(s(21)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: s(42),
+                height: s(42),
+                decoration: BoxDecoration(
+                  color: _P.redLight,
+                  borderRadius: BorderRadius.circular(s(13)),
+                ),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  color: _P.red,
+                  size: s(20),
+                ),
+              ),
+              SizedBox(height: s(16)),
+              Text(
+                title,
+                style: _font(size: s(17), weight: FontWeight.w800),
+              ),
+              SizedBox(height: s(8)),
+              Text(
+                text,
+                style: _font(
+                  size: s(12),
+                  color: _P.muted,
+                  height: 1.5,
+                ),
+              ),
+              SizedBox(height: s(22)),
+              Row(
+                children: [
+                  Expanded(
+                    child: _dialogButton(
+                      'Отмена',
+                      false,
+                          () => Navigator.pop(ctx, false),
+                      s,
+                    ),
+                  ),
+                  SizedBox(width: s(9)),
+                  Expanded(
+                    child: _dialogButton(
+                      action,
+                      true,
+                          () => Navigator.pop(ctx, true),
+                      s,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return result == true;
+  }
+
+  Widget _dialogButton(
+      String label,
+      bool destructive,
+      VoidCallback onTap,
+      _Scale s,
+      ) {
+    return _PressScale(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: s(12)),
+        decoration: BoxDecoration(
+          color: destructive ? _P.red : _P.bg,
+          borderRadius: BorderRadius.circular(s(12)),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: _font(
+            size: s(11),
+            weight: FontWeight.w700,
+            color: destructive ? Colors.white : _P.ink,
+          ),
+        ),
+      ),
+    );
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  TAP SCALE
+// PRESS INTERACTION
 // ═══════════════════════════════════════════════════════════════════
-class _TapScale extends StatefulWidget {
+
+class _PressScale extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
-  const _TapScale({required this.child, required this.onTap});
+
+  const _PressScale({
+    required this.child,
+    required this.onTap,
+  });
+
   @override
-  State<_TapScale> createState() => _TapScaleState();
+  State<_PressScale> createState() => _PressScaleState();
 }
 
-class _TapScaleState extends State<_TapScale> {
+class _PressScaleState extends State<_PressScale> {
   bool _pressed = false;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -1395,9 +2049,9 @@ class _TapScaleState extends State<_TapScale> {
       },
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutBack,
+        scale: _pressed ? 0.96 : 1,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
         child: widget.child,
       ),
     );

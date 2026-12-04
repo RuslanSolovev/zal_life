@@ -1,66 +1,251 @@
 // features/nutrition/ui/screens/plan_tracker_screen.dart
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../models/nutrition_program.dart';
 import '../../providers/nutrition_provider.dart';
+import '../widgets/water_tap_card.dart';
 
-// ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — «Терракота» (warm editorial)
-// ═══════════════════════════════════════════════════════════════════
+/// Короткая тактильная последовательность для действий БЕЗ пересчёта цифр.
+/// Реальный вибросигнал + impact — то, что чувствуется на этом устройстве.
+Future<void> _playHapticPulses(int count, {int intervalMs = 82}) async {
+  for (var i = 0; i < count; i++) {
+    try {
+      await HapticFeedback.vibrate();
+      await Future.delayed(const Duration(milliseconds: 28));
+      await HapticFeedback.mediumImpact();
+      await Future.delayed(const Duration(milliseconds: 28));
+      await HapticFeedback.heavyImpact();
+    } catch (_) {
+      // Haptics must never interrupt the nutrition action.
+    }
+    if (i < count - 1) {
+      await Future.delayed(Duration(milliseconds: intervalMs));
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SYNCED FEEDBACK ENGINE — цифры и вибрация на одном таймере
+// ═══════════════════════════════════════════════════════════════════════
+
+const int _kCalorieSyncMs = 1000;
+const int _kCaloriePulses = 6;
+
+class _SyncedCountRun {
+  _SyncedCountRun({required this.onValue, required this.onFinished});
+
+  final void Function(double value) onValue;
+  final void Function() onFinished;
+
+  static const int _tickMs = 16;
+  static const int _impactDelayMs = 28;
+  static const int _minGapMs = 80;
+  static const int _maxGapMs = 140;
+
+  Timer? _timer;
+  Stopwatch? _watch;
+  double _from = 0;
+  double _to = 0;
+  double _current = 0;
+  int _durationMs = _kCalorieSyncMs;
+  int _gapMs = _minGapMs;
+  int _nextPulseMs = 0;
+  int _lastFireMs = -1000;
+  int _pulseCount = 0;
+  int _pulseTarget = _kCaloriePulses;
+  bool _active = false;
+
+  bool get active => _active;
+  double get current => _current;
+  double get target => _to;
+
+  void start({
+    required double from,
+    required double to,
+    required int durationMs,
+    required int pulses,
+  }) {
+    _timer?.cancel();
+    _from = from;
+    _to = to;
+    _current = from;
+    _durationMs = durationMs < 200 ? 200 : durationMs;
+    final wanted = pulses < 2 ? 2 : pulses;
+    _pulseTarget = wanted;
+    _pulseCount = 0;
+    final slots = wanted - 1;
+    final trainMs = math.min(_durationMs * 0.72, slots * _maxGapMs);
+    _gapMs = (trainMs / slots).round().clamp(_minGapMs, _maxGapMs).toInt();
+    _active = true;
+    _lastFireMs = -1000;
+    _firePulse();
+    _nextPulseMs = _gapMs;
+    onValue(_current);
+    _watch = Stopwatch()..start();
+    _timer = Timer.periodic(const Duration(milliseconds: _tickMs), _step);
+  }
+
+  void retarget(double to) {
+    if (!_active) {
+      _current = to;
+      _to = to;
+      onValue(to);
+      onFinished();
+      return;
+    }
+    final elapsed = _watch?.elapsedMilliseconds ?? _durationMs;
+    final remaining = (_durationMs - elapsed).clamp(320, _durationMs).toInt();
+    _from = _current;
+    _to = to;
+    _durationMs = remaining;
+    _watch = Stopwatch()..start();
+    _lastFireMs = -1000;
+    _nextPulseMs = _gapMs;
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _watch = null;
+    _active = false;
+  }
+
+  void _step(Timer timer) {
+    final watch = _watch;
+    if (watch == null) return;
+    final elapsedMs = watch.elapsedMilliseconds;
+
+    while (_pulseCount < _pulseTarget &&
+        _nextPulseMs < _durationMs &&
+        elapsedMs >= _nextPulseMs) {
+      _firePulse();
+      _nextPulseMs += _gapMs;
+    }
+
+    final p = (elapsedMs / _durationMs).clamp(0.0, 1.0);
+    final eased = Curves.easeOutCubic.transform(p);
+    _current = _from + (_to - _from) * eased;
+    onValue(_current);
+
+    if (p >= 1.0) {
+      _current = _to;
+      onValue(_to);
+      cancel();
+      onFinished();
+    }
+  }
+
+  void _firePulse() {
+    final now = _watch?.elapsedMilliseconds ?? 0;
+    if (now - _lastFireMs < 45 || _pulseCount >= _pulseTarget) return;
+    _lastFireMs = now;
+    _pulseCount++;
+    try {
+      HapticFeedback.vibrate();
+      Future.delayed(const Duration(milliseconds: _impactDelayMs), () {
+        if (!_active) return;
+        try {
+          HapticFeedback.heavyImpact();
+        } catch (_) {}
+      });
+    } catch (_) {
+      // Haptics must never interrupt the nutrition action.
+    }
+  }
+}
+
+double _entryCalories(NutritionProvider provider, FoodDiaryEntry entry) {
+  final product = provider.products
+      .where((item) => item.id == entry.productId)
+      .firstOrNull ??
+      provider.products
+          .where((item) => _foodKey(item.name) == _foodKey(entry.productName))
+          .firstOrNull;
+  if (product == null) return entry.calories;
+  return product.calories * entry.grams / 100.0;
+}
+
+double _entriesCalories(
+    NutritionProvider provider, Iterable<FoodDiaryEntry> entries) {
+  var sum = 0.0;
+  for (final entry in entries) {
+    sum += _entryCalories(provider, entry);
+  }
+  return sum;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ZAL LIFE — PLAN TRACKER · NEON NUTRITION LAB
+// Палитра: глубокая страница + заметно светлее карточки + цветные акценты
+// ═══════════════════════════════════════════════════════════════════════
+
 class _T {
-  static const bg          = Color(0xFFF9F5EE);
-  static const surface     = Color(0xFFFFFFFF);
-  static const surfaceAlt  = Color(0xFFF2ECE2);
+  // Страница — самая тёмная плоскость
+  static const bg = Color(0xFF070C0B);
+  static const bgTop = Color(0xFF0D1614);
+  static const bgBottom = Color(0xFF05090A);
 
-  static const ink         = Color(0xFF2B2420);
-  static const inkSoft     = Color(0xFF5C544C);
-  static const muted       = Color(0xFF9A8F82);
-  static const faint       = Color(0xFFCFC5B8);
+  // Лестница поверхностей: каждый шаг заметно светлее предыдущего
+  static const surface = Color(0xFF1B2422);
+  static const surface2 = Color(0xFF24302C);
+  static const surface3 = Color(0xFF303E39);
+  static const surfaceHi = Color(0xFF3D4E47);
 
-  static const terracotta      = Color(0xFFCA6D4E);
-  static const terracottaDark  = Color(0xFFA5502F);
-  static const terracottaLight = Color(0xFFF7E4DB);
+  // Бренд и акценты
+  static const lime = Color(0xFFD4FF3D);
+  static const limeDark = Color(0xFFA9E022);
+  static const limeSoft = Color(0xFF33491B);
+  static const mint = Color(0xFF4FE3A6);
+  static const cyan = Color(0xFF3FD9E8);
+  static const blue = Color(0xFF63A8FF);
+  static const purple = Color(0xFFB98CFF);
+  static const orange = Color(0xFFFF9A4D);
+  static const amber = Color(0xFFFFC44D);
+  static const pink = Color(0xFFFF6F97);
+  static const red = Color(0xFFFF5C5C);
 
-  static const sage        = Color(0xFF7A9678);
-  static const sageLight   = Color(0xFFE6EDE2);
+  // Текст
+  static const white = Color(0xFFFFFFFF);
+  static const text = Color(0xFFE8F0EA);
+  static const muted = Color(0xFF9FB2A8);
+  static const faint = Color(0xFF6E8279);
 
-  static const mustard     = Color(0xFFD9A83F);
-  static const mustardLight= Color(0xFFFCF0D4);
-
-  static const sky         = Color(0xFF6E96B8);
-  static const skyLight    = Color(0xFFE3EBF2);
-
-  static const rose        = Color(0xFFC86B7A);
-  static const roseLight   = Color(0xFFF7E1E5);
-
-  static const border      = Color(0xFFE8DFD2);
-  static const borderStrong= Color(0xFFD9CCB8);
+  // Линии
+  static const border = Color(0xFF3A4A44);
+  static const borderLight = Color(0xFF50635B);
 }
 
 TextStyle _display({
   double size = 22,
-  FontWeight weight = FontWeight.w600,
-  Color color = _T.ink,
-  double height = 1.15,
+  FontWeight weight = FontWeight.w700,
+  Color color = _T.white,
+  double height = 1.05,
+  double spacing = -0.8,
 }) =>
-    GoogleFonts.fraunces(
+    GoogleFonts.spaceGrotesk(
       fontSize: size,
       fontWeight: weight,
       color: color,
       height: height,
-      letterSpacing: -0.3,
+      letterSpacing: spacing,
     );
 
 TextStyle _body({
   double size = 14,
   FontWeight weight = FontWeight.w500,
-  Color color = _T.ink,
-  double height = 1.4,
+  Color color = _T.text,
+  double height = 1.35,
 }) =>
-    GoogleFonts.dmSans(
+    GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -68,21 +253,226 @@ TextStyle _body({
     );
 
 TextStyle _mono({
-  double size = 11,
-  FontWeight weight = FontWeight.w600,
+  double size = 10,
+  FontWeight weight = FontWeight.w700,
   Color color = _T.muted,
-  double letterSpacing = 0.6,
+  double spacing = 1.1,
 }) =>
     GoogleFonts.jetBrainsMono(
       fontSize: size,
       fontWeight: weight,
       color: color,
-      letterSpacing: letterSpacing,
+      letterSpacing: spacing,
     );
 
-// ═══════════════════════════════════════════════════════════════════
-//  PLAN TRACKER SCREEN
-// ═══════════════════════════════════════════════════════════════════
+/// Единая «живая» панель: градиент из светлой поверхности в базовую,
+/// цветная рамка и мягкое свечение акцента. Карточки больше не сливаются.
+BoxDecoration _panelDecoration({
+  Color? accent,
+  double radius = 19,
+  double tint = 0.10,
+  bool glow = false,
+  double borderWidth = 1,
+}) {
+  final a = accent ?? _T.surfaceHi;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(a.withValues(alpha: tint), _T.surface2),
+        _T.surface,
+      ],
+    ),
+    border: Border.all(
+      color: accent == null
+          ? _T.border
+          : Color.alphaBlend(accent.withValues(alpha: 0.34), _T.border),
+      width: borderWidth,
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.38),
+        blurRadius: 20,
+        offset: const Offset(0, 9),
+      ),
+      if (glow && accent != null)
+        BoxShadow(
+          color: accent.withValues(alpha: 0.16),
+          blurRadius: 28,
+          spreadRadius: -6,
+        ),
+    ],
+  );
+}
+
+BoxDecoration _insetDecoration({Color? accent, double radius = 13}) {
+  final a = accent ?? _T.surfaceHi;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(a.withValues(alpha: 0.13), _T.surface3),
+        _T.surface2,
+      ],
+    ),
+    border: Border.all(
+      color: accent == null
+          ? _T.border
+          : Color.alphaBlend(accent.withValues(alpha: 0.30), _T.border),
+    ),
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// GLOBAL HELPERS
+// ═══════════════════════════════════════════════════════════════════════
+
+String _plural(int n, String one, String few, String many) {
+  if (n % 10 == 1 && n % 100 != 11) return one;
+  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return few;
+  return many;
+}
+
+Color _mealColor(MealType type) {
+  switch (type) {
+    case MealType.breakfast:
+      return _T.amber;
+    case MealType.lunch:
+      return _T.lime;
+    case MealType.dinner:
+      return _T.cyan;
+    default:
+      return _T.purple;
+  }
+}
+
+String _foodKey(String value) => value.trim().toLowerCase();
+
+class _LiveNutritionTotals {
+  final double calories;
+  final double protein;
+  final double fat;
+  final double carbs;
+  final double waterMl;
+
+  const _LiveNutritionTotals({
+    required this.calories,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+    required this.waterMl,
+  });
+
+  _LiveNutritionTotals copyWith({double? calories, double? waterMl}) =>
+      _LiveNutritionTotals(
+        calories: calories ?? this.calories,
+        protein: protein,
+        fat: fat,
+        carbs: carbs,
+        waterMl: waterMl ?? this.waterMl,
+      );
+}
+
+_LiveNutritionTotals _liveNutritionTotals(
+    NutritionProvider provider, DateTime date) {
+  var calories = 0.0;
+  var protein = 0.0;
+  var fat = 0.0;
+  var carbs = 0.0;
+  for (final entry in provider.getEntriesForDate(date)) {
+    final product = provider.products
+        .where((item) => item.id == entry.productId)
+        .firstOrNull ??
+        provider.products
+            .where((item) => _foodKey(item.name) == _foodKey(entry.productName))
+            .firstOrNull;
+    if (product == null) {
+      calories += entry.calories;
+      protein += entry.protein;
+      fat += entry.fat;
+      carbs += entry.carbs;
+      continue;
+    }
+    final factor = entry.grams / 100.0;
+    calories += product.calories * factor;
+    protein += product.protein * factor;
+    fat += product.fat * factor;
+    carbs += product.carbs * factor;
+  }
+  final storedSummary = provider.getSummaryForDate(date);
+  return _LiveNutritionTotals(
+    calories: calories,
+    protein: protein,
+    fat: fat,
+    carbs: carbs,
+    waterMl: storedSummary.waterMl.toDouble(),
+  );
+}
+
+double _templateCaloriesFromProducts(
+    NutritionProvider provider, dynamic template) {
+  if (template == null) return 0;
+  var total = 0.0;
+  var matched = 0;
+  for (final item in template.items) {
+    final product = provider.products
+        .where((p) => _foodKey(p.name) == _foodKey(item.name.toString()))
+        .firstOrNull;
+    if (product == null) continue;
+    final grams = (item.grams as num).toDouble();
+    total += product.calories * grams / 100.0;
+    matched++;
+  }
+  if (matched == 0) return (template.caloriesPerPortion as num).toDouble();
+  return total;
+}
+
+double _ingredientCalories(
+    NutritionProvider provider, dynamic template, Set<String> excluded) {
+  if (template == null || excluded.isEmpty) return 0;
+  var total = 0.0;
+  for (var i = 0; i < template.items.length; i++) {
+    if (!excluded.contains('idx_$i')) continue;
+    final item = template.items[i];
+    final product = provider.products
+        .where((p) => _foodKey(p.name) == _foodKey(item.name.toString()))
+        .firstOrNull;
+    if (product != null) {
+      final grams = (item.grams as num).toDouble();
+      total += product.calories * grams / 100.0;
+    }
+  }
+  return total;
+}
+
+double _currentPlanMealCalories(
+    NutritionProvider provider, PlanMeal meal, Set<String> excluded) {
+  final rawId = meal.templateId ?? '';
+  if (rawId.isEmpty) return 0;
+  final isProduct = rawId.startsWith('PROD:');
+  final cleanId = isProduct ? rawId.replaceFirst('PROD:', '') : rawId;
+  final portions = meal.portions ?? 1.0;
+  if (isProduct) {
+    final product =
+        provider.products.where((p) => p.id == cleanId).firstOrNull;
+    return (product?.calories ?? 0) * portions;
+  }
+  final template =
+      provider.templates.where((t) => t.id == cleanId).firstOrNull;
+  if (template == null) return 0;
+  final base = _templateCaloriesFromProducts(provider, template);
+  final excludedKcal = _ingredientCalories(provider, template, excluded);
+  return (base - excludedKcal).clamp(0.0, double.infinity).toDouble() * portions;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SCREEN
+// ═══════════════════════════════════════════════════════════════════════
+
 class PlanTrackerScreen extends StatefulWidget {
   const PlanTrackerScreen({super.key});
 
@@ -92,26 +482,162 @@ class PlanTrackerScreen extends StatefulWidget {
 
 class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   late DateTime _selectedDate;
-  final GlobalKey _heroKey = GlobalKey();
-  bool _pastHero = false;
+  final ScrollController _scrollCtrl = ScrollController();
 
-  // Допуски («люфт») для оценки недели
-  static const double _kcalTol = 0.15;  // ±15% по калориям
-  static const double _macroTol = 0.10; // ±10% по БЖУ и воде
+  static const double _kcalTol = 0.15;
+  static const double _macroTol = 0.10;
+  static const String _excludedPrefsKey =
+      'zal_plan_tracker_excluded_ingredients_v1';
+
+  bool _weekExpanded = false;
+  bool _dayExpanded = false;
+  bool _compactHeader = false;
+  bool _exclusionsLoaded = false;
+  Map<String, Set<String>> _excludedByMealId = {};
+
+  final ValueNotifier<double?> _calorieDisplay = ValueNotifier<double?>(null);
+  late final _SyncedCountRun _calorieRun;
+  double _calorieTarget = 0;
 
   @override
   void initState() {
     super.initState();
     _selectedDate = DateTime.now();
+    _calorieRun = _SyncedCountRun(
+      onValue: (v) => _calorieDisplay.value = v,
+      onFinished: _onCalorieRunFinished,
+    );
+    _scrollCtrl.addListener(_handleScroll);
+    _loadMealIngredientPreferences();
   }
 
-  bool _onScroll(ScrollNotification n) {
-    final heroH = _heroKey.currentContext?.size?.height ?? 0;
-    final past = heroH > 0 && n.metrics.pixels > heroH - 60;
-    if (past != _pastHero) {
-      setState(() => _pastHero = past);
+  void _handleScroll() {
+    if (!_scrollCtrl.hasClients) return;
+    final next = _scrollCtrl.offset > 250;
+    if (next != _compactHeader && mounted) {
+      setState(() => _compactHeader = next);
     }
-    return false;
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl.removeListener(_handleScroll);
+    _calorieRun.cancel();
+    _calorieDisplay.dispose();
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onCalorieRunFinished() {
+    _calorieDisplay.value = null;
+    if (!mounted) return;
+    final provider = context.read<NutritionProvider>();
+    _calorieTarget = _liveNutritionTotals(provider, _selectedDate).calories;
+  }
+
+  /// Вибрация + перебор калорий стартуют ДО первого await.
+  void _startCalorieSync(NutritionProvider provider, double delta) {
+    if (delta.abs() < 0.5) return;
+    final live = _liveNutritionTotals(provider, _selectedDate).calories;
+    final base = _calorieRun.active ? _calorieTarget : live;
+    final from = _calorieRun.active ? _calorieRun.current : live;
+    _calorieTarget = base + delta;
+    _calorieRun.start(
+      from: from,
+      to: _calorieTarget,
+      durationMs: _kCalorieSyncMs,
+      pulses: _kCaloriePulses,
+    );
+  }
+
+  void _settleCalories(NutritionProvider provider) {
+    if (!mounted) return;
+    final actual = _liveNutritionTotals(provider, _selectedDate).calories;
+    if ((actual - _calorieTarget).abs() <= 0.5) return;
+    _calorieTarget = actual;
+    if (_calorieRun.active) {
+      _calorieRun.retarget(actual);
+    } else {
+      _calorieDisplay.value = null;
+    }
+  }
+
+  /// Налив, цифры и вибропоезд живут внутри WaterTapCard. Здесь только запись.
+  Future<void> _onAddWater(NutritionProvider provider, int ml) async {
+    await provider.addWater(ml, date: _selectedDate);
+  }
+
+  void _selectDate(DateTime date, {bool collapseDay = true}) {
+    _calorieRun.cancel();
+    _calorieDisplay.value = null;
+    _calorieTarget = 0;
+    setState(() {
+      _selectedDate = date;
+      _weekExpanded = false;
+      if (collapseDay) _dayExpanded = false;
+    });
+  }
+
+  Future<void> _loadMealIngredientPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_excludedPrefsKey);
+      if (raw == null || raw.isEmpty) {
+        if (mounted) setState(() => _exclusionsLoaded = true);
+        return;
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final restored = <String, Set<String>>{};
+        for (final entry in decoded.entries) {
+          final value = entry.value;
+          if (value is List) {
+            restored[entry.key] = value.whereType<String>().toSet();
+          }
+        }
+        if (mounted) {
+          setState(() {
+            _excludedByMealId = restored;
+            _exclusionsLoaded = true;
+          });
+        }
+      } else if (mounted) {
+        setState(() => _exclusionsLoaded = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _exclusionsLoaded = true);
+    }
+  }
+
+  Future<void> _saveMealIngredientExclusions(
+      String mealId, Set<String> excluded) async {
+    if (!_exclusionsLoaded) await _loadMealIngredientPreferences();
+    final next = Map<String, Set<String>>.from(_excludedByMealId);
+    if (excluded.isEmpty) {
+      next.remove(mealId);
+    } else {
+      next[mealId] = Set<String>.from(excluded);
+    }
+    if (mounted) setState(() => _excludedByMealId = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _excludedPrefsKey,
+        jsonEncode(next.map((key, value) => MapEntry(key, value.toList()))),
+      );
+    } catch (_) {
+      // The current screen still works even if local preferences are unavailable.
+    }
+  }
+
+  Future<void> _onMealExclusionsChanged(
+      String mealId, Set<String> excluded) async {
+    final current = _excludedByMealId[mealId] ?? const <String>{};
+    final unchanged =
+        current.length == excluded.length && current.containsAll(excluded);
+    if (unchanged) return;
+    await _saveMealIngredientExclusions(mealId, excluded);
+    // Вибрация идёт только от поезда калорий, если он запущен.
   }
 
   @override
@@ -119,8 +645,6 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     final provider = context.watch<NutritionProvider>();
     final program = provider.activeProgram;
     if (program == null) return _emptyState(context);
-
-    final hasBg = (program.backgroundImage ?? '').isNotEmpty;
 
     final days = provider.planDays
         .where((d) => d.programId == program.id)
@@ -136,11 +660,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       }
     }
 
-    final day = days
-        .where((d) => _sameDay(d.date, _selectedDate))
-        .firstOrNull;
-
-    // Пустые приёмы (без продукта/блюда) не показываем
+    final day = days.where((d) => _sameDay(d.date, _selectedDate)).firstOrNull;
     final allMeals = day == null
         ? <PlanMeal>[]
         : provider
@@ -153,61 +673,87 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       groupedMeals.putIfAbsent(meal.mealType, () => []).add(meal);
     }
 
-    final summary = provider.getSummaryForDate(_selectedDate);
+    final summary = _liveNutritionTotals(provider, _selectedDate);
     final dayGoals = provider.getGoalsForDate(_selectedDate);
     final completedDays = _countCompletedDays(provider, program, days);
 
-    final overlay = (hasBg && !_pastHero)
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: overlay,
+      value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: _T.bg,
-        body: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics()),
-            slivers: [
-              SliverToBoxAdapter(
-                child: _hero(
-                    context, provider, program, days, completedDays),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _PageBackdrop()),
+            Positioned.fill(
+              child: RawScrollbar(
+                controller: _scrollCtrl,
+                thumbColor: _T.lime.withValues(alpha: 0.55),
+                thickness: 5,
+                radius: const Radius.circular(8),
+                padding: const EdgeInsets.only(right: 3, top: 8, bottom: 8),
+                interactive: true,
+                child: CustomScrollView(
+                  controller: _scrollCtrl,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: _hero(context, provider, program, days, completedDays),
+                    ),
+                    SliverToBoxAdapter(child: _weekStrip(context, program, days)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                    SliverToBoxAdapter(child: _weekOverview(context, provider, days)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                    SliverToBoxAdapter(
+                      child: _dayContent(context, provider, program, day,
+                          groupedMeals, summary, dayGoals),
+                    ),
+                    SliverToBoxAdapter(
+                      child: _statsAndHeatmap(context, provider, program, days),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                  ],
+                ),
               ),
-              SliverToBoxAdapter(
-                child: _weekStrip(context, program, days),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: IgnorePointer(
+                  ignoring: !_compactHeader,
+                  child: AnimatedSlide(
+                    offset: _compactHeader ? Offset.zero : const Offset(0, -1),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      opacity: _compactHeader ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: _compactTopBar(context, provider, program, days),
+                    ),
+                  ),
+                ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              SliverToBoxAdapter(
-                child: _weekOverview(context, provider, days),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              SliverToBoxAdapter(
-                child: _dayContent(context, provider, program, day,
-                    groupedMeals, summary, dayGoals),
-              ),
-              SliverToBoxAdapter(
-                child: _statsAndHeatmap(context, provider, program, days),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ],
-          ),
+            ),
+          ],
         ),
-        floatingActionButton: _fab(context, provider, program, day),
+        floatingActionButton: _fab(context, provider, day),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  HERO — во всю ширину, до верхнего края экрана
+  // HERO
   // ═══════════════════════════════════════════════════════════════════
+
   Widget _hero(BuildContext context, NutritionProvider provider,
       NutritionProgram program, List<PlanDay> days, int completed) {
     final total = days.length;
     final pct = total > 0 ? completed / total : 0.0;
-    final dayIndex =
-    days.indexWhere((d) => _sameDay(d.date, _selectedDate));
+    final dayIndex = days.indexWhere((d) => _sameDay(d.date, _selectedDate));
     final hasBg = (program.backgroundImage ?? '').isNotEmpty;
 
     final content = Column(
@@ -215,29 +761,50 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       children: [
         Row(
           children: [
-            _circleBtn(
-                Icons.arrow_back_rounded,
-                    () => Navigator.pop(context),
+            _iconButton(Icons.arrow_back_rounded, () => Navigator.pop(context),
                 onImage: hasBg),
             const Spacer(),
-            Text(
-              'ТВОЙ ПЛАН',
-              style: _mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: hasBg
-                      ? Colors.white.withOpacity(0.9)
-                      : _T.terracotta,
-                  letterSpacing: 2.4),
+            _labPill(onImage: hasBg),
+            const Spacer(),
+            _iconButton(
+              Icons.flag_rounded,
+                  () => _showProgramOptions(context, provider, program),
+              onImage: hasBg,
             ),
-            const Spacer(),
-            _circleBtn(
-                Icons.flag_rounded,
-                    () => _showProgramOptions(context, provider, program),
-                onImage: hasBg),
           ],
         ),
         const SizedBox(height: 28),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [_T.lime, _T.limeDark],
+                ),
+                borderRadius: BorderRadius.circular(6),
+                boxShadow: [
+                  BoxShadow(
+                    color: _T.lime.withValues(alpha: 0.35),
+                    blurRadius: 18,
+                    spreadRadius: -4,
+                  ),
+                ],
+              ),
+              child: Text('TRACK MODE',
+                  style: _mono(color: _T.bg, size: 9, spacing: 1.2)),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'DAY ${dayIndex + 1} / $total',
+              style: _mono(
+                size: 10,
+                color: hasBg ? Colors.white.withValues(alpha: 0.85) : _T.muted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -247,13 +814,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                 children: [
                   Text(
                     _weekdayRu(_selectedDate.weekday).toUpperCase(),
-                    style: _mono(
-                        size: 10,
-                        weight: FontWeight.w700,
-                        color: hasBg
-                            ? Colors.white.withOpacity(0.85)
-                            : _T.terracotta,
-                        letterSpacing: 2),
+                    style: _mono(size: 10, color: _T.lime, spacing: 2),
                   ),
                   const SizedBox(height: 6),
                   Row(
@@ -263,8 +824,8 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                         '${_selectedDate.day}',
                         style: _display(
                           size: 56,
-                          weight: FontWeight.w600,
-                          color: hasBg ? Colors.white : _T.ink,
+                          weight: FontWeight.w800,
+                          color: _T.white,
                           height: 1,
                         ),
                       ),
@@ -277,7 +838,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                             size: 22,
                             weight: FontWeight.w400,
                             color: hasBg
-                                ? Colors.white.withOpacity(0.75)
+                                ? Colors.white.withValues(alpha: 0.8)
                                 : _T.muted,
                             height: 1,
                           ),
@@ -294,8 +855,8 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                       size: 18,
                       weight: FontWeight.w500,
                       color: hasBg
-                          ? Colors.white.withOpacity(0.95)
-                          : _T.inkSoft,
+                          ? Colors.white.withValues(alpha: 0.95)
+                          : _T.text,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -304,10 +865,9 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                     runSpacing: 8,
                     children: [
                       _chipOnImage(
-                          '🎯 ${program.targetCalories.round()} ккал',
-                          hasBg),
+                          '🎯 ${program.targetCalories.round()} ккал', hasBg, _T.lime),
                       if (program.mode == ProgramMode.byMeals)
-                        _chipOnImage('🍽 По расписанию', hasBg),
+                        _chipOnImage('🍽 По расписанию', hasBg, _T.cyan),
                     ],
                   ),
                 ],
@@ -319,12 +879,12 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         ),
         const SizedBox(height: 20),
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
                 color: hasBg
-                    ? Colors.white.withOpacity(0.2)
+                    ? Colors.white.withValues(alpha: 0.25)
                     : _T.border,
               ),
             ),
@@ -334,21 +894,22 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
               Text(
                 'День ${dayIndex + 1} из $total',
                 style: _body(
-                    size: 13,
-                    weight: FontWeight.w700,
-                    color: hasBg
-                        ? Colors.white.withOpacity(0.95)
-                        : _T.inkSoft),
+                  size: 13,
+                  weight: FontWeight.w700,
+                  color: hasBg
+                      ? Colors.white.withValues(alpha: 0.95)
+                      : _T.text,
+                ),
               ),
               const Spacer(),
               Text(
                 '${_fmtDate(program.startDate)} — ${_fmtDate(program.endDate)}',
                 style: _mono(
-                    size: 10,
-                    weight: FontWeight.w500,
-                    color: hasBg
-                        ? Colors.white.withOpacity(0.7)
-                        : _T.muted),
+                  size: 10,
+                  color: hasBg
+                      ? Colors.white.withValues(alpha: 0.75)
+                      : _T.muted,
+                ),
               ),
             ],
           ),
@@ -357,10 +918,8 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
 
     return Container(
-      key: _heroKey,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: _T.surfaceAlt,
         image: hasBg
             ? DecorationImage(
           image: AssetImage(program.backgroundImage!),
@@ -376,111 +935,212 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Colors.black.withOpacity(0.3),
-              Colors.black.withOpacity(0.65),
+              Colors.black.withValues(alpha: 0.35),
+              Colors.black.withValues(alpha: 0.78),
             ],
           )
-              : null,
+              : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                  _T.lime.withValues(alpha: 0.10), _T.surface),
+              _T.bgTop,
+              _T.bg,
+            ],
+            stops: const [0, 0.55, 1],
+          ),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
         child: SafeArea(bottom: false, child: content),
       ),
     );
   }
 
-  Widget _circleBtn(IconData icon, VoidCallback onTap,
-      {bool onImage = false}) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: onImage
-              ? Colors.white.withOpacity(0.15)
-              : _T.surface,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: onImage
-                ? Colors.white.withOpacity(0.3)
-                : _T.border,
-            width: 1.2,
-          ),
+  Widget _compactTopBar(
+      BuildContext context,
+      NutritionProvider provider,
+      NutritionProgram program,
+      List<PlanDay> days,
+      ) {
+    final dayIndex = days.indexWhere((d) => _sameDay(d.date, _selectedDate));
+    final total = days.length;
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _T.bgTop.withValues(alpha: 0.98),
+            _T.surface.withValues(alpha: 0.96),
+          ],
         ),
-        child: Icon(icon,
-            size: 18, color: onImage ? Colors.white : _T.ink),
+        border: Border(bottom: BorderSide(color: _T.border.withValues(alpha: 0.9))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          _iconButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
+          const SizedBox(width: 12),
+          Text(
+            'DAY ${dayIndex + 1} / $total',
+            style: _mono(color: _T.lime, size: 10, spacing: 1.0),
+          ),
+          const Spacer(),
+          _iconButton(
+            Icons.flag_rounded,
+                () => _showProgramOptions(context, provider, program),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _chipOnImage(String s, bool onImage) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: onImage
-            ? Colors.white.withOpacity(0.15)
-            : _T.surface,
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(
-          color: onImage
-              ? Colors.white.withOpacity(0.3)
-              : _T.border,
-          width: 1,
+  Widget _iconButton(IconData icon, VoidCallback onTap,
+      {bool onImage = false}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: onImage
+                  ? [
+                Colors.black.withValues(alpha: 0.45),
+                Colors.black.withValues(alpha: 0.25),
+              ]
+                  : [_T.surface3, _T.surface2],
+            ),
+            border: Border.all(
+              color: onImage
+                  ? Colors.white.withValues(alpha: 0.3)
+                  : _T.borderLight,
+            ),
+          ),
+          child: Icon(icon, size: 19, color: _T.white),
         ),
       ),
-      child: Text(s,
-          style: _body(
-              size: 11,
-              weight: FontWeight.w600,
-              color: onImage ? Colors.white : _T.ink)),
+    );
+  }
+
+  Widget _labPill({bool onImage = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: onImage
+              ? [
+            Colors.black.withValues(alpha: 0.45),
+            Colors.black.withValues(alpha: 0.25),
+          ]
+              : [_T.surface3, _T.surface2],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: onImage ? Colors.white.withValues(alpha: 0.3) : _T.borderLight,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: _T.lime,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: _T.lime.withValues(alpha: 0.8),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('PLAN TRACKER',
+              style: _mono(color: _T.white, size: 9, spacing: 1.4)),
+        ],
+      ),
+    );
+  }
+
+  Widget _chipOnImage(String s, bool onImage, Color accent) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color.alphaBlend(
+                accent.withValues(alpha: onImage ? 0.20 : 0.16), _T.surface2),
+            _T.surface2,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: accent.withValues(alpha: 0.42)),
+      ),
+      child: Text(s, style: _mono(size: 9, color: _T.white, spacing: 0.4)),
     );
   }
 
   Widget _progressRing(double pct, int done, int total, bool onImage) {
-    return SizedBox(
-      width: 88,
-      height: 88,
+    return Container(
+      width: 92,
+      height: 92,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            _T.lime.withValues(alpha: 0.14),
+            Colors.transparent,
+          ],
+        ),
+      ),
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox(
-            width: 88,
-            height: 88,
+            width: 84,
+            height: 84,
             child: CircularProgressIndicator(
               value: pct.clamp(0.0, 1.0),
-              strokeWidth: 6,
-              backgroundColor:
-              (onImage ? Colors.white : _T.ink).withOpacity(0.12),
-              valueColor: AlwaysStoppedAnimation(
-                  onImage ? Colors.white : _T.terracotta),
+              strokeWidth: 7,
+              backgroundColor: _T.surface3,
+              valueColor: const AlwaysStoppedAnimation(_T.lime),
               strokeCap: StrokeCap.round,
             ),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '$done',
-                style: _display(
-                  size: 26,
-                  weight: FontWeight.w600,
-                  color: onImage ? Colors.white : _T.ink,
-                  height: 1,
-                ),
-              ),
-              Text(
-                'из $total',
-                style: _body(
-                  size: 10,
-                  weight: FontWeight.w500,
-                  color: onImage
-                      ? Colors.white.withOpacity(0.7)
-                      : _T.muted,
-                ),
-              ),
+              Text('$done',
+                  style: _display(
+                      size: 26,
+                      weight: FontWeight.w800,
+                      color: _T.white,
+                      height: 1)),
+              Text('из $total',
+                  style: _body(
+                    size: 10,
+                    color: onImage
+                        ? Colors.white.withValues(alpha: 0.75)
+                        : _T.muted,
+                  )),
             ],
           ),
         ],
@@ -489,16 +1149,17 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  WEEK STRIP
+  // WEEK STRIP
   // ═══════════════════════════════════════════════════════════════════
-  Widget _weekStrip(BuildContext context, NutritionProgram program,
-      List<PlanDay> days) {
+
+  Widget _weekStrip(
+      BuildContext context, NutritionProgram program, List<PlanDay> days) {
     final today = DateTime.now();
     return SizedBox(
-      height: 96,
+      height: 108,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 15),
         itemCount: days.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
@@ -507,7 +1168,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
           final isToday = _sameDay(d.date, today);
           final isPast = d.date.isBefore(today) && !isToday;
           final summary =
-          context.read<NutritionProvider>().getSummaryForDate(d.date);
+          _liveNutritionTotals(context.read<NutritionProvider>(), d.date);
           final goal = d.targetCalories ?? program.targetCalories;
           final hit = goal > 0 &&
               summary.calories >= goal * 0.85 &&
@@ -518,74 +1179,69 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
           return GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();
-              setState(() => _selectedDate = d.date);
+              _selectDate(d.date);
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isSel ? 60 : 54,
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              duration: const Duration(milliseconds: 180),
+              width: 58,
               decoration: BoxDecoration(
-                color: isSel ? _T.terracotta : _T.surface,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isSel
+                      ? [_T.lime, _T.limeDark]
+                      : [_T.surface3, _T.surface],
+                ),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isSel
-                      ? _T.terracotta
-                      : (isToday
-                      ? _T.terracotta.withOpacity(0.4)
-                      : _T.border),
-                  width: 1,
+                      ? _T.lime
+                      : (isToday ? _T.cyan.withValues(alpha: 0.6) : _T.border),
+                  width: isSel || isToday ? 1.4 : 1,
                 ),
+                boxShadow: isSel
+                    ? [
+                  BoxShadow(
+                    color: _T.lime.withValues(alpha: 0.32),
+                    blurRadius: 20,
+                    spreadRadius: -5,
+                  ),
+                ]
+                    : null,
               ),
               child: Opacity(
-                opacity: (isPast || (d.date.isAfter(today) && !isSel))
-                    ? 0.6
-                    : 1.0,
+                opacity: (isPast || (d.date.isAfter(today) && !isSel)) ? 0.72 : 1.0,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       _weekShort(d.date.weekday),
                       style: _mono(
-                        size: 9,
-                        weight: FontWeight.w700,
-                        color: isSel
-                            ? Colors.white.withOpacity(0.85)
-                            : _T.muted,
-                        letterSpacing: 0.8,
+                        size: 8,
+                        color: isSel ? _T.bg : _T.muted,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      '${d.date.day}',
-                      style: _display(
-                        size: 18,
-                        weight: FontWeight.w600,
-                        color: isSel ? Colors.white : _T.ink,
-                      ),
-                    ),
+                    Text('${d.date.day}',
+                        style: _display(
+                            size: 22, color: isSel ? _T.bg : _T.white)),
                     const SizedBox(height: 6),
                     SizedBox(
                       height: 14,
                       child: isCheat
-                          ? const Text('🍕',
-                          style: TextStyle(fontSize: 11))
+                          ? const Text('🍕', style: TextStyle(fontSize: 11))
                           : isVac
-                          ? const Text('🏖',
-                          style: TextStyle(fontSize: 11))
+                          ? const Text('🏖', style: TextStyle(fontSize: 11))
                           : (isPast && hit)
-                          ? Icon(
-                        Icons.check_rounded,
-                        size: 12,
-                        color: isSel
-                            ? Colors.white
-                            : _T.sage,
-                      )
+                          ? Icon(Icons.check_rounded,
+                          size: 13,
+                          color: isSel ? _T.bg : _T.mint)
                           : Container(
-                        width: 4,
-                        height: 4,
+                        width: 5,
+                        height: 5,
                         decoration: BoxDecoration(
                           color: isSel
-                              ? Colors.white.withOpacity(0.5)
+                              ? _T.bg.withValues(alpha: 0.5)
                               : _T.faint,
                           shape: BoxShape.circle,
                         ),
@@ -602,11 +1258,11 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  WEEK OVERVIEW — общая статистика за неделю + разбор
+  // WEEK OVERVIEW
   // ═══════════════════════════════════════════════════════════════════
+
   DateTime _donly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  // -1 = недобор, 0 = в норме, 1 = перебор
   int _statusOf(double actual, double goal, double tol) {
     if (goal <= 0) return 0;
     if (actual < goal * (1 - tol)) return -1;
@@ -614,31 +1270,26 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     return 0;
   }
 
-  Color _statusColor(int s) =>
-      s == 0 ? _T.sage : (s < 0 ? _T.sky : _T.terracotta);
+  Color _statusColor(int s) => s == 0 ? _T.mint : (s < 0 ? _T.blue : _T.orange);
 
-  _WeekStats _computeWeekStats(
-      NutritionProvider p, List<PlanDay> days) {
+  _WeekStats _computeWeekStats(NutritionProvider p, List<PlanDay> days) {
     final today = _donly(DateTime.now());
     final sel = _donly(_selectedDate);
     final weekStart = sel.subtract(Duration(days: sel.weekday - 1));
-
     final byDate = <DateTime, PlanDay>{};
     for (final d in days) {
       byDate[_donly(d.date)] = d;
     }
-
     final week = <_WeekDayStat>[];
     for (var i = 0; i < 7; i++) {
       final date = weekStart.add(Duration(days: i));
       final planDay = byDate[date];
       final isFuture = date.isAfter(today);
-      final s = p.getSummaryForDate(date);
+      final s = _liveNutritionTotals(p, date);
       final g = p.getGoalsForDate(date);
       final hasData = s.calories > 0 || s.waterMl > 0;
-      final counts = planDay != null &&
-          planDay.dayType.countsForStats &&
-          !isFuture;
+      final counts =
+          planDay != null && planDay.dayType.countsForStats && !isFuture;
       week.add(_WeekDayStat(
         date: date,
         planDay: planDay,
@@ -657,23 +1308,17 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         goalWaterMl: g.waterMl.toDouble(),
       ));
     }
-
     final counted = week.where((d) => d.counts).toList();
     final tracked = counted.where((d) => d.hasData).toList();
     final n = tracked.length;
-
     double sum(Iterable<double> v) => v.fold(0.0, (a, b) => a + b);
     double avg(Iterable<double> v) => n == 0 ? 0.0 : sum(v) / n;
-
-    // Цели усредняем по прошедшим дням программы (даже если нет записей)
     final goalDays = counted.isNotEmpty
         ? counted
         : week.where((d) => d.planDay != null).toList();
     final gn = goalDays.length;
     final fallback = p.getGoalsForDate(_selectedDate);
-    double gAvg(Iterable<double> v, double fb) =>
-        gn == 0 ? fb : sum(v) / gn;
-
+    double gAvg(Iterable<double> v, double fb) => gn == 0 ? fb : sum(v) / gn;
     int hit = 0, over = 0, under = 0;
     for (final d in tracked) {
       final st = _statusOf(d.calories, d.goalCalories, _kcalTol);
@@ -681,7 +1326,6 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       if (st == 1) over++;
       if (st == -1) under++;
     }
-
     return _WeekStats(
       start: weekStart,
       end: weekStart.add(const Duration(days: 6)),
@@ -697,80 +1341,260 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       avgFat: avg(tracked.map((d) => d.fat)),
       avgCarbs: avg(tracked.map((d) => d.carbs)),
       avgWater: avg(tracked.map((d) => d.waterMl)),
-      goalCalories: gAvg(
-          goalDays.map((d) => d.goalCalories), fallback.calories),
-      goalProtein: gAvg(
-          goalDays.map((d) => d.goalProtein), fallback.protein),
-      goalFat:
-      gAvg(goalDays.map((d) => d.goalFat), fallback.fat),
-      goalCarbs: gAvg(
-          goalDays.map((d) => d.goalCarbs), fallback.carbs),
-      goalWater: gAvg(
-          goalDays.map((d) => d.goalWaterMl),
-          fallback.waterMl.toDouble()),
+      goalCalories: gAvg(goalDays.map((d) => d.goalCalories), fallback.calories),
+      goalProtein: gAvg(goalDays.map((d) => d.goalProtein), fallback.protein),
+      goalFat: gAvg(goalDays.map((d) => d.goalFat), fallback.fat),
+      goalCarbs: gAvg(goalDays.map((d) => d.goalCarbs), fallback.carbs),
+      goalWater:
+      gAvg(goalDays.map((d) => d.goalWaterMl), fallback.waterMl.toDouble()),
     );
   }
 
-  Widget _weekOverview(BuildContext context,
-      NutritionProvider provider, List<PlanDay> days) {
+  Widget _weekOverview(
+      BuildContext context, NutritionProvider provider, List<PlanDay> days) {
     final stats = _computeWeekStats(provider, days);
+    final status = _statusOf(stats.avgCalories, stats.goalCalories, _kcalTol);
+    final statusColor = _statusColor(status);
+    final statusText = stats.tracked == 0
+        ? 'НЕТ ДАННЫХ'
+        : status == 0
+        ? 'В БАЛАНСЕ'
+        : status < 0
+        ? 'НЕДОБОР'
+        : 'ПЕРЕБОР';
+    final progress = stats.goalCalories > 0
+        ? (stats.avgCalories / stats.goalCalories).clamp(0.0, 1.0)
+        : 0.0;
+    final planDays = stats.week.where((day) => day.planDay != null).toList();
+    final plannedWeekKcal = planDays.fold<double>(0, (sum, day) {
+      final meals = provider.getMealsForDay(day.date);
+      return sum +
+          meals.fold<double>(
+              0,
+                  (daySum, meal) =>
+              daySum +
+                  _currentPlanMealCalories(
+                    provider,
+                    meal,
+                    _excludedByMealId[meal.id] ?? const <String>{},
+                  ));
+    });
+    final plannedDailyAverage =
+    planDays.isEmpty ? 0.0 : plannedWeekKcal / planDays.length;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text('ОБЗОР НЕДЕЛИ',
-                  style: _mono(
-                      size: 11,
-                      weight: FontWeight.w700,
-                      color: _T.inkSoft,
-                      letterSpacing: 1.8)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _T.surface,
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: _T.border),
-                ),
-                child: Text(
-                  '${stats.start.day} ${_monthRu(stats.start.month)} — ${stats.end.day} ${_monthRu(stats.end.month)}',
-                  style: _mono(size: 10, weight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Container(
+        decoration: _panelDecoration(
+            accent: _T.cyan, radius: 22, tint: 0.13, glow: true),
+        child: Column(
+          children: [
+            Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _weekExpanded = !_weekExpanded;
+                    if (_weekExpanded) _dayExpanded = false;
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 15, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  _T.cyan.withValues(alpha: 0.30),
+                                  _T.cyan.withValues(alpha: 0.10),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                  color: _T.cyan.withValues(alpha: 0.45)),
+                            ),
+                            child: Text('01',
+                                style: _mono(
+                                    size: 11, color: _T.cyan, spacing: 0.2)),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('WEEK REPORT',
+                                    style: _mono(
+                                        size: 8, color: _T.cyan, spacing: 1.5)),
+                                const SizedBox(height: 3),
+                                Text('Обзор недели', style: _display(size: 17)),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: _T.surface3,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                  color: _T.cyan.withValues(alpha: 0.30)),
+                            ),
+                            child: Text(
+                              '${stats.start.day} ${_monthRu(stats.start.month)} — ${stats.end.day} ${_monthRu(stats.end.month)}',
+                              style: _mono(
+                                  color: _T.cyan, size: 8, spacing: 0.1),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          AnimatedRotation(
+                            turns: _weekExpanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            child: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: _T.muted,
+                              size: 22,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            stats.tracked == 0
+                                ? '—'
+                                : stats.avgCalories.round().toString(),
+                            style: _display(
+                              size: 32,
+                              weight: FontWeight.w800,
+                              color: _T.white,
+                              height: 1,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              '/ ${stats.goalCalories.round()} ккал в день',
+                              style: _body(size: 10, color: _T.muted),
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: statusColor.withValues(alpha: 0.45)),
+                            ),
+                            child: Text(statusText,
+                                style: _mono(
+                                    size: 8, color: statusColor, spacing: 0.4)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 11),
+                      _GradientBar(
+                        value: progress.toDouble(),
+                        from: _T.cyan,
+                        to: _T.mint,
+                        height: 6,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(Icons.calendar_view_week_rounded,
+                              size: 13, color: _T.muted),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Данные за ${stats.tracked} из ${stats.elapsed} дней',
+                            style: _mono(size: 9, color: _T.muted, spacing: 0.1),
+                          ),
+                          const Spacer(),
+                          Text(
+                            _weekExpanded ? 'СВЕРНУТЬ' : 'ПОДРОБНЕЕ',
+                            style: _mono(size: 8, color: _T.cyan, spacing: 0.8),
+                          ),
+                        ],
+                      ),
+                      if (planDays.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          decoration: _insetDecoration(
+                              accent: _T.lime, radius: 10),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.restaurant_menu_rounded,
+                                  size: 12, color: _T.lime),
+                              const SizedBox(width: 6),
+                              Text('ПЛАН В СРЕДНЕМ',
+                                  style: _mono(
+                                      size: 7, color: _T.muted, spacing: 0.7)),
+                              const Spacer(),
+                              Text('${plannedDailyAverage.round()} ккал / день',
+                                  style: _mono(
+                                      size: 8, color: _T.lime, spacing: 0.05)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _weekSummaryCard(stats),
-          const SizedBox(height: 14),
-          _weekMacroCard(stats),
-          const SizedBox(height: 14),
-          _weekInsightsCard(stats),
-        ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.topCenter,
+              child: _weekExpanded
+                  ? Padding(
+                padding: const EdgeInsets.fromLTRB(13, 0, 13, 14),
+                child: Column(
+                  children: [
+                    Container(height: 1, color: _T.border),
+                    const SizedBox(height: 14),
+                    _weekSummaryCard(stats),
+                    const SizedBox(height: 11),
+                    _weekMacroCard(stats),
+                    const SizedBox(height: 11),
+                    _weekInsightsCard(stats),
+                  ],
+                ),
+              )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  // ─── Карточка: средние ккал + график недели ───
   Widget _weekSummaryCard(_WeekStats s) {
-    final status =
-    _statusOf(s.avgCalories, s.goalCalories, _kcalTol);
+    final status = _statusOf(s.avgCalories, s.goalCalories, _kcalTol);
     final color = _statusColor(status);
     final diff = (s.avgCalories - s.goalCalories).round();
     final pct = s.goalCalories > 0
-        ? ((s.avgCalories - s.goalCalories) /
-        s.goalCalories *
-        100)
-        .round()
+        ? ((s.avgCalories - s.goalCalories) / s.goalCalories * 100).round()
         : 0;
     final label = s.tracked == 0
         ? 'НЕТ ДАННЫХ'
-        : (status == 0
-        ? 'В НОРМЕ'
-        : (status < 0 ? 'НЕДОБОР' : 'ПЕРЕБОР'));
+        : (status == 0 ? 'В НОРМЕ' : (status < 0 ? 'НЕДОБОР' : 'ПЕРЕБОР'));
     final advice = s.tracked == 0
         ? 'Пока нет записей за эту неделю'
         : status == 0
@@ -780,36 +1604,24 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         : 'Перебор ≈ ${diff.abs()} ккал/день — постарайся полегче';
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: _panelDecoration(accent: color, tint: 0.12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('СРЕДНЕЕ ЗА ДЕНЬ',
-                  style: _mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      letterSpacing: 1.8)),
-              const Spacer(),
+              Expanded(child: _microLabel('DAILY AVERAGE')),
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 4),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: color.withValues(alpha: 0.45)),
                 ),
                 child: Text(label,
-                    style: _mono(
-                        size: 10,
-                        weight: FontWeight.w700,
-                        color: color,
-                        letterSpacing: 0.6)),
+                    style: _mono(size: 9, color: color, spacing: 0.6)),
               ),
             ],
           ),
@@ -819,51 +1631,39 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             children: [
               Text('${s.avgCalories.round()}',
                   style: _display(
-                      size: 40, weight: FontWeight.w600, height: 1)),
+                      size: 40, weight: FontWeight.w800, height: 1)),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text('/ ${s.goalCalories.round()} ккал',
-                    style:
-                    _body(size: 13, color: _T.muted)),
+                    style: _body(size: 13, color: _T.muted)),
               ),
               const Spacer(),
               if (s.tracked > 0)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    '${pct > 0 ? "+" : ""}$pct%',
-                    style: _mono(
-                        size: 13,
-                        weight: FontWeight.w700,
-                        color: color),
-                  ),
+                  child: Text('${pct > 0 ? "+" : ""}$pct%',
+                      style: _mono(size: 13, color: color)),
                 ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(advice, style: _body(size: 13, color: _T.inkSoft)),
+          Text(advice, style: _body(size: 12, color: _T.text)),
           const SizedBox(height: 4),
           Text(
             'за ${s.tracked} ${_plural(s.tracked, "день", "дня", "дней")} с записями · допуск ±15%',
-            style: _mono(size: 10, color: _T.muted),
+            style: _mono(size: 9, color: _T.faint),
           ),
           const SizedBox(height: 18),
           _weekBarChart(s.week),
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(
-                  child: _miniStat('${s.hitDays}', 'в цели',
-                      _T.sage, _T.sageLight)),
+              Expanded(child: _miniStat('${s.hitDays}', 'в цели', _T.mint)),
               const SizedBox(width: 10),
-              Expanded(
-                  child: _miniStat('${s.overDays}', 'перебор',
-                      _T.terracotta, _T.terracottaLight)),
+              Expanded(child: _miniStat('${s.overDays}', 'перебор', _T.orange)),
               const SizedBox(width: 10),
-              Expanded(
-                  child: _miniStat('${s.underDays}', 'недобор',
-                      _T.sky, _T.skyLight)),
+              Expanded(child: _miniStat('${s.underDays}', 'недобор', _T.blue)),
             ],
           ),
         ],
@@ -871,41 +1671,39 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
   }
 
-  Widget _miniStat(
-      String value, String label, Color color, Color bg) {
+  Widget _miniStat(String value, String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(13),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.alphaBlend(color.withValues(alpha: 0.22), _T.surface3),
+            Color.alphaBlend(color.withValues(alpha: 0.07), _T.surface2),
+          ],
+        ),
+        border: Border.all(color: color.withValues(alpha: 0.40)),
       ),
       child: Column(
         children: [
           Text(value,
               style: _display(
-                  size: 20,
-                  weight: FontWeight.w600,
-                  color: color,
-                  height: 1)),
+                  size: 21, weight: FontWeight.w800, color: color, height: 1)),
           const SizedBox(height: 4),
           Text(label.toUpperCase(),
-              style: _mono(
-                  size: 8,
-                  weight: FontWeight.w700,
-                  color: color,
-                  letterSpacing: 1)),
+              style: _mono(size: 8, color: color, spacing: 1)),
         ],
       ),
     );
   }
 
-  // ─── График Пн–Вс с линией цели ───
   Widget _weekBarChart(List<_WeekDayStat> week) {
-    const maxH = 72.0;
-    const cap = 1.3; // 130% цели = полный столбец
+    const maxH = 74.0;
+    const cap = 1.3;
     const labelZone = 24.0;
     final goalY = labelZone + maxH / cap;
-
     return SizedBox(
       height: maxH + labelZone,
       child: Stack(
@@ -914,20 +1712,26 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             left: 0,
             right: 0,
             bottom: goalY,
-            child: Container(height: 1, color: _T.borderStrong),
+            child: Container(
+                height: 1.2, color: _T.lime.withValues(alpha: 0.45)),
           ),
           Positioned(
             right: 0,
-            bottom: goalY + 3,
-            child: Text('цель',
-                style: _mono(
-                    size: 8, color: _T.faint, letterSpacing: 0.8)),
+            bottom: goalY + 4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: _T.lime.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text('ЦЕЛЬ',
+                  style: _mono(size: 7, color: _T.lime, spacing: 0.8)),
+            ),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: week
-                .map((d) =>
-                Expanded(child: _weekBarColumn(d, maxH, cap)))
+                .map((d) => Expanded(child: _weekBarColumn(d, maxH, cap)))
                 .toList(),
           ),
         ],
@@ -936,8 +1740,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   }
 
   Widget _weekBarColumn(_WeekDayStat d, double maxH, double cap) {
-    final ratio =
-    d.goalCalories > 0 ? d.calories / d.goalCalories : 0.0;
+    final ratio = d.goalCalories > 0 ? d.calories / d.goalCalories : 0.0;
     final hasBar = d.planDay != null && !d.isFuture && d.hasData;
     double h = 4;
     if (hasBar) {
@@ -947,12 +1750,11 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     }
     Color c;
     if (!hasBar) {
-      c = _T.surfaceAlt;
+      c = _T.surfaceHi;
     } else if (!d.counts) {
-      c = _T.mustard.withOpacity(0.45); // чит/отпуск — не в счёт
+      c = _T.orange.withValues(alpha: 0.5);
     } else {
-      c = _statusColor(
-          _statusOf(d.calories, d.goalCalories, _kcalTol));
+      c = _statusColor(_statusOf(d.calories, d.goalCalories, _kcalTol));
     }
     final isToday = _sameDay(d.date, DateTime.now());
     final isSel = _sameDay(d.date, _selectedDate);
@@ -963,7 +1765,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
           ? null
           : () {
         HapticFeedback.selectionClick();
-        setState(() => _selectedDate = d.date);
+        _selectDate(d.date, collapseDay: false);
       },
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -974,11 +1776,24 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
               alignment: Alignment.bottomCenter,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                width: 18,
+                width: 19,
                 height: h,
                 decoration: BoxDecoration(
-                  color: c,
-                  borderRadius: BorderRadius.circular(5),
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [c.withValues(alpha: 0.55), c],
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                  boxShadow: hasBar
+                      ? [
+                    BoxShadow(
+                      color: c.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      spreadRadius: -3,
+                    ),
+                  ]
+                      : null,
                 ),
               ),
             ),
@@ -988,21 +1803,18 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             height: 18,
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 6, vertical: 2),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isSel ? _T.terracotta : Colors.transparent,
+                  color: isSel ? _T.lime : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   _weekShort(d.date.weekday),
                   style: _mono(
                     size: 9,
-                    weight: FontWeight.w700,
-                    color: isSel
-                        ? Colors.white
-                        : (isToday ? _T.terracotta : _T.muted),
-                    letterSpacing: 0.6,
+                    color: isSel ? _T.bg : (isToday ? _T.cyan : _T.muted),
+                    spacing: 0.6,
                   ),
                 ),
               ),
@@ -1013,68 +1825,49 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
   }
 
-  // ─── Карточка: средние БЖУ и вода ───
   Widget _weekMacroCard(_WeekStats s) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: _panelDecoration(accent: _T.blue, tint: 0.11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('БЖУ И ВОДА · СРЕДНЕЕ/ДЕНЬ',
-                  style: _mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      letterSpacing: 1.6)),
-              const Spacer(),
-              Text('люфт ±10%',
-                  style: _mono(size: 9, color: _T.muted)),
+              Expanded(child: _microLabel('MACROS & WATER · AVG/DAY')),
+              Text('±10%', style: _mono(size: 9, color: _T.blue)),
             ],
           ),
           const SizedBox(height: 16),
-          _weekMacroRow(
-              'Белки', s.avgProtein, s.goalProtein, _T.sage, 'г'),
+          _weekMacroRow('Белки', s.avgProtein, s.goalProtein, _T.mint, 'г'),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: _T.border),
           ),
-          _weekMacroRow(
-              'Жиры', s.avgFat, s.goalFat, _T.mustard, 'г'),
+          _weekMacroRow('Жиры', s.avgFat, s.goalFat, _T.amber, 'г'),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: _T.border),
           ),
-          _weekMacroRow(
-              'Углеводы', s.avgCarbs, s.goalCarbs, _T.sky, 'г'),
+          _weekMacroRow('Углеводы', s.avgCarbs, s.goalCarbs, _T.purple, 'г'),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: _T.border),
           ),
-          _weekMacroRow(
-              'Вода', s.avgWater, s.goalWater, _T.sky, 'мл'),
+          _weekMacroRow('Вода', s.avgWater, s.goalWater, _T.cyan, 'мл'),
         ],
       ),
     );
   }
 
-  Widget _weekMacroRow(String label, double avg, double goal,
-      Color color, String unit) {
+  Widget _weekMacroRow(
+      String label, double avg, double goal, Color color, String unit) {
     final status = _statusOf(avg, goal, _macroTol);
     final sc = _statusColor(status);
-    final pct = goal > 0
-        ? ((avg - goal) / goal * 100).round()
-        : 0;
+    final pct = goal > 0 ? ((avg - goal) / goal * 100).round() : 0;
     final diff = (avg - goal).abs().round();
-    final progress =
-    goal > 0 ? (avg / goal).clamp(0.0, 1.0) : 0.0;
-    final badge =
-    status == 0 ? 'норма' : '${pct > 0 ? "+" : ""}$pct%';
+    final progress = goal > 0 ? (avg / goal).clamp(0.0, 1.0) : 0.0;
+    final badge = status == 0 ? 'норма' : '${pct > 0 ? "+" : ""}$pct%';
     final hint = status == 0
         ? 'в пределах допуска ±10%'
         : status < 0
@@ -1087,46 +1880,40 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         Row(
           children: [
             Container(
-              width: 8,
-              height: 8,
-              decoration:
-              BoxDecoration(color: color, shape: BoxShape.circle),
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 7),
+                ],
+              ),
             ),
             const SizedBox(width: 8),
-            Text(label,
-                style: _body(size: 13, weight: FontWeight.w700)),
+            Text(label, style: _body(size: 13, weight: FontWeight.w700)),
             const Spacer(),
             Text('${avg.round()} / ${goal.round()} $unit',
-                style: _mono(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    color: _T.ink)),
+                style: _mono(size: 11, color: _T.white)),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: sc.withOpacity(0.12),
+                color: sc.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: sc.withValues(alpha: 0.42)),
               ),
               child: Text(badge,
-                  style: _mono(
-                      size: 9,
-                      weight: FontWeight.w700,
-                      color: sc,
-                      letterSpacing: 0.4)),
+                  style: _mono(size: 9, color: sc, spacing: 0.4)),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 6,
-            backgroundColor: color.withOpacity(0.15),
-            valueColor: AlwaysStoppedAnimation(sc),
-          ),
+        const SizedBox(height: 9),
+        _GradientBar(
+          value: progress.toDouble(),
+          from: color.withValues(alpha: 0.7),
+          to: sc,
+          height: 7,
         ),
         const SizedBox(height: 6),
         Text(hint, style: _body(size: 11, color: _T.muted)),
@@ -1134,62 +1921,64 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
   }
 
-  // ─── Карточка: понятный разбор недели ───
   Widget _weekInsightsCard(_WeekStats s) {
     final insights = _buildInsights(s);
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: _panelDecoration(accent: _T.purple, tint: 0.12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('РАЗБОР НЕДЕЛИ',
-              style: _mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  letterSpacing: 1.8)),
+          _microLabel('WEEK INSIGHTS'),
           const SizedBox(height: 14),
           ...insights.asMap().entries.map((e) {
             final i = e.key;
             final ins = e.value;
             return Padding(
-              padding: EdgeInsets.only(
-                  bottom: i == insights.length - 1 ? 0 : 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: ins.color.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
+              padding:
+              EdgeInsets.only(bottom: i == insights.length - 1 ? 0 : 12),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: _insetDecoration(accent: ins.color, radius: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            ins.color.withValues(alpha: 0.30),
+                            ins.color.withValues(alpha: 0.10),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(11),
+                        border:
+                        Border.all(color: ins.color.withValues(alpha: 0.4)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(ins.icon, size: 18, color: ins.color),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(ins.icon, size: 18, color: ins.color),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(ins.title,
-                            style: _body(
-                                size: 13, weight: FontWeight.w700)),
-                        const SizedBox(height: 3),
-                        Text(ins.detail,
-                            style: _body(
-                                size: 12,
-                                color: _T.inkSoft,
-                                height: 1.45)),
-                      ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(ins.title,
+                              style: _body(
+                                  size: 13,
+                                  weight: FontWeight.w700,
+                                  color: _T.white)),
+                          const SizedBox(height: 3),
+                          Text(ins.detail,
+                              style: _body(
+                                  size: 12, color: _T.muted, height: 1.45)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           }),
@@ -1200,246 +1989,495 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
 
   List<_Insight> _buildInsights(_WeekStats s) {
     final list = <_Insight>[];
-
     if (s.tracked == 0) {
       list.add(const _Insight(
         Icons.edit_note_rounded,
-        _T.sky,
+        _T.blue,
         'Пока нет записей',
         'Отмечай съеденное в приёмах пищи — и здесь появится подробный разбор недели: что в норме, чего не хватает и что в избытке.',
       ));
       return list;
     }
-
-    // Калории
-    final kcalStatus =
-    _statusOf(s.avgCalories, s.goalCalories, _kcalTol);
+    final kcalStatus = _statusOf(s.avgCalories, s.goalCalories, _kcalTol);
     final kcalDiff = (s.avgCalories - s.goalCalories).round();
     final kcalPct = s.goalCalories > 0
-        ? ((s.avgCalories - s.goalCalories) /
-        s.goalCalories *
-        100)
-        .round()
+        ? ((s.avgCalories - s.goalCalories) / s.goalCalories * 100).round()
         : 0;
     if (kcalStatus == 1) {
       list.add(_Insight(
         Icons.trending_up_rounded,
-        _T.terracotta,
+        _T.orange,
         'Калории: перебор +${kcalPct.abs()}%',
         'В среднем +${kcalDiff.abs()} ккал/день сверх цели. За неделю набежало ≈ ${(kcalDiff * s.tracked).abs()} ккал. Уменьши порции или замени калорийные перекусы на более лёгкие.',
       ));
     } else if (kcalStatus == -1) {
       list.add(_Insight(
         Icons.trending_down_rounded,
-        _T.sky,
+        _T.blue,
         'Калории: недобор −${kcalPct.abs()}%',
         'Не хватает ≈ ${kcalDiff.abs()} ккал/день. Добавь лёгкий перекус: йогурт, орехи, фрукт — или немного увеличь основные порции.',
       ));
     }
-
-    // Белок
-    final pStatus =
-    _statusOf(s.avgProtein, s.goalProtein, _macroTol);
+    final pStatus = _statusOf(s.avgProtein, s.goalProtein, _macroTol);
     final pDiff = (s.avgProtein - s.goalProtein).round();
     if (pStatus == -1) {
       list.add(_Insight(
         Icons.eco_rounded,
-        _T.sage,
+        _T.mint,
         'Белок: недобор',
         'Не хватает ≈ ${pDiff.abs()} г/день. Добавь творог, яйца, курицу, рыбу или бобовые — белок помогает дольше оставаться сытым.',
       ));
     } else if (pStatus == 1) {
       list.add(_Insight(
         Icons.eco_rounded,
-        _T.sage,
+        _T.mint,
         'Белок: выше цели',
         '+${pDiff.abs()} г/день. Обычно это не страшно, но учитывай белок в общей калорийности дня.',
       ));
     }
-
-    // Жиры
     final fStatus = _statusOf(s.avgFat, s.goalFat, _macroTol);
     final fDiff = (s.avgFat - s.goalFat).round();
     if (fStatus == 1) {
       list.add(_Insight(
         Icons.opacity_rounded,
-        _T.mustard,
+        _T.amber,
         'Жиры: перебор',
         'Лишние ≈ ${fDiff.abs()} г/день. Чаще всего виноваты масло, соусы, орехи и сыр — попробуй немного уменьшить их.',
       ));
     } else if (fStatus == -1) {
       list.add(_Insight(
         Icons.opacity_rounded,
-        _T.mustard,
+        _T.amber,
         'Жиры: недобор',
         'Не хватает ≈ ${fDiff.abs()} г/день. Добавь оливковое масло, авокадо, орехи или жирную рыбу — жиры важны для гормонов и сытости.',
       ));
     }
-
-    // Углеводы
-    final cStatus =
-    _statusOf(s.avgCarbs, s.goalCarbs, _macroTol);
+    final cStatus = _statusOf(s.avgCarbs, s.goalCarbs, _macroTol);
     final cDiff = (s.avgCarbs - s.goalCarbs).round();
     if (cStatus == 1) {
       list.add(_Insight(
         Icons.grain_rounded,
-        _T.sky,
+        _T.purple,
         'Углеводы: перебор',
         '+${cDiff.abs()} г/день. Проверь сладкое, выпечку и соусы — часть можно заменить на крупы, овощи и фрукты.',
       ));
     } else if (cStatus == -1) {
       list.add(_Insight(
         Icons.grain_rounded,
-        _T.sky,
+        _T.purple,
         'Углеводы: недобор',
         'Не хватает ≈ ${cDiff.abs()} г/день. Добавь крупы, цельнозерновой хлеб, фрукты — будет больше энергии на день.',
       ));
     }
-
-    // Вода
     final wStatus = _statusOf(s.avgWater, s.goalWater, _macroTol);
     if (wStatus == -1) {
       final wDiff = (s.goalWater - s.avgWater).round();
       list.add(_Insight(
         Icons.water_drop_rounded,
-        _T.sky,
+        _T.cyan,
         'Вода: недобор',
         'В среднем ${s.avgWater.round()} мл из ${s.goalWater.round()} мл. Не хватает ≈ $wDiff мл — это 1–2 стакана в день. Поставь бутылку воды на видное место.',
       ));
     }
-
-    // Дни без записей
     if (s.missed > 0) {
       list.add(_Insight(
         Icons.event_busy_rounded,
-        _T.mustard,
+        _T.orange,
         'Без записей: ${s.missed} ${_plural(s.missed, "день", "дня", "дней")}',
         'Статистика считается только по дням с записями. Отмечай приёмы пищи каждый день, чтобы разбор был точнее.',
       ));
     }
-
     if (list.isEmpty) {
       list.add(const _Insight(
         Icons.emoji_events_rounded,
-        _T.sage,
+        _T.lime,
         'Отличная неделя!',
         'Все метрики в пределах допуска: калории ±15%, БЖУ и вода ±10%. Баланс на месте — так держать.',
       ));
     }
-
     return list;
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  DAY CONTENT
+  // DAY CONTENT
   // ═══════════════════════════════════════════════════════════════════
+
   Widget _dayContent(
       BuildContext context,
       NutritionProvider provider,
       NutritionProgram program,
       PlanDay? day,
       Map<MealType, List<PlanMeal>> groupedMeals,
-      DailyNutritionSummary summary,
+      _LiveNutritionTotals summary,
       NutritionGoals dayGoals,
       ) {
     if (day == null) return const SizedBox.shrink();
-    final isPast =
-    day.date.isBefore(DateTime.now().subtract(const Duration(days: 1)));
-    final sortedTypes =
-    MealType.values.where((t) => groupedMeals.containsKey(t)).toList();
+    final isPast = day.date.isBefore(
+        DateTime.now().subtract(const Duration(days: 1)));
+    final sortedTypes = MealType.values
+        .where((t) => groupedMeals.containsKey(t)).toList();
     final hasMeals = groupedMeals.isNotEmpty;
+    final plannedCalories = groupedMeals.values
+        .expand((items) => items)
+        .fold<double>(0, (sum, meal) => sum + _currentPlanMealCalories(
+      provider, meal,
+      _excludedByMealId[meal.id] ?? const <String>{},
+    ));
+    final plannedMealsCount = groupedMeals.values
+        .fold<int>(0, (sum, items) => sum + items.length);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ОБЗОР ДНЯ',
-                  style: _mono(
-                      size: 11,
-                      weight: FontWeight.w700,
-                      color: _T.inkSoft,
-                      letterSpacing: 1.8)),
-              const Spacer(),
-              if (!isPast) _dayTypeChip(provider, day),
+              _sectionHeader('02', 'DAY LOG', 'Обзор дня',
+                  accent: _T.lime,
+                  trailing: isPast ? null : _dayTypeChip(provider, day)),
+              const SizedBox(height: 14),
+              ValueListenableBuilder<double?>(
+                valueListenable: _calorieDisplay,
+                builder: (context, override, _) {
+                  final shown = override == null
+                      ? summary : summary.copyWith(calories: override);
+                  return _dayOverviewDisclosure(
+                    shown, dayGoals,
+                    plannedCalories: plannedCalories,
+                    plannedMealsCount: plannedMealsCount,
+                  );
+                },
+              ),
+              const SizedBox(height: 28),
+              Row(
+                children: [
+                  Container(width: 8, height: 8,
+                      decoration: BoxDecoration(
+                        color: _T.lime, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(
+                            color: _T.lime.withValues(alpha: 0.75), blurRadius: 9)],
+                      )),
+                  const SizedBox(width: 10),
+                  Text('MEAL FLOW', style: _mono(
+                      size: 10, color: _T.white, spacing: 1.7)),
+                  const Spacer(),
+                  Text('${groupedMeals.values.fold<int>(0, (s, m) => s + m.length)} ПОЗИЦИЙ',
+                      style: _mono(size: 8, color: _T.muted, spacing: 0.5)),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          _balanceCard(summary, dayGoals),
-          const SizedBox(height: 24),
-          if (hasMeals)
-            ...sortedTypes.map((type) => _groupedMealCard(
-                context, provider, type, groupedMeals[type]!, isPast))
-          else if (program.mode == ProgramMode.byMeals)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Text(
-                'На этот день пока ничего не запланировано',
-                style: _body(size: 13, color: _T.muted),
+        ),
+        const SizedBox(height: 17),
+        if (hasMeals)
+          Stack(
+            children: [
+              Positioned(
+                left: 23,
+                top: 8,
+                bottom: 8,
+                child: Container(
+                  width: 2,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        _T.lime.withValues(alpha: 0.22),
+                        _T.lime,
+                        _T.mint,
+                        _T.lime.withValues(alpha: 0.42),
+                      ],
+                    ),
+                    boxShadow: [BoxShadow(
+                        color: _T.lime.withValues(alpha: 0.45), blurRadius: 9)],
+                  ),
+                ),
+              ),
+              Column(
+                children: sortedTypes.asMap().entries.map((entry) {
+                  final type = entry.value;
+                  return _MealGroupCard(
+                    provider: provider,
+                    mealType: type,
+                    meals: groupedMeals[type]!,
+                    isPast: isPast,
+                    selectedDate: _selectedDate,
+                    onAddFood: () => _showAddFoodSheet(
+                        context, provider, _selectedDate, type),
+                    excludedForMeal: (mealId) =>
+                    _excludedByMealId[mealId] ?? const <String>{},
+                    onSaveExclusions: _onMealExclusionsChanged,
+                    onEditMeal: (meal) => _editPlanMeal(provider, meal),
+                    onDeleteMeal: (meal) => _deletePlanMeal(provider, meal),
+                    onUnmarkMeal: (meal) => _unmarkPlanMeal(provider, meal),
+                    onCalorieDelta: (delta) => _startCalorieSync(provider, delta),
+                    onCalorieSettle: () => _settleCalories(provider),
+                  );
+                }).toList(),
+              ),
+            ],
+          )
+        else if (program.mode == ProgramMode.byMeals)
+          Padding(
+            padding: const EdgeInsets.only(left: 42, right: 0),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(26),
+              decoration: _panelDecoration(accent: _T.lime, tint: 0.07),
+              child: Column(children: [
+                const Icon(Icons.restaurant_menu_rounded,
+                    color: _T.lime, size: 34),
+                const SizedBox(height: 13),
+                Text('Пока пусто', style: _display(size: 19)),
+                const SizedBox(height: 6),
+                Text('Добавь блюда — они появятся на линии питания',
+                    textAlign: TextAlign.center,
+                    style: _body(size: 12, color: _T.muted)),
+              ]),
+            ),
+          ),
+        if (!isPast)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(42, 16, 0, 0),
+            child: _addMealButton(context, provider, groupedMeals),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 26, 0, 0),
+          child: WaterTapCard(
+            totalMl: summary.waterMl.round(),
+            goalMl: dayGoals.waterMl,
+            onAdd: (ml) => _onAddWater(provider, ml.round()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dayOverviewDisclosure(
+      _LiveNutritionTotals summary,
+      NutritionGoals goals, {
+        required double plannedCalories,
+        required int plannedMealsCount,
+      }) {
+    final diff = goals.calories - summary.calories;
+    final over = diff < -50;
+    final under = diff > 50;
+    final color = over ? _T.orange : under ? _T.blue : _T.lime;
+    final label = over ? 'ПЕРЕБОР' : under ? 'ЕСТЬ ЗАПАС' : 'В БАЛАНСЕ';
+    final progress = goals.calories > 0
+        ? (summary.calories / goals.calories).clamp(0.0, 1.0)
+        : 0.0;
+
+    return Container(
+      decoration: _panelDecoration(
+          accent: color, radius: 20, tint: 0.14, glow: true),
+      child: Column(
+        children: [
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _dayExpanded = !_dayExpanded;
+                  if (_dayExpanded) _weekExpanded = false;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 15, 13, 15),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 39,
+                          height: 39,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                color.withValues(alpha: 0.32),
+                                color.withValues(alpha: 0.10),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            border:
+                            Border.all(color: color.withValues(alpha: 0.45)),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            over
+                                ? Icons.trending_up_rounded
+                                : under
+                                ? Icons.bolt_rounded
+                                : Icons.check_rounded,
+                            color: color,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('КАЛОРИЙНЫЙ БАЛАНС',
+                                  style: _mono(
+                                      size: 8, color: _T.muted, spacing: 1.0)),
+                              const SizedBox(height: 4),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(summary.calories.round().toString(),
+                                      style: _display(
+                                        size: 26,
+                                        weight: FontWeight.w800,
+                                        color: _T.white,
+                                        height: 1,
+                                      )),
+                                  const SizedBox(width: 6),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: Text('/ ${goals.calories.round()} ккал',
+                                        style:
+                                        _body(size: 10, color: _T.muted)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(8),
+                            border:
+                            Border.all(color: color.withValues(alpha: 0.45)),
+                          ),
+                          child: Text(label,
+                              style:
+                              _mono(size: 8, color: color, spacing: 0.3)),
+                        ),
+                        const SizedBox(width: 3),
+                        AnimatedRotation(
+                          turns: _dayExpanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 220),
+                          child: const Icon(Icons.keyboard_arrow_down_rounded,
+                              color: _T.muted, size: 21),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 13),
+                    _GradientBar(
+                      value: progress.toDouble(),
+                      from: color.withValues(alpha: 0.65),
+                      to: color,
+                      height: 7,
+                    ),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        Text(
+                          diff >= 0
+                              ? 'Осталось ${diff.round()} ккал'
+                              : 'Выше цели на ${diff.abs().round()} ккал',
+                          style: _mono(size: 9, color: _T.text, spacing: 0.1),
+                        ),
+                        const Spacer(),
+                        Text(_dayExpanded ? 'СКРЫТЬ БЖУ' : 'ПОКАЗАТЬ БЖУ',
+                            style:
+                            _mono(size: 8, color: color, spacing: 0.8)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      decoration:
+                      _insetDecoration(accent: _T.lime, radius: 10),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.restaurant_menu_rounded,
+                              size: 12, color: _T.lime),
+                          const SizedBox(width: 6),
+                          Text('ПО ПЛАНУ',
+                              style: _mono(
+                                  size: 7, color: _T.muted, spacing: 0.7)),
+                          const Spacer(),
+                          Text(
+                            '$plannedMealsCount блюд · ${plannedCalories.round()} ккал',
+                            style:
+                            _mono(size: 8, color: _T.lime, spacing: 0.05),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          if (!isPast) ...[
-            const SizedBox(height: 4),
-            _addMealTypeButton(context, provider, groupedMeals),
-          ],
-          const SizedBox(height: 20),
-          _waterCard(context, provider, summary, dayGoals),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeInOutCubic,
+            alignment: Alignment.topCenter,
+            child: _dayExpanded
+                ? Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                children: [
+                  Container(height: 1, color: _T.border),
+                  const SizedBox(height: 12),
+                  _balanceCard(summary, goals),
+                ],
+              ),
+            )
+                : const SizedBox(width: double.infinity),
+          ),
         ],
       ),
     );
   }
 
-  // ─── Balance card ───
-  Widget _balanceCard(DailyNutritionSummary summary, NutritionGoals goals) {
+  Widget _balanceCard(_LiveNutritionTotals summary, NutritionGoals goals) {
     final diffKcal = goals.calories - summary.calories;
     final isOver = diffKcal < -50;
     final isUnder = diffKcal > 50;
     final isOnTrack = !isOver && !isUnder;
-    Color statusColor = isOnTrack
-        ? _T.sage
-        : (isUnder ? _T.sky : _T.terracotta);
-    String statusText = isOnTrack
-        ? 'В цели'
-        : (isUnder ? 'Недобор' : 'Перебор');
-    String advice = isOnTrack
+    final statusColor = isOnTrack ? _T.mint : (isUnder ? _T.blue : _T.orange);
+    final statusText = isOnTrack ? 'В цели' : (isUnder ? 'Недобор' : 'Перебор');
+    final advice = isOnTrack
         ? 'Отлично держишь баланс'
         : (isUnder
         ? 'Можно добавить лёгкий перекус'
         : 'Завтра постарайся полегче');
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: _panelDecoration(accent: _T.lime, tint: 0.10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('СЪЕДЕНО',
-                  style: _mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      letterSpacing: 1.8)),
-              const Spacer(),
+              Expanded(child: _microLabel('CONSUMED')),
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 4),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
+                  color: statusColor.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
+                  border:
+                  Border.all(color: statusColor.withValues(alpha: 0.45)),
                 ),
                 child: Text(statusText,
-                    style: _mono(
-                        size: 10,
-                        weight: FontWeight.w700,
-                        color: statusColor,
-                        letterSpacing: 0.6)),
+                    style: _mono(size: 9, color: statusColor, spacing: 0.6)),
               ),
             ],
           ),
@@ -1447,54 +2485,47 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                '${summary.calories.round()}',
-                style: _display(
-                    size: 46, weight: FontWeight.w600, height: 1),
-              ),
+              Text('${summary.calories.round()}',
+                  style: _display(
+                    size: 46,
+                    weight: FontWeight.w800,
+                    color: _T.lime,
+                    height: 1,
+                  )),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '/ ${goals.calories.round()} ккал',
-                  style: _body(
-                      size: 14,
-                      weight: FontWeight.w500,
-                      color: _T.muted),
-                ),
+                child: Text('/ ${goals.calories.round()} ккал',
+                    style: _body(size: 14, color: _T.muted)),
               ),
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
                   '${diffKcal > 0 ? "+" : ""}${diffKcal.abs().round()}',
-                  style: _mono(
-                      size: 14,
-                      weight: FontWeight.w700,
-                      color: statusColor),
+                  style: _mono(size: 14, color: statusColor),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(advice,
-              style: _body(size: 13, color: _T.inkSoft)),
-          const SizedBox(height: 20),
-          const Divider(height: 1, color: _T.border),
+          Text(advice, style: _body(size: 12, color: _T.text)),
+          const SizedBox(height: 18),
+          Container(height: 1, color: _T.border),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
-                  child: _macroBar('Белки', summary.protein,
-                      goals.protein, _T.sage, 'г')),
-              const SizedBox(width: 12),
+                  child: _macroBar(
+                      'БЕЛКИ', 'Б', summary.protein, goals.protein, _T.mint, 'г')),
+              const SizedBox(width: 9),
               Expanded(
-                  child: _macroBar('Жиры', summary.fat, goals.fat,
-                      _T.mustard, 'г')),
-              const SizedBox(width: 12),
+                  child: _macroBar(
+                      'ЖИРЫ', 'Ж', summary.fat, goals.fat, _T.amber, 'г')),
+              const SizedBox(width: 9),
               Expanded(
-                  child: _macroBar('Углев.', summary.carbs,
-                      goals.carbs, _T.sky, 'г')),
+                  child: _macroBar('УГЛЕВ.', 'У', summary.carbs, goals.carbs,
+                      _T.purple, 'г')),
             ],
           ),
         ],
@@ -1502,38 +2533,78 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
   }
 
-  Widget _macroBar(
-      String label, double actual, double target, Color color, String unit) {
+  Widget _macroBar(String label, String letter, double actual, double target,
+      Color color, String unit) {
     final pct = target > 0 ? (actual / target).clamp(0.0, 1.0) : 0.0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style:
-            _body(size: 11, weight: FontWeight.w600, color: _T.inkSoft)),
-        const SizedBox(height: 4),
-        Text('${actual.round()}/${target.round()}$unit',
-            style: _mono(size: 11, weight: FontWeight.w700, color: _T.ink)),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: pct,
-            minHeight: 5,
-            backgroundColor: color.withOpacity(0.15),
-            valueColor: AlwaysStoppedAnimation(color),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 12, 10, 12),
+      decoration: _insetDecoration(accent: color, radius: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      color.withValues(alpha: 0.34),
+                      color.withValues(alpha: 0.12),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: color.withValues(alpha: 0.45)),
+                ),
+                child: Text(letter,
+                    style: _display(
+                        size: 13, color: color, weight: FontWeight.w800)),
+              ),
+              const Spacer(),
+              Text(label,
+                  style: _mono(size: 8, color: _T.muted, spacing: 0.4)),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${actual.round()}',
+                  style: _display(
+                      size: 24, color: color, weight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('/${target.round()}$unit',
+                    style: _mono(size: 9, color: _T.muted)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          _GradientBar(
+            value: pct.toDouble(),
+            from: color.withValues(alpha: 0.6),
+            to: color,
+            height: 6,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _dayTypeChip(NutritionProvider provider, PlanDay day) {
+    final regular = day.dayType == PlanDayType.regular;
+    final accent = regular ? _T.cyan : _T.orange;
     return PopupMenuButton<PlanDayType>(
       initialValue: day.dayType,
-      color: _T.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 4,
+      color: _T.surface2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: _T.borderLight),
+      ),
+      elevation: 8,
       onSelected: (t) {
         HapticFeedback.selectionClick();
         provider.setPlanDayType(day.id, t);
@@ -1548,552 +2619,274 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
               const SizedBox(width: 8),
             ],
             Text(t.label,
-                style: _body(
-                    size: 14, weight: FontWeight.w600)),
+                style: _body(size: 13, weight: FontWeight.w600)),
           ],
         ),
       ))
           .toList(),
       child: Container(
-        padding:
-        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: day.dayType == PlanDayType.regular
-              ? _T.surface
-              : _T.mustardLight,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: day.dayType == PlanDayType.regular
-                ? _T.border
-                : _T.mustard.withOpacity(0.4),
+          gradient: LinearGradient(
+            colors: [
+              Color.alphaBlend(accent.withValues(alpha: 0.20), _T.surface3),
+              _T.surface2,
+            ],
           ),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (day.dayType.emoji.isNotEmpty) ...[
-              Text(day.dayType.emoji,
-                  style: const TextStyle(fontSize: 12)),
+              Text(day.dayType.emoji, style: const TextStyle(fontSize: 12)),
               const SizedBox(width: 5),
             ],
-            Text(
-              day.dayType.label,
-              style: _body(
-                size: 11,
-                weight: FontWeight.w600,
-                color: day.dayType == PlanDayType.regular
-                    ? _T.muted
-                    : _T.mustard,
-              ),
-            ),
+            Text(day.dayType.label,
+                style: _body(size: 11, weight: FontWeight.w700, color: accent)),
             const SizedBox(width: 3),
-            const Icon(Icons.expand_more_rounded,
-                size: 14, color: _T.muted),
+            Icon(Icons.expand_more_rounded, size: 14, color: accent),
           ],
         ),
       ),
     );
   }
 
-  // ─── Add meal type ───
-  Widget _addMealTypeButton(BuildContext context,
-      NutritionProvider provider, Map<MealType, List<PlanMeal>> groupedMeals) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: () => _showAddMealTypeSheet(
-            context, provider, groupedMeals.keys.toSet()),
-        icon: const Icon(Icons.add_rounded, size: 18),
-        label: Text('Добавить приём пищи',
-            style: _body(size: 13, weight: FontWeight.w700)),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _T.ink,
-          side: const BorderSide(color: _T.borderStrong, width: 1.2),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+  Widget _addMealButton(BuildContext context, NutritionProvider provider,
+      Map<MealType, List<PlanMeal>> groupedMeals) {
+    final available =
+    MealType.values.where((t) => !groupedMeals.containsKey(t)).toList();
+    return InkWell(
+      onTap: () => _showAddMealTypeSheet(context, provider, groupedMeals),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color.alphaBlend(_T.lime.withValues(alpha: 0.24), _T.surface2),
+              Color.alphaBlend(_T.mint.withValues(alpha: 0.12), _T.surface2),
+            ],
           ),
+          border: Border.all(color: _T.lime.withValues(alpha: 0.45)),
+          boxShadow: [
+            BoxShadow(
+              color: _T.lime.withValues(alpha: 0.16),
+              blurRadius: 24,
+              spreadRadius: -6,
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [_T.lime, _T.limeDark]),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(Icons.add_rounded, size: 18, color: _T.bg),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Добавить приём пищи',
+                    style: _body(
+                        size: 13, weight: FontWeight.w700, color: _T.white)),
+                const SizedBox(height: 2),
+                Text(
+                  available.isEmpty
+                      ? 'Все типы добавлены'
+                      : '${available.length} ${_plural(available.length, "тип", "типа", "типов")} доступно',
+                  style: _mono(size: 9, color: _T.muted),
+                ),
+              ],
+            ),
+            const Spacer(),
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child:
+              Icon(Icons.arrow_forward_rounded, color: _T.lime, size: 18),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Future<void> _showAddMealTypeSheet(BuildContext context,
-      NutritionProvider provider, Set<MealType> present) async {
+      NutritionProvider provider,
+      Map<MealType, List<PlanMeal>> groupedMeals) async {
+    final present = groupedMeals.keys.toSet();
     final available =
     MealType.values.where((t) => !present.contains(t)).toList();
-
     if (available.isEmpty) {
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: _T.surface,
-          shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Все приёмы добавлены',
-              style: _display(size: 20, weight: FontWeight.w600)),
-          content: Text(
-            'В этот день уже есть все типы приёмов пищи. Добавь позиции через «+» в нужном приёме.',
-            style: _body(size: 14, color: _T.inkSoft),
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('ОК',
-                  style: _body(
-                      size: 14,
-                      weight: FontWeight.w700,
-                      color: _T.terracotta)),
-            ),
-          ],
-        ),
-      );
+      _info('Все приёмы добавлены',
+          'В этот день уже есть все типы приёмов пищи. Добавь позиции через «+» в нужном приёме.');
       return;
     }
-
     final type = await showModalBottomSheet<MealType>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-        decoration: const BoxDecoration(
-          color: _T.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _T.faint,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      builder: (ctx) {
+        final screenHeight = MediaQuery.of(ctx).size.height;
+        final sheetHeight = math.min(screenHeight * 0.78, 580.0).toDouble();
+        return SizedBox(
+          height: sheetHeight,
+          child: Material(
+            color: _T.bgTop,
+            borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(28)),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.alphaBlend(
+                        _T.lime.withValues(alpha: 0.08), _T.surface),
+                    _T.bgTop,
+                  ],
                 ),
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: _T.border),
               ),
-              const SizedBox(height: 20),
-              Text('Добавить приём пищи',
-                  style: _display(size: 24, weight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text('Выбери тип — затем добавишь позиции',
-                  style: _body(size: 13, color: _T.muted)),
-              const SizedBox(height: 20),
-              ...available.map(
-                    (t) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => Navigator.pop(ctx, t),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: _T.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _T.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: _T.surfaceAlt,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(t.emoji,
-                                style: const TextStyle(fontSize: 20)),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(t.displayName,
-                                style: _body(
-                                    size: 15, weight: FontWeight.w700)),
-                          ),
-                          const Icon(Icons.chevron_right_rounded,
-                              size: 18, color: _T.faint),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (type != null && mounted) {
-      HapticFeedback.selectionClick();
-      await _showAddFoodSheet(context, provider, _selectedDate, type);
-    }
-  }
-
-  // ─── Meal group card ───
-  Widget _groupedMealCard(BuildContext context,
-      NutritionProvider provider, MealType type, List<PlanMeal> meals,
-      bool isPast) {
-    double groupActualKcal = 0;
-    double groupTargetKcal = 0;
-    for (final m in meals) {
-      final entries = provider
-          .getEntriesForDate(_selectedDate)
-          .where((e) =>
-      e.mealType == m.mealType && e.templateId == m.templateId)
-          .toList();
-      groupActualKcal +=
-          entries.fold<double>(0, (s, e) => s + e.calories);
-      groupTargetKcal += (m.targetCalories ?? 0);
-    }
-    final pct = groupTargetKcal > 0
-        ? (groupActualKcal / groupTargetKcal).clamp(0.0, 1.2)
-        : 0.0;
-    final allCompleted = meals.every((m) => m.isCompleted);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: allCompleted
-                      ? _T.sageLight
-                      : _T.surfaceAlt,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Text(type.emoji,
-                    style: const TextStyle(fontSize: 20)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+              padding: const EdgeInsets.fromLTRB(21, 14, 21, 12),
+              child: SafeArea(
+                top: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(type.displayName,
-                        style:
-                        _display(size: 18, weight: FontWeight.w600)),
-                    Text(
-                      '${meals.length} ${_plural(meals.length, "позиция", "позиции", "позиций")}',
-                      style: _body(size: 11, color: _T.muted),
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _T.surfaceHi,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text('MEAL TYPES',
+                        style: _mono(color: _T.lime, size: 9, spacing: 1.6)),
+                    const SizedBox(height: 7),
+                    Text('Выбери приём', style: _display(size: 25)),
+                    const SizedBox(height: 5),
+                    Text('После выбора откроется поиск блюд',
+                        style: _body(size: 12, color: _T.muted)),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: ListView.separated(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        itemCount: available.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final t = available[index];
+                          final color = _mealColor(t);
+                          return Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(15),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(15),
+                              onTap: () {
+                                // Ровно два тычка при выборе приёма пищи.
+                                _playHapticPulses(2, intervalMs: 110);
+                                if (ctx.mounted) Navigator.pop(ctx, t);
+                              },
+                              child: Container(
+                                constraints:
+                                const BoxConstraints(minHeight: 78),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 13),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Color.alphaBlend(
+                                          color.withValues(alpha: 0.20),
+                                          _T.surface2),
+                                      _T.surface,
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                      color: color.withValues(alpha: 0.38)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 46,
+                                      height: 46,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            color.withValues(alpha: 0.34),
+                                            color.withValues(alpha: 0.12),
+                                          ],
+                                        ),
+                                        borderRadius:
+                                        BorderRadius.circular(13),
+                                        border: Border.all(
+                                            color:
+                                            color.withValues(alpha: 0.45)),
+                                      ),
+                                      child: Text(t.emoji,
+                                          style:
+                                          const TextStyle(fontSize: 22)),
+                                    ),
+                                    const SizedBox(width: 13),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                        children: [
+                                          Text(t.displayName,
+                                              style: _display(size: 16)),
+                                          const SizedBox(height: 3),
+                                          Text('Добавить блюдо в этот приём',
+                                              style: _body(
+                                                  size: 11, color: _T.muted)),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(Icons.arrow_forward_rounded,
+                                        color: color, size: 18),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (!isPast)
-                GestureDetector(
-                  onTap: () => _showAddFoodSheet(
-                      context, provider, _selectedDate, type),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _T.terracottaLight,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.add_rounded,
-                        size: 18, color: _T.terracotta),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ...meals.asMap().entries.map((entry) {
-            final index = entry.key;
-            final meal = entry.value;
-            final isLast = index == meals.length - 1;
-            return _mealItemRow(context, provider, meal, isLast, isPast);
-          }),
-          if (groupTargetKcal > 0) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: pct,
-                      minHeight: 5,
-                      backgroundColor: _T.surfaceAlt,
-                      valueColor: AlwaysStoppedAnimation(
-                        pct >= 0.85 && pct <= 1.15
-                            ? _T.sage
-                            : _T.sky,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '${groupActualKcal.round()} / ${groupTargetKcal.round()}',
-                  style: _mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: _T.inkSoft),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _mealItemRow(BuildContext context, NutritionProvider provider,
-      PlanMeal meal, bool isLast, bool isPast) {
-    final isProduct = meal.templateId?.startsWith('PROD:') ?? false;
-    final cleanId = isProduct
-        ? meal.templateId!.replaceFirst('PROD:', '')
-        : meal.templateId;
-
-    final template = !isProduct && cleanId != null
-        ? provider.templates.where((t) => t.id == cleanId).firstOrNull
-        : null;
-    final product = isProduct && cleanId != null
-        ? provider.products.where((p) => p.id == cleanId).firstOrNull
-        : null;
-
-    final displayName = template?.name ?? product?.name ?? 'Неизвестно';
-    final kcal = (template?.caloriesPerPortion ?? product?.calories ?? 0) *
-        (meal.portions ?? 1.0);
-
-    final isEaten = meal.isCompleted && meal.note != 'Пропущено';
-    final isSkipped = meal.note == 'Пропущено';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: !isLast
-          ? const BoxDecoration(
-          border: Border(
-              bottom: BorderSide(color: _T.border, width: 1)))
-          : null,
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: _T.surfaceAlt,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              isProduct
-                  ? Icons.apple_rounded
-                  : Icons.restaurant_menu_rounded,
-              size: 16,
-              color: isEaten ? _T.sage : _T.muted,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  style: _body(
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: isSkipped ? _T.faint : _T.ink,
-                    height: 1.25,
-                  ).copyWith(
-                    decoration:
-                    isSkipped ? TextDecoration.lineThrough : null,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                if (isSkipped)
-                  Text('Пропущено',
-                      style: _body(
-                          size: 11,
-                          weight: FontWeight.w600,
-                          color: _T.rose))
-                else
-                  Row(
-                    children: [
-                      Text('${kcal.round()} ккал',
-                          style: _mono(
-                              size: 11, weight: FontWeight.w500)),
-                      if ((meal.portions ?? 1.0) != 1.0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: _T.skyLight,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            isProduct
-                                ? '${((meal.portions ?? 1.0) * 100).round()} г'
-                                : '${meal.portions}x',
-                            style: _mono(
-                                size: 9,
-                                weight: FontWeight.w700,
-                                color: _T.sky),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          if (!isPast) ...[
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz_rounded,
-                  color: _T.muted, size: 20),
-              color: _T.surface,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              elevation: 4,
-              itemBuilder: (ctx) => [
-                if (!isEaten && !isSkipped)
-                  PopupMenuItem(
-                    value: 'eat',
-                    child: _popupRow(Icons.check_circle_outline_rounded,
-                        _T.sage, 'Съел'),
-                  ),
-                if (!isEaten && !isSkipped)
-                  PopupMenuItem(
-                    value: 'skip',
-                    child: _popupRow(Icons.block_outlined,
-                        _T.mustard, 'Пропустить'),
-                  ),
-                if (!isSkipped)
-                  PopupMenuItem(
-                    value: 'replace',
-                    child: _popupRow(Icons.swap_horiz_rounded,
-                        _T.sky, 'Заменить'),
-                  ),
-                const PopupMenuDivider(height: 1),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: _popupRow(Icons.delete_outline_rounded,
-                      _T.rose, 'Удалить'),
-                ),
-              ],
-              onSelected: (value) async {
-                HapticFeedback.selectionClick();
-                if (value == 'eat') {
-                  await provider.markMealAsCompleted(meal.id,
-                      portions: meal.portions ?? 1.0,
-                      date: _selectedDate);
-                } else if (value == 'skip') {
-                  await provider.skipMeal(meal.id);
-                } else if (value == 'replace') {
-                  _showReplaceFoodSheet(context, provider, meal);
-                } else if (value == 'delete') {
-                  await provider.removeMealItem(meal.id);
-                }
-              },
-            ),
-            const SizedBox(width: 4),
-            _checkButton(isEaten, isSkipped, () async {
-              if (isEaten) {
-                await provider.unmarkMealAsCompleted(meal.id);
-              } else if (!isSkipped) {
-                await provider.markMealAsCompleted(meal.id,
-                    portions: meal.portions ?? 1.0, date: _selectedDate);
-              }
-              HapticFeedback.lightImpact();
-            }),
-          ] else ...[
-            if (isEaten)
-              const Icon(Icons.check_circle_rounded,
-                  size: 22, color: _T.sage)
-            else if (isSkipped)
-              const Icon(Icons.block_rounded,
-                  size: 22, color: _T.mustard),
-          ],
-        ],
-      ),
+        );
+      },
     );
-  }
-
-  Widget _popupRow(IconData icon, Color color, String label) {
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 12),
-        Text(label,
-            style: _body(size: 14, weight: FontWeight.w600)),
-      ],
-    );
-  }
-
-  Widget _checkButton(
-      bool isEaten, bool isSkipped, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: isEaten
-              ? _T.sage
-              : (isSkipped ? _T.mustardLight : _T.surfaceAlt),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: isEaten
-                ? _T.sage
-                : (isSkipped ? _T.mustard : _T.border),
-            width: 1.2,
-          ),
-        ),
-        child: Icon(
-          isEaten
-              ? Icons.check_rounded
-              : (isSkipped ? Icons.block_rounded : Icons.add_rounded),
-          size: 18,
-          color: isEaten
-              ? Colors.white
-              : (isSkipped ? _T.mustard : _T.muted),
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  //  REPLACE / ADD — вся база + настройка порций/граммов/ингредиентов
-  // ═══════════════════════════════════════════════════════════════════
-  Future<void> _showReplaceFoodSheet(BuildContext context,
-      NutritionProvider provider, PlanMeal mealToReplace) async {
-    final pick = await showModalBottomSheet<_FoodConfig>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _FoodLibrarySheet(
-        provider: provider,
-        title: 'На что заменить?',
-        subtitle: 'Вся база рецептов и продуктов',
-        allowConfig: false,
-      ),
-    );
-    if (pick != null && mounted) {
-      await provider.replaceMealItem(mealToReplace.id, pick.templateId);
-      HapticFeedback.mediumImpact();
+    if (type != null && mounted) {
+      await _showAddFoodSheet(context, provider, _selectedDate, type);
     }
   }
 
@@ -2110,145 +2903,448 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         allowConfig: true,
       ),
     );
-    if (pick != null && mounted) {
-      await provider.addToPlan(
-        date: date,
-        mealType: type,
-        templateId: pick.templateId,
-        portions: pick.isProduct ? pick.grams / 100.0 : pick.portions,
-      );
-      HapticFeedback.mediumImpact();
+    if (pick == null || !mounted) return;
+    final beforeIds =
+    provider.getMealsForDay(date).map((meal) => meal.id).toSet();
+    await provider.addToPlan(
+      date: date,
+      mealType: type,
+      templateId: pick.templateId,
+      portions: pick.isProduct ? pick.grams / 100.0 : pick.portions,
+    );
+    final added = provider
+        .getMealsForDay(date)
+        .where((meal) =>
+    !beforeIds.contains(meal.id) &&
+        meal.mealType == type &&
+        meal.templateId == pick.templateId)
+        .toList();
+    if (added.isNotEmpty) {
+      await _saveMealIngredientExclusions(
+          added.last.id, pick.excludedIngredientIds);
+    }
+    // Калории не пересчитываются — вибрации нет.
+  }
+
+  List<FoodDiaryEntry> _entriesForPlanMeal(
+      NutritionProvider provider, DateTime date, PlanMeal meal) {
+    if (meal.note == 'Пропущено') return const <FoodDiaryEntry>[];
+    final allEntries = provider.getEntriesForDate(date).toList();
+    final linked = <FoodDiaryEntry>[];
+    for (final entry in allEntries) {
+      final dynamic dynamicEntry = entry;
+      var belongsToMeal = false;
+      try {
+        belongsToMeal = dynamicEntry.planMealId == meal.id;
+      } catch (_) {}
+      if (!belongsToMeal) {
+        try {
+          belongsToMeal = dynamicEntry.mealId == meal.id;
+        } catch (_) {}
+      }
+      if (!belongsToMeal) {
+        try {
+          belongsToMeal = dynamicEntry.sourceMealId == meal.id;
+        } catch (_) {}
+      }
+      if (belongsToMeal) linked.add(entry);
+    }
+    if (linked.isNotEmpty) return linked;
+
+    final rawId = meal.templateId ?? '';
+    final samePlanItems = provider
+        .getMealsForDay(date)
+        .where((candidate) =>
+    candidate.mealType == meal.mealType &&
+        candidate.templateId == meal.templateId &&
+        candidate.note != 'Пропущено')
+        .length;
+
+    if (rawId.startsWith('PROD:')) {
+      final productId = rawId.replaceFirst('PROD:', '');
+      final product =
+          provider.products.where((item) => item.id == productId).firstOrNull;
+      final productName = product?.name;
+      final productRows = allEntries
+          .where((entry) =>
+      entry.mealType == meal.mealType &&
+          (entry.productId == productId ||
+              (productName != null &&
+                  _foodKey(entry.productName) == _foodKey(productName))))
+          .toList();
+      if (productRows.isEmpty) return const <FoodDiaryEntry>[];
+      final expectedGrams = (meal.portions ?? 1.0) * 100.0;
+      if (samePlanItems <= 1) {
+        final totalGrams =
+        productRows.fold<double>(0, (sum, entry) => sum + entry.grams);
+        if (productRows.length > 1 &&
+            (totalGrams - expectedGrams).abs() <= 5) {
+          return productRows;
+        }
+      }
+      productRows.sort((a, b) => (a.grams - expectedGrams)
+          .abs()
+          .compareTo((b.grams - expectedGrams).abs()));
+      return <FoodDiaryEntry>[productRows.first];
+    }
+
+    final template =
+        provider.templates.where((item) => item.id == rawId).firstOrNull;
+    if (template == null) {
+      return allEntries
+          .where((entry) =>
+      entry.mealType == meal.mealType &&
+          entry.templateId == meal.templateId)
+          .toList();
+    }
+    final templateRows = allEntries
+        .where((entry) =>
+    entry.mealType == meal.mealType &&
+        (entry.templateId == meal.templateId ||
+            _foodKey(entry.templateName ?? '') == _foodKey(template.name)))
+        .toList();
+    if (samePlanItems <= 1 && templateRows.isNotEmpty) return templateRows;
+
+    final pool = List<FoodDiaryEntry>.from(templateRows.isNotEmpty
+        ? templateRows
+        : allEntries.where((entry) => entry.mealType == meal.mealType));
+    final result = <FoodDiaryEntry>[];
+    for (final item in template.items) {
+      final expectedName = _foodKey(item.name.toString());
+      final expectedGrams =
+          (item.grams as num).toDouble() * (meal.portions ?? 1.0);
+      var index = pool.indexWhere((entry) =>
+      _foodKey(entry.productName) == expectedName &&
+          (entry.grams - expectedGrams).abs() <=
+              (expectedGrams * 0.12).clamp(3.0, 12.0));
+      if (index < 0) {
+        index = pool.indexWhere(
+                (entry) => _foodKey(entry.productName) == expectedName);
+      }
+      if (index >= 0) result.add(pool.removeAt(index));
+    }
+    return result;
+  }
+
+  Future<void> _removeDiaryRows(
+      NutritionProvider provider, Iterable<FoodDiaryEntry> entries) async {
+    for (final entry in entries) {
+      await provider.removeEntry(entry.id);
     }
   }
 
-  // ─── Water ───
-  Widget _waterCard(BuildContext context, NutritionProvider provider,
-      DailyNutritionSummary s, NutritionGoals g) {
-    final pct = g.waterMl > 0 ? (s.waterMl / g.waterMl).clamp(0.0, 1.0) : 0.0;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _T.skyLight,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text('ВОДА',
-                  style: _mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: _T.sky,
-                      letterSpacing: 1.8)),
-              const Spacer(),
-              Text(
-                '${s.waterMl} / ${g.waterMl} мл',
-                style: _display(
-                    size: 16, weight: FontWeight.w600, color: _T.sky),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: pct,
-              minHeight: 6,
-              backgroundColor: _T.sky.withOpacity(0.15),
-              valueColor: const AlwaysStoppedAnimation(_T.sky),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: _waterBtn('+250 мл', 250, provider)),
-              const SizedBox(width: 10),
-              Expanded(child: _waterBtn('+500 мл', 500, provider)),
-            ],
-          ),
-        ],
-      ),
-    );
+  Future<void> _applyExcludedIngredientsToNewEntries(
+      NutritionProvider provider,
+      DateTime date,
+      PlanMeal meal,
+      Set<String> excluded,
+      Set<String> beforeIds) async {
+    if (excluded.isEmpty) return;
+    final rawId = meal.templateId ?? '';
+    if (rawId.isEmpty || rawId.startsWith('PROD:')) return;
+    final template =
+        provider.templates.where((item) => item.id == rawId).firstOrNull;
+    if (template == null) return;
+    final excludedNames = <String, int>{};
+    for (var i = 0; i < template.items.length; i++) {
+      if (!excluded.contains('idx_$i')) continue;
+      final name = _foodKey(template.items[i].name.toString());
+      excludedNames[name] = (excludedNames[name] ?? 0) + 1;
+    }
+    final created = provider
+        .getEntriesForDate(date)
+        .where((entry) =>
+    !beforeIds.contains(entry.id) &&
+        entry.mealType == meal.mealType &&
+        entry.templateId == meal.templateId)
+        .toList();
+    for (final entry in created) {
+      final key = _foodKey(entry.productName);
+      final remaining = excludedNames[key] ?? 0;
+      if (remaining > 0) {
+        await provider.removeEntry(entry.id);
+        excludedNames[key] = remaining - 1;
+      }
+    }
   }
 
-  Widget _waterBtn(String label, int ml, NutritionProvider provider) {
-    return GestureDetector(
-      onTap: () async {
-        await provider.addWater(ml, date: _selectedDate);
-        HapticFeedback.lightImpact();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: _T.surface,
-          borderRadius: BorderRadius.circular(12),
+  Future<void> _unmarkPlanMeal(
+      NutritionProvider provider, PlanMeal meal) async {
+    final entries = _entriesForPlanMeal(provider, _selectedDate, meal);
+    // Поезд стартует сразу, если есть что вычитать.
+    _startCalorieSync(provider, -_entriesCalories(provider, entries));
+    await _removeDiaryRows(provider, entries);
+    await provider.unmarkMealAsCompleted(meal.id);
+    _settleCalories(provider);
+  }
+
+  Future<void> _deletePlanMeal(
+      NutritionProvider provider, PlanMeal meal) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _T.surface2,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: _T.pink.withValues(alpha: 0.35)),
         ),
-        alignment: Alignment.center,
-        child: Text(label,
-            style: _body(
-                size: 13, weight: FontWeight.w700, color: _T.sky)),
+        title: Text('Удалить блюдо?', style: _display(size: 19)),
+        content: Text(
+          'Блюдо будет удалено из плана. Если оно уже было записано в дневник, его ингредиенты за этот день тоже будут удалены.',
+          style: _body(size: 12, color: _T.muted, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Отмена', style: _body(color: _T.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Удалить',
+                style: _body(color: _T.pink, weight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
+    if (confirmed != true || !mounted) return;
+    final linkedEntries = _entriesForPlanMeal(provider, _selectedDate, meal);
+    _startCalorieSync(provider, -_entriesCalories(provider, linkedEntries));
+    await _removeDiaryRows(provider, linkedEntries);
+    await provider.removeMealItem(meal.id);
+    await _saveMealIngredientExclusions(meal.id, <String>{});
+    _settleCalories(provider);
+  }
+
+  Future<void> _editPlanMeal(NutritionProvider provider, PlanMeal meal) async {
+    if (meal.note == 'Пропущено') return;
+    final rawId = meal.templateId ?? '';
+    final isProduct = rawId.startsWith('PROD:');
+    final cleanId = isProduct ? rawId.replaceFirst('PROD:', '') : rawId;
+    final excluded =
+    Set<String>.from(_excludedByMealId[meal.id] ?? const <String>{});
+    final template = !isProduct
+        ? provider.templates.where((t) => t.id == cleanId).firstOrNull
+        : null;
+    final product = isProduct
+        ? provider.products.where((p) => p.id == cleanId).firstOrNull
+        : null;
+    if ((!isProduct && template == null) || (isProduct && product == null)) {
+      _info('Не удалось открыть блюдо',
+          'Позиция больше не найдена в базе продуктов или рецептов.');
+      return;
+    }
+    final initial = _FoodConfig(
+      isProduct: isProduct,
+      id: cleanId,
+      name: template?.name ?? product!.name,
+      emoji: product?.categoryEmoji ?? (isProduct ? '🍎' : '🍱'),
+      baseCalories: isProduct
+          ? (product?.calories ?? 0)
+          : _templateCaloriesFromProducts(provider, template),
+      portions: isProduct ? 1.0 : (meal.portions ?? 1.0),
+      grams: isProduct ? (meal.portions ?? 1.0) * 100.0 : 100.0,
+      excludedIngredientIds: excluded,
+      excludedCaloriesPerPortion:
+      _excludedCaloriesForTemplate(provider, template, excluded),
+    );
+    final pick = await showModalBottomSheet<_FoodConfig>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _FoodLibrarySheet(
+        provider: provider,
+        title: 'Изменить блюдо',
+        subtitle: 'Состав, порция и ингредиенты',
+        allowConfig: true,
+        initialConfig: initial,
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final nextPortions = pick.isProduct ? pick.grams / 100.0 : pick.portions;
+    final sameFoodAndPortion = pick.templateId == meal.templateId &&
+        (nextPortions - (meal.portions ?? 1.0)).abs() < 0.0001;
+    final wasCompleted = meal.isCompleted && meal.note != 'Пропущено';
+    final previousEntries = _entriesForPlanMeal(provider, _selectedDate, meal);
+    final hasDiaryRows = previousEntries.isNotEmpty;
+    final shouldRebuildDiary = wasCompleted || hasDiaryRows;
+    final oldKcal = _entriesCalories(provider, previousEntries);
+
+    if (sameFoodAndPortion) {
+      if (shouldRebuildDiary) {
+        final newKcal =
+        _currentPlanMealCalories(provider, meal, pick.excludedIngredientIds);
+        _startCalorieSync(provider, newKcal - oldKcal);
+        await _removeDiaryRows(provider, previousEntries);
+        if (wasCompleted) await provider.unmarkMealAsCompleted(meal.id);
+        final beforeIds = provider
+            .getEntriesForDate(_selectedDate)
+            .map((entry) => entry.id)
+            .toSet();
+        await _saveMealIngredientExclusions(
+            meal.id, pick.excludedIngredientIds);
+        await provider.markMealAsCompleted(
+          meal.id,
+          portions: meal.portions ?? 1.0,
+          date: _selectedDate,
+        );
+        await _applyExcludedIngredientsToNewEntries(
+          provider,
+          _selectedDate,
+          meal,
+          pick.excludedIngredientIds,
+          beforeIds,
+        );
+        _settleCalories(provider);
+      } else {
+        await _saveMealIngredientExclusions(
+            meal.id, pick.excludedIngredientIds);
+      }
+      return;
+    }
+
+    if (shouldRebuildDiary) {
+      _startCalorieSync(provider, pick.totalCalories - oldKcal);
+    }
+    final beforePlanIds =
+    provider.getMealsForDay(_selectedDate).map((item) => item.id).toSet();
+    final beforeDiaryIds = provider
+        .getEntriesForDate(_selectedDate)
+        .map((entry) => entry.id)
+        .toSet();
+    await provider.addToPlan(
+      date: _selectedDate,
+      mealType: meal.mealType,
+      templateId: pick.templateId,
+      portions: nextPortions,
+    );
+    final replacements = provider
+        .getMealsForDay(_selectedDate)
+        .where((item) =>
+    !beforePlanIds.contains(item.id) &&
+        item.mealType == meal.mealType &&
+        item.templateId == pick.templateId)
+        .toList();
+    final replacement = replacements.isEmpty ? null : replacements.last;
+    if (replacement == null) {
+      _info('Не удалось сохранить',
+          'Новая позиция не появилась в плане. Исходное блюдо осталось без изменений.');
+      _settleCalories(provider);
+      return;
+    }
+    await _saveMealIngredientExclusions(
+        replacement.id, pick.excludedIngredientIds);
+    if (shouldRebuildDiary) {
+      await provider.markMealAsCompleted(
+        replacement.id,
+        portions: nextPortions,
+        date: _selectedDate,
+      );
+      await _applyExcludedIngredientsToNewEntries(
+        provider,
+        _selectedDate,
+        replacement,
+        pick.excludedIngredientIds,
+        beforeDiaryIds,
+      );
+    }
+    await _removeDiaryRows(provider, previousEntries);
+    await provider.removeMealItem(meal.id);
+    await _saveMealIngredientExclusions(meal.id, <String>{});
+    _settleCalories(provider);
+  }
+
+  double _excludedCaloriesForTemplate(
+      NutritionProvider provider, dynamic template, Set<String> excluded) {
+    return _ingredientCalories(provider, template, excluded);
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  STATS + HEATMAP
+  // STATS + HEATMAP
   // ═══════════════════════════════════════════════════════════════════
-  Widget _statsAndHeatmap(BuildContext context,
-      NutritionProvider provider, NutritionProgram program,
-      List<PlanDay> days) {
+
+  Widget _statsAndHeatmap(BuildContext context, NutritionProvider provider,
+      NutritionProgram program, List<PlanDay> days) {
+    final today = DateTime.now();
+    final completedProgramDays = days.where((d) =>
+    !d.date.isAfter(today) && d.dayType.countsForStats).toList();
+    final trackedDays = completedProgramDays.where((d) {
+      final total = _liveNutritionTotals(provider, d.date);
+      return total.calories > 0;
+    }).toList();
+    final avgCalories = trackedDays.isEmpty
+        ? 0.0
+        : trackedDays.fold<double>(
+        0, (sum, d) => sum + _liveNutritionTotals(provider, d.date).calories) /
+        trackedDays.length;
+    final inGoalDays = trackedDays.where((d) {
+      final total = _liveNutritionTotals(provider, d.date);
+      final goals = provider.getGoalsForDate(d.date);
+      final target = d.targetCalories ??
+          (goals.calories > 0 ? goals.calories : program.targetCalories);
+      return target > 0 &&
+          total.calories >= target * (1 - _kcalTol) &&
+          total.calories <= target * (1 + _kcalTol);
+    }).length;
     final streak = _calcStreak(provider, days, program);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _sectionHeader('03', 'ACTIVITY', 'Статистика', accent: _T.purple),
+          const SizedBox(height: 16),
           Row(
             children: [
-              _statPill('🔥', '$streak', 'дней подряд'),
-              const SizedBox(width: 12),
-              _statPill('📊', '${days.length}', 'дней в плане'),
+              _statPill('◉', avgCalories > 0 ? avgCalories.round().toString() : '—',
+                  'ср. ккал', _T.cyan),
+              const SizedBox(width: 8),
+              _statPill('✓', '$inGoalDays', 'дней в цели', _T.mint),
+              const SizedBox(width: 8),
+              _statPill('🔥', '$streak', 'серия', _T.orange),
             ],
           ),
-          const SizedBox(height: 24),
-          Text('АКТИВНОСТЬ · 30 ДНЕЙ',
-              style: _mono(
-                  size: 11,
-                  weight: FontWeight.w700,
-                  color: _T.inkSoft,
-                  letterSpacing: 1.8)),
+          const SizedBox(height: 20),
+          _microLabel('PROGRAM HEATMAP · LAST 12 WEEKS'),
           const SizedBox(height: 12),
-          _heatmap(provider, program),
+          _heatmap(provider, program, days),
         ],
       ),
     );
   }
 
-  Widget _statPill(String emoji, String value, String label) {
+  Widget _statPill(String emoji, String value, String label, Color accent) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: _T.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _T.border),
-        ),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+        decoration: _panelDecoration(accent: accent, tint: 0.15, glow: true),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 22)),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value,
-                    style: _display(
-                        size: 22, weight: FontWeight.w600, height: 1)),
-                Text(label,
-                    style:
-                    _body(size: 11, color: _T.muted)),
-              ],
+            Text(emoji, style: TextStyle(
+              fontSize: emoji == '🔥' ? 16 : 17,
+              color: accent,
+              fontWeight: FontWeight.w800,
+            )),
+            const SizedBox(height: 7),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value,
+                  style: _display(
+                    size: 22,
+                    weight: FontWeight.w800,
+                    height: 1,
+                    color: accent,
+                  )),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: _mono(size: 7, color: _T.muted, spacing: 0.35),
             ),
           ],
         ),
@@ -2256,86 +3352,247 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     );
   }
 
-  Widget _heatmap(NutritionProvider provider, NutritionProgram program) {
-    final days = List.generate(30, (i) {
-      final d = DateTime.now().subtract(Duration(days: 29 - i));
-      final s = provider.getSummaryForDate(d);
-      final goal = provider.getGoalsForDate(d).calories;
-      double ratio = goal > 0 ? s.calories / goal : 0;
-      if (s.calories == 0) ratio = -1;
-      return ratio;
-    });
+  Widget _heatmap(
+      NutritionProvider provider, NutritionProgram program, List<PlanDay> programDays) {
+    final today = DateTime.now();
+    final todayOnly = _donly(today);
+    final currentWeekStart = todayOnly.subtract(Duration(days: todayOnly.weekday - 1));
+    final firstWeekStart = currentWeekStart.subtract(const Duration(days: 77));
+    final byDate = <DateTime, PlanDay>{
+      for (final day in programDays) _donly(day.date): day,
+    };
+
+    Widget cell(DateTime date) {
+      final day = byDate[_donly(date)];
+      final totals = _liveNutritionTotals(provider, date);
+      final goals = provider.getGoalsForDate(date);
+      final target = day?.targetCalories ??
+          (goals.calories > 0 ? goals.calories : program.targetCalories);
+      final hasData = totals.calories > 0;
+      final isToday = _sameDay(date, todayOnly);
+      final isSelected = _sameDay(date, _selectedDate);
+      final isCheat = day?.dayType == PlanDayType.cheat;
+      final isVacation = day?.dayType == PlanDayType.vacation;
+      final ratio = target > 0 ? totals.calories / target : 0.0;
+
+      Color fill;
+      if (date.isAfter(todayOnly) || !hasData || isCheat || isVacation) {
+        fill = _T.surface3;
+      } else if (ratio < 1 - _kcalTol) {
+        fill = _T.blue.withValues(alpha: 0.78);
+      } else if (ratio > 1 + _kcalTol) {
+        fill = _T.orange.withValues(alpha: 0.82);
+      } else {
+        fill = _T.mint.withValues(alpha: 0.78);
+      }
+
+      final label = isCheat
+          ? '${_fmtDate(date)} — читерский день'
+          : isVacation
+          ? '${_fmtDate(date)} — отпуск'
+          : !hasData
+          ? '${_fmtDate(date)} — нет записей'
+          : '${_weekdayRu(date.weekday)}, ${_fmtDate(date)}: '
+          '${totals.calories.round()} из ${target.round()} ккал, '
+          '${ratio < 1 - _kcalTol ? 'недобор' : ratio > 1 + _kcalTol ? 'перебор' : 'в цели'}';
+
+      return Semantics(
+        label: label,
+        child: Tooltip(
+          message: label,
+          child: Container(
+            width: 16,
+            height: 16,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: (isCheat || isVacation) ? _T.surface3 : fill,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: (isToday || isSelected)
+                    ? _T.lime
+                    : (hasData && !isCheat && !isVacation
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : _T.border),
+                width: (isToday || isSelected) ? 1.2 : 0.7,
+              ),
+              boxShadow: hasData && !isCheat && !isVacation
+                  ? [
+                BoxShadow(
+                  color: fill.withValues(alpha: 0.22),
+                  blurRadius: 7,
+                  spreadRadius: -3,
+                ),
+              ]
+                  : null,
+            ),
+            child: isCheat
+                ? const Text('🍕', style: TextStyle(fontSize: 9, height: 1))
+                : isVacation
+                ? const Text('🏖', style: TextStyle(fontSize: 9, height: 1))
+                : null,
+          ),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _T.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _T.border),
-      ),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: days.map((r) {
-          Color c;
-          if (r < 0) {
-            c = _T.surfaceAlt;
-          } else if (r < 0.6) {
-            c = _T.rose.withOpacity(0.25);
-          } else if (r < 0.85) {
-            c = _T.mustard.withOpacity(0.35);
-          } else if (r <= 1.15) {
-            c = _T.sage.withOpacity(0.5);
-          } else {
-            c = _T.terracotta.withOpacity(0.35);
-          }
-          return Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: c,
-              borderRadius: BorderRadius.circular(6),
-            ),
-          );
-        }).toList(),
+      decoration: _panelDecoration(accent: _T.purple, tint: 0.12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _microLabel('12 WEEKS'),
+              const Spacer(),
+              Text(
+                '${_fmtDate(firstWeekStart)} — ${_fmtDate(todayOnly)}',
+                style: _mono(size: 8, color: _T.muted, spacing: 0.1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...List.generate(12, (weekIndex) {
+            final weekStart = firstWeekStart.add(Duration(days: weekIndex * 7));
+            return Padding(
+              padding: EdgeInsets.only(bottom: weekIndex == 11 ? 0 : 7),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(7, (dayIndex) =>
+                    cell(weekStart.add(Duration(days: dayIndex)))),
+              ),
+            );
+          }),
+          const SizedBox(height: 14),
+          Container(height: 1, color: _T.border),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 13,
+            runSpacing: 8,
+            children: [
+              _legendDot(_T.surface3, 'нет данных'),
+              _legendDot(_T.blue, 'недобор'),
+              _legendDot(_T.mint, 'в цели'),
+              _legendDot(_T.orange, 'перебор'),
+              const Text('🍕 чит-день', style: TextStyle(fontSize: 9, color: _T.muted)),
+              const Text('🏖 отпуск', style: TextStyle(fontSize: 9, color: _T.muted)),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════
-  //  FAB
-  // ═══════════════════════════════════════════════════════════════════
-  Widget _fab(BuildContext context, NutritionProvider provider,
-      NutritionProgram program, PlanDay? day) {
+  Widget _legendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: _mono(size: 8, color: _T.muted, spacing: 0.3)),
+      ],
+    );
+  }
+
+  Widget _fab(
+      BuildContext context, NutritionProvider provider, PlanDay? day) {
     if (day == null || day.date.isAfter(DateTime.now())) {
       return const SizedBox.shrink();
     }
-    return FloatingActionButton(
-      onPressed: () =>
-          _showAddFoodSheet(context, provider, _selectedDate, MealType.other),
-      backgroundColor: _T.terracotta,
-      foregroundColor: Colors.white,
-      elevation: 4,
-      child: const Icon(Icons.add_rounded, size: 26),
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(30),
+      child: Semantics(
+        button: true,
+        label: 'Записать еду',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            _showAddFoodSheet(context, provider, _selectedDate, MealType.other);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            width: _compactHeader ? 58 : 166,
+            height: 58,
+            padding: EdgeInsets.symmetric(horizontal: _compactHeader ? 0 : 18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_T.lime, _T.limeDark],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: _T.lime.withValues(alpha: 0.45),
+                  blurRadius: 24,
+                  spreadRadius: -4,
+                ),
+              ],
+            ),
+            child: _compactHeader
+                ? const Icon(Icons.add_rounded, size: 27, color: _T.bg)
+                : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.restaurant_rounded,
+                    size: 19, color: _T.bg),
+                const SizedBox(width: 9),
+                Text(
+                  'Записать еду',
+                  style: _display(
+                    size: 12,
+                    weight: FontWeight.w800,
+                    color: _T.bg,
+                    spacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  ACTIONS
+  // ACTIONS
   // ═══════════════════════════════════════════════════════════════════
-  void _showProgramOptions(BuildContext context,
-      NutritionProvider provider, NutritionProgram program) {
+
+  void _showProgramOptions(BuildContext context, NutritionProvider provider,
+      NutritionProgram program) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: _T.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(_T.lime.withValues(alpha: 0.07), _T.surface),
+              _T.bgTop,
+            ],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: _T.border),
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            padding: const EdgeInsets.fromLTRB(21, 14, 21, 30),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2345,21 +3602,23 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: _T.faint,
-                      borderRadius: BorderRadius.circular(2),
+                      color: _T.surfaceHi,
+                      borderRadius: BorderRadius.circular(5),
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Text('Управление программой',
-                    style: _display(size: 24, weight: FontWeight.w600)),
+                const SizedBox(height: 23),
+                Text('PROGRAM CONTROL',
+                    style: _mono(color: _T.lime, size: 9, spacing: 1.6)),
+                const SizedBox(height: 7),
+                Text('Управление программой', style: _display(size: 25)),
                 const SizedBox(height: 6),
                 Text('«${program.name}»',
-                    style: _body(size: 14, color: _T.muted)),
-                const SizedBox(height: 24),
+                    style: _body(size: 12, color: _T.muted)),
+                const SizedBox(height: 19),
                 _actionOption(
                   Icons.check_circle_rounded,
-                  _T.sage,
+                  _T.mint,
                   'Завершить программу',
                   'Сохранить в историю как успешную',
                       () {
@@ -2373,10 +3632,10 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 _actionOption(
                   Icons.cancel_rounded,
-                  _T.rose,
+                  _T.pink,
                   'Отменить программу',
                   'Прервать прохождение',
                       () {
@@ -2402,22 +3661,24 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       String subtitle, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(15),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _T.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _T.border),
-        ),
+        decoration: _insetDecoration(accent: color, radius: 15),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(
+                  colors: [
+                    color.withValues(alpha: 0.32),
+                    color.withValues(alpha: 0.10),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: color.withValues(alpha: 0.45)),
               ),
               alignment: Alignment.center,
               child: Icon(icon, size: 22, color: color),
@@ -2428,16 +3689,14 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style:
-                      _body(size: 15, weight: FontWeight.w700)),
+                      style: _body(
+                          size: 14, weight: FontWeight.w700, color: _T.white)),
                   const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: _body(size: 12, color: _T.muted)),
+                  Text(subtitle, style: _body(size: 11, color: _T.muted)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                size: 20, color: _T.faint),
+            Icon(Icons.chevron_right_rounded, size: 20, color: color),
           ],
         ),
       ),
@@ -2445,134 +3704,238 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   }
 
   void _confirmAndExecute(NutritionProvider provider, String programId,
-      String title, String message,
-      Future<void> Function(String) action) {
+      String title, String message, Future<void> Function(String) action) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _T.surface,
-        shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title,
-            style: _display(size: 20, weight: FontWeight.w600)),
-        content: Text(message,
-            style: _body(size: 14, color: _T.inkSoft)),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Отмена',
-                style: _body(
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: _T.muted)),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await action(programId);
-              if (mounted) {
-                HapticFeedback.mediumImpact();
-                Navigator.pop(context);
-              }
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: _T.terracotta,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+      builder: (ctx) => Dialog(
+        backgroundColor: _T.surface2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: _T.borderLight),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: _display(size: 24)),
+              const SizedBox(height: 12),
+              Text(message, style: _body(color: _T.muted)),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: _ActionButton(
+                  label: 'ПОДТВЕРДИТЬ',
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await action(programId);
+                    if (mounted) Navigator.pop(context);
+                  },
+                ),
               ),
-              padding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            child: Text('Подтвердить',
-                style: _body(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: Colors.white)),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text('ОТМЕНА', style: _mono(color: _T.muted, size: 10)),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════
-  //  EMPTY STATE
-  // ═══════════════════════════════════════════════════════════════════
+  void _info(String title, String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: _T.surface2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: _T.borderLight),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: _display(size: 24)),
+              const SizedBox(height: 12),
+              Text(message, style: _body(color: _T.muted)),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: _ActionButton(
+                  label: 'Понятно',
+                  onTap: () => Navigator.pop(ctx),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _emptyState(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: _T.bg,
-        appBar: AppBar(
-          backgroundColor: _T.bg,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: _T.ink),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    color: _T.surfaceAlt,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text('📓',
-                      style: TextStyle(fontSize: 42)),
-                ),
-                const SizedBox(height: 28),
-                Text('Нет активной программы',
-                    style: _display(size: 24, weight: FontWeight.w600)),
-                const SizedBox(height: 10),
-                Text(
-                  'Создай план питания, чтобы начать отслеживать свой прогресс',
-                  textAlign: TextAlign.center,
-                  style: _body(size: 14, color: _T.muted),
-                ),
-                const SizedBox(height: 32),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _T.terracotta,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 28, vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _PageBackdrop()),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                    child: Row(
+                      children: [
+                        _iconButton(Icons.arrow_back_rounded,
+                                () => Navigator.pop(context)),
+                      ],
                     ),
                   ),
-                  child: Text('Вернуться к программам',
-                      style: _body(
-                          size: 15,
-                          weight: FontWeight.w700,
-                          color: Colors.white)),
-                ),
-              ],
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    _T.lime.withValues(alpha: 0.18),
+                                    _T.surface2,
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                    color: _T.lime.withValues(alpha: 0.3)),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Text('📓',
+                                  style: TextStyle(fontSize: 44)),
+                            ),
+                            const SizedBox(height: 28),
+                            Text('Нет активной программы',
+                                style: _display(size: 24)),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Создай план питания, чтобы начать отслеживать свой прогресс',
+                              textAlign: TextAlign.center,
+                              style: _body(size: 14, color: _T.muted),
+                            ),
+                            const SizedBox(height: 32),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 56,
+                              child: _ActionButton(
+                                label: 'ВЕРНУТЬСЯ К ПРОГРАММАМ',
+                                onTap: () => Navigator.pop(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  //  HELPERS
+  // HELPERS
   // ═══════════════════════════════════════════════════════════════════
-  int _countCompletedDays(NutritionProvider p,
-      NutritionProgram program, List<PlanDay> days) {
+
+  Widget _microLabel(String text) =>
+      Text(text, style: _mono(size: 9, color: _T.muted, spacing: 1.5));
+
+  Widget _sectionHeader(String number, String tag, String title,
+      {Widget? trailing, Color accent = _T.lime}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                accent.withValues(alpha: 0.30),
+                accent.withValues(alpha: 0.07),
+              ],
+            ),
+            border: Border.all(color: accent.withValues(alpha: 0.45)),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withValues(alpha: 0.20),
+                blurRadius: 20,
+                spreadRadius: -6,
+              ),
+            ],
+          ),
+          child: Text(number,
+              style: _display(
+                  size: 20,
+                  weight: FontWeight.w800,
+                  color: accent,
+                  height: 1,
+                  spacing: -0.5)),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(tag, style: _mono(size: 9, color: accent, spacing: 1.7)),
+              const SizedBox(height: 3),
+              Text(title, style: _display(size: 19)),
+            ],
+          ),
+        ),
+        trailing ??
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: accent,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: accent.withValues(alpha: 0.7), blurRadius: 9),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+
+  int _countCompletedDays(
+      NutritionProvider p, NutritionProgram program, List<PlanDay> days) {
     int count = 0;
     for (final d in days) {
       if (!d.dayType.countsForStats) continue;
-      final s = p.getSummaryForDate(d.date);
+      final s = _liveNutritionTotals(p, d.date);
       final goal = d.targetCalories ?? program.targetCalories;
       if (goal > 0 &&
           s.calories >= goal * 0.85 &&
@@ -2583,14 +3946,14 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     return count;
   }
 
-  int _calcStreak(NutritionProvider p, List<PlanDay> days,
-      NutritionProgram program) {
+  int _calcStreak(
+      NutritionProvider p, List<PlanDay> days, NutritionProgram program) {
     int streak = 0;
     for (int i = days.length - 1; i >= 0; i--) {
       final d = days[i];
       if (d.date.isAfter(DateTime.now())) continue;
       if (!d.dayType.countsForStats) continue;
-      final s = p.getSummaryForDate(d.date);
+      final s = _liveNutritionTotals(p, d.date);
       final goal = d.targetCalories ?? program.targetCalories;
       final hit = goal > 0 &&
           s.calories >= goal * 0.85 &&
@@ -2602,14 +3965,6 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       }
     }
     return streak;
-  }
-
-  String _plural(int n, String one, String few, String many) {
-    if (n % 10 == 1 && n % 100 != 11) return one;
-    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) {
-      return few;
-    }
-    return many;
   }
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -2631,9 +3986,760 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   String _fmtDate(DateTime d) => '${d.day} ${_monthRu(d.month)}';
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  WEEK STATS — модели для обзора недели
-// ═══════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// MEAL GROUP CARD — цветная полоса приёма пищи
+// ═══════════════════════════════════════════════════════════════════════
+
+class _MealGroupCard extends StatelessWidget {
+  final NutritionProvider provider;
+  final MealType mealType;
+  final List<PlanMeal> meals;
+  final bool isPast;
+  final DateTime selectedDate;
+  final VoidCallback onAddFood;
+  final Set<String> Function(String mealId) excludedForMeal;
+  final Future<void> Function(String mealId, Set<String> excluded)
+  onSaveExclusions;
+  final Future<void> Function(PlanMeal meal) onEditMeal;
+  final Future<void> Function(PlanMeal meal) onDeleteMeal;
+  final Future<void> Function(PlanMeal meal) onUnmarkMeal;
+  final void Function(double delta) onCalorieDelta;
+  final VoidCallback onCalorieSettle;
+
+  const _MealGroupCard({
+    required this.provider,
+    required this.mealType,
+    required this.meals,
+    required this.isPast,
+    required this.selectedDate,
+    required this.onAddFood,
+    required this.excludedForMeal,
+    required this.onSaveExclusions,
+    required this.onEditMeal,
+    required this.onDeleteMeal,
+    required this.onUnmarkMeal,
+    required this.onCalorieDelta,
+    required this.onCalorieSettle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _mealColor(mealType);
+    final loggedEntries = provider.getEntriesForDate(selectedDate)
+        .where((entry) => entry.mealType == mealType).toList();
+    final loggedKcal = _entriesCalories(provider, loggedEntries);
+    final plannedKcal = meals.fold<double>(0, (sum, meal) => sum +
+        _currentPlanMealCalories(provider, meal, excludedForMeal(meal.id)));
+    final hasLogged = loggedKcal > 0;
+    final mealIndex = MealType.values.indexOf(mealType) + 1;
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 42, right: 0, bottom: 15),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -24,
+            top: 29,
+            child: Container(
+              width: 10, height: 10,
+              decoration: BoxDecoration(
+                color: accent,
+                shape: BoxShape.circle,
+                border: Border.all(color: _T.bg, width: 2),
+                boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.85), blurRadius: 10)],
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(22),
+                bottomLeft: Radius.circular(22),
+                topRight: Radius.circular(0),
+                bottomRight: Radius.circular(0),
+              ),
+              border: Border(
+                left: BorderSide(color: accent.withValues(alpha: 0.75), width: 2),
+                top: BorderSide(color: accent.withValues(alpha: 0.18)),
+                bottom: BorderSide(color: accent.withValues(alpha: 0.18)),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(accent.withValues(alpha: 0.105), _T.surface2),
+                  _T.surface,
+                  Color.alphaBlend(accent.withValues(alpha: 0.025), _T.bg),
+                ],
+              ),
+              boxShadow: [BoxShadow(
+                color: accent.withValues(alpha: 0.055), blurRadius: 22,
+                offset: const Offset(0, 8),
+              )],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(17, 16, 16, 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('0$mealIndex', style: _display(
+                        size: 39, weight: FontWeight.w800,
+                        color: accent.withValues(alpha: 0.25), height: 0.95,
+                      )),
+                      const SizedBox(width: 13),
+                      Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(mealType.displayName.toUpperCase(),
+                              style: _display(size: 20, weight: FontWeight.w800, spacing: -0.8)),
+                          const SizedBox(height: 4),
+                          Text('${meals.length} ${_plural(meals.length, 'блюдо', 'блюда', 'блюд')}  ·  ${mealType.emoji}',
+                              style: _mono(size: 8, color: _T.muted, spacing: 0.45)),
+                        ],
+                      )),
+                      if (!isPast)
+                        Material(
+                          color: accent.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(11),
+                          child: InkWell(
+                            onTap: onAddFood,
+                            borderRadius: BorderRadius.circular(11),
+                            child: SizedBox(width: 39, height: 39,
+                                child: Icon(Icons.add_rounded, color: accent, size: 22)),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  Row(children: [
+                    Expanded(child: _mealMetric('В ДНЕВНИКЕ', loggedKcal.round(), hasLogged ? _T.mint : _T.muted)),
+                    Container(width: 1, height: 29, color: _T.border),
+                    Expanded(child: Padding(
+                      padding: const EdgeInsets.only(left: 14),
+                      child: _mealMetric('ПО ПЛАНУ', plannedKcal.round(), accent),
+                    )),
+                  ]),
+                  const SizedBox(height: 12),
+                  Container(height: 1, color: accent.withValues(alpha: 0.15)),
+                  const SizedBox(height: 3),
+                  ...meals.asMap().entries.map((entry) {
+                    final meal = entry.value;
+                    return _MealItemCard(
+                      key: ValueKey(meal.id),
+                      provider: provider,
+                      meal: meal,
+                      mealType: mealType,
+                      selectedDate: selectedDate,
+                      excludedIngredientIds: excludedForMeal(meal.id),
+                      onExclusionsChanged: (excluded) => onSaveExclusions(meal.id, excluded),
+                      onEdit: () => onEditMeal(meal),
+                      onDelete: () => onDeleteMeal(meal),
+                      onUnmark: () => onUnmarkMeal(meal),
+                      onCalorieDelta: onCalorieDelta,
+                      onCalorieSettle: onCalorieSettle,
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mealMetric(String label, int value, Color color) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: _mono(size: 7, color: _T.muted, spacing: 0.9)),
+      const SizedBox(height: 3),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text('$value', style: _display(size: 19, color: color, weight: FontWeight.w800)),
+        const SizedBox(width: 5),
+        Padding(padding: const EdgeInsets.only(bottom: 3),
+            child: Text('ККАЛ', style: _mono(size: 7, color: _T.muted))),
+      ]),
+    ],
+  );
+
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MEAL ITEM
+// ═══════════════════════════════════════════════════════════════════════
+
+class _MealItemCard extends StatefulWidget {
+  final NutritionProvider provider;
+  final PlanMeal meal;
+  final MealType mealType;
+  final DateTime selectedDate;
+  final Set<String> excludedIngredientIds;
+  final Future<void> Function(Set<String> excluded) onExclusionsChanged;
+  final Future<void> Function() onEdit;
+  final Future<void> Function() onDelete;
+  final Future<void> Function() onUnmark;
+  final void Function(double delta) onCalorieDelta;
+  final VoidCallback onCalorieSettle;
+
+  const _MealItemCard({
+    super.key,
+    required this.provider,
+    required this.meal,
+    required this.mealType,
+    required this.selectedDate,
+    required this.excludedIngredientIds,
+    required this.onExclusionsChanged,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onUnmark,
+    required this.onCalorieDelta,
+    required this.onCalorieSettle,
+  });
+
+  @override
+  State<_MealItemCard> createState() => _MealItemCardState();
+}
+
+class _MealItemCardState extends State<_MealItemCard> {
+  bool _ingredientsExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final meal = widget.meal;
+    final provider = widget.provider;
+    final rawId = meal.templateId ?? '';
+    final isProduct = rawId.startsWith('PROD:');
+    final cleanId = isProduct ? rawId.replaceFirst('PROD:', '') : rawId;
+    final template = !isProduct
+        ? provider.templates.where((item) => item.id == cleanId).firstOrNull : null;
+    final product = isProduct
+        ? provider.products.where((item) => item.id == cleanId).firstOrNull : null;
+    final name = template?.name ?? product?.name ?? 'Неизвестно';
+    final accent = _mealColor(widget.mealType);
+    final isEaten = meal.isCompleted && meal.note != 'Пропущено';
+    final isSkipped = meal.note == 'Пропущено';
+    final excluded = widget.excludedIngredientIds;
+    final kcal = _currentPlanMealCalories(provider, meal, excluded);
+    final portions = meal.portions ?? 1.0;
+    final portionLabel = isProduct
+        ? '${(portions * 100).round()} г'
+        : '${portions.toStringAsFixed(portions % 1 == 0 ? 0 : 1)} порц.';
+    final ingredientCount = template?.items.length ?? 0;
+    final activeIngredientCount = (ingredientCount - excluded.length).clamp(0, ingredientCount);
+    final canEdit = !isSkipped;
+
+    double protein = 0, fat = 0, carbs = 0;
+    if (isProduct && product != null) {
+      protein = product.protein * portions;
+      fat = product.fat * portions;
+      carbs = product.carbs * portions;
+    } else if (template != null) {
+      for (var i = 0; i < template.items.length; i++) {
+        if (excluded.contains('idx_$i')) continue;
+        final item = template.items[i];
+        final food = provider.products.where((p) =>
+        _foodKey(p.name) == _foodKey(item.name.toString())).firstOrNull;
+        if (food == null) continue;
+        final factor = (item.grams as num).toDouble() * portions / 100.0;
+        protein += food.protein * factor;
+        fat += food.fat * factor;
+        carbs += food.carbs * factor;
+      }
+    }
+    final macroTotal = protein + fat + carbs;
+    final pShare = macroTotal > 0 ? protein / macroTotal : 1 / 3;
+    final fShare = macroTotal > 0 ? fat / macroTotal : 1 / 3;
+    final cShare = macroTotal > 0 ? carbs / macroTotal : 1 / 3;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(13, 14, 12, 12),
+      decoration: BoxDecoration(
+        color: _T.bg.withValues(alpha: 0.56),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isEaten
+            ? _T.mint.withValues(alpha: 0.27) : _T.border.withValues(alpha: 0.9)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 43, height: 43,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [accent.withValues(alpha: 0.25), accent.withValues(alpha: 0.055)]),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: accent.withValues(alpha: 0.28)),
+            ),
+            alignment: Alignment.center,
+            child: Text(isProduct ? (product?.categoryEmoji ?? '🍎') : '🍱',
+                style: const TextStyle(fontSize: 22)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: _display(size: 16, weight: FontWeight.w700,
+                    color: isSkipped ? _T.faint : _T.white, height: 1.08).copyWith(
+                    decoration: isSkipped ? TextDecoration.lineThrough : null)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 4, children: [
+              _miniTag(portionLabel, _T.muted, _T.surface3),
+              if (isSkipped)
+                _miniTag('пропущено', _T.pink, _T.pink.withValues(alpha: 0.13))
+              else if (isEaten)
+                _miniTag('в дневнике', _T.mint, _T.mint.withValues(alpha: 0.13))
+              else
+                _miniTag(isProduct ? 'продукт' : 'блюдо', _T.muted, _T.surface3),
+            ]),
+          ])),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${kcal.round()}', style: _display(size: 26, weight: FontWeight.w800,
+                color: isSkipped ? _T.faint : _T.lime, height: 0.95)),
+            Text('ККАЛ', style: _mono(size: 7, color: _T.muted, spacing: 1.1)),
+          ]),
+        ]),
+        const SizedBox(height: 15),
+        Row(children: [
+          Text('MACRO SPECTRUM', style: _mono(size: 7, color: _T.muted, spacing: 1.0)),
+          const Spacer(),
+          _macroValue('Б', protein, _T.lime),
+          const SizedBox(width: 10),
+          _macroValue('Ж', fat, _T.orange),
+          const SizedBox(width: 10),
+          _macroValue('У', carbs, _T.blue),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(
+          height: 7,
+          child: Row(children: [
+            Expanded(flex: (pShare * 1000).round().clamp(1, 1000), child: Container(color: _T.lime)),
+            Expanded(flex: (fShare * 1000).round().clamp(1, 1000), child: Container(color: _T.orange)),
+            Expanded(flex: (cShare * 1000).round().clamp(1, 1000), child: Container(color: _T.blue)),
+          ]),
+        )),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: Text(isSkipped ? 'ПРИЁМ ПРОПУЩЕН' : isEaten ? 'УЖЕ ДОБАВЛЕНО В ДНЕВНИК' : 'ЗАПЛАНИРОВАНО',
+              style: _mono(size: 7, color: isSkipped ? _T.pink : isEaten ? _T.mint : _T.muted, spacing: 0.55))),
+          _checkButton(isEaten, isSkipped),
+          if (canEdit)
+            IconButton(
+              tooltip: 'Изменить блюдо', visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+              padding: EdgeInsets.zero,
+              onPressed: () { HapticFeedback.selectionClick(); widget.onEdit(); },
+              icon: const Icon(Icons.tune_rounded, size: 17, color: _T.muted),
+            ),
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 35, minHeight: 35),
+            icon: const Icon(Icons.more_horiz_rounded, color: _T.muted, size: 20),
+            color: _T.surface2,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            itemBuilder: (_) => [
+              if (!isEaten && !isSkipped) _menuItem('eat', Icons.check_circle_outline_rounded, _T.lime, 'Отметить как съеденное'),
+              if (!isSkipped) _menuItem('edit', Icons.edit_outlined, _T.blue, 'Изменить блюдо'),
+              if (!isEaten && !isSkipped) _menuItem('skip', Icons.block_outlined, _T.orange, 'Пропустить'),
+              const PopupMenuDivider(height: 1),
+              _menuItem('delete', Icons.delete_outline_rounded, _T.pink, 'Удалить блюдо'),
+            ],
+            onSelected: _onMenuSelected,
+          ),
+        ]),
+        if (template != null && ingredientCount > 0) ...[
+          const SizedBox(height: 7),
+          InkWell(
+            onTap: () { HapticFeedback.selectionClick(); setState(() => _ingredientsExpanded = !_ingredientsExpanded); },
+            borderRadius: BorderRadius.circular(9),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(children: [
+                Icon(Icons.restaurant_menu_rounded, size: 14, color: accent),
+                const SizedBox(width: 8),
+                Text('СОСТАВ', style: _mono(size: 8, color: _T.text, spacing: 0.8)),
+                const SizedBox(width: 7),
+                Text('$activeIngredientCount / $ingredientCount', style: _mono(size: 8, color: _T.muted)),
+                const Spacer(),
+                Text(_ingredientsExpanded ? 'СВЕРНУТЬ' : 'РАСКРЫТЬ',
+                    style: _mono(size: 7, color: accent, spacing: 0.7)),
+                AnimatedRotation(turns: _ingredientsExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: accent)),
+              ]),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _ingredientsExpanded
+                ? _ingredientsList(template, isEaten, isSkipped)
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _miniTag(String label, Color color, Color background) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withValues(alpha: 0.16)),
+      ),
+      child: Text(
+        label,
+        style: _mono(size: 7, color: color, spacing: 0.25),
+      ),
+    );
+  }
+
+  Widget _macroValue(String label, double value, Color color) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: _mono(size: 8, color: color, spacing: 0.2)),
+      const SizedBox(width: 3),
+      Text('${value.round()}г', style: _mono(size: 8, color: _T.text, spacing: 0)),
+    ],
+  );
+
+  PopupMenuEntry<String> _menuItem(
+      String value, IconData icon, Color color, String label) {
+    return PopupMenuItem<String>(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 10),
+          Text(label, style: _body(size: 12, weight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _ingredientsList(dynamic template, bool isEaten, bool isSkipped) {
+    final allEntries = widget.provider
+        .getEntriesForDate(widget.selectedDate)
+        .where((entry) => entry.mealType == widget.mealType)
+        .toList();
+    final entries = _entriesForThisMeal(template, allEntries);
+    return Container(
+      margin: const EdgeInsets.only(left: 49, bottom: 10),
+      padding: const EdgeInsets.fromLTRB(11, 4, 8, 6),
+      decoration: _insetDecoration(radius: 12),
+      child: Column(
+        children: [
+          for (var i = 0; i < template.items.length; i++) ...[
+            if (i > 0) Container(height: 1, color: _T.border),
+            _ingredientRow(template.items[i], i, entries, isEaten, isSkipped),
+          ],
+          if (!isSkipped)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: widget.onEdit,
+                icon: const Icon(Icons.tune_rounded, size: 13, color: _T.lime),
+                label: Text('Настроить состав',
+                    style: _body(
+                        size: 10, color: _T.lime, weight: FontWeight.w700)),
+                style: TextButton.styleFrom(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<FoodDiaryEntry> _entriesForThisMeal(
+      dynamic template, List<FoodDiaryEntry> allEntries) {
+    final same = widget.provider
+        .getMealsForDay(widget.selectedDate)
+        .where((m) =>
+    m.mealType == widget.mealType &&
+        m.templateId == widget.meal.templateId &&
+        m.note != 'Пропущено')
+        .length;
+    final templateEntries = allEntries
+        .where((entry) =>
+    entry.templateId == widget.meal.templateId ||
+        _foodKey(entry.templateName ?? '') ==
+            _foodKey(template.name.toString()))
+        .toList();
+    if (same <= 1) {
+      return templateEntries.isNotEmpty ? templateEntries : allEntries;
+    }
+    final pool = List<FoodDiaryEntry>.from(
+        templateEntries.isNotEmpty ? templateEntries : allEntries);
+    final result = <FoodDiaryEntry>[];
+    for (final item in template.items) {
+      final name = _foodKey(item.name.toString());
+      final grams =
+          (item.grams as num).toDouble() * (widget.meal.portions ?? 1.0);
+      final index = pool.indexWhere((entry) =>
+      _foodKey(entry.productName) == name &&
+          (entry.grams - grams).abs() <= (grams * 0.12).clamp(3.0, 12.0));
+      if (index >= 0) result.add(pool.removeAt(index));
+    }
+    return result;
+  }
+
+  Widget _ingredientRow(dynamic item, int index, List<FoodDiaryEntry> entries,
+      bool isEaten, bool isSkipped) {
+    final id = 'idx_$index';
+    final excluded = widget.excludedIngredientIds.contains(id);
+    final name = item.name.toString();
+    final grams =
+        (item.grams as num).toDouble() * (widget.meal.portions ?? 1.0);
+    final matched = entries
+        .where((entry) => _foodKey(entry.productName) == _foodKey(name))
+        .toList();
+    final logged = isEaten && matched.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: excluded ? _T.pink : _T.mint,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: (excluded ? _T.pink : _T.mint).withValues(alpha: 0.6),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _body(
+                size: 10,
+                color: excluded ? _T.faint : _T.text,
+                weight: FontWeight.w600,
+              ).copyWith(
+                decoration: excluded ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text('${grams.round()} г',
+              style: _mono(size: 8, color: _T.muted, spacing: 0.1)),
+          const SizedBox(width: 8),
+          if (!isSkipped && logged)
+            IconButton(
+              tooltip: 'Удалить ингредиент из дневника',
+              visualDensity: VisualDensity.compact,
+              constraints:
+              const BoxConstraints.tightFor(width: 28, height: 28),
+              padding: EdgeInsets.zero,
+              onPressed: () async {
+                final confirmed =
+                await _confirmIngredientRemoval(context, name);
+                if (!confirmed) return;
+                final entry = matched.first;
+                widget.onCalorieDelta(-_entryCalories(widget.provider, entry));
+                await widget.provider.removeEntry(entry.id);
+                final next = Set<String>.from(widget.excludedIngredientIds)
+                  ..add(id);
+                await widget.onExclusionsChanged(next);
+                widget.onCalorieSettle();
+              },
+              icon: const Icon(Icons.remove_circle_outline_rounded,
+                  size: 16, color: _T.pink),
+            )
+          else if (!isSkipped && !isEaten)
+            IconButton(
+              tooltip: excluded ? 'Вернуть ингредиент' : 'Убрать ингредиент',
+              visualDensity: VisualDensity.compact,
+              constraints:
+              const BoxConstraints.tightFor(width: 28, height: 28),
+              padding: EdgeInsets.zero,
+              onPressed: () async {
+                final next = Set<String>.from(widget.excludedIngredientIds);
+                if (excluded) {
+                  next.remove(id);
+                } else {
+                  next.add(id);
+                }
+                await widget.onExclusionsChanged(next);
+              },
+              icon: Icon(
+                excluded
+                    ? Icons.add_circle_outline_rounded
+                    : Icons.remove_circle_outline_rounded,
+                size: 16,
+                color: excluded ? _T.mint : _T.pink,
+              ),
+            )
+          else if (excluded)
+              const Icon(Icons.remove_circle_outline_rounded,
+                  size: 14, color: _T.pink),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _confirmIngredientRemoval(
+      BuildContext context, String name) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _T.surface2,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: _T.pink.withValues(alpha: 0.35)),
+        ),
+        title: Text('Убрать ингредиент?', style: _display(size: 19)),
+        content: Text(
+          '$name будет удалён из записей этого блюда за выбранный день.',
+          style: _body(size: 12, color: _T.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Отмена', style: _body(color: _T.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Убрать',
+                style: _body(color: _T.pink, weight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _onMenuSelected(String value) async {
+    final provider = widget.provider;
+    final meal = widget.meal;
+    final isEaten = meal.isCompleted && meal.note != 'Пропущено';
+    final isSkipped = meal.note == 'Пропущено';
+    if (value == 'eat' && !isEaten && !isSkipped) {
+      await _markMealCompleted();
+    } else if (value == 'skip') {
+      // Пропуск не меняет калории — без вибрации.
+      await provider.skipMeal(meal.id);
+    } else if (value == 'edit') {
+      await widget.onEdit();
+    } else if (value == 'delete') {
+      await widget.onDelete();
+    }
+  }
+
+  Future<void> _markMealCompleted() async {
+    final provider = widget.provider;
+    final meal = widget.meal;
+    // Поезд калорий стартует в момент нажатия, до первого await.
+    final expected = _currentPlanMealCalories(
+        provider, meal, widget.excludedIngredientIds);
+    widget.onCalorieDelta(expected);
+    final beforeIds = provider
+        .getEntriesForDate(widget.selectedDate)
+        .map((entry) => entry.id)
+        .toSet();
+    await provider.markMealAsCompleted(
+      meal.id,
+      portions: meal.portions ?? 1.0,
+      date: widget.selectedDate,
+    );
+    final rawId = meal.templateId ?? '';
+    if (!rawId.startsWith('PROD:') &&
+        widget.excludedIngredientIds.isNotEmpty) {
+      final template =
+          provider.templates.where((item) => item.id == rawId).firstOrNull;
+      if (template != null) {
+        final excludedNames = <String, int>{};
+        for (var i = 0; i < template.items.length; i++) {
+          if (!widget.excludedIngredientIds.contains('idx_$i')) continue;
+          final name = _foodKey(template.items[i].name.toString());
+          excludedNames[name] = (excludedNames[name] ?? 0) + 1;
+        }
+        final created = provider
+            .getEntriesForDate(widget.selectedDate)
+            .where((entry) =>
+        !beforeIds.contains(entry.id) &&
+            entry.mealType == widget.mealType &&
+            entry.templateId == meal.templateId)
+            .toList();
+        for (final entry in created) {
+          final name = _foodKey(entry.productName);
+          final remaining = excludedNames[name] ?? 0;
+          if (remaining > 0) {
+            await provider.removeEntry(entry.id);
+            excludedNames[name] = remaining - 1;
+          }
+        }
+      }
+    }
+    widget.onCalorieSettle();
+  }
+
+  Widget _checkButton(bool isEaten, bool isSkipped) {
+    final color = isEaten ? _T.mint : (isSkipped ? _T.pink : _T.borderLight);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        if (isEaten) {
+          await widget.onUnmark();
+        } else if (!isSkipped) {
+          await _markMealCompleted();
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 170),
+        width: 33,
+        height: 33,
+        decoration: BoxDecoration(
+          gradient: isEaten
+              ? const LinearGradient(colors: [_T.mint, _T.limeDark])
+              : LinearGradient(colors: [_T.surface3, _T.surface2]),
+          shape: BoxShape.circle,
+          border: Border.all(color: color, width: 1.3),
+          boxShadow: isEaten
+              ? [
+            BoxShadow(
+              color: _T.mint.withValues(alpha: 0.45),
+              blurRadius: 14,
+              spreadRadius: -3,
+            ),
+          ]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          isEaten
+              ? Icons.check_rounded
+              : (isSkipped ? Icons.block_rounded : Icons.add_rounded),
+          size: 17,
+          color: isEaten ? _T.bg : (isSkipped ? _T.pink : _T.muted),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// WEEK STATS
+// ═══════════════════════════════════════════════════════════════════════
+
 class _WeekDayStat {
   final DateTime date;
   final PlanDay? planDay;
@@ -2723,9 +4829,10 @@ class _Insight {
   const _Insight(this.icon, this.color, this.title, this.detail);
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  FOOD CONFIG — выбранная еда с настройками (как в билдере)
-// ═══════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// FOOD CONFIG
+// ═══════════════════════════════════════════════════════════════════════
+
 class _FoodConfig {
   final bool isProduct;
   final String id;
@@ -2734,8 +4841,6 @@ class _FoodConfig {
   final double baseCalories;
   final double portions;
   final double grams;
-
-  /// Калории исключённых ингредиентов на 1 порцию рецепта
   final double excludedCaloriesPerPortion;
   final Set<String> excludedIngredientIds;
 
@@ -2785,20 +4890,23 @@ class _FoodConfig {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  FOOD LIBRARY SHEET — вся база, поиск, фильтр + конфигуратор
-// ═══════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// FOOD LIBRARY SHEET
+// ═══════════════════════════════════════════════════════════════════════
+
 class _FoodLibrarySheet extends StatefulWidget {
   final NutritionProvider provider;
   final String title;
   final String? subtitle;
   final bool allowConfig;
+  final _FoodConfig? initialConfig;
 
   const _FoodLibrarySheet({
     required this.provider,
     required this.title,
     this.subtitle,
     this.allowConfig = true,
+    this.initialConfig,
   });
 
   @override
@@ -2809,8 +4917,17 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
   final _searchCtrl = TextEditingController();
   final _gramsCtrl = TextEditingController(text: '100');
   String _query = '';
-  int _filter = 0; // 0 = все, 1 = рецепты, 2 = продукты
+  int _filter = 0;
   _FoodConfig? _configuring;
+
+  @override
+  void initState() {
+    super.initState();
+    _configuring = widget.initialConfig;
+    if (widget.initialConfig != null) {
+      _gramsCtrl.text = widget.initialConfig!.grams.toStringAsFixed(0);
+    }
+  }
 
   @override
   void dispose() {
@@ -2820,7 +4937,6 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
   }
 
   void _onPick(_FoodConfig food) {
-    HapticFeedback.lightImpact();
     if (widget.allowConfig) {
       _gramsCtrl.text = food.grams.toInt().toString();
       setState(() => _configuring = food);
@@ -2829,7 +4945,6 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
     }
   }
 
-  // ─── Калорийность ингредиента: ищем продукт по имени ───
   double _itemKcal(dynamic item) {
     final name = (item.name as String).trim().toLowerCase();
     final grams = (item.grams as num).toDouble();
@@ -2842,9 +4957,8 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
 
   double _excludedCaloriesFor(_FoodConfig food) {
     if (food.isProduct || food.excludedIngredientIds.isEmpty) return 0;
-    final template = widget.provider.templates
-        .where((t) => t.id == food.id)
-        .firstOrNull;
+    final template =
+        widget.provider.templates.where((t) => t.id == food.id).firstOrNull;
     if (template == null) return 0;
     double sum = 0;
     for (var i = 0; i < template.items.length; i++) {
@@ -2864,462 +4978,456 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
     final products = widget.provider.products
         .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
         .toList();
-
     final showTemplates = _filter != 2 && templates.isNotEmpty;
     final showProducts = _filter != 1 && products.isNotEmpty;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final availableHeight =
+    (media.size.height - bottomInset).clamp(320.0, media.size.height).toDouble();
+    final sheetHeight = math.min(availableHeight * 0.94, 780.0).toDouble();
     final isConfig = _configuring != null;
+    final accent = isConfig ? _T.amber : _T.lime;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.92,
-      decoration: const BoxDecoration(
-        color: _T.bg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: _T.faint,
-                borderRadius: BorderRadius.circular(2),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SizedBox(
+        height: sheetHeight,
+        child: Material(
+          color: _T.bgTop,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.alphaBlend(accent.withValues(alpha: 0.09), _T.surface),
+                  _T.bgTop,
+                ],
+                stops: const [0, 0.35],
               ),
+              borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border.all(color: _T.border),
             ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
+            child: SafeArea(
+              top: false,
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: _T.surfaceHi,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(21, 22, 21, 15),
+                    child: Row(
                       children: [
-                        Text(isConfig ? 'Настройка' : widget.title,
-                            style: _display(
-                                size: 26, weight: FontWeight.w600)),
-                        if (!isConfig && widget.subtitle != null) ...[
-                          const SizedBox(height: 4),
-                          Text(widget.subtitle!,
-                              style:
-                              _body(size: 13, color: _T.muted)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isConfig
+                                    ? (widget.initialConfig != null
+                                    ? 'DISH EDITOR'
+                                    : 'FOOD SETTINGS')
+                                    : 'FOOD DATABASE',
+                                style: _mono(
+                                    color: accent, size: 9, spacing: 1.7),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                isConfig
+                                    ? (widget.initialConfig != null
+                                    ? 'Редактор блюда'
+                                    : 'Настрой порцию')
+                                    : widget.title,
+                                style: _display(size: 27),
+                              ),
+                              if (!isConfig && widget.subtitle != null) ...[
+                                const SizedBox(height: 4),
+                                Text(widget.subtitle!,
+                                    style: _body(size: 12, color: _T.muted)),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        if (isConfig)
+                          _PickerTextButton(
+                            label: 'НАЗАД',
+                            onTap: () =>
+                                setState(() => _configuring = null),
+                          )
+                        else
+                          _PickerCloseButton(
+                              onTap: () => Navigator.pop(context)),
+                      ],
+                    ),
+                  ),
+                  if (!isConfig) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        decoration: _insetDecoration(radius: 14),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (v) => setState(() => _query = v),
+                          style: _body(size: 14),
+                          cursorColor: _T.lime,
+                          decoration: InputDecoration(
+                            hintText: 'Поиск продукта или рецепта...',
+                            hintStyle: _body(size: 12, color: _T.faint),
+                            prefixIcon: const Icon(Icons.search_rounded,
+                                color: _T.lime, size: 20),
+                            border: InputBorder.none,
+                            contentPadding:
+                            const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          _filterChip('ВСЕ', 0),
+                          const SizedBox(width: 8),
+                          _filterChip('РЕЦЕПТЫ', 1),
+                          const SizedBox(width: 8),
+                          _filterChip('ПРОДУКТЫ', 2),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 17),
+                  Expanded(
+                    child: isConfig
+                        ? _configPanel()
+                        : (showTemplates || showProducts)
+                        ? ListView(
+                      padding:
+                      const EdgeInsets.fromLTRB(20, 0, 20, 25),
+                      children: [
+                        if (showTemplates) ...[
+                          _categoryHeader(
+                              'РЕЦЕПТЫ', templates.length, _T.cyan),
+                          const SizedBox(height: 10),
+                          ...templates.map(
+                                (t) => _FoodItemTile(
+                              emoji: '🍱',
+                              name: t.name,
+                              subtitle:
+                              '${_templateCaloriesFromProducts(widget.provider, t).round()} ккал / порция',
+                              category: 'РЕЦЕПТ',
+                              categoryColor: _T.cyan,
+                              onTap: () => _onPick(_FoodConfig(
+                                isProduct: false,
+                                id: t.id,
+                                name: t.name,
+                                baseCalories:
+                                _templateCaloriesFromProducts(
+                                    widget.provider, t),
+                              )),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        if (showProducts) ...[
+                          _categoryHeader(
+                              'ПРОДУКТЫ', products.length, _T.mint),
+                          const SizedBox(height: 10),
+                          ...products.map(
+                                (p) => _FoodItemTile(
+                              emoji: p.categoryEmoji ?? '🍎',
+                              name: p.name,
+                              subtitle:
+                              '${p.calories.round()} ккал / 100 г',
+                              category: 'ПРОДУКТ',
+                              categoryColor: _T.mint,
+                              onTap: () => _onPick(_FoodConfig(
+                                isProduct: true,
+                                id: p.id,
+                                name: p.name,
+                                emoji: p.categoryEmoji,
+                                baseCalories: p.calories,
+                              )),
+                            ),
+                          ),
                         ],
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (isConfig)
-                    TextButton(
-                      onPressed: () =>
-                          setState(() => _configuring = null),
-                      child: Text('Назад',
-                          style: _body(
-                              size: 14,
-                              weight: FontWeight.w700,
-                              color: _T.terracotta)),
                     )
-                  else
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: _T.surface,
-                          shape: BoxShape.circle,
-                          border:
-                          Border.all(color: _T.border, width: 1.2),
-                        ),
-                        child: const Icon(Icons.close_rounded,
-                            size: 18, color: _T.ink),
+                        : Padding(
+                      padding: const EdgeInsets.only(top: 70),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              color: _T.surface2,
+                              borderRadius:
+                              BorderRadius.circular(24),
+                              border:
+                              Border.all(color: _T.border),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                                Icons.search_off_rounded,
+                                color: _T.faint,
+                                size: 36),
+                          ),
+                          const SizedBox(height: 16),
+                          Text('Ничего не найдено',
+                              style: _display(size: 18)),
+                          const SizedBox(height: 6),
+                          Text('Попробуй изменить поисковый запрос',
+                              style: _body(
+                                  size: 12, color: _T.muted)),
+                        ],
                       ),
                     ),
+                  ),
+                  if (isConfig) _configFooter(),
                 ],
               ),
             ),
-            if (!isConfig) ...[
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: _T.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _T.border),
-                  ),
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: (v) => setState(() => _query = v),
-                    style: _body(size: 14, weight: FontWeight.w600),
-                    decoration: InputDecoration(
-                      hintText: 'Найти рецепт или продукт...',
-                      hintStyle: _body(size: 14, color: _T.muted),
-                      prefixIcon: const Icon(Icons.search_rounded,
-                          color: _T.muted, size: 20),
-                      border: InputBorder.none,
-                      contentPadding:
-                      const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  children: [
-                    _filterChip('Все', 0),
-                    const SizedBox(width: 8),
-                    _filterChip('Рецепты', 1),
-                    const SizedBox(width: 8),
-                    _filterChip('Продукты', 2),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Expanded(
-              child: isConfig
-                  ? _configPanel()
-                  : (showTemplates || showProducts)
-                  ? ListView(
-                padding:
-                const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                children: [
-                  if (showTemplates) ...[
-                    _sectionTag(
-                        'РЕЦЕПТЫ · ${templates.length}',
-                        _T.sky),
-                    const SizedBox(height: 10),
-                    ...templates.map(
-                          (t) => _tile(
-                        emoji: '🍱',
-                        name: t.name,
-                        subtitle:
-                        '${t.caloriesPerPortion.round()} ккал / порция',
-                        badge: 'Рецепт',
-                        badgeColor: _T.sky,
-                        onTap: () => _onPick(_FoodConfig(
-                          isProduct: false,
-                          id: t.id,
-                          name: t.name,
-                          baseCalories:
-                          t.caloriesPerPortion,
-                        )),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-                  if (showProducts) ...[
-                    _sectionTag(
-                        'ПРОДУКТЫ · ${products.length}',
-                        _T.sage),
-                    const SizedBox(height: 10),
-                    ...products.map(
-                          (p) => _tile(
-                        emoji: p.categoryEmoji ?? '🍎',
-                        name: p.name,
-                        subtitle:
-                        '${p.calories.round()} ккал / 100 г',
-                        badge: 'Продукт',
-                        badgeColor: _T.sage,
-                        onTap: () => _onPick(_FoodConfig(
-                          isProduct: true,
-                          id: p.id,
-                          name: p.name,
-                          emoji: p.categoryEmoji,
-                          baseCalories: p.calories,
-                        )),
-                      ),
-                    ),
-                  ],
-                ],
-              )
-                  : Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('🔍',
-                        style: TextStyle(fontSize: 40)),
-                    const SizedBox(height: 16),
-                    Text('Ничего не найдено',
-                        style: _body(
-                            size: 15,
-                            weight: FontWeight.w600,
-                            color: _T.muted)),
-                    const SizedBox(height: 6),
-                    Text('Попробуй другой запрос',
-                        style:
-                        _body(size: 13, color: _T.faint)),
-                  ],
-                ),
-              ),
-            ),
-            if (isConfig)
-              Container(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-                decoration: const BoxDecoration(
-                  color: _T.bg,
-                  border: Border(top: BorderSide(color: _T.border)),
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      HapticFeedback.mediumImpact();
-                      Navigator.pop(context, _configuring);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _T.terracotta,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Добавить · ${_configuring!.totalCalories.round()} ккал',
-                          style: _body(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: Colors.white),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward_rounded,
-                            size: 18, color: Colors.white),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            SizedBox(height: bottomInset),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // ─── Конфигуратор: порции / граммы / ингредиенты ───
+  Widget _categoryHeader(String title, int count, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          colors: [
+            Color.alphaBlend(color.withValues(alpha: 0.20), _T.surface2),
+            _T.surface,
+          ],
+        ),
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
+      child: Row(
+        children: [
+          Text(title, style: _mono(size: 10, color: color, spacing: 1.4)),
+          const Spacer(),
+          Text('$count ITEMS', style: _mono(size: 8, color: _T.muted)),
+        ],
+      ),
+    );
+  }
+
   Widget _configPanel() {
     final food = _configuring!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: _T.surfaceAlt,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: Text(food.emoji,
-                  style: const TextStyle(fontSize: 28)),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(food.name,
-                      style:
-                      _display(size: 22, weight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text(food.isProduct ? 'ПРОДУКТ' : 'РЕЦЕПТ',
-                      style: _mono(
-                          size: 9,
-                          weight: FontWeight.w700,
-                          letterSpacing: 1.4)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        if (food.isProduct) ...[
-          Text('ВЕС',
-              style: _mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  letterSpacing: 1.8)),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: _T.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _T.border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    keyboardType: TextInputType.number,
-                    controller: _gramsCtrl,
-                    style:
-                    _display(size: 32, weight: FontWeight.w600),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      hintText: '0',
-                    ),
-                    onChanged: (val) {
-                      final grams = double.tryParse(val) ?? 0;
-                      if (grams >= 0) {
-                        setState(() => _configuring =
-                            food.copyWith(grams: grams));
-                      }
-                    },
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _panelDecoration(accent: _T.amber, tint: 0.13),
+          child: Row(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      _T.amber.withValues(alpha: 0.26),
+                      _T.surface3,
+                    ],
                   ),
+                  borderRadius: BorderRadius.circular(16),
+                  border:
+                  Border.all(color: _T.amber.withValues(alpha: 0.4)),
                 ),
-                Text('г',
-                    style: _body(
-                        size: 16,
-                        weight: FontWeight.w600,
-                        color: _T.muted)),
-              ],
-            ),
+                child:
+                Text(food.emoji, style: const TextStyle(fontSize: 28)),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(food.name, style: _display(size: 18)),
+                    const SizedBox(height: 5),
+                    Text(food.isProduct ? 'PRODUCT' : 'RECIPE',
+                        style: _mono(size: 9, color: _T.amber)),
+                  ],
+                ),
+              ),
+            ],
           ),
+        ),
+        const SizedBox(height: 23),
+        if (food.isProduct) ...[
+          _configSectionTitle('WEIGHT', 'Вес продукта'),
+          const SizedBox(height: 11),
+          _weightInput(food),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [50, 100, 150, 200, 250, 300]
-                .map((g) => _chip('$g г', food.grams == g, () {
-              _gramsCtrl.text = '$g';
-              setState(() => _configuring =
-                  food.copyWith(grams: g.toDouble()));
-            }))
-                .toList(),
+            children: [50, 100, 150, 200, 250, 300].map((grams) {
+              return _ValueChip(
+                label: '$grams г',
+                selected: food.grams == grams,
+                onTap: () {
+                  _gramsCtrl.text = '$grams';
+                  setState(
+                          () => _configuring = food.copyWith(grams: grams.toDouble()));
+                },
+              );
+            }).toList(),
           ),
         ] else ...[
-          Text('ПОРЦИИ',
-              style: _mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  letterSpacing: 1.8)),
-          const SizedBox(height: 10),
+          _configSectionTitle('PORTIONS', 'Количество порций'),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
-                .map((p) => _chip('${p}×', food.portions == p,
-                    () => setState(() => _configuring =
-                    food.copyWith(portions: p))))
-                .toList(),
+            children: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0].map((portion) {
+              return _ValueChip(
+                label: '$portion×',
+                selected: food.portions == portion,
+                onTap: () => setState(
+                        () => _configuring = food.copyWith(portions: portion)),
+              );
+            }).toList(),
           ),
-          const SizedBox(height: 24),
-          Text('ИНГРЕДИЕНТЫ',
-              style: _mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  letterSpacing: 1.8)),
+          const SizedBox(height: 25),
+          _configSectionTitle('INGREDIENTS', 'Состав рецепта'),
           const SizedBox(height: 6),
-          Text('Нажми, чтобы исключить или вернуть — калории пересчитаются',
-              style: _body(size: 12, color: _T.muted)),
-          const SizedBox(height: 10),
+          Text('Нажимай на ингредиенты, чтобы исключать их из рецепта.',
+              style: _body(size: 11, color: _T.muted, height: 1.5)),
+          const SizedBox(height: 13),
           ..._ingredientTiles(food),
         ],
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: _T.terracottaLight,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _macroStat('Ккал', food.totalCalories.round(),
-                  _T.terracotta),
-              _macroStat('Б',
-                  (food.totalCalories * 0.3 / 4).round(), _T.sage),
-              _macroStat('Ж',
-                  (food.totalCalories * 0.3 / 9).round(), _T.mustard),
-              _macroStat('У',
-                  (food.totalCalories * 0.4 / 4).round(), _T.sky),
-            ],
-          ),
-        ),
+        const SizedBox(height: 22),
+        _nutritionPreview(food),
       ],
     );
   }
 
+  Widget _configSectionTitle(String tag, String title) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tag, style: _mono(size: 9, color: _T.amber, spacing: 1.5)),
+        const SizedBox(height: 5),
+        Text(title, style: _display(size: 19)),
+      ],
+    );
+  }
+
+  Widget _weightInput(_FoodConfig food) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(17, 10, 17, 10),
+      decoration: _insetDecoration(accent: _T.lime, radius: 15),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _gramsCtrl,
+              keyboardType:
+              const TextInputType.numberWithOptions(decimal: true),
+              cursorColor: _T.lime,
+              style: _display(size: 34, color: _T.lime),
+              decoration: InputDecoration(
+                hintText: '100',
+                hintStyle: _display(size: 34, color: _T.faint),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: (value) {
+                final grams = double.tryParse(value) ?? 0;
+                if (grams >= 0) {
+                  setState(() => _configuring = food.copyWith(grams: grams));
+                }
+              },
+            ),
+          ),
+          Text('GRAMS', style: _mono(size: 11, color: _T.lime)),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _ingredientTiles(_FoodConfig food) {
-    final template = widget.provider.templates
-        .where((t) => t.id == food.id)
-        .firstOrNull;
+    final template =
+        widget.provider.templates.where((t) => t.id == food.id).firstOrNull;
     if (template == null) {
-      return [
-        Text('Данные рецепта не найдены',
-            style: _body(size: 13, color: _T.muted))
-      ];
+      return [Text('Данные рецепта не найдены', style: _body(color: _T.muted))];
     }
     return template.items.asMap().entries.map((e) {
       final idx = e.key;
       final item = e.value;
-      final isExcluded =
-      food.excludedIngredientIds.contains('idx_$idx');
+      final id = 'idx_$idx';
+      final excluded = food.excludedIngredientIds.contains(id);
       final scaledGrams = item.grams * food.portions;
       final kcal = _itemKcal(item) * food.portions;
+      final color = excluded ? _T.pink : _T.mint;
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: InkWell(
           onTap: () {
-            HapticFeedback.selectionClick();
-            final newExcluded =
-            Set<String>.from(food.excludedIngredientIds);
-            if (isExcluded) {
-              newExcluded.remove('idx_$idx');
+            final newExcluded = Set<String>.from(food.excludedIngredientIds);
+            if (excluded) {
+              newExcluded.remove(id);
             } else {
-              newExcluded.add('idx_$idx');
+              newExcluded.add(id);
             }
-            final updated =
-            food.copyWith(excludedIngredientIds: newExcluded);
+            final updated = food.copyWith(excludedIngredientIds: newExcluded);
             setState(() => _configuring = updated.copyWith(
-              excludedCaloriesPerPortion:
-              _excludedCaloriesFor(updated),
+              excludedCaloriesPerPortion: _excludedCaloriesFor(updated),
             ));
           },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
+          borderRadius: BorderRadius.circular(13),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isExcluded ? _T.roseLight : _T.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isExcluded
-                    ? _T.rose.withOpacity(0.3)
-                    : _T.border,
+              borderRadius: BorderRadius.circular(13),
+              gradient: LinearGradient(
+                colors: [
+                  Color.alphaBlend(
+                      color.withValues(alpha: excluded ? 0.10 : 0.16),
+                      _T.surface2),
+                  _T.surface,
+                ],
               ),
+              border: Border.all(color: color.withValues(alpha: 0.38)),
             ),
             child: Row(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  width: 22,
-                  height: 22,
+                Container(
+                  width: 25,
+                  height: 25,
                   decoration: BoxDecoration(
-                    color: isExcluded ? _T.rose : _T.sage,
+                    gradient: LinearGradient(
+                      colors: [color, color.withValues(alpha: 0.65)],
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isExcluded
-                        ? Icons.close_rounded
-                        : Icons.check_rounded,
-                    size: 14,
-                    color: Colors.white,
+                    excluded ? Icons.remove_rounded : Icons.check_rounded,
+                    size: 15,
+                    color: _T.bg,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -3327,28 +5435,25 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.name,
-                          style: _body(
-                              size: 14,
-                              weight: FontWeight.w600,
-                              color: isExcluded
-                                  ? _T.muted
-                                  : _T.ink)
-                              .copyWith(
-                            decoration: isExcluded
-                                ? TextDecoration.lineThrough
-                                : null,
-                          )),
                       Text(
-                        kcal > 0
-                            ? '${scaledGrams.toInt()} г · ${kcal.round()} ккал'
-                            : '${scaledGrams.toInt()} г',
-                        style: _mono(
-                            size: 11, weight: FontWeight.w500),
+                        item.name,
+                        style: _body(
+                          size: 12,
+                          weight: FontWeight.w700,
+                          color: excluded ? _T.faint : _T.white,
+                        ).copyWith(
+                          decoration:
+                          excluded ? TextDecoration.lineThrough : null,
+                        ),
                       ),
+                      const SizedBox(height: 4),
+                      Text('${scaledGrams.round()} г · ${kcal.round()} ккал',
+                          style: _mono(size: 9, color: _T.muted)),
                     ],
                   ),
                 ),
+                Text(excluded ? 'OFF' : 'ON',
+                    style: _mono(size: 9, color: color)),
               ],
             ),
           ),
@@ -3357,44 +5462,70 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
     }).toList();
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding:
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? _T.ink : _T.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? _T.ink : _T.border,
-            width: 1.2,
-          ),
+  Widget _nutritionPreview(_FoodConfig food) {
+    final calories = food.totalCalories;
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(17),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(_T.lime.withValues(alpha: 0.24), _T.surface2),
+            Color.alphaBlend(_T.mint.withValues(alpha: 0.10), _T.surface),
+          ],
         ),
-        child: Text(label,
-            style: _body(
-                size: 13,
-                weight: FontWeight.w700,
-                color: selected ? Colors.white : _T.ink)),
+        border: Border.all(color: _T.lime.withValues(alpha: 0.4)),
+        boxShadow: [
+          BoxShadow(
+            color: _T.lime.withValues(alpha: 0.14),
+            blurRadius: 24,
+            spreadRadius: -6,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('NUTRITION PREVIEW',
+              style: _mono(size: 9, color: _T.lime, spacing: 1.4)),
+          const SizedBox(height: 13),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${calories.round()}',
+                  style: _display(
+                      size: 44, color: _T.lime, weight: FontWeight.w800)),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('KCAL', style: _mono(size: 10, color: _T.lime)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Row(
+            children: [
+              _macroPreview('Б', (calories * 0.3 / 4).round(), _T.mint),
+              _macroPreview('Ж', (calories * 0.3 / 9).round(), _T.amber),
+              _macroPreview('У', (calories * 0.4 / 4).round(), _T.purple),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _macroStat(String label, int value, Color color) {
-    return Column(
-      children: [
-        Text('$value',
-            style: _display(
-                size: 20, weight: FontWeight.w600, color: color)),
-        const SizedBox(height: 2),
-        Text(label,
-            style: _mono(
-                size: 10, weight: FontWeight.w700, color: _T.inkSoft)),
-      ],
+  Widget _macroPreview(String label, int value, Color color) {
+    return Expanded(
+      child: Row(
+        children: [
+          Text(label, style: _display(size: 16, color: color)),
+          const SizedBox(width: 6),
+          Text('${value}г', style: _mono(size: 10, color: _T.white)),
+        ],
+      ),
     );
   }
 
@@ -3402,120 +5533,425 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
     final sel = _filter == index;
     return Expanded(
       child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() => _filter = index);
-        },
+        onTap: () => setState(() => _filter = index),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: sel ? _T.ink : _T.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: sel ? _T.ink : _T.border,
-              width: 1.2,
+            gradient: LinearGradient(
+              colors: sel
+                  ? [_T.lime, _T.limeDark]
+                  : [_T.surface3, _T.surface2],
             ),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: sel ? _T.lime : _T.border),
           ),
           alignment: Alignment.center,
           child: Text(label,
-              style: _body(
-                  size: 12,
-                  weight: FontWeight.w700,
-                  color: sel ? Colors.white : _T.inkSoft)),
+              style: _mono(
+                size: 9,
+                color: sel ? _T.bg : _T.muted,
+                spacing: 0.8,
+              )),
         ),
       ),
     );
   }
 
-  Widget _sectionTag(String label, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration:
-          BoxDecoration(color: color, shape: BoxShape.circle),
+  Widget _configFooter() {
+    final food = _configuring!;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 13, 20, 10),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        border: const Border(top: BorderSide(color: _T.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 18,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 56,
+          child: _ActionButton(
+            label:
+            '${widget.initialConfig != null ? 'СОХРАНИТЬ' : 'ДОБАВИТЬ'} · ${food.totalCalories.round()} ККАЛ',
+            onTap: () => Navigator.pop(context, _configuring),
+          ),
         ),
-        const SizedBox(width: 8),
-        Text(label,
-            style: _mono(
-                size: 11,
-                weight: FontWeight.w700,
-                color: _T.inkSoft,
-                letterSpacing: 1.8)),
-      ],
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FOOD ITEM
+// ═══════════════════════════════════════════════════════════════════════
+
+class _FoodItemTile extends StatelessWidget {
+  final String emoji;
+  final String name;
+  final String subtitle;
+  final String category;
+  final Color categoryColor;
+  final VoidCallback onTap;
+
+  const _FoodItemTile({
+    required this.emoji,
+    required this.name,
+    required this.subtitle,
+    required this.category,
+    required this.categoryColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(15),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color.alphaBlend(
+                      categoryColor.withValues(alpha: 0.10), _T.surface2),
+                  _T.surface,
+                ],
+              ),
+              border: Border.all(color: _T.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        categoryColor.withValues(alpha: 0.22),
+                        _T.surface3,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                        color: categoryColor.withValues(alpha: 0.32)),
+                  ),
+                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _body(size: 13, weight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(subtitle,
+                          style: _mono(size: 9, color: _T.muted)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: categoryColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                        color: categoryColor.withValues(alpha: 0.4)),
+                  ),
+                  child: Text(category,
+                      style: _mono(
+                          size: 8, color: categoryColor, spacing: 0.3)),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.add_circle_rounded, size: 21, color: categoryColor),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SHARED COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════
+
+class _PageBackdrop extends StatelessWidget {
+  const _PageBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_T.bgTop, _T.bg, _T.bgBottom],
+          stops: [0, 0.45, 1],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -150,
+            right: -120,
+            child: _orb(_T.lime, 360, 0.11),
+          ),
+          Positioned(
+            top: 430,
+            left: -170,
+            child: _orb(_T.cyan, 330, 0.075),
+          ),
+          Positioned(
+            bottom: -140,
+            right: -90,
+            child: _orb(_T.purple, 320, 0.07),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _tile({
-    required String emoji,
-    required String name,
-    required String subtitle,
-    required String badge,
-    required Color badgeColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+  Widget _orb(Color color, double size, double alpha) {
+    return IgnorePointer(
       child: Container(
-        padding: const EdgeInsets.all(14),
-        margin: const EdgeInsets.only(bottom: 8),
+        width: size,
+        height: size,
         decoration: BoxDecoration(
-          color: _T.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _T.border),
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: alpha * 0.25),
+              Colors.transparent,
+            ],
+            stops: const [0, 0.5, 1],
+          ),
         ),
-        child: Row(
+      ),
+    );
+  }
+}
+
+class _GradientBar extends StatelessWidget {
+  final double value;
+  final Color from;
+  final Color to;
+  final double height;
+
+  const _GradientBar({
+    required this.value,
+    required this.from,
+    required this.to,
+    this.height = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Stack(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: _T.surfaceAlt,
-                borderRadius: BorderRadius.circular(10),
+            Positioned.fill(child: ColoredBox(color: _T.surface3)),
+            if (v > 0)
+              FractionallySizedBox(
+                widthFactor: v,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [from, to]),
+                    boxShadow: [
+                      BoxShadow(
+                        color: to.withValues(alpha: 0.45),
+                        blurRadius: 9,
+                        spreadRadius: -2,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child:
-              Text(emoji, style: const TextStyle(fontSize: 22)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: _T.lime.withValues(alpha: 0.30),
+            blurRadius: 22,
+            spreadRadius: -6,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(15),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [_T.lime, _T.limeDark],
+              ),
+              borderRadius: BorderRadius.circular(15),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: Center(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(name,
-                      style:
-                      _display(size: 16, weight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      style:
-                      _mono(size: 11, weight: FontWeight.w500)),
+                  Text(label,
+                      style: _display(
+                        size: 13,
+                        color: _T.bg,
+                        weight: FontWeight.w800,
+                        spacing: 0.3,
+                      )),
+                  const SizedBox(width: 9),
+                  const Icon(Icons.arrow_forward_rounded,
+                      size: 18, color: _T.bg),
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: badgeColor.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(badge,
-                  style: _mono(
-                      size: 9,
-                      weight: FontWeight.w700,
-                      color: badgeColor,
-                      letterSpacing: 0.8)),
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.chevron_right_rounded,
-                size: 18, color: _T.faint),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _PickerTextButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _PickerTextButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        backgroundColor: _T.surface3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(11),
+          side: const BorderSide(color: _T.borderLight),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      ),
+      child: Text(label, style: _mono(color: _T.lime, size: 10)),
+    );
+  }
+}
+
+class _PickerCloseButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _PickerCloseButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient:
+            const LinearGradient(colors: [_T.surface3, _T.surface2]),
+            border: Border.all(color: _T.borderLight),
+          ),
+          child: const Icon(Icons.close_rounded, size: 19, color: _T.white),
+        ),
+      ),
+    );
+  }
+}
+
+class _ValueChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ValueChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding:
+        const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: selected
+                ? [_T.lime, _T.limeDark]
+                : [_T.surface3, _T.surface2],
+          ),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: selected ? _T.lime : _T.border),
+          boxShadow: selected
+              ? [
+            BoxShadow(
+              color: _T.lime.withValues(alpha: 0.28),
+              blurRadius: 16,
+              spreadRadius: -5,
+            ),
+          ]
+              : null,
+        ),
+        child: Text(label,
+            style: _body(
+              size: 12,
+              weight: FontWeight.w700,
+              color: selected ? _T.bg : _T.white,
+            )),
       ),
     );
   }

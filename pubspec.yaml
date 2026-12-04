@@ -30,11 +30,15 @@ dependencies:
   http: ^1.2.1
 
 
+
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.1
+
 
 flutter_launcher_icons:
   image_path: "assets/images/icon/ikonka6.jpg"
@@ -42,6 +46,22 @@ flutter_launcher_icons:
   ios: true
   adaptive_icon_background: "#FFFFFF"
   remove_alpha_ios: true
+
+
+flutter_native_splash:
+  color: "#050505"
+  color_dark: "#050505"
+  image: assets/images/splash_icon.png
+  android: true
+  ios: true
+  web: false
+  fullscreen: true
+  android_12:
+    color: "#050505"
+    color_dark: "#050505"
+    image: assets/images/splash_icon.png
+    icon_background_color: "#050505"
+    icon_background_color_dark: "#050505"
 
 
 flutter:
