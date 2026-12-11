@@ -39,9 +39,13 @@ import 'package:zal_life/features/nutrition/ui/screens/profile_screen.dart';
 import 'package:zal_life/features/nutrition/ui/screens/programs_hub_screen.dart';
 import 'package:zal_life/features/nutrition/ui/screens/shopping_mode_screen.dart';
 import 'package:zal_life/features/nutrition/ui/widgets/season_vine_card.dart';
+import 'features/day_feed/providers/day_feed_provider.dart';
 import 'features/fitness/models/enums.dart';
 import 'home_screen_light.dart';
 import 'home_screen_style_selector.dart'; // Импорт для переключения
+
+import 'package:zal_life/features/onboarding/onboarding_flow.dart';
+import 'package:zal_life/features/onboarding/services/onboarding_commit.dart';
 
 const int _weekGoal = 7;
 
@@ -675,6 +679,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       case 'profile': await _openProfileScreen(); break;
       case 'theme': showHomeScreenStyleSelector(context); break;
       case 'background': await _chooseHeroBackground(); break;
+      case 'background': await _chooseHeroBackground(); break;
+      case 'redo_onboarding': await _redoOnboarding(); break;
+    }
+  }
+
+  Future<void> _redoOnboarding() async {
+    HapticFeedback.mediumImpact();
+    final draft = await OnboardingCommit.draftFromCurrent(context);
+    if (!mounted) return;
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: context.read<FitnessProvider>()),
+            ChangeNotifierProvider.value(value: context.read<NutritionProvider>()),
+            ChangeNotifierProvider.value(value: context.read<PedometerProvider>()),
+            ChangeNotifierProvider.value(value: context.read<DayFeedProvider>()),
+          ],
+          child: OnboardingFlow(initialDraft: draft),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) {
+      await _loadPreferences();
+      HapticFeedback.lightImpact();
     }
   }
 
@@ -2856,6 +2887,7 @@ class _SettingsSheet extends StatelessWidget {
           const SizedBox(height: 5),
           Text('Личный профиль и внешний вид',
               style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
+
           const SizedBox(height: 20),
           _SettingsAction(
               icon: Icons.person_rounded,
@@ -2863,6 +2895,7 @@ class _SettingsSheet extends StatelessWidget {
               subtitle: profileName,
               onTap: () => Navigator.pop(context, 'profile')
           ),
+
           const SizedBox(height: 9),
           _SettingsAction(
               icon: Icons.light_mode_rounded,
@@ -2870,12 +2903,21 @@ class _SettingsSheet extends StatelessWidget {
               subtitle: 'Переключить на Air & Paper',
               onTap: () => Navigator.pop(context, 'theme')
           ),
+
           const SizedBox(height: 9),
           _SettingsAction(
               icon: Icons.landscape_rounded,
               title: 'Фон главного экрана',
               subtitle: backgroundName,
               onTap: () => Navigator.pop(context, 'background')
+          ),
+
+          const SizedBox(height: 9),
+          _SettingsAction(
+              icon: Icons.replay_rounded,
+              title: 'Пройти настройку заново',
+              subtitle: 'Изменить профиль, ритм и график',
+              onTap: () => Navigator.pop(context, 'redo_onboarding')
           ),
         ],
       ),

@@ -574,7 +574,7 @@ class DayFeedProvider extends ChangeNotifier with WidgetsBindingObserver {
               session.currentDayIndex < ref.days.length) {
             final day = ref.days[session.currentDayIndex];
             if (!day.isRestDay) {
-              const start = 1080;
+              final start = DaySettings.instance.workoutAnchor;
               final end = start + ref.duration;
               desired.add(DaySegment(
                 id: _uuid.v4(),

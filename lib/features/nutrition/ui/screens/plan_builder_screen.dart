@@ -13,38 +13,39 @@ import '../../providers/nutrition_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════
 // ZAL LIFE — NUTRITION ARCHITECT
-// FUTURE / BOLD / DARK PERFORMANCE
+// WARM EDITORIAL / LIGHT PERFORMANCE — TRACKER VISUAL LANGUAGE
 // ═══════════════════════════════════════════════════════════════════════
 
 class _T {
-  static const bg = Color(0xFF070C0B);
-  static const bgTop = Color(0xFF0D1614);
-  static const bgBottom = Color(0xFF05090A);
+  static const bg = Color(0xFFF4F2EC);
+  static const bgTop = Color(0xFFFAF9F5);
+  static const bgBottom = Color(0xFFECEAE2);
 
-  static const surface = Color(0xFF1B2422);
-  static const surface2 = Color(0xFF24302C);
-  static const surface3 = Color(0xFF303E39);
-  static const surfaceHi = Color(0xFF3D4E47);
+  static const surface = Color(0xFFFFFFFF);
+  static const surface2 = Color(0xFFF8F7F2);
+  static const surface3 = Color(0xFFE5E3DA);
+  static const surfaceHi = Color(0xFFDCD9CF);
 
-  static const lime = Color(0xFFD4FF3D);
-  static const limeDark = Color(0xFFA9E022);
-  static const limeSoft = Color(0xFF33491B);
-  static const mint = Color(0xFF4FE3A6);
-  static const cyan = Color(0xFF3FD9E8);
-  static const blue = Color(0xFF63A8FF);
-  static const purple = Color(0xFFB98CFF);
-  static const orange = Color(0xFFFF9A4D);
-  static const amber = Color(0xFFFFC44D);
-  static const pink = Color(0xFFFF6F97);
-  static const red = Color(0xFFFF5C5C);
+  static const lime = Color(0xFFA8B77A);
+  static const limeDark = Color(0xFF7F9160);
+  static const limeSoft = Color(0xFFEEF1E6);
+  static const mint = Color(0xFF398A69);
+  static const cyan = Color(0xFF286D7D);
+  static const blue = Color(0xFF536FCE);
+  static const purple = Color(0xFF8A70B5);
+  static const orange = Color(0xFFD9854E);
+  static const amber = Color(0xFFD8A743);
+  static const pink = Color(0xFFC96E79);
+  static const red = Color(0xFFC6534F);
 
   static const white = Color(0xFFFFFFFF);
-  static const text = Color(0xFFE8F0EA);
-  static const muted = Color(0xFF9FB2A8);
-  static const faint = Color(0xFF6E8279);
+  static const ink = Color(0xFF20231F);
+  static const text = Color(0xFF30342E);
+  static const muted = Color(0xFF5D6258);
+  static const faint = Color(0xFF85897E);
 
-  static const border = Color(0xFF3A4A44);
-  static const borderLight = Color(0xFF50635B);
+  static const border = Color(0xFFE2E0D7);
+  static const borderLight = Color(0xFFB8B6AC);
 }
 
 BoxDecoration _softSurfaceDecoration({
@@ -54,36 +55,22 @@ BoxDecoration _softSurfaceDecoration({
   bool glow = true,
 }) {
   return BoxDecoration(
+    color: _T.surface,
     borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(accent.withOpacity(tint), _T.surface3),
-        Color.alphaBlend(accent.withOpacity(0.045), _T.surface2),
-        _T.surface,
-      ],
-      stops: const [0, 0.43, 1],
-    ),
     border: Border.all(
-      color: Color.alphaBlend(accent.withOpacity(0.30), _T.borderLight),
-      width: 1.1,
+      color: accent.withOpacity(0.20 + tint * 0.10),
+      width: 1,
     ),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(0.36),
-        blurRadius: 19,
+        color: const Color(0xFF34372E).withOpacity(0.055),
+        blurRadius: 24,
         offset: const Offset(0, 9),
-      ),
-      BoxShadow(
-        color: Colors.white.withOpacity(0.055),
-        blurRadius: 1,
-        offset: const Offset(0, -1),
       ),
       if (glow)
         BoxShadow(
-          color: accent.withOpacity(0.075),
-          blurRadius: 24,
+          color: accent.withOpacity(0.065),
+          blurRadius: 20,
           spreadRadius: -8,
         ),
     ],
@@ -91,30 +78,12 @@ BoxDecoration _softSurfaceDecoration({
 }
 
 BoxDecoration _softInsetDecoration({Color? accent, double radius = 14}) {
-  final color = accent ?? _T.surfaceHi;
   return BoxDecoration(
+    color: _T.surface2,
     borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(color.withOpacity(0.14), _T.surface3),
-        _T.surface2,
-      ],
+    border: Border.all(
+      color: accent?.withOpacity(0.28) ?? _T.border,
     ),
-    border: Border.all(color: color.withOpacity(accent == null ? 0.22 : 0.34)),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.23),
-        blurRadius: 9,
-        offset: const Offset(0, 4),
-      ),
-      BoxShadow(
-        color: Colors.white.withOpacity(0.05),
-        blurRadius: 1,
-        offset: const Offset(0, -1),
-      ),
-    ],
   );
 }
 
@@ -134,11 +103,11 @@ Color _mealAccent(MealType type) {
 TextStyle _display({
   double size = 22,
   FontWeight weight = FontWeight.w700,
-  Color color = _T.white,
+  Color color = _T.ink,
   double height = 1.05,
   double spacing = -0.8,
 }) =>
-    GoogleFonts.spaceGrotesk(
+    GoogleFonts.manrope(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -165,7 +134,7 @@ TextStyle _mono({
   Color color = _T.muted,
   double spacing = 1.1,
 }) =>
-    GoogleFonts.jetBrainsMono(
+    GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -607,7 +576,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
         _dailyTypes[currentKey] ?? PlanDayType.regular;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: _T.bg,
         body: Stack(
@@ -630,7 +599,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               bottom: false,
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 150),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 154),
                 children: [
                   _topBar(),
                   const SizedBox(height: 28),
@@ -647,10 +616,16 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                   _sectionHeader('03', 'SCHEDULE', 'Расписание'),
                   const SizedBox(height: 15),
                   if (_initialized)
-                    _scheduleCard(
-                      currentKey,
-                      currentMeals,
-                      currentDayType,
+                    Transform.translate(
+                      offset: const Offset(-20, 0),
+                      child: SizedBox(
+                        width: MediaQuery.of(context).size.width,
+                        child: _scheduleCard(
+                          currentKey,
+                          currentMeals,
+                          currentDayType,
+                        ),
+                      ),
                     )
                   else
                     const SizedBox(
@@ -716,7 +691,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               Text(
                 'NUTRITION LAB',
                 style: _mono(
-                  color: _T.white,
+                  color: _T.ink,
                   size: 9,
                   spacing: 1.4,
                 ),
@@ -725,11 +700,44 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
           ),
         ),
         const Spacer(),
-        _iconButton(
-          Icons.image_outlined,
-          _showBackgroundPicker,
-        ),
+        _imagePickerButton(),
       ],
+    );
+  }
+
+  Widget _imagePickerButton() {
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          _showBackgroundPicker();
+        },
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _T.limeSoft,
+            border: Border.all(color: _T.lime.withOpacity(0.55), width: 1.4),
+            boxShadow: [
+              BoxShadow(
+                color: _T.lime.withOpacity(0.22),
+                blurRadius: 18,
+                spreadRadius: 1,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.add_photo_alternate_rounded,
+            size: 31,
+            color: _T.limeDark,
+          ),
+        ),
+      ),
     );
   }
 
@@ -767,7 +775,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               ),
             ],
           ),
-          child: Icon(icon, size: 19, color: _T.white),
+          child: Icon(icon, size: 19, color: _T.ink),
         ),
       ),
     );
@@ -791,7 +799,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               child: Text(
                 'CREATE MODE',
                 style: _mono(
-                  color: _T.bg,
+                  color: _T.ink,
                   size: 9,
                   spacing: 1.2,
                 ),
@@ -858,9 +866,9 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
         Text(
           number,
           style: _display(
-            size: 34,
-            weight: FontWeight.w800,
-            color: _T.lime,
+            size: 30,
+            weight: FontWeight.w700,
+            color: _T.limeDark,
           ),
         ),
         const SizedBox(width: 13),
@@ -871,9 +879,9 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               Text(
                 tag,
                 style: _mono(
-                  size: 9,
-                  color: _T.lime,
-                  spacing: 1.7,
+                  size: 7,
+                  color: _T.muted,
+                  spacing: 1.35,
                 ),
               ),
               const SizedBox(height: 3),
@@ -902,12 +910,12 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
 
   Widget _namePeriodCard() {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: _panelDecoration(),
+      padding: EdgeInsets.zero,
+      color: Colors.transparent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _microLabel('PROGRAM NAME'),
+          _microLabel('НАЗВАНИЕ ПРОГРАММЫ'),
           const SizedBox(height: 12),
           TextField(
             controller: _nameCtrl,
@@ -974,7 +982,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                       Text(
                         '${_startDate.day.toString().padLeft(2, '0')}.${_startDate.month.toString().padLeft(2, '0')}.${_startDate.year}',
                         style: _mono(
-                          color: _T.white,
+                          color: _T.ink,
                           size: 11,
                         ),
                       ),
@@ -1003,12 +1011,12 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
       lastDate: DateTime.now().add(const Duration(days: 730)),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
               primary: _T.lime,
-              onPrimary: _T.bg,
+              onPrimary: _T.ink,
               surface: _T.surface,
-              onSurface: _T.white,
+              onSurface: _T.ink,
             ),
           ),
           child: child!,
@@ -1057,7 +1065,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                 ? const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_T.lime, _T.limeDark],
+              colors: [_T.lime, _T.lime],
             )
                 : const LinearGradient(
               begin: Alignment.topLeft,
@@ -1094,7 +1102,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                 style: _display(
                   size: 31,
                   weight: FontWeight.w800,
-                  color: selected ? _T.bg : _T.white,
+                  color: selected ? _T.ink : _T.ink,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1105,7 +1113,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                     label,
                     style: _mono(
                       size: 10,
-                      color: selected ? _T.bg : _T.muted,
+                      color: selected ? _T.ink : _T.muted,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1113,7 +1121,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                     selected ? 'SELECTED' : 'CHOOSE',
                     style: _mono(
                       size: 8,
-                      color: selected ? _T.bg.withOpacity(0.62) : _T.faint,
+                      color: selected ? _T.ink.withOpacity(0.62) : _T.faint,
                     ),
                   ),
                 ],
@@ -1122,7 +1130,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               Icon(
                 selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 size: 19,
-                color: selected ? _T.bg : _T.faint,
+                color: selected ? _T.ink : _T.faint,
               ),
             ],
           ),
@@ -1140,8 +1148,8 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
     final difference = _kcal - caloriesFromMacros;
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: _panelDecoration(),
+      padding: EdgeInsets.zero,
+      color: Colors.transparent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1203,11 +1211,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              Expanded(child: _microLabel('MACRONUTRIENTS')),
-              Text(
-                'P / F / C',
-                style: _mono(size: 9),
-              ),
+              Expanded(child: _microLabel('БАЛАНС БЕЛКОВ, ЖИРОВ И УГЛЕВОДОВ')),
             ],
           ),
           const SizedBox(height: 14),
@@ -1216,9 +1220,9 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               Expanded(
                 child: _macroInput(
                   'БЕЛКИ',
-                  'P',
+                  'Б',
                   _proteinCtrl,
-                  'G',
+                  'г',
                   _T.lime,
                   4,
                 ),
@@ -1227,9 +1231,9 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               Expanded(
                 child: _macroInput(
                   'ЖИРЫ',
-                  'F',
+                  'Ж',
                   _fatCtrl,
-                  'G',
+                  'г',
                   _T.orange,
                   9,
                 ),
@@ -1237,10 +1241,10 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
               const SizedBox(width: 9),
               Expanded(
                 child: _macroInput(
-                  'УГЛЕВ.',
-                  'C',
+                  'УГЛЕВОДЫ',
+                  'У',
                   _carbsCtrl,
-                  'G',
+                  'г',
                   _T.blue,
                   4,
                 ),
@@ -1633,7 +1637,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                       ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_T.lime, _T.limeDark],
+                    colors: [_T.lime, _T.lime],
                   )
                       : const LinearGradient(
                     begin: Alignment.topLeft,
@@ -1673,7 +1677,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                             _weekShort(date.weekday),
                             style: _mono(
                               size: 8,
-                              color: selected ? _T.bg : _T.muted,
+                              color: selected ? _T.ink : _T.muted,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -1681,7 +1685,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                             '${date.day}',
                             style: _display(
                               size: 24,
-                              color: selected ? _T.bg : _T.white,
+                              color: selected ? _T.ink : _T.ink,
                               weight: FontWeight.w800,
                             ),
                           ),
@@ -1690,7 +1694,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                             _monthRuShort(date.month),
                             style: _mono(
                               size: 8,
-                              color: selected ? _T.bg.withOpacity(0.65) : _T.faint,
+                              color: selected ? _T.ink.withOpacity(0.65) : _T.faint,
                             ),
                           ),
                         ],
@@ -1704,7 +1708,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: selected ? _T.bg : _T.lime,
+                            color: selected ? _T.ink : _T.lime,
                             shape: BoxShape.circle,
                             boxShadow: selected
                                 ? const []
@@ -1849,7 +1853,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                               style: _display(
                                 size: 18,
                                 weight: FontWeight.w800,
-                                color: _T.white,
+                                color: _T.ink,
                                 spacing: -0.65,
                               ),
                             ),
@@ -2282,7 +2286,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [_T.lime, _T.limeDark],
+            colors: [_T.lime, _T.lime],
           ),
           border: Border.all(color: Colors.white.withOpacity(0.18)),
           boxShadow: [
@@ -2327,12 +2331,12 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                     style: _display(
                       size: 14,
                       weight: FontWeight.w800,
-                      color: _T.bg,
+                      color: _T.ink,
                       spacing: 0.4,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Icon(Icons.arrow_forward_rounded, color: _T.bg, size: 20),
+                  const Icon(Icons.arrow_forward_rounded, color: _T.ink, size: 20),
                 ],
               ),
             ),
@@ -2767,7 +2771,7 @@ class _EnhancedFoodPickerState extends State<_EnhancedFoodPicker> {
           title,
           style: _mono(
             size: 10,
-            color: _T.white,
+            color: _T.ink,
             spacing: 1.4,
           ),
         ),
@@ -3047,7 +3051,7 @@ class _EnhancedFoodPickerState extends State<_EnhancedFoodPicker> {
                         ? Icons.remove_rounded
                         : Icons.check_rounded,
                     size: 14,
-                    color: _T.bg,
+                    color: _T.ink,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -3060,7 +3064,7 @@ class _EnhancedFoodPickerState extends State<_EnhancedFoodPicker> {
                         style: _body(
                           size: 12,
                           weight: FontWeight.w700,
-                          color: excluded ? _T.muted : _T.white,
+                          color: excluded ? _T.muted : _T.ink,
                         ).copyWith(
                           decoration: excluded
                               ? TextDecoration.lineThrough
@@ -3151,7 +3155,7 @@ class _EnhancedFoodPickerState extends State<_EnhancedFoodPicker> {
             '${value}г',
             style: _mono(
               size: 10,
-              color: _T.white,
+              color: _T.ink,
             ),
           ),
         ],
@@ -3564,7 +3568,7 @@ class _ActionButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_T.lime, _T.limeDark],
+              colors: [_T.lime, _T.lime],
             ),
             border: Border.all(color: Colors.white.withOpacity(0.18)),
             boxShadow: [
@@ -3582,7 +3586,7 @@ class _ActionButton extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _display(size: 13, color: _T.bg, weight: FontWeight.w800, spacing: 0.3),
+                    style: _display(size: 13, color: _T.ink, weight: FontWeight.w800, spacing: 0.3),
                   ),
                 ),
                 const SizedBox(width: 9),
@@ -3641,7 +3645,7 @@ class _PickerCloseButton extends StatelessWidget {
           child: Icon(
             Icons.close_rounded,
             size: 19,
-            color: _T.white,
+            color: _T.ink,
           ),
         ),
       ),
@@ -3682,11 +3686,10 @@ class _ValueChip extends StatelessWidget {
           style: _body(
             size: 12,
             weight: FontWeight.w700,
-            color: selected ? _T.bg : _T.white,
+            color: selected ? _T.ink : _T.ink,
           ),
         ),
       ),
     );
   }
 }
-

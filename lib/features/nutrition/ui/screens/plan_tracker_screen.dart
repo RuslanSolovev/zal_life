@@ -309,6 +309,26 @@ Color _mealColor(MealType type) {
 
 String _foodKey(String value) => value.trim().toLowerCase();
 
+String _dishEmoji(String value) {
+  final name = value.toLowerCase();
+  if (RegExp(r'каша|овсян|гранол|мюсли').hasMatch(name)) return '🥣';
+  if (RegExp(r'суп|борщ|бульон|крем-суп').hasMatch(name)) return '🍲';
+  if (RegExp(r'салат|зелень|овощн').hasMatch(name)) return '🥗';
+  if (RegExp(r'паст|макарон|спагет|лапш').hasMatch(name)) return '🍝';
+  if (RegExp(r'куриц|индейк|цыпл|наггет').hasMatch(name)) return '🍗';
+  if (RegExp(r'рыб|лосос|тунец|кревет|морепродукт').hasMatch(name)) return '🐟';
+  if (RegExp(r'рис|плов|ризотто|греч|булгур|киноа').hasMatch(name)) return '🍚';
+  if (RegExp(r'яич|омлет|скрэмбл').hasMatch(name)) return '🍳';
+  if (RegExp(r'блин|панкейк|сырник|олад').hasMatch(name)) return '🥞';
+  if (RegExp(r'сэндвич|бутерброд|тост|бургер|ролл').hasMatch(name)) return '🥪';
+  if (RegExp(r'творог|йогурт|сырн').hasMatch(name)) return '🥛';
+  if (RegExp(r'десерт|торт|пирог|печень|мусс').hasMatch(name)) return '🍰';
+  if (RegExp(r'картоф|пюре').hasMatch(name)) return '🥔';
+  if (RegExp(r'мяс|говядин|свинин|котлет|тефтел').hasMatch(name)) return '🥩';
+  return '🍽️';
+}
+
+
 class _LiveNutritionTotals {
   final double calories;
   final double protein;
@@ -2292,18 +2312,11 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       if (!isPast)
         Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 0), child: _addMealButton(context, provider, groupedMeals)),
       Padding(
-        // Водный блок занимает всю ширину, но сохраняет компактную высоту.
-        // FittedBox здесь не нужен: он масштабировал всю анимацию целиком,
-        // из-за чего сосуд становился маленьким даже при большой ширине.
-        padding: const EdgeInsets.fromLTRB(0, 22, 0, 0),
-        child: SizedBox(
-          width: double.infinity,
-          height: 360,
-          child: WaterTapCard(
-            totalMl: summary.waterMl.round(),
-            goalMl: dayGoals.waterMl,
-            onAdd: (ml) => _onAddWater(provider, ml.round()),
-          ),
+        padding: const EdgeInsets.fromLTRB(0, 20, 0, 0),
+        child: WaterTapCard(
+          totalMl: summary.waterMl.round(),
+          goalMl: dayGoals.waterMl,
+          onAdd: (ml) => _onAddWater(provider, ml.round()),
         ),
       ),
     ]);
@@ -3108,7 +3121,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: (isCheat || isVacation) ? _T.surface3 : fill,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(50),
               border: Border.all(
                 color: (isToday || isSelected)
                     ? _T.lime
@@ -3139,7 +3152,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: _panelDecoration(accent: _T.purple, tint: 0.12),
+      decoration: _panelDecoration(accent: _T.purple, radius: 34, tint: 0.12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3932,7 +3945,7 @@ class _MealItemCardState extends State<_MealItemCard> {
           _macroValue('У', carbs, _T.blue),
         ]),
         const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(height: 4, child: Row(children: [
+        ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(height: 8, child: Row(children: [
           Expanded(flex: (pShare * 1000).round().clamp(1, 1000), child: Container(color: _T.mint)),
           Expanded(flex: (fShare * 1000).round().clamp(1, 1000), child: Container(color: _T.orange)),
           Expanded(flex: (cShare * 1000).round().clamp(1, 1000), child: Container(color: _T.blue)),
@@ -4667,53 +4680,63 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
                         ? _configPanel()
                         : (showTemplates || showProducts)
                         ? ListView(
-                      padding:
-                      const EdgeInsets.fromLTRB(20, 0, 20, 25),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                       children: [
-                        if (showTemplates) ...[
-                          _categoryHeader(
-                              'РЕЦЕПТЫ', templates.length, _T.cyan),
-                          const SizedBox(height: 10),
-                          ...templates.map(
-                                (t) => _FoodItemTile(
-                              emoji: '🍱',
-                              name: t.name,
-                              subtitle:
-                              '${_templateCaloriesFromProducts(widget.provider, t).round()} ккал / порция',
-                              category: 'РЕЦЕПТ',
-                              categoryColor: _T.cyan,
-                              onTap: () => _onPick(_FoodConfig(
-                                isProduct: false,
-                                id: t.id,
-                                name: t.name,
-                                baseCalories:
-                                _templateCaloriesFromProducts(
-                                    widget.provider, t),
-                              )),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
                         if (showProducts) ...[
-                          _categoryHeader(
-                              'ПРОДУКТЫ', products.length, _T.mint),
-                          const SizedBox(height: 10),
-                          ...products.map(
-                                (p) => _FoodItemTile(
-                              emoji: p.categoryEmoji ?? '🍎',
-                              name: p.name,
-                              subtitle:
-                              '${p.calories.round()} ккал / 100 г',
-                              category: 'ПРОДУКТ',
-                              categoryColor: _T.mint,
-                              onTap: () => _onPick(_FoodConfig(
-                                isProduct: true,
-                                id: p.id,
+                          _categoryHeader('ПРОДУКТЫ', products.length, _T.mint),
+                          const SizedBox(height: 12),
+                          GridView.count(
+                            crossAxisCount: 3,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            crossAxisSpacing: 9,
+                            mainAxisSpacing: 9,
+                            childAspectRatio: 0.94,
+                            children: products.map(
+                                  (p) => _FoodItemTile(
+                                emoji: p.categoryEmoji ?? '🍎',
                                 name: p.name,
-                                emoji: p.categoryEmoji,
-                                baseCalories: p.calories,
-                              )),
-                            ),
+                                subtitle: '${p.calories.round()} ккал / 100 г',
+                                category: 'ПРОДУКТ',
+                                categoryColor: _T.mint,
+                                compact: true,
+                                onTap: () => _onPick(_FoodConfig(
+                                  isProduct: true,
+                                  id: p.id,
+                                  name: p.name,
+                                  emoji: p.categoryEmoji,
+                                  baseCalories: p.calories,
+                                )),
+                              ),
+                            ).toList(),
+                          ),
+                          if (showTemplates) const SizedBox(height: 23),
+                        ],
+                        if (showTemplates) ...[
+                          _categoryHeader('БЛЮДА', templates.length, _T.cyan),
+                          const SizedBox(height: 12),
+                          GridView.count(
+                            crossAxisCount: 2,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.08,
+                            children: templates.map(
+                                  (t) => _FoodItemTile(
+                                emoji: _dishEmoji(t.name),
+                                name: t.name,
+                                subtitle: '${_templateCaloriesFromProducts(widget.provider, t).round()} ккал / порция',
+                                category: 'БЛЮДО',
+                                categoryColor: _T.cyan,
+                                onTap: () => _onPick(_FoodConfig(
+                                  isProduct: false,
+                                  id: t.id,
+                                  name: t.name,
+                                  baseCalories: _templateCaloriesFromProducts(widget.provider, t),
+                                )),
+                              ),
+                            ).toList(),
                           ),
                         ],
                       ],
@@ -5151,6 +5174,7 @@ class _FoodItemTile extends StatelessWidget {
   final String category;
   final Color categoryColor;
   final VoidCallback onTap;
+  final bool compact;
 
   const _FoodItemTile({
     required this.emoji,
@@ -5159,83 +5183,106 @@ class _FoodItemTile extends StatelessWidget {
     required this.category,
     required this.categoryColor,
     required this.onTap,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(15),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(15),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color.alphaBlend(
-                      categoryColor.withValues(alpha: 0.10), _T.surface2),
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              center: const Alignment(-0.25, -0.45),
+              radius: 1.15,
+              colors: [
+                Color.alphaBlend(
+                  categoryColor.withValues(alpha: compact ? 0.19 : 0.22),
                   _T.surface,
-                ],
-              ),
-              border: Border.all(color: _T.border),
+                ),
+                _T.surface2,
+                _T.surface,
+              ],
             ),
-            child: Row(
+            border: Border.all(
+              color: categoryColor.withValues(alpha: 0.28),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: categoryColor.withValues(alpha: 0.08),
+                blurRadius: compact ? 10 : 18,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 13,
+              vertical: compact ? 9 : 13,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: compact ? 36 : 52,
+                  height: compact ? 36 : 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                       colors: [
-                        categoryColor.withValues(alpha: 0.22),
-                        _T.surface3,
+                        categoryColor.withValues(alpha: 0.24),
+                        categoryColor.withValues(alpha: 0.07),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(13),
                     border: Border.all(
-                        color: categoryColor.withValues(alpha: 0.32)),
+                      color: categoryColor.withValues(alpha: 0.25),
+                    ),
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _body(size: 13, weight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(subtitle,
-                          style: _mono(size: 9, color: _T.muted)),
-                    ],
+                  child: Text(
+                    emoji,
+                    style: TextStyle(fontSize: compact ? 24 : 34),
                   ),
                 ),
-                const SizedBox(width: 7),
-                Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: categoryColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(
-                        color: categoryColor.withValues(alpha: 0.4)),
+                SizedBox(height: compact ? 4 : 7),
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: _body(
+                    size: compact ? 9 : 12,
+                    color: _T.ink,
+                    weight: FontWeight.w800,
+                    height: 1.1,
                   ),
-                  child: Text(category,
-                      style: _mono(
-                          size: 8, color: categoryColor, spacing: 0.3)),
                 ),
-                const SizedBox(width: 6),
-                Icon(Icons.add_circle_rounded, size: 21, color: categoryColor),
+                SizedBox(height: compact ? 2 : 4),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: _mono(
+                    size: compact ? 7 : 8,
+                    color: _T.muted,
+                    spacing: 0,
+                  ),
+                ),
+                SizedBox(height: compact ? 2 : 4),
+                Icon(
+                  Icons.add_circle_rounded,
+                  size: compact ? 14 : 17,
+                  color: categoryColor,
+                ),
               ],
             ),
           ),

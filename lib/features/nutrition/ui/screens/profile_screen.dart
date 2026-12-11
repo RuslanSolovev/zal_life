@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileResult {
@@ -150,8 +151,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (picked == null || !mounted) return;
 
+      // Кэш image_picker чистится ОС — копируем в documents.
+      final dir = await getApplicationDocumentsDirectory();
+      final folder = Directory('${dir.path}/profile_avatar');
+      if (!await folder.exists()) {
+        await folder.create(recursive: true);
+      }
+      final name = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final saved = await File(picked.path).copy('${folder.path}/$name');
+
+      // Прежний наш файл аватара больше не нужен.
+      final old = _imagePath;
+      if (old != null && old.startsWith(folder.path) && old != saved.path) {
+        try {
+          await File(old).delete();
+        } catch (_) {}
+      }
+
       setState(() {
-        _imagePath = picked.path;
+        _imagePath = saved.path;
         _emojiExpanded = false;
       });
 

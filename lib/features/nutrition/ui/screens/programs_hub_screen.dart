@@ -1,3 +1,11 @@
+// features/nutrition/ui/screens/programs_hub_screen.dart
+//
+// ZAL LIFE — PROGRAMS HUB
+// Светлая editorial-система в одном визуальном языке с PlanTrackerScreen:
+// тёплый canvas, белые поверхности, Manrope + Inter, спокойный lime/mint,
+// тонкие границы, мягкая глубина и выразительная типографика.
+// Логика поиска, навигации и действий над программами сохранена.
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,162 +17,111 @@ import 'plan_builder_screen.dart';
 import 'plan_tracker_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════
-// ZAL LIFE — PROGRAMS HUB · SOFT 3D
-// Единый визуальный язык с PlanBuilderScreen и PlanTrackerScreen.
-// Логика поиска, навигации и действий над программами сохранена.
+// DESIGN SYSTEM — синхронизирован с PlanTrackerScreen (_T)
 // ═══════════════════════════════════════════════════════════════════════
 
 class _P {
-  // Canvas + elevation ladder — те же поверхности, что в Nutrition Lab.
-  static const bg = Color(0xFF070C0B);
-  static const bgTop = Color(0xFF0D1614);
-  static const bgBottom = Color(0xFF05090A);
-  static const surface = Color(0xFF1B2422);
-  static const surface2 = Color(0xFF24302C);
-  static const surface3 = Color(0xFF303E39);
-  static const surfaceHi = Color(0xFF3D4E47);
+  static const bg = Color(0xFFF4F2EC);
+  static const bgTop = Color(0xFFFAF9F5);
+  static const bgBottom = Color(0xFFECEAE2);
 
-  // Brand + semantic accents.
-  static const lime = Color(0xFFD4FF3D);
-  static const limeDark = Color(0xFFA9E022);
-  static const limeSoft = Color(0xFF33491B);
-  static const green = Color(0xFF4FE3A6);
-  static const orange = Color(0xFFFF9A4D);
-  static const red = Color(0xFFFF5C5C);
-  static const blue = Color(0xFF63A8FF);
-  static const purple = Color(0xFFB98CFF);
-  static const cyan = Color(0xFF3FD9E8);
+  static const surface = Color(0xFFFFFFFF);
+  static const surface2 = Color(0xFFF8F7F2);
+  static const surface3 = Color(0xFFE5E3DA);
+  static const surfaceHi = Color(0xFFDCD9CF);
 
-  // Typography.
-  static const white = Color(0xFFFFFFFF);
-  static const text = Color(0xFFE8F0EA);
-  static const muted = Color(0xFF9FB2A8);
-  static const faint = Color(0xFF6E8279);
-  static const border = Color(0xFF3A4A44);
-  static const borderStrong = Color(0xFF50635B);
+  static const lime = Color(0xFFB7D84B);
+  static const limeDark = Color(0xFF718D1F);
+  static const limeSoft = Color(0xFFE8F0CB);
+  static const mint = Color(0xFF398A69);
+  static const cyan = Color(0xFF286D7D);
+  static const blue = Color(0xFF536FCE);
+  static const purple = Color(0xFF8A70B5);
+  static const orange = Color(0xFFD9854E);
+  static const amber = Color(0xFFD8A743);
+  static const red = Color(0xFFC6534F);
+
+  static const ink = Color(0xFF20231F);
+  static const text = Color(0xFF30342E);
+  static const muted = Color(0xFF5D6258);
+  static const faint = Color(0xFF85897E);
+  static const border = Color(0xFFE2E0D7);
+  static const borderStrong = Color(0xFFCBC9BE);
 }
 
 TextStyle _display({
-  double size = 20,
-  Color color = _P.white,
+  double size = 22,
+  Color color = _P.ink,
   FontWeight weight = FontWeight.w700,
   double height = 1.05,
-  double spacing = -0.75,
-}) {
-  return GoogleFonts.spaceGrotesk(
-    fontSize: size,
-    color: color,
-    fontWeight: weight,
-    height: height,
-    letterSpacing: spacing,
-  );
-}
+  double spacing = -0.8,
+}) =>
+    GoogleFonts.manrope(
+      fontSize: size,
+      color: color,
+      fontWeight: weight,
+      height: height,
+      letterSpacing: spacing,
+    );
 
 TextStyle _body({
   double size = 13,
   Color color = _P.text,
   FontWeight weight = FontWeight.w500,
   double height = 1.35,
-}) {
-  return GoogleFonts.inter(
-    fontSize: size,
-    color: color,
-    fontWeight: weight,
-    height: height,
-  );
-}
+}) =>
+    GoogleFonts.inter(
+      fontSize: size,
+      color: color,
+      fontWeight: weight,
+      height: height,
+    );
 
 TextStyle _mono({
-  double size = 10,
+  double size = 9,
   Color color = _P.muted,
   FontWeight weight = FontWeight.w700,
-  double spacing = 0.8,
-}) {
-  return GoogleFonts.jetBrainsMono(
-    fontSize: size,
-    color: color,
-    fontWeight: weight,
-    letterSpacing: spacing,
-  );
-}
+  double spacing = 1.15,
+}) =>
+    GoogleFonts.inter(
+      fontSize: size,
+      color: color,
+      fontWeight: weight,
+      letterSpacing: spacing,
+    );
 
-BoxDecoration _panelDecoration({
+BoxDecoration _panel({
   Color? accent,
-  double radius = 20,
-  double tint = 0.09,
-  bool glow = false,
-}) {
-  final a = accent ?? _P.surfaceHi;
-  return BoxDecoration(
-    borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(a.withOpacity(tint), _P.surface2),
-        _P.surface,
-        const Color(0xFF151D1B),
-      ],
-      stops: const [0, 0.55, 1],
-    ),
-    border: Border.all(
-      color: accent == null
-          ? _P.border
-          : Color.alphaBlend(accent.withOpacity(0.34), _P.border),
-      width: 1,
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.42),
-        blurRadius: 22,
-        offset: const Offset(0, 10),
+  double radius = 22,
+  Color? color,
+}) =>
+    BoxDecoration(
+      color: color ?? _P.surface,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: accent?.withValues(alpha: .28) ?? _P.border,
       ),
-      BoxShadow(
-        color: Colors.white.withOpacity(0.025),
-        blurRadius: 1,
-        offset: const Offset(0, 1),
-      ),
-      if (glow && accent != null)
+      boxShadow: [
         BoxShadow(
-          color: accent.withOpacity(0.13),
-          blurRadius: 28,
-          spreadRadius: -7,
+          color: const Color(0xFF34372E).withValues(alpha: .055),
+          blurRadius: 24,
+          offset: const Offset(0, 9),
         ),
-    ],
-  );
-}
-
-BoxDecoration _insetDecoration({Color? accent, double radius = 13}) {
-  final a = accent ?? _P.surfaceHi;
-  return BoxDecoration(
-    borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(a.withOpacity(0.12), _P.surface3),
-        _P.surface2,
       ],
-    ),
-    border: Border.all(
-      color: accent == null
-          ? _P.border
-          : Color.alphaBlend(accent.withOpacity(0.28), _P.border),
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.22),
-        blurRadius: 9,
-        offset: const Offset(0, 4),
+    );
+
+BoxDecoration _inset({
+  Color? accent,
+  double radius = 14,
+  Color? color,
+}) =>
+    BoxDecoration(
+      color: color ?? _P.surface2,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: accent?.withValues(alpha: .32) ?? _P.border,
       ),
-      BoxShadow(
-        color: Colors.white.withOpacity(0.025),
-        blurRadius: 1,
-        offset: const Offset(0, 1),
-      ),
-    ],
-  );
-}
+    );
 
 // ═══════════════════════════════════════════════════════════════════════
 // SCREEN
@@ -178,9 +135,8 @@ class ProgramsHubScreen extends StatefulWidget {
 }
 
 class _ProgramsHubScreenState extends State<ProgramsHubScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
-
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
@@ -193,12 +149,9 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
     super.initState();
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 520),
     );
-    _fade = CurvedAnimation(
-      parent: _entrance,
-      curve: Curves.easeOutCubic,
-    );
+    _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic);
     _entrance.forward();
   }
 
@@ -259,10 +212,9 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
         SnackBar(
           content: Text('Не удалось выполнить действие: $e'),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: _P.surface3,
+          backgroundColor: _P.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: _P.border),
           ),
         ),
       );
@@ -278,19 +230,18 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
     final activePrograms = allPrograms.where((p) => p.isActive).toList();
     final historyPrograms = allPrograms.where((p) => !p.isActive).toList();
     final source = _selectedIndex == 0 ? activePrograms : historyPrograms;
-    final filtered = source.where((program) {
-      return program.name
-          .toLowerCase()
-          .contains(_searchQuery.trim().toLowerCase());
-    }).toList();
+    final query = _searchQuery.trim().toLowerCase();
+    final filtered = source
+        .where((program) => program.name.toLowerCase().contains(query))
+        .toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: _P.bg,
         body: Stack(
           children: [
-            const Positioned.fill(child: _Atmosphere()),
+            const Positioned.fill(child: _PageBackdrop()),
             SafeArea(
               bottom: false,
               child: FadeTransition(
@@ -305,7 +256,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                     SliverToBoxAdapter(child: _buildHeader()),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 27, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(22, 29, 22, 0),
                         child: _buildSectionTitle(
                           activeCount: activePrograms.length,
                           historyCount: historyPrograms.length,
@@ -314,7 +265,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(22, 19, 22, 0),
                         child: _buildTabs(
                           activeCount: activePrograms.length,
                           historyCount: historyPrograms.length,
@@ -323,7 +274,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 13, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(22, 13, 22, 0),
                         child: _buildSearch(),
                       ),
                     ),
@@ -334,7 +285,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 17, 20, 125),
+                        padding: const EdgeInsets.fromLTRB(22, 19, 22, 125),
                         sliver: SliverList(
                           delegate: SliverChildBuilderDelegate(
                                 (context, index) {
@@ -352,7 +303,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                                       message:
                                       'Программа снова станет активной. Вы сможете продолжить следовать своему плану.',
                                       confirmText: 'Возобновить',
-                                      confirmColor: _P.lime,
+                                      confirmColor: _P.limeDark,
                                       onConfirm: () async {
                                         await provider.startProgram(program.id);
                                       },
@@ -364,7 +315,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                                       message:
                                       'Программа переместится в историю. Это действие нельзя будет отменить автоматически.',
                                       confirmText: 'Завершить',
-                                      confirmColor: _P.green,
+                                      confirmColor: _P.mint,
                                       onConfirm: () async {
                                         await provider.finishProgram(program.id);
                                       },
@@ -394,8 +345,8 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
               ),
             ),
             Positioned(
-              right: 20,
-              bottom: 24,
+              right: 22,
+              bottom: 23,
               child: SafeArea(
                 top: false,
                 child: _CreateFloatingButton(onTap: _createProgram),
@@ -409,7 +360,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      padding: const EdgeInsets.fromLTRB(22, 9, 22, 0),
       child: Row(
         children: [
           _RoundIconButton(
@@ -422,21 +373,25 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'NUTRITION / PLANS',
-                  style: _mono(size: 9, color: _P.lime, spacing: 1.3),
+                  'ZAL  /  NUTRITION',
+                  style: _mono(color: _P.limeDark, size: 9, spacing: 1.4),
                 ),
                 const SizedBox(height: 4),
-                Text('Мои программы', style: _display(size: 23)),
+                Text('Мои программы', style: _display(size: 21)),
               ],
             ),
           ),
           Container(
-            width: 44,
-            height: 44,
-            decoration: _insetDecoration(accent: _P.lime, radius: 15),
+            width: 42,
+            height: 42,
+            decoration: _inset(
+              accent: _P.limeDark,
+              radius: 15,
+              color: _P.limeSoft,
+            ),
             child: const Icon(
               Icons.restaurant_menu_rounded,
-              color: _P.lime,
+              color: _P.limeDark,
               size: 19,
             ),
           ),
@@ -458,31 +413,35 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
             children: [
               Text(
                 'YOUR NUTRITION JOURNEY',
-                style: _mono(size: 9, color: _P.lime, spacing: 1.4),
+                style: _mono(color: _P.limeDark, size: 9, spacing: 1.45),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'Твои планы',
+                style: _display(size: 29, weight: FontWeight.w800),
               ),
               const SizedBox(height: 5),
-              Text('Твои планы', style: _display(size: 27, weight: FontWeight.w800)),
+              Text(
+                'Программы, которые ведут к твоей цели',
+                style: _body(size: 11, color: _P.muted),
+              ),
             ],
           ),
         ),
+        const SizedBox(width: 10),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: _insetDecoration(radius: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: _inset(radius: 11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: _P.lime,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
               Text(
-                '${activeCount + historyCount} ПЛАНОВ',
-                style: _mono(size: 8, color: _P.muted, spacing: 0.5),
+                '${activeCount + historyCount}'.padLeft(2, '0'),
+                style: _display(size: 18, weight: FontWeight.w800),
+              ),
+              Text(
+                'ПЛАНОВ',
+                style: _mono(size: 7, color: _P.faint, spacing: 1),
               ),
             ],
           ),
@@ -496,28 +455,8 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
     required int historyCount,
   }) {
     return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_P.surface3, _P.surface],
-        ),
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: _P.borderStrong.withOpacity(0.55)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.28),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.025),
-            blurRadius: 1,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(4),
+      decoration: _inset(radius: 17, color: _P.surface3),
       child: Row(
         children: [
           Expanded(
@@ -544,19 +483,19 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
   Widget _buildSearch() {
     return Container(
       height: 49,
-      decoration: _insetDecoration(radius: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: _panel(radius: 15),
       child: Row(
         children: [
-          const SizedBox(width: 15),
-          const Icon(Icons.search_rounded, color: _P.muted, size: 19),
+          const Icon(Icons.search_rounded, color: _P.faint, size: 19),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _searchController,
               focusNode: _searchFocus,
               onChanged: (value) => setState(() => _searchQuery = value),
-              style: _body(size: 12, color: _P.white),
-              cursorColor: _P.lime,
+              style: _body(size: 12, color: _P.ink),
+              cursorColor: _P.limeDark,
               decoration: InputDecoration(
                 hintText: 'Найти программу...',
                 hintStyle: _body(size: 12, color: _P.faint),
@@ -567,16 +506,16 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
             ),
           ),
           if (_searchQuery.isNotEmpty)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
+            GestureDetector(
+              onTap: () {
                 _searchController.clear();
                 setState(() => _searchQuery = '');
               },
-              icon: const Icon(Icons.close_rounded, color: _P.muted, size: 17),
-            )
-          else
-            const SizedBox(width: 12),
+              child: const Padding(
+                padding: EdgeInsets.all(5),
+                child: Icon(Icons.close_rounded, color: _P.muted, size: 17),
+              ),
+            ),
         ],
       ),
     );
@@ -584,97 +523,30 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// ATMOSPHERE
+// PAGE BACKDROP
 // ═══════════════════════════════════════════════════════════════════════
 
-class _Atmosphere extends StatelessWidget {
-  const _Atmosphere();
+class _PageBackdrop extends StatelessWidget {
+  const _PageBackdrop();
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [_P.bgTop, _P.bg, _P.bgBottom],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: -165,
-            right: -125,
-            child: Container(
-              width: 350,
-              height: 350,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: _P.lime.withOpacity(0.065),
-                    blurRadius: 115,
-                    spreadRadius: 28,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 390,
-            left: -220,
-            child: Container(
-              width: 360,
-              height: 360,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: _P.cyan.withOpacity(0.025),
-                    blurRadius: 115,
-                    spreadRadius: 25,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_P.bgTop, _P.bg, _P.bgBottom],
+          stops: [0, .48, 1],
+        ),
       ),
     );
   }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// PRESSABLE / HEADER BUTTON
+// TACTILE CONTROLS
 // ═══════════════════════════════════════════════════════════════════════
-
-class _RoundIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _RoundIconButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return _SoftPress(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      radius: 15,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: _insetDecoration(radius: 15),
-        child: Icon(icon, color: _P.text, size: 19),
-      ),
-    );
-  }
-}
 
 class _SoftPress extends StatefulWidget {
   final Widget child;
@@ -703,10 +575,33 @@ class _SoftPressState extends State<_SoftPress> {
       onTapUp: (_) => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _pressed ? 0.975 : 1,
+        scale: _pressed ? .975 : 1,
         duration: const Duration(milliseconds: 115),
         curve: Curves.easeOutCubic,
         child: widget.child,
+      ),
+    );
+  }
+}
+
+class _RoundIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _RoundIconButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return _SoftPress(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: _panel(radius: 14),
+        child: Icon(icon, color: _P.text, size: 18),
       ),
     );
   }
@@ -737,31 +632,19 @@ class _TabButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        height: 42,
+        height: 43,
         decoration: BoxDecoration(
-          gradient: selected
-              ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_P.lime, _P.limeDark],
-          )
-              : null,
-          color: selected ? null : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(color: _P.white.withOpacity(0.28))
-              : Border.all(color: Colors.transparent),
+          color: selected ? _P.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: selected ? _P.border : Colors.transparent,
+          ),
           boxShadow: selected
               ? [
             BoxShadow(
-              color: _P.lime.withOpacity(0.20),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-            BoxShadow(
-              color: Colors.white.withOpacity(0.22),
-              blurRadius: 1,
-              offset: const Offset(0, 1),
+              color: const Color(0xFF34372E).withValues(alpha: .07),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ]
               : const [],
@@ -773,8 +656,8 @@ class _TabButton extends StatelessWidget {
               title,
               style: _body(
                 size: 11,
-                color: selected ? _P.bg : _P.muted,
-                weight: FontWeight.w800,
+                color: selected ? _P.ink : _P.muted,
+                weight: FontWeight.w700,
               ),
             ),
             const SizedBox(width: 7),
@@ -782,21 +665,14 @@ class _TabButton extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
-                color: selected
-                    ? _P.bg.withOpacity(0.12)
-                    : _P.surfaceHi.withOpacity(0.48),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: selected
-                      ? _P.bg.withOpacity(0.08)
-                      : _P.borderStrong.withOpacity(0.45),
-                ),
+                color: selected ? _P.limeSoft : _P.surface3,
+                borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 '$count',
                 style: _mono(
                   size: 9,
-                  color: selected ? _P.bg : _P.muted,
+                  color: selected ? _P.limeDark : _P.muted,
                   spacing: 0,
                 ),
               ),
@@ -839,15 +715,14 @@ class _ProgramCardState extends State<_ProgramCard> {
 
   double get _progress {
     final p = widget.program;
-    final total = p.totalDays;
-    if (total <= 0) return 0;
+    if (p.totalDays <= 0) return 0;
     final elapsed = DateTime.now().difference(p.startDate).inDays;
-    return (elapsed / total).clamp(0.0, 1.0);
+    return (elapsed / p.totalDays).clamp(0.0, 1.0);
   }
 
   Color get _statusColor {
-    if (widget.program.isActive) return _P.lime;
-    if (DateTime.now().isAfter(widget.program.endDate)) return _P.green;
+    if (widget.program.isActive) return _P.limeDark;
+    if (DateTime.now().isAfter(widget.program.endDate)) return _P.mint;
     return _P.muted;
   }
 
@@ -857,12 +732,23 @@ class _ProgramCardState extends State<_ProgramCard> {
     return 'В ИСТОРИИ';
   }
 
+  String _dateRange(DateTime start, DateTime end) {
+    String format(DateTime date) {
+      final day = date.day.toString().padLeft(2, '0');
+      final month = date.month.toString().padLeft(2, '0');
+      return '$day.$month.${date.year}';
+    }
+
+    return '${format(start)} — ${format(end)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.program;
     final progress = _progress;
-    final hasBackground = p.backgroundImage != null && p.backgroundImage!.isNotEmpty;
-    final accent = p.isActive ? _P.lime : _P.green;
+    final hasBackground =
+        p.backgroundImage != null && p.backgroundImage!.isNotEmpty;
+    final accent = p.isActive ? _P.limeDark : _P.mint;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -870,47 +756,11 @@ class _ProgramCardState extends State<_ProgramCard> {
       onTapUp: (_) => setState(() => _pressed = false),
       onTap: widget.onOpen,
       child: AnimatedScale(
-        scale: _pressed ? 0.985 : 1,
+        scale: _pressed ? .988 : 1,
         duration: const Duration(milliseconds: 130),
         curve: Curves.easeOutCubic,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(21),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(accent.withOpacity(p.isActive ? 0.12 : 0.045), _P.surface2),
-                _P.surface,
-                const Color(0xFF151D1B),
-              ],
-            ),
-            border: Border.all(
-              color: p.isActive
-                  ? _P.lime.withOpacity(0.37)
-                  : _P.borderStrong.withOpacity(0.56),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.42),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.035),
-                blurRadius: 1,
-                offset: const Offset(0, 1),
-              ),
-              if (p.isActive)
-                BoxShadow(
-                  color: _P.lime.withOpacity(0.075),
-                  blurRadius: 25,
-                  spreadRadius: -7,
-                ),
-            ],
-          ),
+        child: Container(
+          decoration: _panel(accent: p.isActive ? _P.limeDark : null),
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
@@ -926,57 +776,12 @@ class _ProgramCardState extends State<_ProgramCard> {
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          _P.bg.withOpacity(0.22),
-                          _P.bg.withOpacity(0.53),
-                          _P.bg.withOpacity(0.82),
-                        ],
-                        stops: const [0, 0.48, 1],
-                      ),
+                      color: _P.surface.withValues(alpha: .87),
                     ),
                   ),
                 ),
-              // Soft 3D surface highlight.
-              Positioned(
-                top: 0,
-                left: 18,
-                right: 18,
-                child: Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        Colors.white.withOpacity(0.20),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: -70,
-                right: -60,
-                child: Container(
-                  width: 190,
-                  height: 190,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withOpacity(hasBackground ? 0.10 : 0.08),
-                        blurRadius: 60,
-                        spreadRadius: 5,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 15, 15, 15),
+                padding: const EdgeInsets.fromLTRB(17, 16, 16, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -992,7 +797,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 15),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -1002,52 +807,53 @@ class _ProgramCardState extends State<_ProgramCard> {
                             children: [
                               Text(
                                 p.name,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: _display(size: 19, weight: FontWeight.w700),
+                                style: _display(
+                                  size: 19,
+                                  weight: FontWeight.w800,
+                                ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 7),
                               Text(
                                 '${p.mode.label}  ·  ${p.targetCalories} ккал / день',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: _body(
                                   size: 10,
-                                  color: _P.white.withOpacity(0.76),
+                                  color: _P.muted,
                                   weight: FontWeight.w600,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 13),
                         if (p.isActive)
                           _ProgressRing(progress: progress)
                         else
                           Container(
-                            width: 43,
-                            height: 43,
-                            decoration: _insetDecoration(accent: _P.green, radius: 15),
+                            width: 45,
+                            height: 45,
+                            decoration: _inset(
+                              accent: _P.mint,
+                              radius: 15,
+                              color: const Color(0xFFEAF2EC),
+                            ),
                             child: Icon(
                               DateTime.now().isAfter(p.endDate)
                                   ? Icons.check_rounded
                                   : Icons.chevron_right_rounded,
-                              color: _P.green,
+                              color: _P.mint,
                               size: 21,
                             ),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.fromLTRB(11, 10, 10, 10),
-                      decoration: BoxDecoration(
-                        color: _P.bg.withOpacity(hasBackground ? 0.43 : 0.24),
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.075),
-                        ),
-                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                      decoration: _inset(radius: 13),
                       child: Row(
                         children: [
                           Expanded(
@@ -1068,21 +874,29 @@ class _ProgramCardState extends State<_ProgramCard> {
                       ),
                     ),
                     if (p.isActive) ...[
-                      const SizedBox(height: 13),
+                      const SizedBox(height: 14),
                       Row(
                         children: [
                           Text(
                             'ПРОГРЕСС ПРОГРАММЫ',
-                            style: _mono(size: 8, color: _P.muted, spacing: 0.8),
+                            style: _mono(
+                              size: 8,
+                              color: _P.muted,
+                              spacing: 1,
+                            ),
                           ),
                           const Spacer(),
                           Text(
                             '${(progress * 100).round()}%',
-                            style: _mono(size: 9, color: _P.lime, spacing: 0.2),
+                            style: _mono(
+                              size: 9,
+                              color: _P.limeDark,
+                              spacing: .2,
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 8),
                       _ProgressTrack(progress: progress),
                     ],
                   ],
@@ -1093,16 +907,6 @@ class _ProgramCardState extends State<_ProgramCard> {
         ),
       ),
     );
-  }
-
-  String _dateRange(DateTime start, DateTime end) {
-    String format(DateTime date) {
-      final day = date.day.toString().padLeft(2, '0');
-      final month = date.month.toString().padLeft(2, '0');
-      return '$day.$month.${date.year}';
-    }
-
-    return '${format(start)} — ${format(end)}';
   }
 }
 
@@ -1115,31 +919,18 @@ class _ProgressTrack extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
-        height: 6,
+        height: 7,
         child: Stack(
           children: [
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.09),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
+              child: ColoredBox(color: _P.surface3),
             ),
             FractionallySizedBox(
               widthFactor: progress.clamp(0.0, 1.0),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [_P.lime, _P.limeDark],
-                  ),
+                  color: _P.limeDark,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _P.lime.withOpacity(0.4),
-                      blurRadius: 8,
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -1159,22 +950,11 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withOpacity(0.19), color.withOpacity(0.075)],
-        ),
+        color: color.withValues(alpha: .09),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.32)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.08),
-            blurRadius: 12,
-            spreadRadius: -3,
-          ),
-        ],
+        border: Border.all(color: color.withValues(alpha: .22)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1185,13 +965,10 @@ class _StatusPill extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: color.withOpacity(0.7), blurRadius: 7),
-              ],
             ),
           ),
           const SizedBox(width: 7),
-          Text(label, style: _mono(size: 8, color: color, spacing: 0.7)),
+          Text(label, style: _mono(size: 8, color: color, spacing: .65)),
         ],
       ),
     );
@@ -1204,26 +981,24 @@ class _ProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: _insetDecoration(accent: _P.lime, radius: 17),
+    return SizedBox(
+      width: 49,
+      height: 49,
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox.expand(
             child: CircularProgressIndicator(
               value: progress,
-              strokeWidth: 3,
+              strokeWidth: 3.2,
               strokeCap: StrokeCap.round,
-              backgroundColor: Colors.white.withOpacity(0.075),
-              valueColor: const AlwaysStoppedAnimation(_P.lime),
+              backgroundColor: _P.surface3,
+              valueColor: const AlwaysStoppedAnimation(_P.limeDark),
             ),
           ),
           Text(
             '${(progress * 100).round()}',
-            style: _mono(size: 10, color: _P.white, spacing: 0),
+            style: _mono(size: 10, color: _P.ink, spacing: 0),
           ),
         ],
       ),
@@ -1240,14 +1015,18 @@ class _DateInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: _P.lime.withOpacity(0.75), size: 12),
-        const SizedBox(width: 7),
+        Icon(icon, color: _P.limeDark, size: 13),
+        const SizedBox(width: 8),
         Flexible(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _mono(size: 8, color: _P.white.withOpacity(0.78), spacing: 0.1),
+            style: _mono(
+              size: 8,
+              color: _P.muted,
+              spacing: .1,
+            ),
           ),
         ),
       ],
@@ -1284,40 +1063,28 @@ class _MiniActionState extends State<_MiniAction> {
         widget.onTap();
       },
       child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1,
+        scale: _pressed ? .96 : 1,
         duration: const Duration(milliseconds: 110),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_P.lime, _P.limeDark],
-            ),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: _P.white.withOpacity(0.23)),
-            boxShadow: [
-              BoxShadow(
-                color: _P.lime.withOpacity(0.17),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.20),
-                blurRadius: 1,
-                offset: const Offset(0, 1),
-              ),
-            ],
+            color: _P.limeSoft,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: _P.limeDark.withValues(alpha: .20)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 widget.label,
-                style: _body(size: 9, color: _P.bg, weight: FontWeight.w800),
+                style: _body(
+                  size: 9,
+                  color: _P.limeDark,
+                  weight: FontWeight.w800,
+                ),
               ),
               const SizedBox(width: 5),
-              Icon(widget.icon, size: 12, color: _P.bg),
+              Icon(widget.icon, size: 12, color: _P.limeDark),
             ],
           ),
         ),
@@ -1346,18 +1113,22 @@ class _ProgramMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
-      decoration: _insetDecoration(radius: 11),
+      width: 35,
+      height: 35,
+      decoration: _inset(radius: 11),
       child: PopupMenuButton<String>(
         tooltip: 'Действия',
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 190),
-        color: _P.surface2,
-        icon: const Icon(Icons.more_horiz_rounded, color: _P.text, size: 20),
+        color: _P.surface,
+        icon: const Icon(
+          Icons.more_horiz_rounded,
+          color: _P.muted,
+          size: 20,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: _P.borderStrong),
+          side: const BorderSide(color: _P.border),
         ),
         onSelected: (value) {
           HapticFeedback.selectionClick();
@@ -1376,12 +1147,27 @@ class _ProgramMenu extends StatelessWidget {
         itemBuilder: (_) {
           if (isActive) {
             return [
-              _menuItem('finish', 'Завершить программу', Icons.check_circle_outline_rounded, _P.green),
-              _menuItem('cancel', 'Отменить программу', Icons.delete_outline_rounded, _P.red),
+              _menuItem(
+                'finish',
+                'Завершить программу',
+                Icons.check_circle_outline_rounded,
+                _P.mint,
+              ),
+              _menuItem(
+                'cancel',
+                'Отменить программу',
+                Icons.delete_outline_rounded,
+                _P.red,
+              ),
             ];
           }
           return [
-            _menuItem('resume', 'Возобновить', Icons.refresh_rounded, _P.lime),
+            _menuItem(
+              'resume',
+              'Возобновить',
+              Icons.refresh_rounded,
+              _P.limeDark,
+            ),
           ];
         },
       ),
@@ -1396,17 +1182,24 @@ class _ProgramMenu extends StatelessWidget {
       ) {
     return PopupMenuItem<String>(
       value: value,
-      height: 46,
+      height: 47,
       child: Row(
         children: [
           Container(
-            width: 27,
-            height: 27,
-            decoration: _insetDecoration(accent: color, radius: 8),
+            width: 28,
+            height: 28,
+            decoration: _inset(
+              accent: color,
+              radius: 8,
+              color: color.withValues(alpha: .08),
+            ),
             child: Icon(icon, size: 15, color: color),
           ),
           const SizedBox(width: 10),
-          Text(title, style: _body(size: 11, color: _P.text, weight: FontWeight.w600)),
+          Text(
+            title,
+            style: _body(size: 11, color: _P.text, weight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -1424,49 +1217,52 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 48, 28, 40),
+      padding: const EdgeInsets.fromLTRB(26, 48, 26, 40),
       child: Center(
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(22, 27, 22, 25),
-          decoration: _panelDecoration(accent: _P.lime, tint: 0.06, glow: true),
+          padding: const EdgeInsets.fromLTRB(23, 28, 23, 26),
+          decoration: _panel(radius: 25),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 76,
                 height: 76,
-                decoration: _insetDecoration(accent: _P.lime, radius: 25),
+                decoration: _inset(
+                  accent: _P.limeDark,
+                  radius: 25,
+                  color: _P.limeSoft,
+                ),
                 child: Icon(
-                  isHistory ? Icons.history_rounded : Icons.restaurant_menu_rounded,
-                  size: 33,
-                  color: _P.lime,
+                  isHistory
+                      ? Icons.history_rounded
+                      : Icons.restaurant_menu_rounded,
+                  size: 32,
+                  color: _P.limeDark,
                 ),
               ),
               const SizedBox(height: 19),
               Text(
                 isHistory ? 'История пока пуста' : 'Пока нет программ',
                 textAlign: TextAlign.center,
-                style: _display(size: 19),
+                style: _display(size: 20),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
               Text(
                 isHistory
                     ? 'Завершённые программы появятся здесь'
                     : 'Создай программу питания и начни двигаться к своей цели',
                 textAlign: TextAlign.center,
-                style: _body(size: 12, color: _P.muted, height: 1.5),
+                style: _body(size: 12, color: _P.muted, height: 1.55),
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: 19),
               Container(
-                width: 36,
+                width: 35,
                 height: 3,
                 decoration: BoxDecoration(
-                  color: _P.lime.withOpacity(0.65),
+                  color: _P.limeDark.withValues(alpha: .65),
                   borderRadius: BorderRadius.circular(5),
-                  boxShadow: [
-                    BoxShadow(color: _P.lime.withOpacity(0.4), blurRadius: 9),
-                  ],
                 ),
               ),
             ],
@@ -1503,35 +1299,20 @@ class _CreateFloatingButtonState extends State<_CreateFloatingButton> {
         widget.onTap();
       },
       child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1,
+        scale: _pressed ? .96 : 1,
         duration: const Duration(milliseconds: 130),
         curve: Curves.easeOutCubic,
         child: Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 19),
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 17),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_P.lime, _P.limeDark],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _P.white.withOpacity(0.30)),
+            color: _P.ink,
+            borderRadius: BorderRadius.circular(17),
             boxShadow: [
               BoxShadow(
-                color: _P.lime.withOpacity(0.27),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
-              ),
-              BoxShadow(
-                color: Colors.black.withOpacity(0.28),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.28),
-                blurRadius: 1,
-                offset: const Offset(0, 1),
+                color: _P.ink.withValues(alpha: .18),
+                blurRadius: 20,
+                offset: const Offset(0, 7),
               ),
             ],
           ),
@@ -1539,19 +1320,26 @@ class _CreateFloatingButtonState extends State<_CreateFloatingButton> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 29,
-                height: 29,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  color: _P.bg.withOpacity(0.10),
+                  color: _P.lime.withValues(alpha: .18),
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: _P.bg.withOpacity(0.10)),
                 ),
-                child: const Icon(Icons.add_rounded, color: _P.bg, size: 21),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: _P.lime,
+                  size: 21,
+                ),
               ),
               const SizedBox(width: 9),
               Text(
                 'Новая программа',
-                style: _body(size: 12, color: _P.bg, weight: FontWeight.w800),
+                style: _body(
+                  size: 11,
+                  color: _P.surface,
+                  weight: FontWeight.w800,
+                ),
               ),
             ],
           ),
@@ -1584,8 +1372,8 @@ class _ProgramConfirmDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 25),
       child: Container(
-        padding: const EdgeInsets.all(21),
-        decoration: _panelDecoration(accent: confirmColor, tint: 0.08, glow: true, radius: 24),
+        padding: const EdgeInsets.all(22),
+        decoration: _panel(radius: 25, accent: confirmColor),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1595,25 +1383,32 @@ class _ProgramConfirmDialog extends StatelessWidget {
                 Container(
                   width: 46,
                   height: 46,
-                  decoration: _insetDecoration(accent: confirmColor, radius: 15),
-                  child: Icon(Icons.info_outline_rounded, color: confirmColor, size: 22),
+                  decoration: _inset(
+                    accent: confirmColor,
+                    radius: 15,
+                    color: confirmColor.withValues(alpha: .09),
+                  ),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    color: confirmColor,
+                    size: 22,
+                  ),
                 ),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                  decoration: _insetDecoration(radius: 8),
-                  child: Text('ZAL LIFE', style: _mono(size: 8, color: _P.muted)),
+                Text(
+                  'ZAL LIFE',
+                  style: _mono(size: 8, color: _P.faint, spacing: 1.3),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 19),
             Text(title, style: _display(size: 21)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
             Text(
               message,
               style: _body(size: 12, color: _P.muted, height: 1.55),
             ),
-            const SizedBox(height: 23),
+            const SizedBox(height: 24),
             Row(
               children: [
                 Expanded(
@@ -1670,28 +1465,16 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
       onTapUp: (_) => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1,
+        scale: _pressed ? .97 : 1,
         duration: const Duration(milliseconds: 110),
         child: Container(
-          height: 46,
+          height: 47,
           alignment: Alignment.center,
           decoration: widget.secondary
-              ? _insetDecoration(radius: 13)
+              ? _inset(radius: 13)
               : BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [widget.color, Color.lerp(widget.color, _P.bg, 0.16)!],
-            ),
+            color: widget.color,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: _P.white.withOpacity(0.24)),
-            boxShadow: [
-              BoxShadow(
-                color: widget.color.withOpacity(0.17),
-                blurRadius: 13,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Text(
             widget.label,
@@ -1699,7 +1482,7 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
             overflow: TextOverflow.ellipsis,
             style: _body(
               size: 11,
-              color: widget.secondary ? _P.text : _P.bg,
+              color: widget.secondary ? _P.text : Colors.white,
               weight: FontWeight.w800,
             ),
           ),

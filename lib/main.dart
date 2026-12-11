@@ -14,6 +14,8 @@ import 'features/nutrition/providers/nutrition_provider.dart';
 import 'features/nutrition/providers/wellness_provider.dart';
 import 'features/nutrition/providers/color_settings_provider.dart';
 import 'features/nutrition/ui/widgets/season_vine_style.dart';
+import 'features/onboarding/onboarding_flow.dart';
+import 'features/onboarding/services/onboarding_commit.dart';
 import 'home_screen_style_selector.dart';
 import 'loading_screen.dart';
 import 'zal_nav_bar.dart';
@@ -51,7 +53,11 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
     const minLoadDuration = Duration(milliseconds: 3300);
     final stopwatch = Stopwatch()..start();
 
-    await _requestPermissions();
+    // ВАЖНО: permission-шторм убран.
+    // Уведомления и точный будильник теперь запрашиваются контекстно
+    // в шаге notifications внутри OnboardingFlow (через onboarding_commit).
+    // Оставляем только то, что критично для работы шагомера с самого старта.
+    await _requestSensorPermissions();
     progress.value = 0.15;
 
     await _initSeasonVineStyle();
@@ -146,13 +152,73 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
   }
 }
 
-class _MainAppRouter extends StatelessWidget {
+/// Роутер приложения: решает, показывать ли онбординг или основной экран.
+///
+/// Логика:
+///   1. При старте читаем флаг `onboarding_done_v1`.
+///   2. Если флага нет — показываем `OnboardingFlow`.
+///   3. После успешного завершения флоу ставим флаг и переключаемся на MainShell
+///      без перезапуска провайдеров (всё состояние уже живёт в MultiProvider).
+class _MainAppRouter extends StatefulWidget {
   const _MainAppRouter();
 
   @override
+  State<_MainAppRouter> createState() => _MainAppRouterState();
+}
+
+class _MainAppRouterState extends State<_MainAppRouter> {
+  late Future<AppHomeStyle> _styleFuture;
+  bool _onboardingDone = false;
+  bool _checkedFlag = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _styleFuture = AppHomeStyle.load();
+    _checkOnboardingFlag();
+  }
+
+  Future<void> _checkOnboardingFlag() async {
+    final done = await OnboardingCommit.isDone();
+    if (!mounted) return;
+    setState(() {
+      _onboardingDone = done;
+      _checkedFlag = true;
+    });
+  }
+
+  /// Вызывается после успешного коммита в OnboardingFlow:
+  /// переключаем роутер на основной экран.
+  void _onOnboardingFinished() {
+    if (!mounted) return;
+    setState(() => _onboardingDone = true);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Пока читаем флаг — показываем канву приложения, чтобы не было вспышки.
+    if (!_checkedFlag) {
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(backgroundColor: Color(0xFFF5F5F0)),
+      );
+    }
+
+    if (!_onboardingDone) {
+      return MaterialApp(
+        title: 'Zal Life',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          brightness: Brightness.light,
+          scaffoldBackgroundColor: const Color(0xFFF5F5F0),
+        ),
+        home: OnboardingFlow(onFinished: _onOnboardingFinished),
+      );
+    }
+
     return FutureBuilder<AppHomeStyle>(
-      future: AppHomeStyle.load(),
+      future: _styleFuture,
       builder: (context, snapshot) {
         final style = snapshot.data ?? AppHomeStyle.darkForest;
         return MaterialApp(
@@ -198,10 +264,10 @@ Future<void> _initSeasonVineStyle() async {
   });
 }
 
-Future<void> _requestPermissions() async {
-  if (await Permission.notification.isDenied) {
-    await Permission.notification.request();
-  }
+/// Разрешения, необходимые для работы шагомера с самого старта.
+/// Уведомления и точный будильник перенесены в контекстный запрос
+/// внутри OnboardingFlow (onboarding_commit.dart).
+Future<void> _requestSensorPermissions() async {
   if (await Permission.activityRecognition.isDenied) {
     await Permission.activityRecognition.request();
   }

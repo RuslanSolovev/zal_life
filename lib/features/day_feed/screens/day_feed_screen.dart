@@ -1,10 +1,8 @@
 // features/day_feed/screens/day_feed_screen.dart
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +11,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../fitness/models/enums.dart';
 import '../../fitness/providers/fitness_provider.dart';
 import '../../fitness/providers/pedometer_provider.dart';
@@ -35,6 +32,7 @@ import '../ui/widgets/templates_sheet.dart';
 import '../ui/widgets/day_analytics_sheet.dart';
 import '../ui/widgets/rituals_sheet.dart';
 import '../ui/widgets/day_debrief_sheet.dart';
+import '../ui/widgets/meal_anchors_sheet.dart';
 
 // ============================================================
 // ZAL LIFE — LIGHT EDITORIAL (RIVER & SEMICIRCLE SOCKET)
@@ -84,8 +82,6 @@ const _stickerPhotoW = 52.0;
 const _stickerPhotoH = 68.0;
 const _stickerNoteSize = 38.0;
 
-const _mealHoursKey = 'zal_day_meal_hours_v1';
-
 String _fmtDur(int min) {
   if (min < 60) return '$min мин';
   final h = min ~/ 60;
@@ -117,8 +113,6 @@ String _mealName(dynamic type) {
   if (name == 'dinner') return 'Ужин';
   return 'Перекус';
 }
-
-String _mealKey(dynamic type) => type.toString().split('.').last;
 
 Color _toneColor(InsightTone t) {
   switch (t) {
@@ -177,7 +171,6 @@ class _SheetRow {
   final String label;
   final Color color;
   final VoidCallback onTap;
-
   const _SheetRow({
     required this.icon,
     required this.label,
@@ -187,7 +180,7 @@ class _SheetRow {
 }
 
 // ============================================================
-// TIME ANALYTICS — donut + legend, изолированный стейт
+// TIME ANALYTICS — donut + подписи у секторов
 // ============================================================
 enum _TimePeriod { day, week, month }
 
@@ -286,10 +279,20 @@ class _TimeSlice {
   const _TimeSlice(this.cat, this.minutes);
 }
 
+/// Подпись сектора: угол середины, сторона и скорректированная Y.
+class _DonutLabel {
+  final _TimeCat cat;
+  final int pct;
+  final int minutes;
+  final double angle;
+  final bool right;
+  double y;
+  _DonutLabel(this.cat, this.pct, this.minutes, this.angle, this.right, this.y);
+}
+
 class _TimeAnalyticsCard extends StatefulWidget {
   final DayFeedProvider feed;
   const _TimeAnalyticsCard({required this.feed});
-
   @override
   State<_TimeAnalyticsCard> createState() => _TimeAnalyticsCardState();
 }
@@ -307,8 +310,11 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
   @override
   void didUpdateWidget(covariant _TimeAnalyticsCard old) {
     super.didUpdateWidget(old);
+    // segments — новый List.unmodifiable на каждый вызов, сравнивать
+    // идентичность нельзя: смотрим на дату, количество и план.
     if (old.feed.selectedDate != widget.feed.selectedDate ||
-        old.feed.segments != widget.feed.segments) {
+        old.feed.segments.length != widget.feed.segments.length ||
+        old.feed.plan != widget.feed.plan) {
       _recompute();
     }
   }
@@ -423,7 +429,6 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
   Widget build(BuildContext context) {
     final reduce =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    // Без рамок: открытая секция на всю ширину экрана.
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
       child: Column(
@@ -563,17 +568,27 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     );
   }
 
+  // ── ДИАГРАММА: подписи рядом с каждым сектором ──
   Widget _content(List<_TimeSlice> slices, bool reduce) {
     final total = slices.fold<int>(0, (a, b) => a + b.minutes);
     final chartSlices =
     slices.where((s) => s.cat != _TimeCat.free).toList();
     final chartTotal =
     chartSlices.fold<int>(0, (a, b) => a + b.minutes);
+    final freeMin = slices
+        .where((s) => s.cat == _TimeCat.free)
+        .fold<int>(0, (a, b) => a + b.minutes);
 
     return LayoutBuilder(builder: (ctx, cons) {
-      final d = math.min(280.0, cons.maxWidth - 40);
+      final W = cons.maxWidth;
+      const labelW = 84.0;
+      const labelGap = 20.0;
+      final d = math.max(140.0, math.min(230.0, W - 150));
+      final outerR = d / 2 - 2;
+      final boxH = d + 44;
+      final cx = W / 2;
+      final cy = boxH / 2;
       final centerR = d / 2 - 46;
-      final itemW = (cons.maxWidth - 14) / 2;
 
       final sections = chartSlices.isEmpty
           ? [
@@ -587,172 +602,181 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
           : chartSlices.map((s) {
         final ratio =
         chartTotal > 0 ? s.minutes / chartTotal : 0.0;
-        final pct = (ratio * 100).round();
         return PieChartSectionData(
           value: s.minutes.toDouble(),
           color: s.cat.color,
           radius: ratio > 0.25 ? 44 : 34,
-          showTitle: ratio >= .06,
-          title: '$pct%',
-          titlePositionPercentageOffset: .55,
-          titleStyle: GoogleFonts.inter(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w900,
-            color: s.cat.color.computeLuminance() > .55
-                ? _Zal.ink
-                : Colors.white,
-          ),
+          showTitle: false,
         );
       }).toList();
 
+      // Углы середин секторов (fl_chart: clockwise, start -90).
+      final labels = <_DonutLabel>[];
+      var acc = 0;
+      for (final s in chartSlices) {
+        final midDeg = -90 +
+            360 * (acc + s.minutes / 2) /
+                (chartTotal == 0 ? 1 : chartTotal);
+        acc += s.minutes;
+        final rad = midDeg * math.pi / 180;
+        final right = math.cos(rad) >= 0;
+        final y = cy + math.sin(rad) * (outerR + 14);
+        final pct =
+        chartTotal > 0 ? (s.minutes * 100 / chartTotal).round() : 0;
+        labels.add(_DonutLabel(s.cat, pct, s.minutes, rad, right, y));
+      }
+
+      // Разводим подписи по вертикали на каждой стороне.
+      for (final side in [true, false]) {
+        final list = labels.where((l) => l.right == side).toList()
+          ..sort((a, b) => a.y.compareTo(b.y));
+        var prev = -1e9;
+        for (final l in list) {
+          if (l.y < prev + labelGap) l.y = prev + labelGap;
+          prev = l.y;
+        }
+        if (list.isNotEmpty && list.last.y > boxH - 10) {
+          var next = boxH - 10;
+          for (var i = list.length - 1; i >= 0; i--) {
+            if (list[i].y > next) list[i].y = next;
+            next = list[i].y - labelGap;
+          }
+        }
+      }
+
+      final edgeX = outerR * 0.72;
+
       return Column(
         children: [
-          // ── КРУПНАЯ ДИАГРАММА ──
           SizedBox(
-            width: d,
-            height: d,
+            width: W,
+            height: boxH,
             child: Stack(
-              alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: [
-                PieChart(
-                  PieChartData(
-                    sectionsSpace: 2,
-                    startDegreeOffset: -90,
-                    centerSpaceRadius: centerR,
-                    sections: sections,
-                    pieTouchData: PieTouchData(enabled: false),
-                  ),
-                  swapAnimationDuration: Duration(
-                    milliseconds: reduce ? 0 : 520,
-                  ),
-                  swapAnimationCurve: Curves.easeOutCubic,
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _fmtHM(total),
-                      style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                        letterSpacing: -1.2,
-                      ),
+                Positioned(
+                  left: cx - d / 2,
+                  top: cy - d / 2,
+                  width: d,
+                  height: d,
+                  child: PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      startDegreeOffset: -90,
+                      centerSpaceRadius: centerR,
+                      sections: sections,
+                      pieTouchData: PieTouchData(enabled: false),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'ВСЕГО',
-                      style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.4,
-                      ),
+                    swapAnimationDuration: Duration(
+                      milliseconds: reduce ? 0 : 520,
                     ),
-                  ],
+                    swapAnimationCurve: Curves.easeOutCubic,
+                  ),
                 ),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _DonutLeadersPainter(
+                      labels: labels,
+                      cx: cx,
+                      cy: cy,
+                      outerR: outerR,
+                      edgeX: edgeX,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: cx - 60,
+                  top: cy - 24,
+                  width: 120,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _fmtHM(total),
+                        style: GoogleFonts.manrope(
+                          color: _Zal.ink,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
+                          height: 1,
+                          letterSpacing: -1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'ВСЕГО',
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final l in labels)
+                  Positioned(
+                    left: l.right ? cx + edgeX : cx - edgeX - labelW,
+                    top: l.y - 9,
+                    width: labelW,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: l.cat.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            l.cat.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              color: _Zal.ink,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${l.pct}%',
+                          style: GoogleFonts.inter(
+                            color: _Zal.muted,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
-          // ── НАДПИСИ ПОД ДИАГРАММОЙ: две колонки ──
-          Wrap(
-            spacing: 14,
-            runSpacing: 12,
-            children: slices.map((s) {
-              final pct =
-              total > 0 ? (s.minutes * 100 / total).round() : 0;
-              return SizedBox(
-                width: itemW,
-                child: _legendItem(s, pct),
-              );
-            }).toList(),
-          ),
+          if (freeMin > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('☕', style: TextStyle(fontSize: 11)),
+                const SizedBox(width: 6),
+                Text(
+                  'Свободно · ${_fmtHM(freeMin)}',
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       );
     });
-  }
-
-  Widget _legendItem(_TimeSlice s, int pct) {
-    final pctColor = s.cat.color.computeLuminance() > .5
-        ? Color.lerp(s.cat.color, _Zal.ink, .45)!
-        : s.cat.color;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          margin: const EdgeInsets.only(top: 3),
-          decoration: BoxDecoration(
-            color: s.cat.color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    s.cat.emoji,
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      s.cat.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: _Zal.ink,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Row(
-                children: [
-                  Text(
-                    _fmtHM(s.minutes),
-                    style: GoogleFonts.manrope(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: s.cat.color.withOpacity(.14),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '$pct%',
-                      style: GoogleFonts.inter(
-                        color: pctColor,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -762,7 +786,6 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
 class _HeroCards extends StatefulWidget {
   final DayFeedProvider feed;
   const _HeroCards({required this.feed});
-
   @override
   State<_HeroCards> createState() => _HeroCardsState();
 }
@@ -1291,7 +1314,6 @@ class _HeroCardsState extends State<_HeroCards> {
 class DayFeedScreen extends StatefulWidget {
   final bool isDark;
   const DayFeedScreen({super.key, this.isDark = false});
-
   @override
   State<DayFeedScreen> createState() => _DayFeedScreenState();
 }
@@ -1314,22 +1336,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   final ScrollController _scroll = ScrollController();
   final ScrollController _hScroll = ScrollController();
   final ValueNotifier<bool> _sticky = ValueNotifier(false);
-
   bool _reduceMotion = false;
   double _scale = 2.0;
   bool _attached = false;
   bool _alarmReady = false;
   Map<String, List<Color>> _weekDots = {};
   String _dotsMondayKey = '';
-
-  Map<String, int> _mealHours = {
-    'breakfast': 480,
-    'snack': 960,
-    'lunch': 780,
-    'dinner': 1140,
-    'workout': 1080,
-    'other': 960,
-  };
 
   @override
   void initState() {
@@ -1340,39 +1352,17 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     )..repeat(reverse: true);
     _scroll.addListener(_onScroll);
     _loadScale();
-    _loadMealHours();
     _initAlarm();
     DaySettings.instance.load();
+    DaySettings.instance.addListener(_onDaySettingsChanged);
   }
 
-  Future<void> _loadMealHours() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_mealHoursKey);
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        final next = Map<String, int>.from(_mealHours);
-        for (final e in decoded.entries) {
-          final v = e.value;
-          if (v is num) next[e.key] = v.toInt().clamp(0, 1439);
-        }
-        if (mounted) setState(() => _mealHours = next);
-      }
-    } catch (_) {}
+  void _onDaySettingsChanged() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _saveMealHours() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_mealHoursKey, jsonEncode(_mealHours));
-    } catch (_) {}
-  }
-
-  int _anchorFor(PlanMeal meal) {
-    final key = _mealKey(meal.mealType);
-    return _mealHours[key] ?? _mealHours['other'] ?? 960;
-  }
+  int _anchorFor(PlanMeal meal) =>
+      DaySettings.instance.anchorFor(meal.mealType);
 
   Future<void> _initAlarm() async {
     try {
@@ -1470,6 +1460,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 
   @override
   void dispose() {
+    DaySettings.instance.removeListener(_onDaySettingsChanged);
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _hScroll.dispose();
@@ -1682,7 +1673,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     final ctrl = TextEditingController(text: note?.text ?? '');
     var timeMin = note?.timeMin ?? feed.nowMinutes;
     String? photoPath = note?.photoPath ?? initialPhoto;
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -2017,156 +2007,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // MEAL HOURS — включая тренировку
+  // MEALS
   // ============================================================
-  Future<void> _mealHoursSheet(DayFeedProvider feed) async {
-    HapticFeedback.selectionClick();
-    const order = ['breakfast', 'snack', 'lunch', 'dinner', 'workout'];
-    const labels = {
-      'breakfast': 'Завтрак',
-      'snack': 'Перекус',
-      'lunch': 'Обед',
-      'dinner': 'Ужин',
-      'workout': 'Тренировка',
-    };
-    const emojis = {
-      'breakfast': '🌅',
-      'snack': '🍎',
-      'lunch': '🍲',
-      'dinner': '🌙',
-      'workout': '🏋',
-    };
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          return Container(
-            decoration: const BoxDecoration(
-              color: _Zal.canvas,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(30),
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: _Zal.line,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 17),
-                  Text(
-                    'Часы дня',
-                    style: GoogleFonts.manrope(
-                      color: _Zal.ink,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.6,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Приёмы пищи и тренировки встают на '
-                        'таймлайн в эти часы. Отметка «готово» '
-                        'меняет только статус.',
-                    style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 11.5,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  for (final key in order)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        final r = await showDayTimePicker(
-                          ctx,
-                          initialMin: _mealHours[key] ?? 960,
-                          title: labels[key] ?? 'Приём',
-                        );
-                        if (r != null) {
-                          setState(() => _mealHours[key] = r);
-                          setSheet(() {});
-                          await _saveMealHours();
-                        }
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 9),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 13,
-                        ),
-                        decoration: _surface(radius: 16),
-                        child: Row(
-                          children: [
-                            Text(
-                              emojis[key] ?? '🍽',
-                              style: const TextStyle(fontSize: 18),
-                            ),
-                            const SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                labels[key] ?? key,
-                                style: GoogleFonts.inter(
-                                  color: _Zal.ink,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _Zal.sageSoft,
-                                borderRadius:
-                                BorderRadius.circular(9),
-                              ),
-                              child: Text(
-                                formatDayMinutes(
-                                  _mealHours[key] ?? 960,
-                                ),
-                                style: GoogleFonts.manrope(
-                                  color: _Zal.sage,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: _Zal.muted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   String _mealTitle(NutritionProvider p, PlanMeal meal) {
     final raw = meal.templateId ?? '';
     if (raw.startsWith('PROD:')) {
@@ -2280,7 +2122,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     );
   }
 
-  /// Шторка советов (insights) — перенесена из ленты.
+  /// Шторка советов (insights).
   Future<void> _tipsSheet(DayFeedProvider feed) async {
     HapticFeedback.selectionClick();
     final insights = feed.insights;
@@ -2616,7 +2458,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             color: _Zal.sage,
             onTap: () {
               Navigator.pop(ctx);
-              _mealHoursSheet(feed);
+              showMealAnchorsSheet(context, feed);
             },
           ),
         ];
@@ -3327,7 +3169,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         : s.type.displayName;
     final timeStr =
         '${formatDayMinutes(it.start)} – ${formatDayMinutes(it.end)}';
-
     final content = Container(
       width: w,
       height: h,
@@ -3411,7 +3252,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ],
       ),
     );
-
     final card = profile == null
         ? content
         : _scoopShape(
@@ -3421,13 +3261,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       isCurrent: isCurrent,
       child: content,
     );
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
         if (it.meal != null) {
-          _mealHoursSheet(feed);
+          showMealAnchorsSheet(context, feed);
         } else {
           showSegmentSheet(context, feed, segment: s);
         }
@@ -3684,7 +3523,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 
   double _stickerHeight(_TItem it) =>
       it.hasPhoto ? _stickerPhotoH : _stickerNoteSize;
-
   double _stickerWidth(_TItem it) =>
       it.hasPhoto ? _stickerPhotoW : _stickerNoteSize;
 
@@ -3888,14 +3726,14 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       ));
     }
 
-    // ── ТРЕНИРОВКИ: встают на настроенный час, независимо от факта ──
+    // ── ТРЕНИРОВКИ: якорь из DaySettings, дедуп по linkId ──
     if (fitness != null) {
-      final workoutAnchor = _mealHours['workout'] ?? 1080;
+      final workoutAnchor = DaySettings.instance.workoutAnchor;
       try {
         final logs = fitness.getLogsForDate(feed.selectedDate);
         final existingIds = feed.segments
             .where((s) => s.type == SegmentType.workout)
-            .map((s) => s.id)
+            .expand((s) => [s.id, if (s.linkId != null) s.linkId!])
             .toSet();
         for (final log in logs) {
           final dynamic dynLog = log;
@@ -3906,9 +3744,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             continue;
           }
           if (id.isEmpty) continue;
-          if (existingIds.any((e) => e == id || e.contains(id))) {
-            continue;
-          }
+          if (existingIds.contains(id)) continue;
           final isDone = _isWorkoutDone(dynLog);
           final isSkipped = _isWorkoutSkipped(dynLog);
           final dur = math.max(1, _readWorkoutDurationMinutes(dynLog));
@@ -3993,7 +3829,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         nowMin <= dayEnd;
 
     double y(int min) => (min - dayStart) * _scale;
-
     for (final it in items) {
       it.vTop = y(it.start);
       it.vH = math.max(
@@ -4022,7 +3857,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         a.start <= b.start &&
             a.end >= b.end &&
             (a.end - a.start) > (b.end - b.start);
-
     for (final it in items) {
       _TItem? best;
       for (final o in items) {
@@ -4168,7 +4002,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           ),
         ));
         maxBottom = math.max(maxBottom, r.vTop + r.vH);
-
         final firstKidTop = childrenOf[r]!.isEmpty
             ? double.infinity
             : childrenOf[r]!.map((c) => c.vTop).reduce(math.min);
@@ -4261,7 +4094,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               onTap: () {
                 HapticFeedback.selectionClick();
                 if (it.meal != null) {
-                  _mealHoursSheet(feed);
+                  showMealAnchorsSheet(context, feed);
                 } else {
                   showSegmentSheet(context, feed, segment: it.seg);
                 }
@@ -4344,7 +4177,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             ));
           }
         }
-
         final lastBottom = flow.last.vTop + flow.last.vH;
         final tailEnd = y(dayEnd);
         if (tailEnd - lastBottom > 8) {
@@ -4891,11 +4723,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                 const SizedBox(height: 24),
                 _weekSelector(feed, monday, todayKey),
                 const SizedBox(height: 24),
-                // КУДА УХОДИТ ВРЕМЯ — без рамок, на всю ширину,
-                // крупная диаграмма, надписи под ней. Выше hero.
                 if (hasContent) _TimeAnalyticsCard(feed: feed),
                 if (hasContent) const SizedBox(height: 20),
-                // HERO: ДЕЛА + ЭНЕРГИЯ
                 if (hasContent) _pad(_HeroCards(feed: feed)),
                 if (hasContent) const SizedBox(height: 20),
                 if (feed.workProfile == null)
@@ -5166,12 +4995,58 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 }
 
 // ============================================================
-// DASHED HELPERS
+// DASHED HELPERS + DONUT LEADERS
 // ============================================================
+class _DonutLeadersPainter extends CustomPainter {
+  final List<_DonutLabel> labels;
+  final double cx;
+  final double cy;
+  final double outerR;
+  final double edgeX;
+
+  _DonutLeadersPainter({
+    required this.labels,
+    required this.cx,
+    required this.cy,
+    required this.outerR,
+    required this.edgeX,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final l in labels) {
+      final p1 = Offset(
+        cx + math.cos(l.angle) * (outerR - 1),
+        cy + math.sin(l.angle) * (outerR - 1),
+      );
+      final p2 = Offset(
+        l.right ? cx + edgeX - 5 : cx - edgeX + 5,
+        l.y,
+      );
+      final paint = Paint()
+        ..color = l.cat.color.withOpacity(.55)
+        ..strokeWidth = 1
+        ..style = PaintingStyle.stroke;
+      canvas.drawLine(p1, p2, paint);
+      canvas.drawCircle(
+        p1,
+        2.4,
+        Paint()..color = l.cat.color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DonutLeadersPainter old) =>
+      old.labels != labels ||
+          old.cx != cx ||
+          old.cy != cy ||
+          old.outerR != outerR;
+}
+
 class _VerticalDashedPainter extends CustomPainter {
   final Color color;
   _VerticalDashedPainter({required this.color});
-
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -5197,14 +5072,12 @@ class _DashedBorderPainter extends CustomPainter {
   final double radius;
   final double dash;
   final double gap;
-
   _DashedBorderPainter({
     required this.color,
     required this.radius,
     this.dash = 6,
     this.gap = 4,
   });
-
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -5311,7 +5184,6 @@ class _RiverPainter extends CustomPainter {
   final _RiverProfile profile;
   final Color color;
   _RiverPainter(this.profile, this.color);
-
   @override
   void paint(Canvas canvas, Size size) {
     final path = profile.buildPath();
