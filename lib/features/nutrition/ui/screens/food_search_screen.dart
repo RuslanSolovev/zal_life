@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -14,9 +13,9 @@ import '../widgets/product_knowledge_sheet.dart';
 import 'add_food_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-// ZAL LIFE — FOOD JOURNAL × NEO MARKET
-// Editorial food discovery + modern product market.
-// Existing NutritionProvider / WellnessProvider APIs are preserved.
+// ZAL LIFE — ROUND FOOD ATLAS
+// Three-column circular product catalog.
+// NutritionProvider / WellnessProvider APIs preserved.
 // ═══════════════════════════════════════════════════════════════════
 
 class _Zal {
@@ -215,13 +214,11 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     final products = _filtered(provider);
     final categories = _categories(provider.products);
 
-    final hasFavorites =
-    provider.products.any((p) => p.isFavorite);
+    final hasFavorites = provider.products.any((p) => p.isFavorite);
     final hasSeasonal =
     provider.products.any((p) => wellness.isInSeason(p));
 
-    final nowEntries =
-    provider.getEntriesForDate(DateTime.now());
+    final nowEntries = provider.getEntriesForDate(DateTime.now());
 
     final inDiary = <String, double>{};
     for (final entry in nowEntries) {
@@ -263,23 +260,18 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                 onSort: _showSortSheet,
               ),
             ),
-
-            // FOOD JOURNAL COVER
-            if (!filterActive) ...[
+            if (!filterActive)
               SliverToBoxAdapter(
                 child: _buildEditorialIntro(
                   provider.products.length,
                   categories.length,
                 ),
-              ),
-            ] else ...[
+              )
+            else
               SliverToBoxAdapter(
                 child: _buildFilteredIntro(products.length),
               ),
-            ],
-
             SliverToBoxAdapter(child: _buildSearchField()),
-
             SliverToBoxAdapter(
               child: _buildCategoryRail(
                 categories,
@@ -287,12 +279,11 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                 hasSeasonal: hasSeasonal,
               ),
             ),
-
             if (!filterActive && categories.isNotEmpty)
               SliverToBoxAdapter(
                 child: _buildMarketSectionTitle(
                   'Выбирай продукты',
-                  'КАТАЛОГ',
+                  'КРУГОВОЙ КАТАЛОГ',
                   trailing: '${products.length}',
                 ),
               )
@@ -303,19 +294,20 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                   filterActive,
                 ),
               ),
-
             if (showShimmer)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                sliver: SliverList(
+                sliver: SliverGrid(
+                  gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 17,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: 174,
+                  ),
                   delegate: SliverChildBuilderDelegate(
-                        (_, index) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _ShimmerBox(
-                        height: index == 0 ? 150 : 86,
-                      ),
-                    ),
-                    childCount: 4,
+                        (_, index) => _ShimmerBox(height: 130),
+                    childCount: 9,
                   ),
                 ),
               )
@@ -323,25 +315,24 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
               SliverToBoxAdapter(child: _buildEmpty(provider))
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-                sliver: SliverList(
+                padding: const EdgeInsets.fromLTRB(17, 0, 17, 0),
+                sliver: SliverGrid(
+                  gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 17,
+                    mainAxisExtent: 174,
+                  ),
                   delegate: SliverChildBuilderDelegate(
                         (context, index) {
                       final product = products[index];
-                      final featured = !filterActive &&
-                          index == 0;
 
                       return KeyedSubtree(
                         key: ValueKey('product_${product.id}'),
                         child: _staggered(
                           index,
-                          featured
-                              ? _buildFeaturedProduct(
-                            product,
-                            inDiary,
-                            wellness,
-                          )
-                              : _buildMarketProduct(
+                          _buildRoundProduct(
                             product,
                             inDiary,
                             wellness,
@@ -354,20 +345,14 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                   ),
                 ),
               ),
-
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 130),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 130)),
           ],
         ),
-
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: RepaintBoundary(
-            child: _buildActionBar(provider),
-          ),
+          child: RepaintBoundary(child: _buildActionBar(provider)),
         ),
       ],
     );
@@ -395,41 +380,18 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
               ),
               const SizedBox(width: 8),
               Text(
-                'ZAL LIFE  /  FOOD LIBRARY',
+                'ZAL LIFE  /  FOOD ATLAS',
                 style: _Type.overline(color: _Zal.lime),
               ),
               const Spacer(),
-              Text(
-                '01 — 26',
-                style: _Type.overline(),
-              ),
+              Text('01 — 26', style: _Type.overline()),
             ],
           ),
           const SizedBox(height: 18),
+          Text('Еда, которая', style: _Type.display(35)),
           Text(
-            'Еда, которая',
-            style: _Type.display(35),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  'работает на тебя.',
-                  style: _Type.display(35).copyWith(
-                    color: _Zal.lime,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Icon(
-                  Icons.north_east_rounded,
-                  color: _Zal.lime.withOpacity(0.9),
-                  size: 25,
-                ),
-              ),
-            ],
+            'работает на тебя.',
+            style: _Type.display(35).copyWith(color: _Zal.lime),
           ),
           const SizedBox(height: 12),
           Text(
@@ -437,8 +399,6 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
             style: _Type.body(13).copyWith(height: 1.55),
           ),
           const SizedBox(height: 20),
-
-          // Journal statistics strip — not a dashboard card.
           Container(
             padding: const EdgeInsets.symmetric(vertical: 13),
             decoration: const BoxDecoration(
@@ -461,10 +421,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                   label: 'КАТЕГОРИЙ',
                 ),
                 const Spacer(),
-                Text(
-                  'ЛИСТАЙ ↓',
-                  style: _Type.overline(color: _Zal.muted),
-                ),
+                Text('ЛИСТАЙ ↓', style: _Type.overline()),
               ],
             ),
           ),
@@ -481,19 +438,15 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: _Type.number(19, color: _Zal.ink)),
+        Text(value, style: _Type.number(19)),
         const SizedBox(height: 2),
         Text(label, style: _Type.overline()),
       ],
     );
   }
 
-  String _formatCount(int value) {
-    if (value >= 1000) {
-      return '${(value / 1000).toStringAsFixed(1)}K';
-    }
-    return value.toString();
-  }
+  String _formatCount(int value) =>
+      value >= 1000 ? '${(value / 1000).toStringAsFixed(1)}K' : '$value';
 
   Widget _buildFilteredIntro(int count) {
     final title = _query.isNotEmpty
@@ -511,8 +464,10 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('FOOD JOURNAL  /  КАТАЛОГ',
-              style: _Type.overline(color: _Zal.lime)),
+          Text(
+            'FOOD ATLAS  /  КАТАЛОГ',
+            style: _Type.overline(color: _Zal.lime),
+          ),
           const SizedBox(height: 8),
           Text(title, style: _Type.display(29)),
           const SizedBox(height: 5),
@@ -534,23 +489,32 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     final focused = _searchFocus.hasFocus;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       child: AnimatedContainer(
         duration: _dur(180),
         height: 58,
         decoration: BoxDecoration(
           color: _Zal.paper,
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(25),
           border: Border.all(
             color: focused
                 ? _Zal.lime.withOpacity(0.55)
                 : _Zal.line,
             width: focused ? 1.3 : 1,
           ),
+          boxShadow: focused
+              ? [
+            BoxShadow(
+              color: _Zal.lime.withOpacity(0.055),
+              blurRadius: 22,
+              spreadRadius: 1,
+            ),
+          ]
+              : null,
         ),
         child: Row(
           children: [
-            const SizedBox(width: 17),
+            const SizedBox(width: 18),
             Icon(
               Icons.search_rounded,
               size: 21,
@@ -596,11 +560,8 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
               )
             else
               Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: Text(
-                  '⌘ K',
-                  style: _Type.overline(),
-                ),
+                padding: const EdgeInsets.only(right: 17),
+                child: Text('⌘ K', style: _Type.overline()),
               ),
           ],
         ),
@@ -609,7 +570,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // CATEGORY RAIL — editorial categories, not generic chips
+  // CATEGORY RAIL
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildCategoryRail(
@@ -626,21 +587,15 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Text(
-                  'РАЗДЕЛЫ',
-                  style: _Type.overline(color: _Zal.muted),
-                ),
+                Text('РАЗДЕЛЫ', style: _Type.overline()),
                 const Spacer(),
-                Text(
-                  'ПРОЛИСТАЙ →',
-                  style: _Type.overline(),
-                ),
+                Text('ПРОЛИСТАЙ →', style: _Type.overline()),
               ],
             ),
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 108,
+            height: 119,
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               scrollDirection: Axis.horizontal,
@@ -701,19 +656,16 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                   ),
                 ...categories.map((category) {
                   final selected = _selectedCategory == category;
-                  final emoji = _categoryEmoji(category);
-
                   return _categoryTile(
                     title: _catName(category),
                     subtitle: 'Открыть раздел',
-                    emoji: emoji,
+                    emoji: _categoryEmoji(category),
                     selected: selected,
                     accent: _categoryAccent(category),
                     onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() {
-                        _selectedCategory =
-                        selected ? null : category;
+                        _selectedCategory = selected ? null : category;
                         _favoritesOnly = false;
                         _seasonalOnly = false;
                       });
@@ -737,20 +689,18 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(right: 9),
+      padding: const EdgeInsets.only(right: 10),
       child: _Tap(
         onTap: onTap,
         child: AnimatedContainer(
           duration: _dur(180),
-          width: 137,
-          padding: const EdgeInsets.fromLTRB(13, 11, 12, 10),
+          width: 145,
+          padding: const EdgeInsets.fromLTRB(14, 11, 13, 10),
           decoration: BoxDecoration(
             color: selected ? accent.withOpacity(0.11) : _Zal.paper,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(27),
             border: Border.all(
-              color: selected
-                  ? accent.withOpacity(0.48)
-                  : _Zal.line,
+              color: selected ? accent.withOpacity(0.48) : _Zal.line,
               width: selected ? 1.3 : 1,
             ),
           ),
@@ -759,27 +709,31 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
             children: [
               Row(
                 children: [
-                  Text(
-                    emoji,
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    width: 37,
+                    height: 37,
+                    decoration: BoxDecoration(
+                      color: accent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      emoji,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const Spacer(),
-                  if (selected)
-                    Icon(
-                      Icons.arrow_outward_rounded,
-                      size: 14,
-                      color: accent,
-                    )
-                  else
-                    Icon(
-                      Icons.north_east_rounded,
-                      size: 13,
-                      color: _Zal.muted.withOpacity(0.6),
-                    ),
+                  Icon(
+                    selected
+                        ? Icons.arrow_outward_rounded
+                        : Icons.north_east_rounded,
+                    size: 14,
+                    color: selected ? accent : _Zal.muted,
+                  ),
                 ],
               ),
               const Spacer(),
@@ -791,7 +745,6 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                   color: selected ? accent : _Zal.ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
                 ),
               ),
               const SizedBox(height: 2),
@@ -866,7 +819,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         String? trailing,
       }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 13),
+      padding: const EdgeInsets.fromLTRB(20, 29, 20, 17),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -874,20 +827,14 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  eyebrow,
-                  style: _Type.overline(color: _Zal.lime),
-                ),
+                Text(eyebrow, style: _Type.overline(color: _Zal.lime)),
                 const SizedBox(height: 5),
                 Text(title, style: _Type.title(21)),
               ],
             ),
           ),
           if (trailing != null)
-            Text(
-              trailing,
-              style: _Type.number(16, color: _Zal.muted),
-            ),
+            Text(trailing, style: _Type.number(16, color: _Zal.muted)),
         ],
       ),
     );
@@ -895,7 +842,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
 
   Widget _buildResultsHeading(int count, bool filterActive) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 23, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 23, 20, 16),
       child: Row(
         children: [
           Expanded(
@@ -914,10 +861,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
               ],
             ),
           ),
-          Text(
-            '$count',
-            style: _Type.number(19, color: _Zal.muted),
-          ),
+          Text('$count', style: _Type.number(19, color: _Zal.muted)),
           if (filterActive) ...[
             const SizedBox(width: 12),
             _Tap(
@@ -934,127 +878,10 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // PRODUCT PRESENTATION
+  // ROUND PRODUCT GRID — THREE PRODUCTS PER ROW
   // ═════════════════════════════════════════════════════════════════
 
-  Widget _buildFeaturedProduct(
-      FoodProduct product,
-      Map<String, double> inDiary,
-      WellnessProvider wellness,
-      ) {
-    final added = inDiary[product.id] ?? 0;
-    final seasonal = wellness.isInSeason(product);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
-      child: _Tap(
-        onTap: () => _showProductSheet(product),
-        onLongPress: () => _toggleFavorite(product),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 178),
-          decoration: BoxDecoration(
-            color: _Zal.paper,
-            borderRadius: BorderRadius.circular(21),
-            border: Border.all(color: _Zal.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              Positioned(
-                right: -15,
-                top: -23,
-                child: Text(
-                  product.categoryEmoji.isNotEmpty
-                      ? product.categoryEmoji
-                      : '🍽️',
-                  style: TextStyle(
-                    fontSize: 116,
-                    color: _Zal.ink.withOpacity(0.055),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _eyebrowTag(
-                          product.isCustom ? 'ТВОЙ ПРОДУКТ' : 'ВЫБОР РЕДАКЦИИ',
-                          _Zal.lime,
-                        ),
-                        const Spacer(),
-                        if (seasonal)
-                          const Icon(
-                            Icons.eco_rounded,
-                            size: 16,
-                            color: _Zal.sage,
-                          ),
-                        if (added > 0) ...[
-                          const SizedBox(width: 7),
-                          _addedIndicator(added),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                product.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: _Type.title(23).copyWith(
-                                  height: 1.1,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              Text(
-                                _catName(product.category).toUpperCase(),
-                                style: _Type.overline(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '${product.calories.round()}',
-                              style: _Type.number(
-                                32,
-                                color: _Zal.lime,
-                              ).copyWith(height: 1),
-                            ),
-                            Text(
-                              'ККАЛ / 100 Г',
-                              style: _Type.overline(),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 17),
-                    Container(height: 1, color: _Zal.line),
-                    const SizedBox(height: 12),
-                    _macroLine(product),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMarketProduct(
+  Widget _buildRoundProduct(
       FoodProduct product,
       Map<String, double> inDiary,
       WellnessProvider wellness,
@@ -1064,237 +891,201 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     final seasonal = wellness.isInSeason(product);
     final accent = _categoryAccent(product.category);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: _Tap(
-        onTap: () => _showProductSheet(product),
-        onLongPress: () => _toggleFavorite(product),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 91),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 12,
-          ),
-          decoration: BoxDecoration(
-            color: index % 4 == 0 ? _Zal.paper2 : _Zal.paper,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _Zal.line),
-          ),
-          child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final circleSize = constraints.maxWidth;
+
+        return _Tap(
+          onTap: () => _showProductSheet(product),
+          onLongPress: () => _toggleFavorite(product),
+          child: Column(
             children: [
-              Container(
-                width: 49,
-                height: 55,
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.09),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  product.categoryEmoji.isNotEmpty
-                      ? product.categoryEmoji
-                      : _categoryEmoji(product.category),
-                  style: const TextStyle(fontSize: 25),
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+              SizedBox(
+                width: circleSize,
+                height: circleSize,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              color: _Zal.ink,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                            ),
+                    AnimatedContainer(
+                      duration: _dur(200),
+                      width: circleSize,
+                      height: circleSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color.lerp(
+                          _Zal.paper,
+                          accent.withOpacity(0.13),
+                          index % 4 == 0 ? 0.75 : 0.35,
+                        ),
+                        border: Border.all(
+                          color: product.isFavorite
+                              ? _Zal.rose.withOpacity(0.55)
+                              : accent.withOpacity(0.24),
+                          width: product.isFavorite ? 1.5 : 1,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: seasonal ? _Zal.sage : accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 9,
+                      left: 10,
+                      child: Icon(
+                        product.isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.circle,
+                        size: product.isFavorite ? 13 : 4,
+                        color: product.isFavorite
+                            ? _Zal.rose
+                            : accent.withOpacity(0.45),
+                      ),
+                    ),
+                    Text(
+                      product.categoryEmoji.isNotEmpty
+                          ? product.categoryEmoji
+                          : _categoryEmoji(product.category),
+                      style: TextStyle(
+                        fontSize: circleSize * 0.39,
+                        height: 1,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 9,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _Zal.canvas.withOpacity(0.76),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _Zal.line.withOpacity(0.8),
                           ),
                         ),
-                        if (seasonal) ...[
-                          const SizedBox(width: 5),
-                          const Icon(
-                            Icons.eco_rounded,
-                            size: 13,
-                            color: _Zal.sage,
+                        child: Text(
+                          '${product.calories.round()} ккал',
+                          style: GoogleFonts.manrope(
+                            color: _Zal.lime,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
                           ),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      product.isCustom
-                          ? '${_catName(product.category).toUpperCase()}  ·  МОЙ'
-                          : _catName(product.category).toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _Type.overline(),
-                    ),
-                    const SizedBox(height: 8),
-                    _macroLine(product, compact: true),
+                    if (added > 0)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: const BoxDecoration(
+                            color: _Zal.sage,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            color: _Zal.canvas,
+                            size: 12,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(width: 9),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              const SizedBox(height: 9),
+              Text(
+                product.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 11,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    '${product.calories.round()}',
-                    style: _Type.number(
-                      20,
-                      color: _Zal.lime,
-                    ),
-                  ),
-                  Text(
-                    'ККАЛ',
-                    style: _Type.overline(),
-                  ),
-                  if (added > 0) ...[
-                    const SizedBox(height: 5),
-                    _addedIndicator(added),
-                  ],
+                  _tinyMacro('Б', product.protein, _Zal.sage),
+                  const SizedBox(width: 6),
+                  _tinyMacro('Ж', product.fat, _Zal.yellow),
+                  const SizedBox(width: 6),
+                  _tinyMacro('У', product.carbs, _Zal.rose),
                 ],
               ),
+              if (added > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'В дневнике · ${added.round()} г',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    color: _Zal.sage,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _macroLine(
-      FoodProduct product, {
-        bool compact = false,
-      }) {
-    final size = compact ? 9.5 : 10.5;
-
-    return Row(
-      children: [
-        _macroDot('Б', product.protein, _Zal.sage, size),
-        SizedBox(width: compact ? 9 : 15),
-        _macroDot('Ж', product.fat, _Zal.yellow, size),
-        SizedBox(width: compact ? 9 : 15),
-        _macroDot('У', product.carbs, _Zal.rose, size),
-        const Spacer(),
-        if (!compact)
-          Text(
-            'НА 100 Г',
-            style: _Type.overline(),
-          ),
-      ],
-    );
-  }
-
-  Widget _macroDot(
-      String label,
-      double value,
-      Color color,
-      double size,
-      ) {
+  Widget _tinyMacro(String label, double value, Color color) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 5,
-          height: 5,
-          decoration: BoxDecoration(
+        Text(
+          label,
+          style: GoogleFonts.inter(
             color: color,
-            shape: BoxShape.circle,
+            fontSize: 8,
+            fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 2),
         Text(
-          '$label ${value.toStringAsFixed(1)}',
+          value.toStringAsFixed(0),
           style: GoogleFonts.inter(
             color: _Zal.muted,
-            fontSize: size,
+            fontSize: 8,
             fontWeight: FontWeight.w600,
-            fontFeatures: const [
-              ui.FontFeature.tabularFigures(),
-            ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _eyebrowTag(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: _Type.overline(color: color).copyWith(
-          fontSize: 8,
-          letterSpacing: 1,
-        ),
-      ),
-    );
-  }
-
-  Widget _addedIndicator(double grams) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: _Zal.sage.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.check_rounded,
-            size: 10,
-            color: _Zal.sage,
-          ),
-          const SizedBox(width: 3),
-          Text(
-            '${grams.round()} г',
-            style: GoogleFonts.inter(
-              color: _Zal.sage,
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
   void _toggleFavorite(FoodProduct product) {
     HapticFeedback.mediumImpact();
 
-    context
-        .read<NutritionProvider>()
-        .toggleFavorite(product.id);
-
+    context.read<NutritionProvider>().toggleFavorite(product.id);
     final wasFavorite = product.isFavorite;
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          wasFavorite
-              ? 'Убрано из избранного'
-              : 'Добавлено в избранное',
+          wasFavorite ? 'Убрано из избранного' : 'Добавлено в избранное',
           style: GoogleFonts.inter(
             color: _Zal.ink,
             fontWeight: FontWeight.w600,
@@ -1304,16 +1095,14 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         backgroundColor: _Zal.paper2,
         duration: const Duration(seconds: 3),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(22),
         ),
         action: SnackBarAction(
           label: 'Отменить',
           textColor: _Zal.lime,
           onPressed: () {
             HapticFeedback.heavyImpact();
-            context
-                .read<NutritionProvider>()
-                .toggleFavorite(product.id);
+            context.read<NutritionProvider>().toggleFavorite(product.id);
           },
         ),
       ),
@@ -1328,11 +1117,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 400),
-      curve: Interval(
-        start,
-        1,
-        curve: Curves.easeOutCubic,
-      ),
+      curve: Interval(start, 1, curve: Curves.easeOutCubic),
       builder: (_, value, current) => Opacity(
         opacity: value,
         child: Transform.translate(
@@ -1359,14 +1144,12 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     if (_favoritesOnly) {
       icon = Icons.bookmark_border_rounded;
       title = 'Здесь пока пусто';
-      subtitle =
-      'Сохраняй продукты в избранное долгим нажатием';
+      subtitle = 'Сохраняй продукты в избранное долгим нажатием';
       accent = _Zal.rose;
     } else if (_seasonalOnly) {
       icon = Icons.spa_outlined;
       title = 'Сезонная полка пуста';
-      subtitle =
-      'В базе пока нет продуктов, подходящих под этот месяц';
+      subtitle = 'В базе пока нет продуктов, подходящих под этот месяц';
       accent = _Zal.sage;
     } else if (_selectedCategory != null && _query.isEmpty) {
       icon = Icons.inventory_2_outlined;
@@ -1390,16 +1173,14 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
       child: Column(
         children: [
           Container(
-            width: 86,
-            height: 86,
+            width: 100,
+            height: 100,
             decoration: BoxDecoration(
               color: accent.withOpacity(0.09),
               shape: BoxShape.circle,
-              border: Border.all(
-                color: accent.withOpacity(0.24),
-              ),
+              border: Border.all(color: accent.withOpacity(0.24)),
             ),
-            child: Icon(icon, size: 33, color: accent),
+            child: Icon(icon, size: 36, color: accent),
           ),
           const SizedBox(height: 20),
           Text(
@@ -1438,13 +1219,10 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     return _Tap(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 13,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
         decoration: BoxDecoration(
           color: _Zal.lime,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(30),
         ),
         child: Text(
           label,
@@ -1466,13 +1244,10 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
     return _Tap(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 13,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
         decoration: BoxDecoration(
           color: _Zal.paper,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(30),
           border: Border.all(color: _Zal.line),
         ),
         child: Text(
@@ -1497,10 +1272,8 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           decoration: BoxDecoration(
-            color: _Zal.canvas.withOpacity(0.91),
-            border: const Border(
-              top: BorderSide(color: _Zal.line),
-            ),
+            color: _Zal.canvas.withOpacity(0.93),
+            border: const Border(top: BorderSide(color: _Zal.line)),
           ),
           child: SafeArea(
             top: false,
@@ -1512,13 +1285,11 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                     child: _Tap(
                       onTap: _showCustomProductSheet,
                       child: Container(
-                        height: 51,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                        ),
+                        height: 53,
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
                         decoration: BoxDecoration(
                           color: _Zal.paper2,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(28),
                           border: Border.all(color: _Zal.line),
                         ),
                         child: Row(
@@ -1550,8 +1321,8 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
                       Navigator.maybePop(context);
                     },
                     child: Container(
-                      width: 51,
-                      height: 51,
+                      width: 53,
+                      height: 53,
                       decoration: const BoxDecoration(
                         color: _Zal.lime,
                         shape: BoxShape.circle,
@@ -1573,25 +1344,19 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // SORT
+  // SORT / PRODUCT DETAIL / CUSTOM PRODUCT
   // ═════════════════════════════════════════════════════════════════
 
   void _showSortSheet() {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => _SortPanel(
+      builder: (_) => _SortPanel(
         current: _sortMode,
-        onSelected: (mode) {
-          setState(() => _sortMode = mode);
-        },
+        onSelected: (mode) => setState(() => _sortMode = mode),
       ),
     );
   }
-
-  // ═════════════════════════════════════════════════════════════════
-  // PRODUCT DETAIL
-  // ═════════════════════════════════════════════════════════════════
 
   void _showProductSheet(FoodProduct product) {
     showModalBottomSheet<void>(
@@ -1607,10 +1372,6 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
       ),
     );
   }
-
-  // ═════════════════════════════════════════════════════════════════
-  // CREATE CUSTOM PRODUCT
-  // ═════════════════════════════════════════════════════════════════
 
   Future<void> _showCustomProductSheet() async {
     final createdName = await showModalBottomSheet<String>(
@@ -1651,7 +1412,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         backgroundColor: _Zal.paper2,
         duration: const Duration(seconds: 3),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(22),
         ),
         action: created != null
             ? SnackBarAction(
@@ -1683,9 +1444,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
 
     List<FoodProduct> result = _query.isEmpty
         ? List<FoodProduct>.from(provider.products)
-        : List<FoodProduct>.from(
-      provider.searchProducts(_query),
-    );
+        : List<FoodProduct>.from(provider.searchProducts(_query));
 
     if (_favoritesOnly) {
       result = result.where((p) => p.isFavorite).toList();
@@ -1693,39 +1452,28 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
 
     if (_seasonalOnly) {
       final wellness = context.read<WellnessProvider>();
-      result = result
-          .where((p) => wellness.isInSeason(p))
-          .toList();
+      result = result.where((p) => wellness.isInSeason(p)).toList();
     }
 
     if (_selectedCategory != null) {
-      result = result
-          .where((p) => p.category == _selectedCategory)
-          .toList();
+      result =
+          result.where((p) => p.category == _selectedCategory).toList();
     }
 
     switch (_sortMode) {
       case FoodSortMode.name:
         result.sort(
-              (a, b) => a.name
-              .toLowerCase()
-              .compareTo(b.name.toLowerCase()),
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         );
         break;
       case FoodSortMode.caloriesAsc:
-        result.sort(
-              (a, b) => a.calories.compareTo(b.calories),
-        );
+        result.sort((a, b) => a.calories.compareTo(b.calories));
         break;
       case FoodSortMode.caloriesDesc:
-        result.sort(
-              (a, b) => b.calories.compareTo(a.calories),
-        );
+        result.sort((a, b) => b.calories.compareTo(a.calories));
         break;
       case FoodSortMode.proteinDesc:
-        result.sort(
-              (a, b) => b.protein.compareTo(a.protein),
-        );
+        result.sort((a, b) => b.protein.compareTo(a.protein));
         break;
     }
 
@@ -1747,10 +1495,7 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
         .toSet()
         .toList();
 
-    result.sort(
-          (a, b) => _catName(a).compareTo(_catName(b)),
-    );
-
+    result.sort((a, b) => _catName(a).compareTo(_catName(b)));
     return result;
   }
 
@@ -1774,7 +1519,6 @@ class _FoodSearchScreenState extends State<FoodSearchContent> {
       'sauces': 'Соусы',
       'other': 'Другое',
     };
-
     return names[category] ?? category;
   }
 
@@ -1818,8 +1562,7 @@ class _JournalHeaderDelegate extends SliverPersistentHeaderDelegate {
       double shrinkOffset,
       bool overlapsContent,
       ) {
-    final t = (shrinkOffset / (maxExtent - minExtent))
-        .clamp(0.0, 1.0);
+    final t = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
 
     return RepaintBoundary(
       child: ClipRect(
@@ -1829,15 +1572,13 @@ class _JournalHeaderDelegate extends SliverPersistentHeaderDelegate {
             sigmaY: 14 * t,
           ),
           child: Container(
-            color: _Zal.canvas.withOpacity(0.93 * t),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
+              color: _Zal.canvas.withOpacity(0.93 * t),
               border: Border(
-                bottom: BorderSide(
-                  color: _Zal.line.withOpacity(t),
-                ),
+                bottom: BorderSide(color: _Zal.line.withOpacity(t)),
               ),
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
                 _HeaderIcon(
@@ -1853,17 +1594,14 @@ class _JournalHeaderDelegate extends SliverPersistentHeaderDelegate {
                       Opacity(
                         opacity: 1 - t,
                         child: Text(
-                          'ZAL LIFE  /  FOOD JOURNAL',
-                          style: _Type.overline(
-                            color: _Zal.lime,
-                          ).copyWith(fontSize: 8),
+                          'ZAL LIFE  /  FOOD ATLAS',
+                          style: _Type.overline(color: _Zal.lime)
+                              .copyWith(fontSize: 8),
                         ),
                       ),
                       Text(
                         'Продукты',
-                        style: _Type.title(22 - 3 * t).copyWith(
-                          height: 1.05,
-                        ),
+                        style: _Type.title(22 - 3 * t).copyWith(height: 1.05),
                       ),
                     ],
                   ),
@@ -1887,9 +1625,7 @@ class _JournalHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(
-      covariant _JournalHeaderDelegate oldDelegate,
-      ) {
+  bool shouldRebuild(covariant _JournalHeaderDelegate oldDelegate) {
     return oldDelegate.count != count ||
         oldDelegate.sortActive != sortActive ||
         oldDelegate.reduceMotion != reduceMotion;
@@ -1915,14 +1651,10 @@ class _HeaderIcon extends StatelessWidget {
         width: 39,
         height: 39,
         decoration: BoxDecoration(
-          color: active
-              ? _Zal.lime.withOpacity(0.12)
-              : _Zal.paper,
+          color: active ? _Zal.lime.withOpacity(0.12) : _Zal.paper,
           shape: BoxShape.circle,
           border: Border.all(
-            color: active
-                ? _Zal.lime.withOpacity(0.4)
-                : _Zal.line,
+            color: active ? _Zal.lime.withOpacity(0.4) : _Zal.line,
           ),
         ),
         child: Icon(
@@ -1953,9 +1685,7 @@ class _SortPanel extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(27),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
         border: Border(top: BorderSide(color: _Zal.line)),
       ),
       child: SafeArea(
@@ -1974,10 +1704,7 @@ class _SortPanel extends StatelessWidget {
                   children: [
                     Text('Упорядочить', style: _Type.title(23)),
                     const SizedBox(height: 4),
-                    Text(
-                      'Как показать каталог',
-                      style: _Type.body(12),
-                    ),
+                    Text('Как показать каталог', style: _Type.body(12)),
                   ],
                 ),
               ),
@@ -2027,7 +1754,7 @@ class _SortPanel extends StatelessWidget {
     final selected = current == mode;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 8),
       child: _Tap(
         onTap: () {
           HapticFeedback.selectionClick();
@@ -2035,28 +1762,17 @@ class _SortPanel extends StatelessWidget {
           onSelected(mode);
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
           decoration: BoxDecoration(
-            color: selected
-                ? _Zal.lime.withOpacity(0.08)
-                : _Zal.paper,
-            borderRadius: BorderRadius.circular(14),
+            color: selected ? _Zal.lime.withOpacity(0.08) : _Zal.paper,
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: selected
-                  ? _Zal.lime.withOpacity(0.4)
-                  : _Zal.line,
+              color: selected ? _Zal.lime.withOpacity(0.4) : _Zal.line,
             ),
           ),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected ? _Zal.lime : _Zal.muted,
-              ),
+              Icon(icon, size: 19, color: selected ? _Zal.lime : _Zal.muted),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -2090,7 +1806,7 @@ class _SortPanel extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// PRODUCT DETAIL — EDITORIAL NUTRITION VIEW
+// PRODUCT DETAIL
 // ═══════════════════════════════════════════════════════════════════
 
 class _ProductDetailSheet extends StatefulWidget {
@@ -2109,12 +1825,10 @@ class _ProductDetailSheet extends StatefulWidget {
   });
 
   @override
-  State<_ProductDetailSheet> createState() =>
-      _ProductDetailSheetState();
+  State<_ProductDetailSheet> createState() => _ProductDetailSheetState();
 }
 
-class _ProductDetailSheetState
-    extends State<_ProductDetailSheet> {
+class _ProductDetailSheetState extends State<_ProductDetailSheet> {
   late final TextEditingController _gramsCtrl;
   late MealType _meal;
 
@@ -2169,9 +1883,7 @@ class _ProductDetailSheetState
 
     if (!mounted) return;
 
-    final after =
-    widget.provider.getEntriesForDate(widget.date);
-
+    final after = widget.provider.getEntriesForDate(widget.date);
     FoodDiaryEntry? newEntry;
 
     for (final entry in after) {
@@ -2200,7 +1912,7 @@ class _ProductDetailSheetState
         backgroundColor: _Zal.paper2,
         duration: const Duration(seconds: 3),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(22),
         ),
         action: newEntry != null
             ? SnackBarAction(
@@ -2224,9 +1936,7 @@ class _ProductDetailSheetState
     ) ??
         0;
 
-    final liveMacros =
-    product.forGrams(grams > 0 ? grams : 0);
-
+    final liveMacros = product.forGrams(grams > 0 ? grams : 0);
     final canAdd = grams > 0;
     final knowledge = widget.wellness.knowledgeFor(product);
 
@@ -2240,9 +1950,7 @@ class _ProductDetailSheetState
         ),
         decoration: const BoxDecoration(
           color: _Zal.canvas,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(27),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
           border: Border(top: BorderSide(color: _Zal.line)),
         ),
         child: SafeArea(
@@ -2254,8 +1962,6 @@ class _ProductDetailSheetState
               children: [
                 Center(child: _grabber()),
                 const SizedBox(height: 21),
-
-                // Product title.
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2265,15 +1971,10 @@ class _ProductDetailSheetState
                         children: [
                           Text(
                             'FOOD PROFILE  /  100 GRAMS',
-                            style: _Type.overline(
-                              color: _Zal.lime,
-                            ),
+                            style: _Type.overline(color: _Zal.lime),
                           ),
                           const SizedBox(height: 9),
-                          Text(
-                            product.name,
-                            style: _Type.display(27),
-                          ),
+                          Text(product.name, style: _Type.display(27)),
                           const SizedBox(height: 7),
                           Text(
                             _catName(product.category).toUpperCase(),
@@ -2292,8 +1993,8 @@ class _ProductDetailSheetState
                             setState(() {});
                           },
                           child: Container(
-                            width: 43,
-                            height: 43,
+                            width: 46,
+                            height: 46,
                             decoration: BoxDecoration(
                               color: product.isFavorite
                                   ? _Zal.roseSoft
@@ -2324,16 +2025,13 @@ class _ProductDetailSheetState
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 25),
-
-                // Calorie hero.
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(17, 15, 17, 16),
+                  padding: const EdgeInsets.fromLTRB(19, 17, 19, 18),
                   decoration: BoxDecoration(
                     color: _Zal.paper,
-                    borderRadius: BorderRadius.circular(19),
+                    borderRadius: BorderRadius.circular(29),
                     border: Border.all(color: _Zal.line),
                   ),
                   child: Column(
@@ -2349,16 +2047,11 @@ class _ProductDetailSheetState
                         children: [
                           Text(
                             '${product.calories.round()}',
-                            style: _Type.number(
-                              49,
-                              color: _Zal.lime,
-                            ).copyWith(height: 1),
+                            style: _Type.number(49, color: _Zal.lime)
+                                .copyWith(height: 1),
                           ),
                           const Padding(
-                            padding: EdgeInsets.only(
-                              left: 7,
-                              bottom: 7,
-                            ),
+                            padding: EdgeInsets.only(left: 7, bottom: 7),
                             child: Text(
                               'ККАЛ',
                               style: TextStyle(
@@ -2371,10 +2064,7 @@ class _ProductDetailSheetState
                           const Spacer(),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              'НА 100 Г',
-                              style: _Type.overline(),
-                            ),
+                            child: Text('НА 100 Г', style: _Type.overline()),
                           ),
                         ],
                       ),
@@ -2395,62 +2085,37 @@ class _ProductDetailSheetState
                       const SizedBox(height: 13),
                       Row(
                         children: [
-                          _macroStat(
-                            'Б',
-                            product.protein,
-                            _Zal.sage,
-                          ),
-                          _macroStat(
-                            'Ж',
-                            product.fat,
-                            _Zal.yellow,
-                          ),
-                          _macroStat(
-                            'У',
-                            product.carbs,
-                            _Zal.rose,
-                          ),
+                          _macroStat('Б', product.protein, _Zal.sage),
+                          _macroStat('Ж', product.fat, _Zal.yellow),
+                          _macroStat('У', product.carbs, _Zal.rose),
                         ],
                       ),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // Grams input.
                 _sectionLabel('КОЛИЧЕСТВО', '01 / PORTION'),
                 const SizedBox(height: 12),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.baseline,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
-                                grams > 0
-                                    ? grams.round().toString()
-                                    : '—',
+                                grams > 0 ? grams.round().toString() : '—',
                                 style: _Type.number(38),
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                'грамм',
-                                style: _Type.body(13),
-                              ),
+                              Text('грамм', style: _Type.body(13)),
                             ],
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            'Укажи вес порции',
-                            style: _Type.body(11),
-                          ),
+                          Text('Укажи вес порции', style: _Type.body(11)),
                         ],
                       ),
                     ),
@@ -2459,7 +2124,7 @@ class _ProductDetailSheetState
                       height: 49,
                       decoration: BoxDecoration(
                         color: _Zal.paper,
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(25),
                         border: Border.all(
                           color: _Zal.lime.withOpacity(0.42),
                         ),
@@ -2477,10 +2142,7 @@ class _ProductDetailSheetState
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           hintText: '100',
-                          hintStyle: _Type.number(
-                            18,
-                            color: _Zal.muted,
-                          ),
+                          hintStyle: _Type.number(18, color: _Zal.muted),
                           suffixText: 'г',
                           suffixStyle: _Type.body(12),
                           contentPadding: const EdgeInsets.symmetric(
@@ -2497,21 +2159,13 @@ class _ProductDetailSheetState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final value in const [
-                      50,
-                      100,
-                      150,
-                      200,
-                      250,
-                    ])
+                    for (final value in const [50, 100, 150, 200, 250])
                       _gramPreset(
                         '$value',
                         grams.round() == value,
                             () {
                           HapticFeedback.selectionClick();
-                          setState(() {
-                            _gramsCtrl.text = '$value';
-                          });
+                          setState(() => _gramsCtrl.text = '$value');
                         },
                       ),
                     _gramPreset(
@@ -2519,22 +2173,17 @@ class _ProductDetailSheetState
                       !const [50, 100, 150, 200, 250]
                           .contains(grams.round()),
                           () {
-                        FocusScope.of(context).requestFocus(
-                          FocusNode(),
-                        );
+                        FocusScope.of(context).requestFocus(FocusNode());
                       },
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 19),
-
-                // Live macros.
                 Container(
-                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
                   decoration: BoxDecoration(
                     color: _Zal.paper,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(26),
                     border: Border.all(color: _Zal.line),
                   ),
                   child: Column(
@@ -2542,9 +2191,7 @@ class _ProductDetailSheetState
                     children: [
                       Text(
                         'ТВОЯ ПОРЦИЯ',
-                        style: _Type.overline(
-                          color: _Zal.lime,
-                        ),
+                        style: _Type.overline(color: _Zal.lime),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -2574,20 +2221,16 @@ class _ProductDetailSheetState
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 25),
-
-                // Meal selector.
                 _sectionLabel('ПРИЁМ ПИЩИ', '02 / MEAL'),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: 47,
+                  height: 49,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
                     itemCount: MealType.values.length,
-                    separatorBuilder: (_, __) =>
-                    const SizedBox(width: 8),
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, index) {
                       final meal = MealType.values[index];
                       final selected = meal == _meal;
@@ -2599,14 +2242,12 @@ class _ProductDetailSheetState
                         },
                         child: AnimatedContainer(
                           duration: _dur(160),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
                             color: selected
                                 ? _Zal.lime.withOpacity(0.11)
                                 : _Zal.paper,
-                            borderRadius: BorderRadius.circular(13),
+                            borderRadius: BorderRadius.circular(25),
                             border: Border.all(
                               color: selected
                                   ? _Zal.lime.withOpacity(0.45)
@@ -2617,9 +2258,7 @@ class _ProductDetailSheetState
                             child: Text(
                               '${meal.emoji} ${meal.displayName}',
                               style: GoogleFonts.inter(
-                                color: selected
-                                    ? _Zal.lime
-                                    : _Zal.muted,
+                                color: selected ? _Zal.lime : _Zal.muted,
                                 fontSize: 12,
                                 fontWeight: selected
                                     ? FontWeight.w800
@@ -2632,7 +2271,6 @@ class _ProductDetailSheetState
                     },
                   ),
                 ),
-
                 if (knowledge != null) ...[
                   const SizedBox(height: 17),
                   _Tap(
@@ -2643,10 +2281,10 @@ class _ProductDetailSheetState
                       nutrition: widget.provider,
                     ),
                     child: Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: _Zal.sageSoft,
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(25),
                         border: Border.all(
                           color: _Zal.sage.withOpacity(0.25),
                         ),
@@ -2661,8 +2299,7 @@ class _ProductDetailSheetState
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'Знания о продукте',
@@ -2690,12 +2327,10 @@ class _ProductDetailSheetState
                     ),
                   ),
                 ],
-
                 const SizedBox(height: 25),
-
                 SizedBox(
                   width: double.infinity,
-                  height: 55,
+                  height: 57,
                   child: _Tap(
                     onTap: canAdd ? _add : null,
                     child: Opacity(
@@ -2703,7 +2338,7 @@ class _ProductDetailSheetState
                       child: Container(
                         decoration: BoxDecoration(
                           color: _Zal.lime,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(30),
                         ),
                         child: Center(
                           child: Text(
@@ -2735,9 +2370,9 @@ class _ProductDetailSheetState
     final safeTotal = total <= 0 ? 1.0 : total;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(20),
       child: SizedBox(
-        height: 8,
+        height: 9,
         child: Row(
           children: [
             Expanded(
@@ -2771,10 +2406,7 @@ class _ProductDetailSheetState
         Container(
           width: 6,
           height: 6,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
         Text(label, style: _Type.overline()),
@@ -2787,15 +2419,9 @@ class _ProductDetailSheetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value.toStringAsFixed(1),
-            style: _Type.number(19, color: color),
-          ),
+          Text(value.toStringAsFixed(1), style: _Type.number(19, color: color)),
           const SizedBox(height: 3),
-          Text(
-            '$label · Г',
-            style: _Type.overline(),
-          ),
+          Text('$label · Г', style: _Type.overline()),
         ],
       ),
     );
@@ -2804,36 +2430,25 @@ class _ProductDetailSheetState
   Widget _sectionLabel(String title, String index) {
     return Row(
       children: [
-        Text(
-          title,
-          style: _Type.overline(color: _Zal.ink),
-        ),
+        Text(title, style: _Type.overline(color: _Zal.ink)),
         const Spacer(),
         Text(index, style: _Type.overline()),
       ],
     );
   }
 
-  Widget _gramPreset(
-      String label,
-      bool selected,
-      VoidCallback onTap,
-      ) {
+  Widget _gramPreset(String label, bool selected, VoidCallback onTap) {
     return _Tap(
       onTap: onTap,
       child: AnimatedContainer(
         duration: _dur(150),
-        height: 39,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: selected
-              ? _Zal.lime.withOpacity(0.12)
-              : _Zal.paper,
-          borderRadius: BorderRadius.circular(11),
+          color: selected ? _Zal.lime.withOpacity(0.12) : _Zal.paper,
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: selected
-                ? _Zal.lime.withOpacity(0.4)
-                : _Zal.line,
+            color: selected ? _Zal.lime.withOpacity(0.4) : _Zal.line,
           ),
         ),
         alignment: Alignment.center,
@@ -2863,23 +2478,13 @@ class _ProductDetailSheetState
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: _Type.overline().copyWith(fontSize: 8),
-          ),
+          Text(label, style: _Type.overline().copyWith(fontSize: 8)),
         ],
       ),
     );
   }
 
-  Widget _grabber() => Container(
-    width: 37,
-    height: 4,
-    decoration: BoxDecoration(
-      color: _Zal.line,
-      borderRadius: BorderRadius.circular(4),
-    ),
-  );
+  Widget _grabber() => _sheetGrabber();
 
   String _catName(String category) {
     const names = {
@@ -2906,7 +2511,7 @@ class _ProductDetailSheetState
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// CUSTOM PRODUCT — CREATE YOUR OWN PRODUCT
+// CUSTOM PRODUCT
 // ═══════════════════════════════════════════════════════════════════
 
 class _CustomProductSheet extends StatefulWidget {
@@ -2919,12 +2524,10 @@ class _CustomProductSheet extends StatefulWidget {
   });
 
   @override
-  State<_CustomProductSheet> createState() =>
-      _CustomProductSheetState();
+  State<_CustomProductSheet> createState() => _CustomProductSheetState();
 }
 
-class _CustomProductSheetState
-    extends State<_CustomProductSheet> {
+class _CustomProductSheetState extends State<_CustomProductSheet> {
   final _nameCtrl = TextEditingController();
   final _calCtrl = TextEditingController();
   final _proCtrl = TextEditingController();
@@ -2962,20 +2565,15 @@ class _CustomProductSheetState
       : Duration(milliseconds: ms);
 
   double _num(TextEditingController controller) {
-    return double.tryParse(
-      controller.text.replaceAll(',', '.'),
-    ) ??
-        0;
+    return double.tryParse(controller.text.replaceAll(',', '.')) ?? 0;
   }
 
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     final calories = _num(_calCtrl);
 
-    final nameError =
-    name.isEmpty ? 'Введите название продукта' : null;
-    final caloriesError =
-    calories <= 0 ? 'Укажите калорийность' : null;
+    final nameError = name.isEmpty ? 'Введите название продукта' : null;
+    final caloriesError = calories <= 0 ? 'Укажите калорийность' : null;
 
     if (nameError != null || caloriesError != null) {
       HapticFeedback.lightImpact();
@@ -3002,9 +2600,7 @@ class _CustomProductSheetState
       if (!mounted) return;
       Navigator.pop(context, name);
     } finally {
-      if (mounted) {
-        setState(() => _saving = false);
-      }
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -3014,9 +2610,7 @@ class _CustomProductSheetState
     final protein = _num(_proCtrl);
     final fat = _num(_fatCtrl);
     final carbs = _num(_carbCtrl);
-
-    final canCreate =
-        _nameCtrl.text.trim().isNotEmpty && calories > 0;
+    final canCreate = _nameCtrl.text.trim().isNotEmpty && calories > 0;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -3028,9 +2622,7 @@ class _CustomProductSheetState
         ),
         decoration: const BoxDecoration(
           color: _Zal.canvas,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(27),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
           border: Border(top: BorderSide(color: _Zal.line)),
         ),
         child: SafeArea(
@@ -3040,26 +2632,20 @@ class _CustomProductSheetState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(child: _grabber()),
+                Center(child: _sheetGrabber()),
                 const SizedBox(height: 23),
-
                 Text(
                   'YOUR OWN PRODUCT',
                   style: _Type.overline(color: _Zal.lime),
                 ),
                 const SizedBox(height: 7),
-                Text(
-                  'Добавить в каталог.',
-                  style: _Type.display(28),
-                ),
+                Text('Добавить в каталог.', style: _Type.display(28)),
                 const SizedBox(height: 7),
                 Text(
                   'Создай собственную запись с точными значениями.',
                   style: _Type.body(12),
                 ),
-
                 const SizedBox(height: 25),
-
                 _fieldLabel('НАЗВАНИЕ'),
                 const SizedBox(height: 8),
                 _textField(
@@ -3067,15 +2653,10 @@ class _CustomProductSheetState
                   hint: 'Например, домашняя гранола',
                   error: _nameError,
                   keyboard: TextInputType.text,
-                  onChanged: (_) {
-                    setState(() => _nameError = null);
-                  },
+                  onChanged: (_) => setState(() => _nameError = null),
                 ),
-                if (_nameError != null)
-                  _errorText(_nameError!),
-
+                if (_nameError != null) _errorText(_nameError!),
                 const SizedBox(height: 22),
-
                 _fieldLabel('КАТЕГОРИЯ'),
                 const SizedBox(height: 10),
                 Wrap(
@@ -3086,9 +2667,7 @@ class _CustomProductSheetState
                       _categoryChoice(category),
                   ],
                 ),
-
                 const SizedBox(height: 25),
-
                 Row(
                   children: [
                     _fieldLabel('ПИЩЕВАЯ ЦЕННОСТЬ'),
@@ -3100,7 +2679,6 @@ class _CustomProductSheetState
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
                     Expanded(
@@ -3145,17 +2723,13 @@ class _CustomProductSheetState
                     ),
                   ],
                 ),
-
-                if (_calError != null)
-                  _errorText(_calError!),
-
+                if (_calError != null) _errorText(_calError!),
                 const SizedBox(height: 18),
-
                 Container(
-                  padding: const EdgeInsets.all(15),
+                  padding: const EdgeInsets.all(17),
                   decoration: BoxDecoration(
                     color: _Zal.paper,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(27),
                     border: Border.all(color: _Zal.line),
                   ),
                   child: Column(
@@ -3168,11 +2742,7 @@ class _CustomProductSheetState
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          _previewValue(
-                            '${calories.round()}',
-                            'ККАЛ',
-                            _Zal.lime,
-                          ),
+                          _previewValue('${calories.round()}', 'ККАЛ', _Zal.lime),
                           _previewValue(
                             protein.toStringAsFixed(1),
                             'БЕЛКИ',
@@ -3193,19 +2763,17 @@ class _CustomProductSheetState
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
                 Row(
                   children: [
                     Expanded(
                       child: _Tap(
                         onTap: () => Navigator.pop(context),
                         child: Container(
-                          height: 52,
+                          height: 53,
                           decoration: BoxDecoration(
                             color: _Zal.paper,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(28),
                             border: Border.all(color: _Zal.line),
                           ),
                           alignment: Alignment.center,
@@ -3226,13 +2794,12 @@ class _CustomProductSheetState
                       child: _Tap(
                         onTap: canCreate && !_saving ? _save : null,
                         child: Opacity(
-                          opacity:
-                          canCreate && !_saving ? 1 : 0.45,
+                          opacity: canCreate && !_saving ? 1 : 0.45,
                           child: Container(
-                            height: 52,
+                            height: 53,
                             decoration: BoxDecoration(
                               color: _Zal.lime,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(28),
                             ),
                             alignment: Alignment.center,
                             child: _saving
@@ -3267,12 +2834,8 @@ class _CustomProductSheetState
     );
   }
 
-  Widget _fieldLabel(String text) {
-    return Text(
-      text,
-      style: _Type.overline(color: _Zal.muted),
-    );
-  }
+  Widget _fieldLabel(String text) =>
+      Text(text, style: _Type.overline(color: _Zal.muted));
 
   Widget _textField({
     required TextEditingController controller,
@@ -3282,11 +2845,11 @@ class _CustomProductSheetState
     ValueChanged<String>? onChanged,
   }) {
     return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 17),
       decoration: BoxDecoration(
         color: _Zal.paper,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(27),
         border: Border.all(
           color: error != null ? _Zal.rose : _Zal.line,
         ),
@@ -3306,7 +2869,7 @@ class _CustomProductSheetState
           hintText: hint,
           hintStyle: _Type.body(12),
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 17),
+          contentPadding: const EdgeInsets.symmetric(vertical: 18),
         ),
       ),
     );
@@ -3325,11 +2888,11 @@ class _CustomProductSheetState
         Text(label, style: _Type.overline()),
         const SizedBox(height: 7),
         Container(
-          height: 51,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
+          height: 53,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             color: _Zal.paper,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(25),
             border: Border.all(
               color: error != null ? _Zal.rose : _Zal.line,
             ),
@@ -3350,26 +2913,18 @@ class _CustomProductSheetState
                   controller: controller,
                   onChanged: (_) => setState(() {}),
                   keyboardType:
-                  const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  const TextInputType.numberWithOptions(decimal: true),
                   cursorColor: color,
                   style: _Type.number(15),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     hintText: '0',
-                    hintStyle: _Type.number(
-                      15,
-                      color: _Zal.muted,
-                    ),
+                    hintStyle: _Type.number(15, color: _Zal.muted),
                     isDense: true,
                   ),
                 ),
               ),
-              Text(
-                unit,
-                style: _Type.body(10),
-              ),
+              Text(unit, style: _Type.body(10)),
             ],
           ),
         ),
@@ -3387,19 +2942,12 @@ class _CustomProductSheetState
       },
       child: AnimatedContainer(
         duration: _dur(150),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
-          color: selected
-              ? _Zal.lime.withOpacity(0.1)
-              : _Zal.paper,
-          borderRadius: BorderRadius.circular(10),
+          color: selected ? _Zal.lime.withOpacity(0.1) : _Zal.paper,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: selected
-                ? _Zal.lime.withOpacity(0.4)
-                : _Zal.line,
+            color: selected ? _Zal.lime.withOpacity(0.4) : _Zal.line,
           ),
         ),
         child: Text(
@@ -3414,24 +2962,14 @@ class _CustomProductSheetState
     );
   }
 
-  Widget _previewValue(
-      String value,
-      String label,
-      Color color,
-      ) {
+  Widget _previewValue(String value, String label, Color color) {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: _Type.number(17, color: color),
-          ),
+          Text(value, style: _Type.number(17, color: color)),
           const SizedBox(height: 3),
-          Text(
-            label,
-            style: _Type.overline().copyWith(fontSize: 8),
-          ),
+          Text(label, style: _Type.overline().copyWith(fontSize: 8)),
         ],
       ),
     );
@@ -3450,15 +2988,6 @@ class _CustomProductSheetState
       ),
     );
   }
-
-  Widget _grabber() => Container(
-    width: 37,
-    height: 4,
-    decoration: BoxDecoration(
-      color: _Zal.line,
-      borderRadius: BorderRadius.circular(4),
-    ),
-  );
 
   String _catName(String category) {
     const names = {
@@ -3490,8 +3019,7 @@ class _ShimmerBox extends StatefulWidget {
 
 class _ShimmerBoxState extends State<_ShimmerBox>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-  AnimationController(
+  late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1300),
   )..repeat();
@@ -3514,7 +3042,7 @@ class _ShimmerBoxState extends State<_ShimmerBox>
           return Container(
             decoration: BoxDecoration(
               color: _Zal.paper,
-              borderRadius: BorderRadius.circular(17),
+              shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment(x - 0.6, 0),
                 end: Alignment(x + 0.6, 0),
@@ -3568,12 +3096,9 @@ class _TapState extends State<_Tap> {
 
     final child = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown:
-      interactive ? (_) => _setPressed(true) : null,
-      onTapUp:
-      interactive ? (_) => _setPressed(false) : null,
-      onTapCancel:
-      interactive ? () => _setPressed(false) : null,
+      onTapDown: interactive ? (_) => _setPressed(true) : null,
+      onTapUp: interactive ? (_) => _setPressed(false) : null,
+      onTapCancel: interactive ? () => _setPressed(false) : null,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: widget.child,
@@ -3585,7 +3110,7 @@ class _TapState extends State<_Tap> {
     }
 
     return AnimatedScale(
-      scale: _pressed ? 0.975 : 1,
+      scale: _pressed ? 0.965 : 1,
       duration: const Duration(milliseconds: 130),
       curve: Curves.easeOutCubic,
       child: child,
@@ -3593,11 +3118,13 @@ class _TapState extends State<_Tap> {
   }
 }
 
-Widget _grabber() => Container(
-  width: 37,
-  height: 4,
+Widget _sheetGrabber() => Container(
+  width: 39,
+  height: 5,
   decoration: BoxDecoration(
     color: _Zal.line,
-    borderRadius: BorderRadius.circular(4),
+    borderRadius: BorderRadius.circular(10),
   ),
 );
+
+Widget _grabber() => _sheetGrabber();

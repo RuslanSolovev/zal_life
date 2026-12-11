@@ -1,4 +1,3 @@
-// lib/water_tap_card.dart
 
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
@@ -32,10 +31,9 @@ class _WaterTapCardState extends State<WaterTapCard>
   static const Color _muted = Color(0xFF77949B);
   static const Color _white = Color(0xFFF0FAFA);
 
-  // Один таймер на всё: налив = перебор цифр = вибрация.
   static const int _pourMs = 1900;
-  static const int _pulseGapMs = 180; // интервал между «тычками»
-  static const int _impactDelayMs = 28; // добор внутри одного тычка
+  static const int _pulseGapMs = 180;
+  static const int _impactDelayMs = 28;
 
   late final AnimationController _ambient;
   late final AnimationController _pour;
@@ -81,7 +79,6 @@ class _WaterTapCardState extends State<WaterTapCard>
       curve: Curves.easeInOutCubic,
     );
 
-    // Цифры и вибрация едут на том же контроллере, что и налив.
     _pour.addListener(_onPourTick);
   }
 
@@ -103,51 +100,57 @@ class _WaterTapCardState extends State<WaterTapCard>
   }
 
   // ================================================================
-  // ЕДИНЫЙ ТАКТ НАЛИВА: цифры + вибропоезд
+  // ЕДИНЫЙ ТАКТ НАЛИВА: ЦИФРЫ + ВИБРАЦИЯ
   // ================================================================
 
   void _onPourTick() {
     if (!mounted || !_pouring) return;
 
-    // Цифры крутятся той же кривой, что и уровень воды в стакане.
     final t = _pourCurve.value;
     final ml = (_pourStartMl + _pourAmount * t).round();
+
     if (ml != _displayMl) {
       setState(() => _displayMl = ml);
     }
 
-    // Отдельный тычок каждые _pulseMs, пока вода льётся.
     final elapsedMs = (_pour.value * _pourMs).round();
+
     while (_nextPulseMs < _pourMs && elapsedMs >= _nextPulseMs) {
       _firePulse();
       _nextPulseMs += _pulseGapMs;
     }
   }
 
-  /// Один ощутимый тычок = системный вибросигнал + тяжёлый добор.
-  /// Именно vibrate() реально чувствуется, поэтому он на каждом шаге.
   void _firePulse({bool last = false}) {
     final now = (_pour.value * _pourMs).round();
-    if (!last && now - _lastFireMs < 45) return; // защита от слипания
+
+    if (!last && now - _lastFireMs < 45) return;
+
     _lastFireMs = now;
 
     try {
       HapticFeedback.vibrate();
-      Future.delayed(const Duration(milliseconds: _impactDelayMs), () {
-        if (!mounted) return;
-        try {
-          HapticFeedback.heavyImpact();
-        } catch (_) {}
-      });
+
+      Future.delayed(
+        const Duration(milliseconds: _impactDelayMs),
+            () {
+          if (!mounted) return;
+
+          try {
+            HapticFeedback.heavyImpact();
+          } catch (_) {}
+        },
+      );
     } catch (_) {
-      // Haptics must never interrupt the water action.
+      // Вибрация не должна прерывать добавление воды.
     }
   }
 
   Future<void> _addWater(int ml) async {
     if (_pouring || ml <= 0) return;
 
-    _pour.reset(); // value = 0, чтобы отсчёт тычков начался с нуля
+    _pour.reset();
+
     _pourStartMl = _displayMl;
     _nextPulseMs = _pulseGapMs;
     _lastFireMs = -1000;
@@ -157,11 +160,10 @@ class _WaterTapCardState extends State<WaterTapCard>
       _pourAmount = ml;
     });
 
-    _firePulse(); // тычек №1 — прямо в момент нажатия
+    _firePulse();
 
-    // Сохранение стартует сразу, параллельно с наливом.
     final addFuture = widget.onAdd(ml);
-    addFuture.catchError((_) {}); // не даём ошибке упасть в зону раньше времени
+    addFuture.catchError((_) {});
 
     try {
       await _pour.forward(from: 0);
@@ -175,11 +177,12 @@ class _WaterTapCardState extends State<WaterTapCard>
         _pourAmount = 0;
       });
 
-      _firePulse(last: true); // закрывающий тычок ровно на последней цифре
+      _firePulse(last: true);
 
       if (_goalReached) {
         Future.delayed(const Duration(milliseconds: 150), () {
           if (!mounted) return;
+
           try {
             HapticFeedback.vibrate();
           } catch (_) {}
@@ -262,6 +265,7 @@ class _WaterTapCardState extends State<WaterTapCard>
       if (i > 0 && (text.length - i) % 3 == 0) {
         buffer.write(' ');
       }
+
       buffer.write(text[i]);
     }
 
@@ -271,6 +275,9 @@ class _WaterTapCardState extends State<WaterTapCard>
   @override
   Widget build(BuildContext context) {
     return Container(
+      // Карточка занимает всю доступную ширину.
+      // Высоту не фиксируем — она определяется содержимым.
+      width: double.infinity,
       decoration: BoxDecoration(
         color: _background,
         borderRadius: BorderRadius.circular(30),
@@ -293,6 +300,7 @@ class _WaterTapCardState extends State<WaterTapCard>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
@@ -411,7 +419,9 @@ class _WaterTapCardState extends State<WaterTapCard>
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: SizedBox(
-        height: 355,
+        // 360 px — высота только сцены, не всей карточки.
+        height: 360,
+        width: double.infinity,
         child: AnimatedBuilder(
           animation: Listenable.merge([_ambient, _pour]),
           builder: (context, child) {
@@ -437,9 +447,6 @@ class _WaterTapCardState extends State<WaterTapCard>
                     ),
                   ),
                 ),
-
-                // Картинка теперь сама является кнопкой.
-                // Нажатие в любой точке изображения = +250 мл.
                 Positioned.fill(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -454,8 +461,6 @@ class _WaterTapCardState extends State<WaterTapCard>
                     ),
                   ),
                 ),
-
-                // Вода и физические эффекты.
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
@@ -473,14 +478,12 @@ class _WaterTapCardState extends State<WaterTapCard>
                     ),
                   ),
                 ),
-
                 Positioned(
                   left: 8,
                   top: 45,
                   bottom: 45,
                   child: _buildVerticalGauge(progress),
                 ),
-
                 Positioned(
                   top: 15,
                   right: 12,
@@ -488,7 +491,6 @@ class _WaterTapCardState extends State<WaterTapCard>
                     child: _buildSceneLabel(),
                   ),
                 ),
-
                 Positioned(
                   bottom: 12,
                   left: 0,
@@ -517,7 +519,6 @@ class _WaterTapCardState extends State<WaterTapCard>
                     ),
                   ),
                 ),
-
                 if (_pouring)
                   Positioned(
                     right: 12,
@@ -708,8 +709,6 @@ class _WaterTapCardState extends State<WaterTapCard>
                       ),
                     ),
                     const SizedBox(height: 5),
-                    // Во время налива цифры бегут сами — фейды не нужны,
-                    // иначе кадры накладываются друг на друга.
                     Text(
                       _formatNumber(_displayMl),
                       style: GoogleFonts.inter(
@@ -872,8 +871,7 @@ class _WaterTapCardState extends State<WaterTapCard>
                 onTap: () => _addWater(amounts[i]),
               ),
             ),
-            if (i != amounts.length - 1)
-              const SizedBox(width: 8),
+            if (i != amounts.length - 1) const SizedBox(width: 8),
           ],
         ],
       ),
@@ -1414,8 +1412,6 @@ class _WaterScenePainter extends CustomPainter {
   static const double _glassTop = 0.535;
   static const double _glassBottom = 0.850;
 
-  /// Уровень воды теперь уже содержит налив: _displayMl крутится вместе
-  /// с _pour, поэтому второй раз прибавлять pourAmount нельзя.
   double get _fill => progress.clamp(0.0, 1.0);
 
   double get _phase => ambient * math.pi * 2;
@@ -1423,7 +1419,6 @@ class _WaterScenePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _drawAtmosphere(canvas, size);
-
     _drawGlassLiquid(canvas, size);
 
     if (pouring) {
@@ -1512,7 +1507,6 @@ class _WaterScenePainter extends CustomPainter {
 
     final topY = rect.top + rect.height * _glassTop;
     final bottomY = rect.top + rect.height * _glassBottom;
-
     final levelY = bottomY - (bottomY - topY) * fill;
 
     canvas.save();
@@ -1525,7 +1519,6 @@ class _WaterScenePainter extends CustomPainter {
       bottomY + rect.height * 0.02,
     );
 
-    // Глубина жидкости.
     final liquidPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
@@ -1542,7 +1535,6 @@ class _WaterScenePainter extends CustomPainter {
 
     canvas.drawRect(liquidRect, liquidPaint);
 
-    // Объёмный свет внутри жидкости.
     canvas.drawRect(
       liquidRect,
       Paint()
@@ -1557,7 +1549,6 @@ class _WaterScenePainter extends CustomPainter {
         ).createShader(liquidRect),
     );
 
-    // Мягкие отражения от стенок стакана.
     for (int i = 0; i < 3; i++) {
       final x = 0.265 + i * 0.17;
 
@@ -1578,7 +1569,6 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Движение поверхности воды.
     final waveAmplitude = pouring ? 4.8 : 1.5;
     final surface = Path();
 
@@ -1625,7 +1615,6 @@ class _WaterScenePainter extends CustomPainter {
         ).createShader(liquidRect),
     );
 
-    // Двойная линия блика на поверхности.
     canvas.drawPath(
       surface,
       Paint()
@@ -1651,7 +1640,6 @@ class _WaterScenePainter extends CustomPainter {
         ),
     );
 
-    // Подвижные световые полосы.
     for (int i = 0; i < 5; i++) {
       final x = 0.30 + i * 0.052;
 
@@ -1686,12 +1674,9 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Реалистичные пузырьки с бликами.
     for (int i = 0; i < 18; i++) {
       final seed = i * 19.17;
-
       final x = 0.31 + (i % 5) * 0.045;
-
       final travel = (ambient * 1.35 + i * 0.137) % 1.0;
 
       final y = bottomY -
@@ -1725,7 +1710,6 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Свечение на дне.
     final bottomCenter = Offset(
       rect.left + rect.width * 0.41,
       bottomY - 5,
@@ -1757,24 +1741,19 @@ class _WaterScenePainter extends CustomPainter {
 
   void _drawWaterStream(Canvas canvas, Size size) {
     final rect = _imageRect(size);
-
     final t = pour.clamp(0.0, 1.0);
 
     final topY = rect.top + rect.height * _glassTop;
     final bottomY = rect.top + rect.height * _glassBottom;
-
     final levelY = bottomY - (bottomY - topY) * _fill;
 
-    // Координаты носика крана.
     final start = _p(rect, 0.435, 0.305);
 
-    // Точка удара по воде.
     final end = Offset(
       rect.left + rect.width * 0.405,
       levelY - 2,
     );
 
-    // Струя появляется быстро, но постепенно набирает объём.
     final appearance = Curves.easeOutCubic.transform(
       (t / 0.20).clamp(0.0, 1.0),
     );
@@ -1784,10 +1763,7 @@ class _WaterScenePainter extends CustomPainter {
         : 1.0;
 
     final opacity = (appearance * disappearance).clamp(0.0, 1.0);
-
-    // Струя сразу соединяет кран с поверхностью.
     final height = end.dy - start.dy;
-
     final flowPhase = t * 38;
 
     final centerPath = Path()
@@ -1801,9 +1777,7 @@ class _WaterScenePainter extends CustomPainter {
         end.dy,
       );
 
-    // Переменная ширина струи.
     final outline = Path();
-
     const segments = 36;
 
     final leftPoints = <Offset>[];
@@ -1826,9 +1800,8 @@ class _WaterScenePainter extends CustomPainter {
               0.45 * math.sin(flowPhase + u * 19)
       );
 
-      final dx = (end.dx - start.dx);
+      final dx = end.dx - start.dx;
       final dy = height;
-
       final length = math.sqrt(dx * dx + dy * dy);
 
       final nx = dy / length;
@@ -1861,7 +1834,6 @@ class _WaterScenePainter extends CustomPainter {
 
     outline.close();
 
-    // Внешнее мягкое свечение.
     canvas.drawPath(
       centerPath,
       Paint()
@@ -1875,7 +1847,6 @@ class _WaterScenePainter extends CustomPainter {
         ),
     );
 
-    // Полупрозрачный объём струи.
     canvas.drawPath(
       outline,
       Paint()
@@ -1892,7 +1863,6 @@ class _WaterScenePainter extends CustomPainter {
         ),
     );
 
-    // Центральная прозрачная световая дорожка.
     canvas.drawPath(
       centerPath,
       Paint()
@@ -1904,7 +1874,6 @@ class _WaterScenePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Тонкий белый блик.
     final highlight = Path()
       ..moveTo(start.dx - 0.7, start.dy + 2)
       ..cubicTo(
@@ -1925,7 +1894,6 @@ class _WaterScenePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Движущиеся продольные отражения.
     for (int i = 0; i < 3; i++) {
       final u = ((t * 1.7 + i * 0.34) % 1.0);
 
@@ -1951,7 +1919,6 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Отдельные капли, отрывающиеся от струи.
     for (int i = 0; i < 5; i++) {
       final phase = (t * 1.8 + i * 0.21) % 1.0;
 
@@ -1990,7 +1957,6 @@ class _WaterScenePainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Световой ореол у места удара.
     canvas.drawCircle(
       end,
       7,
@@ -2033,7 +1999,6 @@ class _WaterScenePainter extends CustomPainter {
 
     final topY = rect.top + rect.height * _glassTop;
     final bottomY = rect.top + rect.height * _glassBottom;
-
     final levelY = bottomY - (bottomY - topY) * _fill;
 
     final center = Offset(
@@ -2042,15 +2007,10 @@ class _WaterScenePainter extends CustomPainter {
     );
 
     final t = pour.clamp(0.0, 1.0);
+    final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 12);
 
-    final pulse = (0.5 + 0.5 * math.sin(t * math.pi * 12));
-
-    // Круги, расходящиеся по поверхности.
     for (int i = 0; i < 3; i++) {
-      final ringProgress = (
-          (t * 2.8 + i * 0.34) % 1.0
-      );
-
+      final ringProgress = ((t * 2.8 + i * 0.34) % 1.0);
       final radius = 5 + ringProgress * 24;
 
       final opacity = (
@@ -2070,10 +2030,8 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Всплески в стороны.
     for (int i = 0; i < 11; i++) {
       final angle = math.pi * 2 * i / 11 + t * 9;
-
       final distance = 7 + pulse * 10 + (i % 3) * 3;
 
       final point = Offset(
@@ -2095,7 +2053,6 @@ class _WaterScenePainter extends CustomPainter {
       );
     }
 
-    // Центральная зона всплеска.
     canvas.drawOval(
       Rect.fromCenter(
         center: center,
@@ -2110,17 +2067,12 @@ class _WaterScenePainter extends CustomPainter {
         ),
     );
 
-    // Поднимающиеся капельки.
     for (int i = 0; i < 8; i++) {
       final seed = i * 1.7;
-
       final life = (t * 2.2 + i * 0.13) % 1.0;
-
       final distance = life * (12 + (i % 4) * 7);
 
-      final x = center.dx +
-          math.cos(seed * 3) * distance;
-
+      final x = center.dx + math.cos(seed * 3) * distance;
       final y = center.dy -
           math.sin(life * math.pi * 0.85) * distance;
 

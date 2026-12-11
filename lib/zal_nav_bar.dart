@@ -1,10 +1,9 @@
-
 // zal_nav_bar.dart
 //
 // ZAL LIFE — FLOATING ISLANDS NAV
 // Premium floating navigation
 //
-// Главная · Фитнес · Питание · Шагомер
+// Главная · Фитнес · Питание · Шагомер · День
 //
 // Улучшения:
 // - Сохранена оригинальная концепция Floating Islands.
@@ -16,6 +15,7 @@
 // - Сохранены индикаторы прогресса.
 // - Сохранены все анимации и Haptic Feedback.
 // - Сохранена совместимость с Provider и Navigator.
+// - 🆕 Пятый остров «День» (Лента дня), акцент sage.
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -31,6 +31,9 @@ import 'package:zal_life/features/fitness/providers/fitness_provider.dart';
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart';
 import 'package:zal_life/features/nutrition/providers/nutrition_provider.dart';
 import 'package:zal_life/features/nutrition/ui/screens/fuel_dashboard_screen.dart';
+import 'package:zal_life/features/day_feed/providers/day_feed_provider.dart';
+
+import 'features/day_feed/screens/day_feed_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // DESIGN SYSTEM
@@ -47,6 +50,7 @@ class _Zal {
   static const rose = Color(0xFFFF8F9B);
   static const peach = Color(0xFFFFB17A);
   static const blue = Color(0xFF8EB8FF);
+  static const sage = Color(0xFF8CD9B4);
 }
 
 class _TabMeta {
@@ -87,6 +91,12 @@ const List<_TabMeta> _tabs = [
     Icons.directions_walk_rounded,
     _Zal.blue,
     Color(0xFF74A4FF),
+  ),
+  _TabMeta(
+    'День',
+    Icons.view_timeline_rounded,
+    _Zal.sage,
+    Color(0xFF6FC79A),
   ),
 ];
 
@@ -164,6 +174,17 @@ class ZalNav {
             builder: (_) => ChangeNotifierProvider.value(
               value: context.read<PedometerProvider>(),
               child: const PedometerScreen(isDark: true),
+            ),
+          ),
+        );
+        break;
+
+      case 4:
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: context.read<DayFeedProvider>(),
+              child: const DayFeedScreen(isDark: true),
             ),
           ),
         );
@@ -263,6 +284,7 @@ class _MainShellState extends State<MainShell>
     final pedo = context.watch<PedometerProvider>();
     final nutrition = context.watch<NutritionProvider>();
     final fitness = context.watch<FitnessProvider>();
+    final dayFeed = context.watch<DayFeedProvider>();
 
     final now = DateTime.now();
 
@@ -291,6 +313,9 @@ class _MainShellState extends State<MainShell>
           : 0.0,
 
       pedo.progress.clamp(0.0, 1.0).toDouble(),
+
+      // null, когда день пустой — кольца на острове нет.
+      dayFeed.dayProgress,
     ];
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -341,6 +366,11 @@ class _MainShellState extends State<MainShell>
                     TickerMode(
                       enabled: _index == 3,
                       child: PedometerScreen(isDark: dark),
+                    ),
+
+                    TickerMode(
+                      enabled: _index == 4,
+                      child: DayFeedScreen(isDark: dark),
                     ),
                   ],
                 ),
@@ -475,19 +505,19 @@ class _IslandsBar extends StatelessWidget {
                   const inactiveWidth = 52.0;
 
                   // Максимальная ширина активного острова.
-                  // Остальные три острова сохраняют ширину 52.
+                  // Остальные ЧЕТЫРЕ острова сохраняют ширину 52.
                   final maxActiveWidth = math.max(
                     52.0,
                     availableWidth -
-                        inactiveWidth * 3 -
-                        islandGap * 3,
+                        inactiveWidth * 4 -
+                        islandGap * 4,
                   );
 
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
 
-                    children: List.generate(4, (i) {
+                    children: List.generate(5, (i) {
                       return _Island(
                         meta: _tabs[i],
                         active: i == index,

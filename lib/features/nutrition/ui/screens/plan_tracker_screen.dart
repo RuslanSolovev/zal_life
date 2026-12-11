@@ -189,49 +189,41 @@ double _entriesCalories(
 // ═══════════════════════════════════════════════════════════════════════
 
 class _T {
-  // Страница — самая тёмная плоскость
-  static const bg = Color(0xFF070C0B);
-  static const bgTop = Color(0xFF0D1614);
-  static const bgBottom = Color(0xFF05090A);
-
-  // Лестница поверхностей: каждый шаг заметно светлее предыдущего
-  static const surface = Color(0xFF1B2422);
-  static const surface2 = Color(0xFF24302C);
-  static const surface3 = Color(0xFF303E39);
-  static const surfaceHi = Color(0xFF3D4E47);
-
-  // Бренд и акценты
-  static const lime = Color(0xFFD4FF3D);
-  static const limeDark = Color(0xFFA9E022);
-  static const limeSoft = Color(0xFF33491B);
-  static const mint = Color(0xFF4FE3A6);
-  static const cyan = Color(0xFF3FD9E8);
-  static const blue = Color(0xFF63A8FF);
-  static const purple = Color(0xFFB98CFF);
-  static const orange = Color(0xFFFF9A4D);
-  static const amber = Color(0xFFFFC44D);
-  static const pink = Color(0xFFFF6F97);
-  static const red = Color(0xFFFF5C5C);
-
-  // Текст
+  static const bg = Color(0xFFF4F2EC);
+  static const bgTop = Color(0xFFFAF9F5);
+  static const bgBottom = Color(0xFFECEAE2);
+  static const surface = Color(0xFFFFFFFF);
+  static const surface2 = Color(0xFFF8F7F2);
+  static const surface3 = Color(0xFFE5E3DA);
+  static const surfaceHi = Color(0xFFDCD9CF);
+  static const lime = Color(0xFFB7D84B);
+  static const limeDark = Color(0xFF718D1F);
+  static const limeSoft = Color(0xFFE8F0CB);
+  static const mint = Color(0xFF398A69);
+  static const cyan = Color(0xFF286D7D);
+  static const blue = Color(0xFF536FCE);
+  static const purple = Color(0xFF8A70B5);
+  static const orange = Color(0xFFD9854E);
+  static const amber = Color(0xFFD8A743);
+  static const pink = Color(0xFFC96E79);
+  static const red = Color(0xFFC6534F);
   static const white = Color(0xFFFFFFFF);
-  static const text = Color(0xFFE8F0EA);
-  static const muted = Color(0xFF9FB2A8);
-  static const faint = Color(0xFF6E8279);
-
-  // Линии
-  static const border = Color(0xFF3A4A44);
-  static const borderLight = Color(0xFF50635B);
+  static const ink = Color(0xFF20231F);
+  static const text = Color(0xFF30342E);
+  static const muted = Color(0xFF5D6258);
+  static const faint = Color(0xFF85897E);
+  static const border = Color(0xFFE2E0D7);
+  static const borderLight = Color(0xFFB8B6AC);
 }
 
 TextStyle _display({
   double size = 22,
   FontWeight weight = FontWeight.w700,
-  Color color = _T.white,
+  Color color = _T.ink,
   double height = 1.05,
   double spacing = -0.8,
 }) =>
-    GoogleFonts.spaceGrotesk(
+    GoogleFonts.manrope(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -258,7 +250,7 @@ TextStyle _mono({
   Color color = _T.muted,
   double spacing = 1.1,
 }) =>
-    GoogleFonts.jetBrainsMono(
+    GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -269,61 +261,26 @@ TextStyle _mono({
 /// цветная рамка и мягкое свечение акцента. Карточки больше не сливаются.
 BoxDecoration _panelDecoration({
   Color? accent,
-  double radius = 19,
+  double radius = 22,
   double tint = 0.10,
   bool glow = false,
   double borderWidth = 1,
 }) {
-  final a = accent ?? _T.surfaceHi;
   return BoxDecoration(
+    color: _T.surface,
     borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(a.withValues(alpha: tint), _T.surface2),
-        _T.surface,
-      ],
-    ),
-    border: Border.all(
-      color: accent == null
-          ? _T.border
-          : Color.alphaBlend(accent.withValues(alpha: 0.34), _T.border),
-      width: borderWidth,
-    ),
+    border: Border.all(color: accent?.withValues(alpha: 0.28) ?? _T.border, width: borderWidth),
     boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.38),
-        blurRadius: 20,
-        offset: const Offset(0, 9),
-      ),
-      if (glow && accent != null)
-        BoxShadow(
-          color: accent.withValues(alpha: 0.16),
-          blurRadius: 28,
-          spreadRadius: -6,
-        ),
+      BoxShadow(color: const Color(0xFF34372E).withValues(alpha: 0.055), blurRadius: 26, offset: const Offset(0, 10)),
     ],
   );
 }
 
 BoxDecoration _insetDecoration({Color? accent, double radius = 13}) {
-  final a = accent ?? _T.surfaceHi;
   return BoxDecoration(
+    color: _T.surface2,
     borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.alphaBlend(a.withValues(alpha: 0.13), _T.surface3),
-        _T.surface2,
-      ],
-    ),
-    border: Border.all(
-      color: accent == null
-          ? _T.border
-          : Color.alphaBlend(accent.withValues(alpha: 0.30), _T.border),
-    ),
+    border: Border.all(color: accent?.withValues(alpha: 0.30) ?? _T.border),
   );
 }
 
@@ -483,6 +440,7 @@ class PlanTrackerScreen extends StatefulWidget {
 class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   late DateTime _selectedDate;
   final ScrollController _scrollCtrl = ScrollController();
+  final GlobalKey _weekOverviewKey = GlobalKey();
 
   static const double _kcalTol = 0.15;
   static const double _macroTol = 0.10;
@@ -565,6 +523,20 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   /// Налив, цифры и вибропоезд живут внутри WaterTapCard. Здесь только запись.
   Future<void> _onAddWater(NutritionProvider provider, int ml) async {
     await provider.addWater(ml, date: _selectedDate);
+  }
+
+  Future<void> _scrollToWeekOverview() async {
+    HapticFeedback.selectionClick();
+    if (!_weekExpanded) setState(() => _weekExpanded = true);
+    await WidgetsBinding.instance.endOfFrame;
+    final target = _weekOverviewKey.currentContext;
+    if (target == null || !mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.04,
+    );
   }
 
   void _selectDate(DateTime date, {bool collapseDay = true}) {
@@ -678,7 +650,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     final completedDays = _countCompletedDays(provider, program, days);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: _T.bg,
         body: Stack(
@@ -702,12 +674,17 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                       child: _hero(context, provider, program, days, completedDays),
                     ),
                     SliverToBoxAdapter(child: _weekStrip(context, program, days)),
-                    const SliverToBoxAdapter(child: SizedBox(height: 20)),
-                    SliverToBoxAdapter(child: _weekOverview(context, provider, days)),
-                    const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
                     SliverToBoxAdapter(
                       child: _dayContent(context, provider, program, day,
                           groupedMeals, summary, dayGoals),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                    SliverToBoxAdapter(
+                      child: KeyedSubtree(
+                        key: _weekOverviewKey,
+                        child: _weekOverview(context, provider, days),
+                      ),
                     ),
                     SliverToBoxAdapter(
                       child: _statsAndHeatmap(context, provider, program, days),
@@ -751,293 +728,189 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
 
   Widget _hero(BuildContext context, NutritionProvider provider,
       NutritionProgram program, List<PlanDay> days, int completed) {
-    final total = days.length;
-    final pct = total > 0 ? completed / total : 0.0;
     final dayIndex = days.indexWhere((d) => _sameDay(d.date, _selectedDate));
-    final hasBg = (program.backgroundImage ?? '').isNotEmpty;
-
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            _iconButton(Icons.arrow_back_rounded, () => Navigator.pop(context),
-                onImage: hasBg),
-            const Spacer(),
-            _labPill(onImage: hasBg),
-            const Spacer(),
-            _iconButton(
-              Icons.flag_rounded,
-                  () => _showProgramOptions(context, provider, program),
-              onImage: hasBg,
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [_T.lime, _T.limeDark],
-                ),
-                borderRadius: BorderRadius.circular(6),
-                boxShadow: [
-                  BoxShadow(
-                    color: _T.lime.withValues(alpha: 0.35),
-                    blurRadius: 18,
-                    spreadRadius: -4,
-                  ),
-                ],
-              ),
-              child: Text('TRACK MODE',
-                  style: _mono(color: _T.bg, size: 9, spacing: 1.2)),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'DAY ${dayIndex + 1} / $total',
-              style: _mono(
-                size: 10,
-                color: hasBg ? Colors.white.withValues(alpha: 0.85) : _T.muted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _weekdayRu(_selectedDate.weekday).toUpperCase(),
-                    style: _mono(size: 10, color: _T.lime, spacing: 2),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '${_selectedDate.day}',
-                        style: _display(
-                          size: 56,
-                          weight: FontWeight.w800,
-                          color: _T.white,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          _monthRu(_selectedDate.month),
-                          style: _display(
-                            size: 22,
-                            weight: FontWeight.w400,
-                            color: hasBg
-                                ? Colors.white.withValues(alpha: 0.8)
-                                : _T.muted,
-                            height: 1,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    program.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _display(
-                      size: 18,
-                      weight: FontWeight.w500,
-                      color: hasBg
-                          ? Colors.white.withValues(alpha: 0.95)
-                          : _T.text,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _chipOnImage(
-                          '🎯 ${program.targetCalories.round()} ккал', hasBg, _T.lime),
-                      if (program.mode == ProgramMode.byMeals)
-                        _chipOnImage('🍽 По расписанию', hasBg, _T.cyan),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-            _progressRing(pct, completed, total, hasBg),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: hasBg
-                    ? Colors.white.withValues(alpha: 0.25)
-                    : _T.border,
-              ),
-            ),
-          ),
-          child: Row(
-            children: [
-              Text(
-                'День ${dayIndex + 1} из $total',
-                style: _body(
-                  size: 13,
-                  weight: FontWeight.w700,
-                  color: hasBg
-                      ? Colors.white.withValues(alpha: 0.95)
-                      : _T.text,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${_fmtDate(program.startDate)} — ${_fmtDate(program.endDate)}',
-                style: _mono(
-                  size: 10,
-                  color: hasBg
-                      ? Colors.white.withValues(alpha: 0.75)
-                      : _T.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    final weekStart = _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+    final weekDates = List<DateTime>.generate(
+      7,
+          (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
     );
-
+    final weekCalories = weekDates.fold<double>(
+      0,
+          (sum, date) => sum + _liveNutritionTotals(provider, date).calories,
+    );
+    final weekGoal = weekDates.fold<double>(
+      0,
+          (sum, date) => sum + provider.getGoalsForDate(date).calories,
+    );
     return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        image: hasBg
-            ? DecorationImage(
-          image: AssetImage(program.backgroundImage!),
-          fit: BoxFit.cover,
-          onError: (_, __) {},
-        )
-            : null,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: hasBg
-              ? LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.black.withValues(alpha: 0.35),
-              Colors.black.withValues(alpha: 0.78),
-            ],
-          )
-              : LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                  _T.lime.withValues(alpha: 0.10), _T.surface),
-              _T.bgTop,
-              _T.bg,
-            ],
-            stops: const [0, 0.55, 1],
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-        child: SafeArea(bottom: false, child: content),
+      color: _T.bgTop,
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+      child: SafeArea(
+        bottom: false,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            _iconButton(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)),
+            const Spacer(),
+            Text('ZAL  /  NUTRITION', style: _mono(size: 10, color: _T.muted, spacing: 1.4)),
+            const Spacer(),
+            _iconButton(Icons.more_horiz_rounded, () => _showProgramOptions(context, provider, program)),
+          ]),
+          const SizedBox(height: 27),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('ПЛАН ПИТАНИЯ  ·  ДЕНЬ ${dayIndex + 1}', style: _mono(size: 9, color: _T.limeDark, spacing: 1.5)),
+              const SizedBox(height: 8),
+              Text('${_selectedDate.day}', style: _display(size: 66, weight: FontWeight.w800, color: _T.ink, height: .88, spacing: -3)),
+              const SizedBox(height: 3),
+              Text('${_monthRu(_selectedDate.month).toUpperCase()}  /  ${_weekdayRu(_selectedDate.weekday)}', style: _display(size: 17, weight: FontWeight.w600, color: _T.muted, spacing: -.4)),
+              const SizedBox(height: 14),
+              Text(program.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _body(size: 13, weight: FontWeight.w600, color: _T.text)),
+            ])),
+            const SizedBox(width: 12),
+            _weeklyCaloriesMeter(provider, weekDates, weekCalories, weekGoal),
+          ]),
+          const SizedBox(height: 22),
+          Row(children: [
+            _heroMeta(Icons.flag_outlined, '${program.targetCalories.round()} ккал / день'),
+            const SizedBox(width: 15),
+            _heroMeta(Icons.calendar_today_outlined, '${_fmtDate(program.startDate)} — ${_fmtDate(program.endDate)}'),
+          ]),
+          const SizedBox(height: 19),
+        ]),
       ),
     );
   }
 
-  Widget _compactTopBar(
-      BuildContext context,
+  Widget _weeklyCaloriesMeter(
       NutritionProvider provider,
-      NutritionProgram program,
-      List<PlanDay> days,
+      List<DateTime> weekDates,
+      double calories,
+      double goal,
       ) {
+    final ratio = goal > 0 ? (calories / goal).clamp(0.0, 1.0) : 0.0;
+    return Container(
+      width: 132,
+      padding: const EdgeInsets.fromLTRB(11, 11, 11, 10),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _T.limeDark.withValues(alpha: .22)),
+        boxShadow: [
+          BoxShadow(
+            color: _T.limeDark.withValues(alpha: .08),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_fire_department_rounded,
+                  size: 12, color: _T.limeDark),
+              const SizedBox(width: 5),
+              Text('НЕДЕЛЯ', style: _mono(size: 8, color: _T.limeDark, spacing: 1)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              calories.round().toString(),
+              style: _display(size: 23, color: _T.ink, weight: FontWeight.w800, height: 1, spacing: -1),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text('из ${goal.round()} ккал', style: _body(size: 8, color: _T.muted, weight: FontWeight.w600)),
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 8,
+              child: Row(
+                children: List.generate(7, (i) {
+                  final day = weekDates[i];
+                  final actual = _liveNutritionTotals(provider, day).calories;
+                  final dayGoal = provider.getGoalsForDate(day).calories;
+                  final dayRatio = dayGoal > 0 ? (actual / dayGoal).clamp(0.0, 1.0) : 0.0;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: i == 6 ? 0 : 2),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(child: Container(color: _T.surface3)),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: dayRatio.toDouble(),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: dayRatio >= .85 ? _T.mint : _T.limeDark,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('0%', style: _mono(size: 6, color: _T.faint, spacing: 0)),
+              Text('${(ratio * 100).round()}%', style: _mono(size: 7, color: _T.mint, spacing: 0)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroMeta(IconData icon, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, size: 13, color: _T.muted), const SizedBox(width: 6),
+    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _body(size: 10, color: _T.muted, weight: FontWeight.w600))),
+  ]);
+
+  Widget _compactTopBar(BuildContext context, NutritionProvider provider,
+      NutritionProgram program, List<PlanDay> days) {
     final dayIndex = days.indexWhere((d) => _sameDay(d.date, _selectedDate));
-    final total = days.length;
     return Container(
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            _T.bgTop.withValues(alpha: 0.98),
-            _T.surface.withValues(alpha: 0.96),
-          ],
-        ),
-        border: Border(bottom: BorderSide(color: _T.border.withValues(alpha: 0.9))),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _iconButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
-          const SizedBox(width: 12),
-          Text(
-            'DAY ${dayIndex + 1} / $total',
-            style: _mono(color: _T.lime, size: 10, spacing: 1.0),
-          ),
-          const Spacer(),
-          _iconButton(
-            Icons.flag_rounded,
-                () => _showProgramOptions(context, provider, program),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: _T.bgTop.withValues(alpha: .97), border: const Border(bottom: BorderSide(color: _T.border))),
+      child: Row(children: [
+        _iconButton(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)),
+        const SizedBox(width: 12),
+        Text('ДЕНЬ ${dayIndex + 1}', style: _mono(size: 9, color: _T.limeDark, spacing: 1)),
+        const Spacer(),
+        Text('${_selectedDate.day} ${_monthRu(_selectedDate.month)}', style: _body(size: 12, color: _T.text, weight: FontWeight.w700)),
+        const SizedBox(width: 10),
+        _iconButton(Icons.more_horiz_rounded, () => _showProgramOptions(context, provider, program)),
+      ]),
     );
   }
 
-  Widget _iconButton(IconData icon, VoidCallback onTap,
-      {bool onImage = false}) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: onImage
-                  ? [
-                Colors.black.withValues(alpha: 0.45),
-                Colors.black.withValues(alpha: 0.25),
-              ]
-                  : [_T.surface3, _T.surface2],
-            ),
-            border: Border.all(
-              color: onImage
-                  ? Colors.white.withValues(alpha: 0.3)
-                  : _T.borderLight,
-            ),
-          ),
-          child: Icon(icon, size: 19, color: _T.white),
-        ),
-      ),
-    );
+
+
+  Widget _iconButton(IconData icon, VoidCallback onTap, {bool onImage = false}) {
+    return Material(color: Colors.transparent, child: InkWell(
+      onTap: () { HapticFeedback.selectionClick(); onTap(); },
+      customBorder: const CircleBorder(),
+      child: Container(width: 40, height: 40, decoration: BoxDecoration(color: _T.surface, shape: BoxShape.circle, border: Border.all(color: _T.border)), child: Icon(icon, size: 17, color: _T.text)),
+    ));
   }
+
+
 
   Widget _labPill({bool onImage = false}) {
     return Container(
@@ -1062,7 +935,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: _T.lime,
+              color: _T.limeDark,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -1074,7 +947,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
           ),
           const SizedBox(width: 8),
           Text('PLAN TRACKER',
-              style: _mono(color: _T.white, size: 9, spacing: 1.4)),
+              style: _mono(color: _T.ink, size: 9, spacing: 1.4)),
         ],
       ),
     );
@@ -1094,7 +967,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: accent.withValues(alpha: 0.42)),
       ),
-      child: Text(s, style: _mono(size: 9, color: _T.white, spacing: 0.4)),
+      child: Text(s, style: _mono(size: 9, color: _T.ink, spacing: 0.4)),
     );
   }
 
@@ -1132,7 +1005,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                   style: _display(
                       size: 26,
                       weight: FontWeight.w800,
-                      color: _T.white,
+                      color: _T.ink,
                       height: 1)),
               Text('из $total',
                   style: _body(
@@ -1152,110 +1025,88 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
   // WEEK STRIP
   // ═══════════════════════════════════════════════════════════════════
 
-  Widget _weekStrip(
-      BuildContext context, NutritionProgram program, List<PlanDay> days) {
+  Widget _weekStrip(BuildContext context, NutritionProgram program, List<PlanDay> days) {
+    final provider = context.read<NutritionProvider>();
     final today = DateTime.now();
-    return SizedBox(
-      height: 108,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 15),
-        itemCount: days.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final d = days[i];
-          final isSel = _sameDay(d.date, _selectedDate);
-          final isToday = _sameDay(d.date, today);
-          final isPast = d.date.isBefore(today) && !isToday;
-          final summary =
-          _liveNutritionTotals(context.read<NutritionProvider>(), d.date);
-          final goal = d.targetCalories ?? program.targetCalories;
-          final hit = goal > 0 &&
-              summary.calories >= goal * 0.85 &&
-              summary.calories <= goal * 1.15;
-          final isCheat = d.dayType == PlanDayType.cheat;
-          final isVac = d.dayType == PlanDayType.vacation;
-
-          return GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              _selectDate(d.date);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 58,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: isSel
-                      ? [_T.lime, _T.limeDark]
-                      : [_T.surface3, _T.surface],
-                ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isSel
-                      ? _T.lime
-                      : (isToday ? _T.cyan.withValues(alpha: 0.6) : _T.border),
-                  width: isSel || isToday ? 1.4 : 1,
-                ),
-                boxShadow: isSel
-                    ? [
-                  BoxShadow(
-                    color: _T.lime.withValues(alpha: 0.32),
-                    blurRadius: 20,
-                    spreadRadius: -5,
-                  ),
-                ]
-                    : null,
-              ),
-              child: Opacity(
-                opacity: (isPast || (d.date.isAfter(today) && !isSel)) ? 0.72 : 1.0,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _weekShort(d.date.weekday),
-                      style: _mono(
-                        size: 8,
-                        color: isSel ? _T.bg : _T.muted,
+    final selected = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    final weekStart = selected.subtract(Duration(days: selected.weekday - 1));
+    final weekDates = List<DateTime>.generate(
+      7,
+          (i) => weekStart.add(Duration(days: i)),
+    );
+    return Container(
+      color: _T.bgTop,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 17),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 13),
+        Row(
+          children: weekDates.map((date) {
+            final dateOnly = DateTime(date.year, date.month, date.day);
+            final isSelected = _sameDay(dateOnly, _selectedDate);
+            final isToday = _sameDay(dateOnly, today);
+            final isPast = dateOnly.isBefore(DateTime(today.year, today.month, today.day));
+            final dayData = days.where((d) => _sameDay(d.date, dateOnly)).firstOrNull;
+            final daySummary = _liveNutritionTotals(provider, dateOnly);
+            final hasEntries = daySummary.calories > 0;
+            final goal = provider.getGoalsForDate(dateOnly).calories;
+            final completed = goal > 0 && daySummary.calories >= goal * .85 && daySummary.calories <= goal * 1.15;
+            final hasPlan = dayData != null;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: date.weekday == 7 ? 0 : 6),
+                child: GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _selectDate(dateOnly);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    height: 67,
+                    decoration: BoxDecoration(
+                      color: isSelected ? _T.limeSoft : _T.white.withValues(alpha: isPast ? .78 : .48),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: isSelected ? _T.limeDark : isToday ? _T.mint : _T.border,
+                        width: isSelected || isToday ? 1.4 : 0.8,
                       ),
+                      boxShadow: isSelected
+                          ? [BoxShadow(color: _T.limeDark.withValues(alpha: .10), blurRadius: 12, offset: const Offset(0, 4))]
+                          : null,
                     ),
-                    const SizedBox(height: 6),
-                    Text('${d.date.day}',
-                        style: _display(
-                            size: 22, color: isSel ? _T.bg : _T.white)),
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      height: 14,
-                      child: isCheat
-                          ? const Text('🍕', style: TextStyle(fontSize: 11))
-                          : isVac
-                          ? const Text('🏖', style: TextStyle(fontSize: 11))
-                          : (isPast && hit)
-                          ? Icon(Icons.check_rounded,
-                          size: 13,
-                          color: isSel ? _T.bg : _T.mint)
-                          : Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: isSel
-                              ? _T.bg.withValues(alpha: 0.5)
-                              : _T.faint,
-                          shape: BoxShape.circle,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _weekShort(date.weekday).toUpperCase(),
+                          style: _mono(size: 7, color: isSelected ? _T.limeDark : _T.muted, spacing: .4),
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${date.day}',
+                          style: _display(size: 19, color: isSelected ? _T.ink : _T.text, weight: isSelected ? FontWeight.w800 : FontWeight.w600, height: 1),
+                        ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: 10,
+                          child: isPast && hasEntries
+                              ? Icon(Icons.check_circle_rounded, size: 10, color: completed ? _T.mint : _T.blue)
+                              : isToday
+                              ? Container(width: 6, height: 6, decoration: const BoxDecoration(color: _T.limeDark, shape: BoxShape.circle))
+                              : Container(width: 4, height: 4, decoration: BoxDecoration(color: hasPlan ? _T.borderLight : _T.faint, shape: BoxShape.circle)),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          }).toList(),
+        ),
+      ]),
     );
   }
+
+
 
   // ═══════════════════════════════════════════════════════════════════
   // WEEK OVERVIEW
@@ -1383,10 +1234,14 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     planDays.isEmpty ? 0.0 : plannedWeekKcal / planDays.length;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: EdgeInsets.zero,
       child: Container(
-        decoration: _panelDecoration(
-            accent: _T.cyan, radius: 22, tint: 0.13, glow: true),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _T.white,
+          border: Border.symmetric(horizontal: BorderSide(color: _T.border.withValues(alpha: .8))),
+          boxShadow: [BoxShadow(color: const Color(0xFF34372E).withValues(alpha: .045), blurRadius: 22, offset: const Offset(0, 7))],
+        ),
         child: Column(
           children: [
             Material(
@@ -1478,7 +1333,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                             style: _display(
                               size: 32,
                               weight: FontWeight.w800,
-                              color: _T.white,
+                              color: _T.ink,
                               height: 1,
                             ),
                           ),
@@ -1540,7 +1395,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                           child: Row(
                             children: [
                               const Icon(Icons.restaurant_menu_rounded,
-                                  size: 12, color: _T.lime),
+                                  size: 12, color: _T.limeDark),
                               const SizedBox(width: 6),
                               Text('ПЛАН В СРЕДНЕМ',
                                   style: _mono(
@@ -1548,7 +1403,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                               const Spacer(),
                               Text('${plannedDailyAverage.round()} ккал / день',
                                   style: _mono(
-                                      size: 8, color: _T.lime, spacing: 0.05)),
+                                      size: 8, color: _T.limeDark, spacing: 0.05)),
                             ],
                           ),
                         ),
@@ -1569,6 +1424,8 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                   children: [
                     Container(height: 1, color: _T.border),
                     const SizedBox(height: 14),
+                    _weekRhythmCard(stats),
+                    const SizedBox(height: 11),
                     _weekSummaryCard(stats),
                     const SizedBox(height: 11),
                     _weekMacroCard(stats),
@@ -1581,6 +1438,161 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _weekRhythmCard(_WeekStats s) {
+    final activeDays = s.week.where((d) => d.hasData && !d.isFuture).length;
+    final bestDay = s.week
+        .where((d) => d.hasData && !d.isFuture)
+        .fold<_WeekDayStat?>(null, (best, day) =>
+    best == null || day.calories > best.calories ? day : best);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 16, 15, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_T.surface, const Color(0xFFF1F5E7)],
+        ),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: _T.limeDark.withValues(alpha: .22)),
+        boxShadow: [
+          BoxShadow(
+            color: _T.limeDark.withValues(alpha: .07),
+            blurRadius: 20,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _T.limeSoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(Icons.bolt_rounded, color: _T.limeDark, size: 19),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('РИТМ НЕДЕЛИ',
+                        style: _mono(size: 8, color: _T.limeDark, spacing: 1.2)),
+                    const SizedBox(height: 2),
+                    Text('$activeDays из 7 дней с записями',
+                        style: _body(size: 12, color: _T.ink, weight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              if (bestDay != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('МАКСИМУМ',
+                        style: _mono(size: 6, color: _T.faint, spacing: .7)),
+                    Text('${bestDay.calories.round()}',
+                        style: _display(size: 14, color: _T.ink, weight: FontWeight.w800)),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: s.week.map((day) {
+              final hasData = day.hasData && !day.isFuture;
+              final ratio = day.goalCalories > 0
+                  ? (day.calories / day.goalCalories).clamp(0.0, 1.0)
+                  : 0.0;
+              final selected = _sameDay(day.date, _selectedDate);
+              final color = hasData
+                  ? _statusColor(_statusOf(day.calories, day.goalCalories, _kcalTol))
+                  : _T.surfaceHi;
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: day.planDay == null
+                      ? null
+                      : () {
+                    HapticFeedback.selectionClick();
+                    _selectDate(day.date, collapseDay: false);
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.fromLTRB(2, 7, 2, 6),
+                    decoration: BoxDecoration(
+                      color: selected ? _T.limeSoft : Colors.white.withValues(alpha: .72),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? _T.limeDark : _T.border.withValues(alpha: .75),
+                        width: selected ? 1.4 : .7,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(_weekShort(day.date.weekday).toUpperCase(),
+                            style: _mono(size: 7, color: selected ? _T.limeDark : _T.muted, spacing: .1)),
+                        const SizedBox(height: 5),
+                        Text('${day.date.day}',
+                            style: _display(size: 13, color: _T.ink, weight: FontWeight.w800, spacing: -.2)),
+                        const SizedBox(height: 7),
+                        SizedBox(
+                          height: 30,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              width: 13,
+                              height: hasData ? (7 + 23 * ratio).clamp(7.0, 30.0).toDouble() : 5.0,
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            hasData ? '${(day.calories / 1000).toStringAsFixed(1)}k' : '—',
+                            style: _mono(size: 7, color: hasData ? _T.text : _T.faint, spacing: 0),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(width: 7, height: 7, decoration: const BoxDecoration(color: _T.mint, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Text('в норме', style: _mono(size: 7, color: _T.muted, spacing: .1)),
+              const SizedBox(width: 10),
+              Container(width: 7, height: 7, decoration: const BoxDecoration(color: _T.blue, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Text('ниже цели', style: _mono(size: 7, color: _T.muted, spacing: .1)),
+              const SizedBox(width: 10),
+              Container(width: 7, height: 7, decoration: const BoxDecoration(color: _T.orange, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Text('выше цели', style: _mono(size: 7, color: _T.muted, spacing: .1)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1725,7 +1737,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text('ЦЕЛЬ',
-                  style: _mono(size: 7, color: _T.lime, spacing: 0.8)),
+                  style: _mono(size: 7, color: _T.limeDark, spacing: 0.8)),
             ),
           ),
           Row(
@@ -1894,7 +1906,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
             Text(label, style: _body(size: 13, weight: FontWeight.w700)),
             const Spacer(),
             Text('${avg.round()} / ${goal.round()} $unit',
-                style: _mono(size: 11, color: _T.white)),
+                style: _mono(size: 11, color: _T.ink)),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1969,7 +1981,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                               style: _body(
                                   size: 13,
                                   weight: FontWeight.w700,
-                                  color: _T.white)),
+                                  color: _T.ink)),
                           const SizedBox(height: 3),
                           Text(ins.detail,
                               style: _body(
@@ -2098,6 +2110,69 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     return list;
   }
 
+  Widget _dayTypeChip(NutritionProvider provider, PlanDay day) {
+    final isRegular = day.dayType == PlanDayType.regular;
+    final accent = isRegular ? _T.cyan : _T.orange;
+
+    return PopupMenuButton<PlanDayType>(
+      initialValue: day.dayType,
+      color: _T.surface,
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: _T.border),
+      ),
+      onSelected: (type) {
+        HapticFeedback.selectionClick();
+        provider.setPlanDayType(day.id, type);
+      },
+      itemBuilder: (_) => PlanDayType.values.map((type) {
+        return PopupMenuItem<PlanDayType>(
+          value: type,
+          child: Row(
+            children: [
+              if (type.emoji.isNotEmpty) ...[
+                Text(type.emoji, style: const TextStyle(fontSize: 15)),
+                const SizedBox(width: 10),
+              ],
+              Text(
+                type.label,
+                style: _body(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: _T.text,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: accent.withValues(alpha: 0.24)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (day.dayType.emoji.isNotEmpty) ...[
+              Text(day.dayType.emoji, style: const TextStyle(fontSize: 12)),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              day.dayType.label,
+              style: _body(size: 10, weight: FontWeight.w800, color: accent),
+            ),
+            const SizedBox(width: 3),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: accent),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ═══════════════════════════════════════════════════════════════════
   // DAY CONTENT
   // ═══════════════════════════════════════════════════════════════════
@@ -2112,149 +2187,126 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       NutritionGoals dayGoals,
       ) {
     if (day == null) return const SizedBox.shrink();
-    final isPast = day.date.isBefore(
-        DateTime.now().subtract(const Duration(days: 1)));
-    final sortedTypes = MealType.values
-        .where((t) => groupedMeals.containsKey(t)).toList();
-    final hasMeals = groupedMeals.isNotEmpty;
-    final plannedCalories = groupedMeals.values
-        .expand((items) => items)
-        .fold<double>(0, (sum, meal) => sum + _currentPlanMealCalories(
-      provider, meal,
-      _excludedByMealId[meal.id] ?? const <String>{},
-    ));
-    final plannedMealsCount = groupedMeals.values
-        .fold<int>(0, (sum, items) => sum + items.length);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _sectionHeader('02', 'DAY LOG', 'Обзор дня',
-                  accent: _T.lime,
-                  trailing: isPast ? null : _dayTypeChip(provider, day)),
-              const SizedBox(height: 14),
-              ValueListenableBuilder<double?>(
-                valueListenable: _calorieDisplay,
-                builder: (context, override, _) {
-                  final shown = override == null
-                      ? summary : summary.copyWith(calories: override);
-                  return _dayOverviewDisclosure(
-                    shown, dayGoals,
-                    plannedCalories: plannedCalories,
-                    plannedMealsCount: plannedMealsCount,
-                  );
-                },
-              ),
-              const SizedBox(height: 28),
-              Row(
-                children: [
-                  Container(width: 8, height: 8,
-                      decoration: BoxDecoration(
-                        color: _T.lime, shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(
-                            color: _T.lime.withValues(alpha: 0.75), blurRadius: 9)],
-                      )),
-                  const SizedBox(width: 10),
-                  Text('MEAL FLOW', style: _mono(
-                      size: 10, color: _T.white, spacing: 1.7)),
-                  const Spacer(),
-                  Text('${groupedMeals.values.fold<int>(0, (s, m) => s + m.length)} ПОЗИЦИЙ',
-                      style: _mono(size: 8, color: _T.muted, spacing: 0.5)),
-                ],
-              ),
-            ],
+    final isPast = day.date.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+    final sortedTypes = MealType.values.where(groupedMeals.containsKey).toList();
+    final plannedCalories = groupedMeals.values.expand((items) => items).fold<double>(0, (sum, meal) => sum + _currentPlanMealCalories(provider, meal, _excludedByMealId[meal.id] ?? const <String>{}));
+    final plannedMealsCount = groupedMeals.values.fold<int>(0, (sum, items) => sum + items.length);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(0, 23, 0, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(children: [
+              Text('СЕГОДНЯ', style: _mono(size: 9, color: _T.limeDark, spacing: 1.5)),
+              const Spacer(),
+              if (!isPast) _dayTypeChip(provider, day),
+            ]),
           ),
-        ),
-        const SizedBox(height: 17),
-        if (hasMeals)
-          Stack(
-            children: [
-              Positioned(
-                left: 23,
-                top: 8,
-                bottom: 8,
-                child: Container(
-                  width: 2,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        _T.lime.withValues(alpha: 0.22),
-                        _T.lime,
-                        _T.mint,
-                        _T.lime.withValues(alpha: 0.42),
-                      ],
+          const SizedBox(height: 9),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Твой рацион', style: _display(size: 29, color: _T.ink, weight: FontWeight.w800, spacing: -1.2)),
+                    const SizedBox(height: 2),
+                    Text('ПЛАН И ФАКТ НА СЕГОДНЯ', style: _mono(size: 8, color: _T.muted, spacing: 1.0)),
+                  ]),
+                ),
+                const SizedBox(width: 10),
+                Material(
+                  color: _T.limeDark,
+                  borderRadius: BorderRadius.circular(13),
+                  child: InkWell(
+                    onTap: _scrollToWeekOverview,
+                    borderRadius: BorderRadius.circular(13),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.calendar_view_week_rounded, size: 15, color: Colors.white),
+                        const SizedBox(width: 6),
+                        Text('Неделя', style: _body(size: 11, color: Colors.white, weight: FontWeight.w800)),
+                        const SizedBox(width: 3),
+                        const Icon(Icons.arrow_downward_rounded, size: 13, color: Colors.white),
+                      ]),
                     ),
-                    boxShadow: [BoxShadow(
-                        color: _T.lime.withValues(alpha: 0.45), blurRadius: 9)],
                   ),
                 ),
-              ),
-              Column(
-                children: sortedTypes.asMap().entries.map((entry) {
-                  final type = entry.value;
-                  return _MealGroupCard(
-                    provider: provider,
-                    mealType: type,
-                    meals: groupedMeals[type]!,
-                    isPast: isPast,
-                    selectedDate: _selectedDate,
-                    onAddFood: () => _showAddFoodSheet(
-                        context, provider, _selectedDate, type),
-                    excludedForMeal: (mealId) =>
-                    _excludedByMealId[mealId] ?? const <String>{},
-                    onSaveExclusions: _onMealExclusionsChanged,
-                    onEditMeal: (meal) => _editPlanMeal(provider, meal),
-                    onDeleteMeal: (meal) => _deletePlanMeal(provider, meal),
-                    onUnmarkMeal: (meal) => _unmarkPlanMeal(provider, meal),
-                    onCalorieDelta: (delta) => _startCalorieSync(provider, delta),
-                    onCalorieSettle: () => _settleCalories(provider),
-                  );
-                }).toList(),
-              ),
-            ],
-          )
-        else if (program.mode == ProgramMode.byMeals)
-          Padding(
-            padding: const EdgeInsets.only(left: 42, right: 0),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(26),
-              decoration: _panelDecoration(accent: _T.lime, tint: 0.07),
-              child: Column(children: [
-                const Icon(Icons.restaurant_menu_rounded,
-                    color: _T.lime, size: 34),
-                const SizedBox(height: 13),
-                Text('Пока пусто', style: _display(size: 19)),
-                const SizedBox(height: 6),
-                Text('Добавь блюда — они появятся на линии питания',
-                    textAlign: TextAlign.center,
-                    style: _body(size: 12, color: _T.muted)),
-              ]),
+              ],
             ),
           ),
-        if (!isPast)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(42, 16, 0, 0),
-            child: _addMealButton(context, provider, groupedMeals),
+          const SizedBox(height: 16),
+          ValueListenableBuilder<double?>(
+            valueListenable: _calorieDisplay,
+            builder: (context, override, _) {
+              final shown = override == null ? summary : summary.copyWith(calories: override);
+              return _dayOverviewDisclosure(shown, dayGoals, plannedCalories: plannedCalories, plannedMealsCount: plannedMealsCount);
+            },
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 26, 0, 0),
+          const SizedBox(height: 25),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('MEAL FLOW', style: _mono(size: 9, color: _T.muted, spacing: 1.5)),
+              const Spacer(),
+              Text('$plannedMealsCount ПОЗИЦИЙ', style: _mono(size: 8, color: _T.faint, spacing: .6)),
+            ]),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+      if (sortedTypes.isNotEmpty)
+        Stack(children: [
+          Positioned(left: 30, top: 20, bottom: 20, child: Container(width: 3, decoration: BoxDecoration(color: _T.borderLight, borderRadius: BorderRadius.circular(2)))),
+          Column(children: sortedTypes.asMap().entries.map((entry) {
+            final type = entry.value;
+            return _MealGroupCard(
+              provider: provider, mealType: type, meals: groupedMeals[type]!, isPast: isPast,
+              selectedDate: _selectedDate,
+              onAddFood: () => _showAddFoodSheet(context, provider, _selectedDate, type),
+              excludedForMeal: (mealId) => _excludedByMealId[mealId] ?? const <String>{},
+              onSaveExclusions: _onMealExclusionsChanged,
+              onEditMeal: (meal) => _editPlanMeal(provider, meal),
+              onDeleteMeal: (meal) => _deletePlanMeal(provider, meal),
+              onUnmarkMeal: (meal) => _unmarkPlanMeal(provider, meal),
+              onCalorieDelta: (delta) => _startCalorieSync(provider, delta),
+              onCalorieSettle: () => _settleCalories(provider),
+            );
+          }).toList()),
+        ])
+      else if (program.mode == ProgramMode.byMeals)
+        Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 0), child: Container(
+          width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 24),
+          decoration: BoxDecoration(color: _T.surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _T.border)),
+          child: Column(children: [
+            Container(width: 54, height: 54, decoration: const BoxDecoration(color: _T.limeSoft, shape: BoxShape.circle), child: const Icon(Icons.restaurant_rounded, color: _T.limeDark, size: 24)),
+            const SizedBox(height: 14),
+            Text('Начни с первого блюда', style: _display(size: 19, color: _T.ink)),
+            const SizedBox(height: 6),
+            Text('Собери меню дня — мы посчитаем баланс автоматически', textAlign: TextAlign.center, style: _body(size: 12, color: _T.muted)),
+          ]),
+        )),
+      if (!isPast)
+        Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 0), child: _addMealButton(context, provider, groupedMeals)),
+      Padding(
+        // Водный блок занимает всю ширину, но сохраняет компактную высоту.
+        // FittedBox здесь не нужен: он масштабировал всю анимацию целиком,
+        // из-за чего сосуд становился маленьким даже при большой ширине.
+        padding: const EdgeInsets.fromLTRB(0, 22, 0, 0),
+        child: SizedBox(
+          width: double.infinity,
+          height: 360,
           child: WaterTapCard(
             totalMl: summary.waterMl.round(),
             goalMl: dayGoals.waterMl,
             onAdd: (ml) => _onAddWater(provider, ml.round()),
           ),
         ),
-      ],
-    );
+      ),
+    ]);
   }
 
   Widget _dayOverviewDisclosure(
@@ -2265,459 +2317,109 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
       }) {
     final diff = goals.calories - summary.calories;
     final over = diff < -50;
-    final under = diff > 50;
-    final color = over ? _T.orange : under ? _T.blue : _T.lime;
-    final label = over ? 'ПЕРЕБОР' : under ? 'ЕСТЬ ЗАПАС' : 'В БАЛАНСЕ';
-    final progress = goals.calories > 0
-        ? (summary.calories / goals.calories).clamp(0.0, 1.0)
-        : 0.0;
-
+    final color = over ? _T.orange : diff > 50 ? _T.blue : _T.mint;
+    final label = over ? 'ВЫШЕ ЦЕЛИ' : diff > 50 ? 'ЕСТЬ ЗАПАС' : 'В БАЛАНСЕ';
+    final progress = goals.calories > 0 ? (summary.calories / goals.calories).clamp(0.0, 1.0) : 0.0;
+    final macro = [
+      ('БЕЛКИ', summary.protein, goals.protein, _T.mint),
+      ('ЖИРЫ', summary.fat, goals.fat, _T.orange),
+      ('УГЛЕВОДЫ', summary.carbs, goals.carbs, _T.blue),
+    ];
     return Container(
-      decoration: _panelDecoration(
-          accent: color, radius: 20, tint: 0.14, glow: true),
-      child: Column(
-        children: [
-          Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _dayExpanded = !_dayExpanded;
-                  if (_dayExpanded) _weekExpanded = false;
-                });
-              },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(15, 15, 13, 15),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 39,
-                          height: 39,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                color.withValues(alpha: 0.32),
-                                color.withValues(alpha: 0.10),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            border:
-                            Border.all(color: color.withValues(alpha: 0.45)),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            over
-                                ? Icons.trending_up_rounded
-                                : under
-                                ? Icons.bolt_rounded
-                                : Icons.check_rounded,
-                            color: color,
-                            size: 19,
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('КАЛОРИЙНЫЙ БАЛАНС',
-                                  style: _mono(
-                                      size: 8, color: _T.muted, spacing: 1.0)),
-                              const SizedBox(height: 4),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(summary.calories.round().toString(),
-                                      style: _display(
-                                        size: 26,
-                                        weight: FontWeight.w800,
-                                        color: _T.white,
-                                        height: 1,
-                                      )),
-                                  const SizedBox(width: 6),
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 2),
-                                    child: Text('/ ${goals.calories.round()} ккал',
-                                        style:
-                                        _body(size: 10, color: _T.muted)),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(8),
-                            border:
-                            Border.all(color: color.withValues(alpha: 0.45)),
-                          ),
-                          child: Text(label,
-                              style:
-                              _mono(size: 8, color: color, spacing: 0.3)),
-                        ),
-                        const SizedBox(width: 3),
-                        AnimatedRotation(
-                          turns: _dayExpanded ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 220),
-                          child: const Icon(Icons.keyboard_arrow_down_rounded,
-                              color: _T.muted, size: 21),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 13),
-                    _GradientBar(
-                      value: progress.toDouble(),
-                      from: color.withValues(alpha: 0.65),
-                      to: color,
-                      height: 7,
-                    ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Text(
-                          diff >= 0
-                              ? 'Осталось ${diff.round()} ккал'
-                              : 'Выше цели на ${diff.abs().round()} ккал',
-                          style: _mono(size: 9, color: _T.text, spacing: 0.1),
-                        ),
-                        const Spacer(),
-                        Text(_dayExpanded ? 'СКРЫТЬ БЖУ' : 'ПОКАЗАТЬ БЖУ',
-                            style:
-                            _mono(size: 8, color: color, spacing: 0.8)),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      decoration:
-                      _insetDecoration(accent: _T.lime, radius: 10),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.restaurant_menu_rounded,
-                              size: 12, color: _T.lime),
-                          const SizedBox(width: 6),
-                          Text('ПО ПЛАНУ',
-                              style: _mono(
-                                  size: 7, color: _T.muted, spacing: 0.7)),
-                          const Spacer(),
-                          Text(
-                            '$plannedMealsCount блюд · ${plannedCalories.round()} ккал',
-                            style:
-                            _mono(size: 8, color: _T.lime, spacing: 0.05),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            child: _dayExpanded
-                ? Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Column(
-                children: [
-                  Container(height: 1, color: _T.border),
-                  const SizedBox(height: 12),
-                  _balanceCard(summary, goals),
-                ],
-              ),
-            )
-                : const SizedBox(width: double.infinity),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+      decoration: BoxDecoration(
+        color: _T.white,
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(48),
+          bottomRight: Radius.circular(48),
+        ),
+        border: Border(
+          top: BorderSide(color: _T.border.withValues(alpha: .8)),
+          bottom: BorderSide(color: _T.border.withValues(alpha: .8)),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF34372E).withValues(alpha: .055),
+            blurRadius: 24,
+            offset: const Offset(0, 9),
           ),
         ],
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('ЭНЕРГИЯ', style: _mono(size: 8, color: _T.muted, spacing: 1.3)),
+            const SizedBox(height: 3),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(summary.calories.round().toString(), style: _display(size: 42, color: _T.ink, weight: FontWeight.w800, height: .95, spacing: -1.8)),
+              Padding(padding: const EdgeInsets.only(left: 6, bottom: 5), child: Text('/ ${goals.calories.round()}', style: _body(size: 11, color: _T.muted, weight: FontWeight.w600))),
+            ]),
+            const SizedBox(height: 9),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)), child: Text(label, style: _mono(size: 8, color: color, spacing: .5))),
+          ])),
+          SizedBox(width: 82, height: 82, child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: progress.toDouble(), strokeWidth: 8, strokeCap: StrokeCap.round, backgroundColor: _T.surface3, valueColor: AlwaysStoppedAnimation(color))),
+            Column(mainAxisSize: MainAxisSize.min, children: [Text('${(progress * 100).round()}%', style: _display(size: 20, color: _T.ink, weight: FontWeight.w800, height: 1)), Text('ЦЕЛИ', style: _mono(size: 7, color: _T.muted, spacing: .7))]),
+          ])),
+        ]),
+        const SizedBox(height: 17),
+        Container(height: 1, color: _T.border),
+        const SizedBox(height: 14),
+        Row(children: macro.map((m) {
+          final p = m.$3 > 0 ? (m.$2 / m.$3).clamp(0.0, 1.0) : 0.0;
+          return Expanded(child: Padding(padding: const EdgeInsets.only(right: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(m.$1, style: _mono(size: 7, color: _T.muted, spacing: .4)),
+            const SizedBox(height: 4),
+            RichText(text: TextSpan(children: [TextSpan(text: '${m.$2.round()}', style: _display(size: 18, color: _T.ink, weight: FontWeight.w800)), TextSpan(text: ' / ${m.$3.round()}г', style: _body(size: 8, color: _T.muted))])),
+            const SizedBox(height: 7),
+            ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: p.toDouble(), minHeight: 4, backgroundColor: _T.surface3, valueColor: AlwaysStoppedAnimation(m.$4))),
+          ])));
+        }).toList()),
+        AnimatedSize(duration: const Duration(milliseconds: 220), child: _dayExpanded ? Padding(padding: const EdgeInsets.only(top: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(height: 1, color: _T.border), const SizedBox(height: 12),
+          Row(children: [Expanded(child: _overviewFoot('ПО ПЛАНУ', '${plannedCalories.round()} ккал')), Expanded(child: _overviewFoot('В ДНЕВНИКЕ', '${summary.calories.round()} ккал')), Expanded(child: _overviewFoot('БЛЮД', '$plannedMealsCount'))]),
+          const SizedBox(height: 10),
+          Text(diff >= 0 ? 'До дневной цели осталось ${diff.round()} ккал' : 'Цель превышена на ${diff.abs().round()} ккал', style: _body(size: 11, color: _T.muted)),
+        ])) : const SizedBox.shrink()),
+        const SizedBox(height: 10),
+        InkWell(onTap: () { HapticFeedback.selectionClick(); setState(() { _dayExpanded = !_dayExpanded; if (_dayExpanded) _weekExpanded = false; }); }, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(_dayExpanded ? 'СВЕРНУТЬ ДЕТАЛИ' : 'ПОДРОБНЕЕ О ДНЕ', style: _mono(size: 8, color: _T.muted, spacing: .9)),
+          const SizedBox(width: 5), AnimatedRotation(turns: _dayExpanded ? .5 : 0, duration: const Duration(milliseconds: 180), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: _T.muted)),
+        ])),
+      ]),
     );
   }
 
-  Widget _balanceCard(_LiveNutritionTotals summary, NutritionGoals goals) {
-    final diffKcal = goals.calories - summary.calories;
-    final isOver = diffKcal < -50;
-    final isUnder = diffKcal > 50;
-    final isOnTrack = !isOver && !isUnder;
-    final statusColor = isOnTrack ? _T.mint : (isUnder ? _T.blue : _T.orange);
-    final statusText = isOnTrack ? 'В цели' : (isUnder ? 'Недобор' : 'Перебор');
-    final advice = isOnTrack
-        ? 'Отлично держишь баланс'
-        : (isUnder
-        ? 'Можно добавить лёгкий перекус'
-        : 'Завтра постарайся полегче');
+  Widget _overviewFoot(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: _mono(size: 6, color: _T.faint, spacing: .2)), const SizedBox(height: 4), Text(value, style: _body(size: 10, color: _T.text, weight: FontWeight.w700))]);
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: _panelDecoration(accent: _T.lime, tint: 0.10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: _microLabel('CONSUMED')),
-              Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(8),
-                  border:
-                  Border.all(color: statusColor.withValues(alpha: 0.45)),
-                ),
-                child: Text(statusText,
-                    style: _mono(size: 9, color: statusColor, spacing: 0.6)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${summary.calories.round()}',
-                  style: _display(
-                    size: 46,
-                    weight: FontWeight.w800,
-                    color: _T.lime,
-                    height: 1,
-                  )),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text('/ ${goals.calories.round()} ккал',
-                    style: _body(size: 14, color: _T.muted)),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  '${diffKcal > 0 ? "+" : ""}${diffKcal.abs().round()}',
-                  style: _mono(size: 14, color: statusColor),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(advice, style: _body(size: 12, color: _T.text)),
-          const SizedBox(height: 18),
-          Container(height: 1, color: _T.border),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                  child: _macroBar(
-                      'БЕЛКИ', 'Б', summary.protein, goals.protein, _T.mint, 'г')),
-              const SizedBox(width: 9),
-              Expanded(
-                  child: _macroBar(
-                      'ЖИРЫ', 'Ж', summary.fat, goals.fat, _T.amber, 'г')),
-              const SizedBox(width: 9),
-              Expanded(
-                  child: _macroBar('УГЛЕВ.', 'У', summary.carbs, goals.carbs,
-                      _T.purple, 'г')),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _macroBar(String label, String letter, double actual, double target,
-      Color color, String unit) {
-    final pct = target > 0 ? (actual / target).clamp(0.0, 1.0) : 0.0;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(11, 12, 10, 12),
-      decoration: _insetDecoration(accent: color, radius: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      color.withValues(alpha: 0.34),
-                      color.withValues(alpha: 0.12),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: color.withValues(alpha: 0.45)),
-                ),
-                child: Text(letter,
-                    style: _display(
-                        size: 13, color: color, weight: FontWeight.w800)),
-              ),
-              const Spacer(),
-              Text(label,
-                  style: _mono(size: 8, color: _T.muted, spacing: 0.4)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${actual.round()}',
-                  style: _display(
-                      size: 24, color: color, weight: FontWeight.w800)),
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('/${target.round()}$unit',
-                    style: _mono(size: 9, color: _T.muted)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          _GradientBar(
-            value: pct.toDouble(),
-            from: color.withValues(alpha: 0.6),
-            to: color,
-            height: 6,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dayTypeChip(NutritionProvider provider, PlanDay day) {
-    final regular = day.dayType == PlanDayType.regular;
-    final accent = regular ? _T.cyan : _T.orange;
-    return PopupMenuButton<PlanDayType>(
-      initialValue: day.dayType,
-      color: _T.surface2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: _T.borderLight),
-      ),
-      elevation: 8,
-      onSelected: (t) {
-        HapticFeedback.selectionClick();
-        provider.setPlanDayType(day.id, t);
-      },
-      itemBuilder: (_) => PlanDayType.values
-          .map((t) => PopupMenuItem(
-        value: t,
-        child: Row(
-          children: [
-            if (t.emoji.isNotEmpty) ...[
-              Text(t.emoji),
-              const SizedBox(width: 8),
-            ],
-            Text(t.label,
-                style: _body(size: 13, weight: FontWeight.w600)),
-          ],
-        ),
-      ))
-          .toList(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color.alphaBlend(accent.withValues(alpha: 0.20), _T.surface3),
-              _T.surface2,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: accent.withValues(alpha: 0.45)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (day.dayType.emoji.isNotEmpty) ...[
-              Text(day.dayType.emoji, style: const TextStyle(fontSize: 12)),
-              const SizedBox(width: 5),
-            ],
-            Text(day.dayType.label,
-                style: _body(size: 11, weight: FontWeight.w700, color: accent)),
-            const SizedBox(width: 3),
-            Icon(Icons.expand_more_rounded, size: 14, color: accent),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _addMealButton(BuildContext context, NutritionProvider provider,
       Map<MealType, List<PlanMeal>> groupedMeals) {
-    final available =
-    MealType.values.where((t) => !groupedMeals.containsKey(t)).toList();
-    return InkWell(
-      onTap: () => _showAddMealTypeSheet(context, provider, groupedMeals),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              Color.alphaBlend(_T.lime.withValues(alpha: 0.24), _T.surface2),
-              Color.alphaBlend(_T.mint.withValues(alpha: 0.12), _T.surface2),
-            ],
+    final available = MealType.values.where((t) => !groupedMeals.containsKey(t)).toList();
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _showAddMealTypeSheet(context, provider, groupedMeals),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+          decoration: BoxDecoration(
+            color: _T.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _T.border),
           ),
-          border: Border.all(color: _T.lime.withValues(alpha: 0.45)),
-          boxShadow: [
-            BoxShadow(
-              color: _T.lime.withValues(alpha: 0.16),
-              blurRadius: 24,
-              spreadRadius: -6,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [_T.lime, _T.limeDark]),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(Icons.add_rounded, size: 18, color: _T.bg),
-            ),
+          child: Row(children: [
+            Container(width: 34, height: 34, decoration: const BoxDecoration(color: _T.limeSoft, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, color: _T.limeDark, size: 19)),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Добавить приём пищи',
-                    style: _body(
-                        size: 13, weight: FontWeight.w700, color: _T.white)),
-                const SizedBox(height: 2),
-                Text(
-                  available.isEmpty
-                      ? 'Все типы добавлены'
-                      : '${available.length} ${_plural(available.length, "тип", "типа", "типов")} доступно',
-                  style: _mono(size: 9, color: _T.muted),
-                ),
-              ],
-            ),
-            const Spacer(),
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child:
-              Icon(Icons.arrow_forward_rounded, color: _T.lime, size: 18),
-            ),
-          ],
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Добавить приём пищи', style: _body(size: 12, color: _T.ink, weight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text(available.isEmpty ? 'Все типы уже добавлены' : '${available.length} ${_plural(available.length, 'тип', 'типа', 'типов')} доступно', style: _body(size: 10, color: _T.muted)),
+            ])),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: _T.muted),
+          ]),
         ),
       ),
     );
@@ -2781,7 +2483,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text('MEAL TYPES',
-                        style: _mono(color: _T.lime, size: 9, spacing: 1.6)),
+                        style: _mono(color: _T.limeDark, size: 9, spacing: 1.6)),
                     const SizedBox(height: 7),
                     Text('Выбери приём', style: _display(size: 25)),
                     const SizedBox(height: 5),
@@ -3083,7 +2785,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: _T.surface2,
+        backgroundColor: _T.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -3609,7 +3311,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                 ),
                 const SizedBox(height: 23),
                 Text('PROGRAM CONTROL',
-                    style: _mono(color: _T.lime, size: 9, spacing: 1.6)),
+                    style: _mono(color: _T.limeDark, size: 9, spacing: 1.6)),
                 const SizedBox(height: 7),
                 Text('Управление программой', style: _display(size: 25)),
                 const SizedBox(height: 6),
@@ -3690,7 +3392,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
                 children: [
                   Text(title,
                       style: _body(
-                          size: 14, weight: FontWeight.w700, color: _T.white)),
+                          size: 14, weight: FontWeight.w700, color: _T.ink)),
                   const SizedBox(height: 2),
                   Text(subtitle, style: _body(size: 11, color: _T.muted)),
                 ],
@@ -3708,7 +3410,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: _T.surface2,
+        backgroundColor: _T.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: const BorderSide(color: _T.borderLight),
@@ -3753,7 +3455,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: _T.surface2,
+        backgroundColor: _T.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: const BorderSide(color: _T.borderLight),
@@ -3785,7 +3487,7 @@ class _PlanTrackerScreenState extends State<PlanTrackerScreen> {
 
   Widget _emptyState(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: _T.bg,
         body: Stack(
@@ -3998,8 +3700,7 @@ class _MealGroupCard extends StatelessWidget {
   final DateTime selectedDate;
   final VoidCallback onAddFood;
   final Set<String> Function(String mealId) excludedForMeal;
-  final Future<void> Function(String mealId, Set<String> excluded)
-  onSaveExclusions;
+  final Future<void> Function(String mealId, Set<String> excluded) onSaveExclusions;
   final Future<void> Function(PlanMeal meal) onEditMeal;
   final Future<void> Function(PlanMeal meal) onDeleteMeal;
   final Future<void> Function(PlanMeal meal) onUnmarkMeal;
@@ -4007,170 +3708,99 @@ class _MealGroupCard extends StatelessWidget {
   final VoidCallback onCalorieSettle;
 
   const _MealGroupCard({
-    required this.provider,
-    required this.mealType,
-    required this.meals,
-    required this.isPast,
-    required this.selectedDate,
-    required this.onAddFood,
-    required this.excludedForMeal,
-    required this.onSaveExclusions,
-    required this.onEditMeal,
-    required this.onDeleteMeal,
-    required this.onUnmarkMeal,
-    required this.onCalorieDelta,
+    required this.provider, required this.mealType, required this.meals,
+    required this.isPast, required this.selectedDate, required this.onAddFood,
+    required this.excludedForMeal, required this.onSaveExclusions,
+    required this.onEditMeal, required this.onDeleteMeal,
+    required this.onUnmarkMeal, required this.onCalorieDelta,
     required this.onCalorieSettle,
   });
 
   @override
   Widget build(BuildContext context) {
     final accent = _mealColor(mealType);
-    final loggedEntries = provider.getEntriesForDate(selectedDate)
-        .where((entry) => entry.mealType == mealType).toList();
-    final loggedKcal = _entriesCalories(provider, loggedEntries);
-    final plannedKcal = meals.fold<double>(0, (sum, meal) => sum +
-        _currentPlanMealCalories(provider, meal, excludedForMeal(meal.id)));
-    final hasLogged = loggedKcal > 0;
-    final mealIndex = MealType.values.indexOf(mealType) + 1;
-
+    final entries = provider.getEntriesForDate(selectedDate).where((e) => e.mealType == mealType).toList();
+    final logged = _entriesCalories(provider, entries);
+    final planned = meals.fold<double>(0, (sum, meal) => sum + _currentPlanMealCalories(provider, meal, excludedForMeal(meal.id)));
+    final index = MealType.values.indexOf(mealType) + 1;
+    final allDone = meals.isNotEmpty && meals.every((m) => m.isCompleted || m.note == 'Пропущено');
     return Padding(
-      padding: const EdgeInsets.only(left: 42, right: 0, bottom: 15),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: -24,
-            top: 29,
+      padding: const EdgeInsets.only(left: 22, right: 20, bottom: 24),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 18,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
             child: Container(
-              width: 10, height: 10,
+              width: 19,
+              height: 19,
               decoration: BoxDecoration(
-                color: accent,
+                color: allDone ? _T.mint : accent,
                 shape: BoxShape.circle,
                 border: Border.all(color: _T.bg, width: 2),
-                boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.85), blurRadius: 10)],
-              ),
-            ),
-          ),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(22),
-                bottomLeft: Radius.circular(22),
-                topRight: Radius.circular(0),
-                bottomRight: Radius.circular(0),
-              ),
-              border: Border(
-                left: BorderSide(color: accent.withValues(alpha: 0.75), width: 2),
-                top: BorderSide(color: accent.withValues(alpha: 0.18)),
-                bottom: BorderSide(color: accent.withValues(alpha: 0.18)),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [
-                  Color.alphaBlend(accent.withValues(alpha: 0.105), _T.surface2),
-                  _T.surface,
-                  Color.alphaBlend(accent.withValues(alpha: 0.025), _T.bg),
-                ],
-              ),
-              boxShadow: [BoxShadow(
-                color: accent.withValues(alpha: 0.055), blurRadius: 22,
-                offset: const Offset(0, 8),
-              )],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(17, 16, 16, 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('0$mealIndex', style: _display(
-                        size: 39, weight: FontWeight.w800,
-                        color: accent.withValues(alpha: 0.25), height: 0.95,
-                      )),
-                      const SizedBox(width: 13),
-                      Expanded(child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(mealType.displayName.toUpperCase(),
-                              style: _display(size: 20, weight: FontWeight.w800, spacing: -0.8)),
-                          const SizedBox(height: 4),
-                          Text('${meals.length} ${_plural(meals.length, 'блюдо', 'блюда', 'блюд')}  ·  ${mealType.emoji}',
-                              style: _mono(size: 8, color: _T.muted, spacing: 0.45)),
-                        ],
-                      )),
-                      if (!isPast)
-                        Material(
-                          color: accent.withValues(alpha: 0.13),
-                          borderRadius: BorderRadius.circular(11),
-                          child: InkWell(
-                            onTap: onAddFood,
-                            borderRadius: BorderRadius.circular(11),
-                            child: SizedBox(width: 39, height: 39,
-                                child: Icon(Icons.add_rounded, color: accent, size: 22)),
-                          ),
-                        ),
-                    ],
+                boxShadow: [
+                  BoxShadow(
+                    color: (allDone ? _T.mint : accent).withValues(alpha: .28),
+                    blurRadius: 8,
+                    spreadRadius: 1,
                   ),
-                  const SizedBox(height: 15),
-                  Row(children: [
-                    Expanded(child: _mealMetric('В ДНЕВНИКЕ', loggedKcal.round(), hasLogged ? _T.mint : _T.muted)),
-                    Container(width: 1, height: 29, color: _T.border),
-                    Expanded(child: Padding(
-                      padding: const EdgeInsets.only(left: 14),
-                      child: _mealMetric('ПО ПЛАНУ', plannedKcal.round(), accent),
-                    )),
-                  ]),
-                  const SizedBox(height: 12),
-                  Container(height: 1, color: accent.withValues(alpha: 0.15)),
-                  const SizedBox(height: 3),
-                  ...meals.asMap().entries.map((entry) {
-                    final meal = entry.value;
-                    return _MealItemCard(
-                      key: ValueKey(meal.id),
-                      provider: provider,
-                      meal: meal,
-                      mealType: mealType,
-                      selectedDate: selectedDate,
-                      excludedIngredientIds: excludedForMeal(meal.id),
-                      onExclusionsChanged: (excluded) => onSaveExclusions(meal.id, excluded),
-                      onEdit: () => onEditMeal(meal),
-                      onDelete: () => onDeleteMeal(meal),
-                      onUnmark: () => onUnmarkMeal(meal),
-                      onCalorieDelta: onCalorieDelta,
-                      onCalorieSettle: onCalorieSettle,
-                    );
-                  }),
                 ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Container(width: 16, height: 2.5, color: _T.borderLight),
+            const SizedBox(width: 8),
+            Text('0$index', style: _display(size: 12, color: accent, weight: FontWeight.w800, spacing: .2)),
+            const SizedBox(width: 9),
+            Flexible(child: Text(mealType.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: _display(size: 22, color: _T.ink, weight: FontWeight.w800, spacing: -.8))),
+            if (!isPast) ...[
+              const SizedBox(width: 13),
+              InkWell(
+                onTap: onAddFood,
+                borderRadius: BorderRadius.circular(30),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: _T.limeSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _T.limeDark.withValues(alpha: .20)),
+                  ),
+                  child: const Icon(Icons.add_rounded, size: 19, color: _T.limeDark),
+                ),
+              ),
+            ],
+            const SizedBox(width: 9),
+            Expanded(child: Container(height: 2.5, color: _T.borderLight)),
+          ]),
+          const SizedBox(height: 5),
+          Row(children: [
+            Text('${meals.length} ${_plural(meals.length, 'блюдо', 'блюда', 'блюд')}', style: _body(size: 10, color: _T.muted)),
+            const SizedBox(width: 8), Container(width: 3, height: 3, decoration: const BoxDecoration(color: _T.faint, shape: BoxShape.circle)), const SizedBox(width: 8),
+            Text('${planned.round()} ккал план', style: _body(size: 10, color: _T.muted)),
+            const Spacer(),
+            if (logged > 0) Text('${logged.round()} факт', style: _body(size: 10, color: _T.mint, weight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 14),
+          ...meals.asMap().entries.map((entry) => _MealItemCard(
+            key: ValueKey(entry.value.id), provider: provider, meal: entry.value,
+            mealType: mealType, selectedDate: selectedDate,
+            excludedIngredientIds: excludedForMeal(entry.value.id),
+            onExclusionsChanged: (excluded) => onSaveExclusions(entry.value.id, excluded),
+            onEdit: () => onEditMeal(entry.value), onDelete: () => onDeleteMeal(entry.value),
+            onUnmark: () => onUnmarkMeal(entry.value), onCalorieDelta: onCalorieDelta,
+            onCalorieSettle: onCalorieSettle,
+          )),
+        ])),
+      ]),
     );
   }
-
-  Widget _mealMetric(String label, int value, Color color) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: _mono(size: 7, color: _T.muted, spacing: 0.9)),
-      const SizedBox(height: 3),
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text('$value', style: _display(size: 19, color: color, weight: FontWeight.w800)),
-        const SizedBox(width: 5),
-        Padding(padding: const EdgeInsets.only(bottom: 3),
-            child: Text('ККАЛ', style: _mono(size: 7, color: _T.muted))),
-      ]),
-    ],
-  );
-
 }
 
-// ═══════════════════════════════════════════════════════════════════════
-// MEAL ITEM
-// ═══════════════════════════════════════════════════════════════════════
+
 
 class _MealItemCard extends StatefulWidget {
   final NutritionProvider provider;
@@ -4214,175 +3844,116 @@ class _MealItemCardState extends State<_MealItemCard> {
     final rawId = meal.templateId ?? '';
     final isProduct = rawId.startsWith('PROD:');
     final cleanId = isProduct ? rawId.replaceFirst('PROD:', '') : rawId;
-    final template = !isProduct
-        ? provider.templates.where((item) => item.id == cleanId).firstOrNull : null;
-    final product = isProduct
-        ? provider.products.where((item) => item.id == cleanId).firstOrNull : null;
-    final name = template?.name ?? product?.name ?? 'Неизвестно';
+    final template = !isProduct ? provider.templates.where((item) => item.id == cleanId).firstOrNull : null;
+    final product = isProduct ? provider.products.where((item) => item.id == cleanId).firstOrNull : null;
+    final name = template?.name ?? product?.name ?? 'Неизвестное блюдо';
     final accent = _mealColor(widget.mealType);
     final isEaten = meal.isCompleted && meal.note != 'Пропущено';
     final isSkipped = meal.note == 'Пропущено';
     final excluded = widget.excludedIngredientIds;
     final kcal = _currentPlanMealCalories(provider, meal, excluded);
     final portions = meal.portions ?? 1.0;
-    final portionLabel = isProduct
-        ? '${(portions * 100).round()} г'
-        : '${portions.toStringAsFixed(portions % 1 == 0 ? 0 : 1)} порц.';
+    final portionLabel = isProduct ? '${(portions * 100).round()} г' : '${portions.toStringAsFixed(portions % 1 == 0 ? 0 : 1)} порц.';
     final ingredientCount = template?.items.length ?? 0;
     final activeIngredientCount = (ingredientCount - excluded.length).clamp(0, ingredientCount);
-    final canEdit = !isSkipped;
-
     double protein = 0, fat = 0, carbs = 0;
     if (isProduct && product != null) {
-      protein = product.protein * portions;
-      fat = product.fat * portions;
-      carbs = product.carbs * portions;
+      protein = product.protein * portions; fat = product.fat * portions; carbs = product.carbs * portions;
     } else if (template != null) {
       for (var i = 0; i < template.items.length; i++) {
         if (excluded.contains('idx_$i')) continue;
         final item = template.items[i];
-        final food = provider.products.where((p) =>
-        _foodKey(p.name) == _foodKey(item.name.toString())).firstOrNull;
+        final food = provider.products.where((p) => _foodKey(p.name) == _foodKey(item.name.toString())).firstOrNull;
         if (food == null) continue;
         final factor = (item.grams as num).toDouble() * portions / 100.0;
-        protein += food.protein * factor;
-        fat += food.fat * factor;
-        carbs += food.carbs * factor;
+        protein += food.protein * factor; fat += food.fat * factor; carbs += food.carbs * factor;
       }
     }
     final macroTotal = protein + fat + carbs;
     final pShare = macroTotal > 0 ? protein / macroTotal : 1 / 3;
     final fShare = macroTotal > 0 ? fat / macroTotal : 1 / 3;
     final cShare = macroTotal > 0 ? carbs / macroTotal : 1 / 3;
+    final emoji = isProduct ? (product?.categoryEmoji ?? '🥑') : '🍽️';
 
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.fromLTRB(13, 14, 12, 12),
-      decoration: BoxDecoration(
-        color: _T.bg.withValues(alpha: 0.56),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isEaten
-            ? _T.mint.withValues(alpha: 0.27) : _T.border.withValues(alpha: 0.9)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 17),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 43, height: 43,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [accent.withValues(alpha: 0.25), accent.withValues(alpha: 0.055)]),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: accent.withValues(alpha: 0.28)),
-            ),
-            alignment: Alignment.center,
-            child: Text(isProduct ? (product?.categoryEmoji ?? '🍎') : '🍱',
-                style: const TextStyle(fontSize: 22)),
-          ),
+          Container(width: 56, height: 62, decoration: BoxDecoration(color: accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(18)), alignment: Alignment.center, child: Text(emoji, style: const TextStyle(fontSize: 28))),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: _display(size: 16, weight: FontWeight.w700,
-                    color: isSkipped ? _T.faint : _T.white, height: 1.08).copyWith(
-                    decoration: isSkipped ? TextDecoration.lineThrough : null)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 4, children: [
-              _miniTag(portionLabel, _T.muted, _T.surface3),
-              if (isSkipped)
-                _miniTag('пропущено', _T.pink, _T.pink.withValues(alpha: 0.13))
-              else if (isEaten)
-                _miniTag('в дневнике', _T.mint, _T.mint.withValues(alpha: 0.13))
-              else
-                _miniTag(isProduct ? 'продукт' : 'блюдо', _T.muted, _T.surface3),
+            Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: _display(size: 16, color: isSkipped ? _T.faint : _T.ink, weight: FontWeight.w700, height: 1.12, spacing: -.45).copyWith(decoration: isSkipped ? TextDecoration.lineThrough : null)),
+            const SizedBox(height: 5),
+            Row(children: [
+              Text(portionLabel, style: _body(size: 10, color: _T.muted, weight: FontWeight.w600)),
+              const SizedBox(width: 7),
+              if (isEaten) _miniTag('В ДНЕВНИКЕ', _T.mint, _T.limeSoft)
+              else if (isSkipped) _miniTag('ПРОПУЩЕНО', _T.pink, const Color(0xFFF7E8E8))
+              else _miniTag(isProduct ? 'ПРОДУКТ' : 'РЕЦЕПТ', _T.muted, _T.surface3),
             ]),
           ])),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${kcal.round()}', style: _display(size: 26, weight: FontWeight.w800,
-                color: isSkipped ? _T.faint : _T.lime, height: 0.95)),
-            Text('ККАЛ', style: _mono(size: 7, color: _T.muted, spacing: 1.1)),
+            Text('${kcal.round()}', style: _display(size: 24, color: isSkipped ? _T.faint : _T.ink, weight: FontWeight.w800, height: .95, spacing: -1)),
+            Text('ККАЛ', style: _mono(size: 7, color: _T.muted, spacing: .8)),
           ]),
+          const SizedBox(width: 5),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _checkButton(isEaten, isSkipped),
+              const SizedBox(height: 3),
+              SizedBox(
+                width: 33,
+                height: 30,
+                child: PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 35, minHeight: 35),
+                  icon: const Icon(Icons.more_horiz_rounded, color: _T.muted, size: 20),
+                  color: _T.surface,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  itemBuilder: (_) => [
+                    if (!isEaten && !isSkipped) _menuItem('eat', Icons.check_circle_outline_rounded, _T.mint, 'Отметить как съеденное'),
+                    if (!isSkipped) _menuItem('edit', Icons.edit_outlined, _T.blue, 'Изменить блюдо'),
+                    if (!isEaten && !isSkipped) _menuItem('skip', Icons.block_outlined, _T.orange, 'Пропустить'),
+                    const PopupMenuDivider(height: 1),
+                    _menuItem('delete', Icons.delete_outline_rounded, _T.pink, 'Удалить блюдо'),
+                  ],
+                  onSelected: _onMenuSelected,
+                ),
+              ),
+            ],
+          ),
         ]),
-        const SizedBox(height: 15),
+        const SizedBox(height: 12),
         Row(children: [
-          Text('MACRO SPECTRUM', style: _mono(size: 7, color: _T.muted, spacing: 1.0)),
-          const Spacer(),
-          _macroValue('Б', protein, _T.lime),
-          const SizedBox(width: 10),
-          _macroValue('Ж', fat, _T.orange),
-          const SizedBox(width: 10),
+          _macroValue('Б', protein, _T.mint), const SizedBox(width: 13),
+          _macroValue('Ж', fat, _T.orange), const SizedBox(width: 13),
           _macroValue('У', carbs, _T.blue),
         ]),
         const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(
-          height: 7,
-          child: Row(children: [
-            Expanded(flex: (pShare * 1000).round().clamp(1, 1000), child: Container(color: _T.lime)),
-            Expanded(flex: (fShare * 1000).round().clamp(1, 1000), child: Container(color: _T.orange)),
-            Expanded(flex: (cShare * 1000).round().clamp(1, 1000), child: Container(color: _T.blue)),
-          ]),
-        )),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Text(isSkipped ? 'ПРИЁМ ПРОПУЩЕН' : isEaten ? 'УЖЕ ДОБАВЛЕНО В ДНЕВНИК' : 'ЗАПЛАНИРОВАНО',
-              style: _mono(size: 7, color: isSkipped ? _T.pink : isEaten ? _T.mint : _T.muted, spacing: 0.55))),
-          _checkButton(isEaten, isSkipped),
-          if (canEdit)
-            IconButton(
-              tooltip: 'Изменить блюдо', visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-              padding: EdgeInsets.zero,
-              onPressed: () { HapticFeedback.selectionClick(); widget.onEdit(); },
-              icon: const Icon(Icons.tune_rounded, size: 17, color: _T.muted),
-            ),
-          PopupMenuButton<String>(
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 35, minHeight: 35),
-            icon: const Icon(Icons.more_horiz_rounded, color: _T.muted, size: 20),
-            color: _T.surface2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            itemBuilder: (_) => [
-              if (!isEaten && !isSkipped) _menuItem('eat', Icons.check_circle_outline_rounded, _T.lime, 'Отметить как съеденное'),
-              if (!isSkipped) _menuItem('edit', Icons.edit_outlined, _T.blue, 'Изменить блюдо'),
-              if (!isEaten && !isSkipped) _menuItem('skip', Icons.block_outlined, _T.orange, 'Пропустить'),
-              const PopupMenuDivider(height: 1),
-              _menuItem('delete', Icons.delete_outline_rounded, _T.pink, 'Удалить блюдо'),
-            ],
-            onSelected: _onMenuSelected,
-          ),
-        ]),
+        ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(height: 4, child: Row(children: [
+          Expanded(flex: (pShare * 1000).round().clamp(1, 1000), child: Container(color: _T.mint)),
+          Expanded(flex: (fShare * 1000).round().clamp(1, 1000), child: Container(color: _T.orange)),
+          Expanded(flex: (cShare * 1000).round().clamp(1, 1000), child: Container(color: _T.blue)),
+        ]))),
         if (template != null && ingredientCount > 0) ...[
           const SizedBox(height: 7),
-          InkWell(
-            onTap: () { HapticFeedback.selectionClick(); setState(() => _ingredientsExpanded = !_ingredientsExpanded); },
-            borderRadius: BorderRadius.circular(9),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(children: [
-                Icon(Icons.restaurant_menu_rounded, size: 14, color: accent),
-                const SizedBox(width: 8),
-                Text('СОСТАВ', style: _mono(size: 8, color: _T.text, spacing: 0.8)),
-                const SizedBox(width: 7),
-                Text('$activeIngredientCount / $ingredientCount', style: _mono(size: 8, color: _T.muted)),
-                const Spacer(),
-                Text(_ingredientsExpanded ? 'СВЕРНУТЬ' : 'РАСКРЫТЬ',
-                    style: _mono(size: 7, color: accent, spacing: 0.7)),
-                AnimatedRotation(turns: _ingredientsExpanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: accent)),
-              ]),
-            ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: _ingredientsExpanded
-                ? _ingredientsList(template, isEaten, isSkipped)
-                : const SizedBox(width: double.infinity),
-          ),
+          InkWell(onTap: () { HapticFeedback.selectionClick(); setState(() => _ingredientsExpanded = !_ingredientsExpanded); }, child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(children: [
+            Icon(Icons.list_alt_rounded, size: 14, color: accent), const SizedBox(width: 7),
+            Text('СОСТАВ', style: _mono(size: 8, color: _T.text, spacing: .8)), const SizedBox(width: 6),
+            Text('$activeIngredientCount / $ingredientCount', style: _body(size: 9, color: _T.muted)), const Spacer(),
+            Text(_ingredientsExpanded ? 'СКРЫТЬ' : 'ПОКАЗАТЬ', style: _mono(size: 7, color: _T.limeDark, spacing: .6)),
+            AnimatedRotation(turns: _ingredientsExpanded ? .5 : 0, duration: const Duration(milliseconds: 180), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: _T.muted)),
+          ]))),
+          AnimatedSize(duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic, alignment: Alignment.topCenter, child: _ingredientsExpanded ? _ingredientsList(template, isEaten, isSkipped) : const SizedBox(width: double.infinity)),
         ],
+        Container(height: 1, color: _T.border),
       ]),
     );
   }
+
+
 
   Widget _miniTag(String label, Color color, Color background) {
     return Container(
@@ -4428,33 +3999,14 @@ class _MealItemCardState extends State<_MealItemCard> {
         .where((entry) => entry.mealType == widget.mealType)
         .toList();
     final entries = _entriesForThisMeal(template, allEntries);
-    return Container(
-      margin: const EdgeInsets.only(left: 49, bottom: 10),
-      padding: const EdgeInsets.fromLTRB(11, 4, 8, 6),
-      decoration: _insetDecoration(radius: 12),
+    return Padding(
+      padding: const EdgeInsets.only(left: 5, bottom: 8),
       child: Column(
         children: [
           for (var i = 0; i < template.items.length; i++) ...[
             if (i > 0) Container(height: 1, color: _T.border),
             _ingredientRow(template.items[i], i, entries, isEaten, isSkipped),
           ],
-          if (!isSkipped)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: widget.onEdit,
-                icon: const Icon(Icons.tune_rounded, size: 13, color: _T.lime),
-                label: Text('Настроить состав',
-                    style: _body(
-                        size: 10, color: _T.lime, weight: FontWeight.w700)),
-                style: TextButton.styleFrom(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -4600,7 +4152,7 @@ class _MealItemCardState extends State<_MealItemCard> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: _T.surface2,
+        backgroundColor: _T.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -5087,7 +4639,7 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
                             hintText: 'Поиск продукта или рецепта...',
                             hintStyle: _body(size: 12, color: _T.faint),
                             prefixIcon: const Icon(Icons.search_rounded,
-                                color: _T.lime, size: 20),
+                                color: _T.limeDark, size: 20),
                             border: InputBorder.none,
                             contentPadding:
                             const EdgeInsets.symmetric(vertical: 16),
@@ -5346,7 +4898,7 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
               keyboardType:
               const TextInputType.numberWithOptions(decimal: true),
               cursorColor: _T.lime,
-              style: _display(size: 34, color: _T.lime),
+              style: _display(size: 34, color: _T.limeDark),
               decoration: InputDecoration(
                 hintText: '100',
                 hintStyle: _display(size: 34, color: _T.faint),
@@ -5362,7 +4914,7 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
               },
             ),
           ),
-          Text('GRAMS', style: _mono(size: 11, color: _T.lime)),
+          Text('GRAMS', style: _mono(size: 11, color: _T.limeDark)),
         ],
       ),
     );
@@ -5440,7 +4992,7 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
                         style: _body(
                           size: 12,
                           weight: FontWeight.w700,
-                          color: excluded ? _T.faint : _T.white,
+                          color: excluded ? _T.faint : _T.ink,
                         ).copyWith(
                           decoration:
                           excluded ? TextDecoration.lineThrough : null,
@@ -5489,18 +5041,18 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('NUTRITION PREVIEW',
-              style: _mono(size: 9, color: _T.lime, spacing: 1.4)),
+              style: _mono(size: 9, color: _T.limeDark, spacing: 1.4)),
           const SizedBox(height: 13),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text('${calories.round()}',
                   style: _display(
-                      size: 44, color: _T.lime, weight: FontWeight.w800)),
+                      size: 44, color: _T.limeDark, weight: FontWeight.w800)),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('KCAL', style: _mono(size: 10, color: _T.lime)),
+                child: Text('KCAL', style: _mono(size: 10, color: _T.limeDark)),
               ),
             ],
           ),
@@ -5523,7 +5075,7 @@ class _FoodLibrarySheetState extends State<_FoodLibrarySheet> {
         children: [
           Text(label, style: _display(size: 16, color: color)),
           const SizedBox(width: 6),
-          Text('${value}г', style: _mono(size: 10, color: _T.white)),
+          Text('${value}г', style: _mono(size: 10, color: _T.ink)),
         ],
       ),
     );
@@ -5699,59 +5251,8 @@ class _FoodItemTile extends StatelessWidget {
 
 class _PageBackdrop extends StatelessWidget {
   const _PageBackdrop();
-
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_T.bgTop, _T.bg, _T.bgBottom],
-          stops: [0, 0.45, 1],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -150,
-            right: -120,
-            child: _orb(_T.lime, 360, 0.11),
-          ),
-          Positioned(
-            top: 430,
-            left: -170,
-            child: _orb(_T.cyan, 330, 0.075),
-          ),
-          Positioned(
-            bottom: -140,
-            right: -90,
-            child: _orb(_T.purple, 320, 0.07),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _orb(Color color, double size, double alpha) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: alpha * 0.25),
-              Colors.transparent,
-            ],
-            stops: const [0, 0.5, 1],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const ColoredBox(color: _T.bg);
 }
 
 class _GradientBar extends StatelessWidget {
@@ -5876,7 +5377,7 @@ class _PickerTextButton extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       ),
-      child: Text(label, style: _mono(color: _T.lime, size: 10)),
+      child: Text(label, style: _mono(color: _T.limeDark, size: 10)),
     );
   }
 }
@@ -5902,7 +5403,7 @@ class _PickerCloseButton extends StatelessWidget {
             const LinearGradient(colors: [_T.surface3, _T.surface2]),
             border: Border.all(color: _T.borderLight),
           ),
-          child: const Icon(Icons.close_rounded, size: 19, color: _T.white),
+          child: const Icon(Icons.close_rounded, size: 19, color: _T.ink),
         ),
       ),
     );
@@ -5950,9 +5451,10 @@ class _ValueChip extends StatelessWidget {
             style: _body(
               size: 12,
               weight: FontWeight.w700,
-              color: selected ? _T.bg : _T.white,
+              color: selected ? _T.bg : _T.ink,
             )),
       ),
     );
   }
 }
+

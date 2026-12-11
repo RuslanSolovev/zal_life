@@ -315,65 +315,54 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   Widget _buildHero(_R r, Color accent) {
     final hasImage = widget.exercise.imageUrl != null &&
         widget.exercise.imageUrl!.isNotEmpty;
-
     final topInset = MediaQuery.of(context).padding.top;
+    final heroSize = r.s(244);
 
-    return SizedBox(
-      height: r.s(410) + topInset,
+    return Container(
+      height: r.s(470) + topInset,
       width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF17251C),
+            Color(0xFF101812),
+            _Zal.canvas,
+          ],
+          stops: [0, .56, 1],
+        ),
+      ),
       child: Stack(
-        fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
-          if (hasImage)
-            _AppImage(
-              path: widget.exercise.imageUrl,
-              fit: BoxFit.cover,
-              fallback: _heroFallback(accent, r),
-            )
-          else
-            _heroFallback(accent, r),
-
-          // Cinematic gradient: status bar remains readable.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, .18, .42, .68, 1],
-                  colors: [
-                    Colors.black.withOpacity(.55),
-                    Colors.black.withOpacity(.12),
-                    Colors.transparent,
-                    Colors.black.withOpacity(.48),
-                    Colors.black.withOpacity(.94),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Subtle side vignette.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Colors.black.withOpacity(.20),
-                    Colors.transparent,
-                    Colors.black.withOpacity(.12),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Brand mark below the status bar.
+          // Large, quiet radial light behind the circular exercise image.
           Positioned(
-            top: topInset + r.s(17),
-            left: r.s(22),
+            top: topInset + r.s(20),
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: r.s(310),
+                height: r.s(310),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withOpacity(.22),
+                      accent.withOpacity(.07),
+                      Colors.transparent,
+                    ],
+                    stops: const [0, .58, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: topInset + r.s(15),
+            left: r.s(21),
             child: Row(
               children: [
                 Container(
@@ -396,50 +385,99 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   'ZAL / MOVEMENT LIBRARY',
                   style: _body(
                     size: r.fs(9),
-                    color: Colors.white.withOpacity(.88),
+                    color: Colors.white.withOpacity(.78),
                     weight: FontWeight.w800,
-                    spacing: 1.6,
+                    spacing: 1.5,
                   ),
                 ),
               ],
             ),
           ),
 
-          // Top-right editorial label.
           Positioned(
-            top: topInset + r.s(12),
-            right: r.s(20),
+            top: topInset + r.s(10),
+            right: r.s(19),
             child: Container(
               padding: EdgeInsets.symmetric(
                 horizontal: r.s(10),
                 vertical: r.s(7),
               ),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(.25),
+                color: Colors.white.withOpacity(.055),
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
-                  color: Colors.white.withOpacity(.25),
+                  color: Colors.white.withOpacity(.13),
                 ),
               ),
               child: Text(
                 '01 / 01',
-                style: _mono(
-                  size: r.fs(9),
-                  color: Colors.white,
+                style: _mono(size: r.fs(9), color: Colors.white),
+              ),
+            ),
+          ),
+
+          // Circular photo with two fine rings and a soft colored halo.
+          Positioned(
+            top: topInset + r.s(54),
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: heroSize + r.s(18),
+                height: heroSize + r.s(18),
+                padding: EdgeInsets.all(r.s(8)),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(.025),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(.13),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withOpacity(.13),
+                      blurRadius: 35,
+                      spreadRadius: 3,
+                    ),
+                    const BoxShadow(
+                      color: Colors.black54,
+                      blurRadius: 28,
+                      offset: Offset(0, 15),
+                    ),
+                  ],
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: accent.withOpacity(.55),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: hasImage
+                        ? _AppImage(
+                      path: widget.exercise.imageUrl,
+                      fit: BoxFit.cover,
+                      fallback: _heroFallback(accent, r),
+                    )
+                        : _heroFallback(accent, r),
+                  ),
                 ),
               ),
             ),
           ),
 
-          // Bottom exercise identity.
           Positioned(
-            left: r.s(23),
-            right: r.s(23),
-            bottom: r.s(27),
+            left: r.s(22),
+            right: r.s(22),
+            bottom: r.s(24),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Wrap(
+                  alignment: WrapAlignment.center,
                   spacing: r.s(7),
                   runSpacing: r.s(7),
                   children: [
@@ -455,38 +493,49 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                       _heroTag('✦ МОЁ УПРАЖНЕНИЕ', r, lime: true),
                   ],
                 ),
-                SizedBox(height: r.s(16)),
+                SizedBox(height: r.s(12)),
                 Text(
                   widget.exercise.name,
                   maxLines: 2,
+                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: _display(
-                    size: r.fs(37),
+                    size: r.fs(31),
                     color: Colors.white,
                     weight: FontWeight.w900,
-                    height: 1.0,
-                    spacing: -1.6,
+                    height: 1.02,
+                    spacing: -1.25,
                   ),
                 ),
-                SizedBox(height: r.s(12)),
+                SizedBox(height: r.s(9)),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      width: r.s(29),
+                      width: r.s(23),
                       height: 2,
                       decoration: BoxDecoration(
                         color: _Zal.lime,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    SizedBox(width: r.s(9)),
+                    SizedBox(width: r.s(8)),
                     Text(
                       'TRAIN WITH INTENTION',
                       style: _body(
-                        size: r.fs(9),
-                        color: Colors.white.withOpacity(.78),
+                        size: r.fs(8),
+                        color: Colors.white.withOpacity(.62),
                         weight: FontWeight.w800,
-                        spacing: 1.8,
+                        spacing: 1.6,
+                      ),
+                    ),
+                    SizedBox(width: r.s(8)),
+                    Container(
+                      width: r.s(23),
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: _Zal.lime,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                   ],
@@ -501,25 +550,31 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
   Widget _heroFallback(Color accent, _R r) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(accent, _Zal.forest, .25) ?? accent,
-            _Zal.forestDeep,
-            _Zal.canvas,
-          ],
-        ),
-      ),
-      child: Center(
-        child: Text(
-          widget.exercise.exerciseType.emoji,
-          style: TextStyle(
-            fontSize: r.fs(110),
-            color: Colors.white.withOpacity(.18),
+      color: _Zal.forestDeep,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  accent.withOpacity(.34),
+                  _Zal.forest,
+                  _Zal.forestDeep,
+                ],
+              ),
+            ),
+            child: const SizedBox.expand(),
           ),
-        ),
+          Text(
+            widget.exercise.exerciseType.emoji,
+            style: TextStyle(
+              fontSize: r.fs(86),
+              color: Colors.white.withOpacity(.35),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -620,7 +675,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 ),
                 decoration: BoxDecoration(
                   color: _Zal.surface,
-                  borderRadius: BorderRadius.circular(r.s(12)),
+                  borderRadius: BorderRadius.circular(30),
                   border: Border.all(color: _Zal.line),
                 ),
                 child: Row(
@@ -783,7 +838,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           height: r.s(32),
                           decoration: BoxDecoration(
                             color: _Zal.lime.withOpacity(.13),
-                            borderRadius: BorderRadius.circular(r.s(10)),
+                            shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.emoji_events_rounded,
@@ -2343,8 +2398,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           ),
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(r.s(12)),
+              ClipOval(
                 child: SizedBox(
                   width: r.s(60),
                   height: r.s(60),

@@ -1,10 +1,13 @@
+
 // features/fitness/database/ui/screens/program_view_screen.dart
 //
 // ZAL LIFE — EDITORIAL DARK REDESIGN
-// — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// Borderless edition:
+// — Без рамок и контуров.
+// — Разделение элементов через цвет, геометрию и отступы.
+// — Сохранена функциональность исходного экрана.
 // ═══════════════════════════════════════════════════════════════════
+
 import 'dart:io';
 import 'dart:ui' show FontFeature;
 
@@ -23,8 +26,9 @@ import 'program_builder_screen.dart';
 import 'active_program_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+// DESIGN SYSTEM
 // ═══════════════════════════════════════════════════════════════════
+
 class _Zal {
   static const canvas = Color(0xFF090C0B);
   static const paper = Color(0xFF141A17);
@@ -48,32 +52,53 @@ class _Zal {
 
 class _T {
   static TextStyle title1 = GoogleFonts.manrope(
-      fontSize: 24,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.8,
-      color: _Zal.ink);
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.8,
+    color: _Zal.ink,
+  );
+
   static TextStyle title2 = GoogleFonts.manrope(
-      fontSize: 20,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.6,
-      color: _Zal.ink);
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.6,
+    color: _Zal.ink,
+  );
+
   static TextStyle headline = GoogleFonts.manrope(
-      fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    color: _Zal.ink,
+  );
+
   static TextStyle body = GoogleFonts.inter(
-      fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: _Zal.muted,
+  );
+
   static TextStyle caption = GoogleFonts.inter(
-      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: _Zal.muted,
+  );
+
   static TextStyle overline = GoogleFonts.inter(
-      fontSize: 10,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.4,
-      color: _Zal.muted);
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.4,
+    color: _Zal.muted,
+  );
+
   static TextStyle number = GoogleFonts.manrope(
-      fontWeight: FontWeight.w800,
-      fontFeatures: const [FontFeature.tabularFigures()]);
+    fontWeight: FontWeight.w800,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
 
-// ==================== SCREEN ====================
+// ═══════════════════════════════════════════════════════════════════
+// SCREEN
+// ═══════════════════════════════════════════════════════════════════
 
 class ProgramViewScreen extends StatefulWidget {
   final WorkoutProgram program;
@@ -97,11 +122,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
   @override
   void initState() {
     super.initState();
+
     _tabController = TabController(length: 2, vsync: this);
 
     if (widget.program.type == ProgramType.weekly) {
       _selectedDayIndex = DateTime.now().weekday - 1;
-      if (_selectedDayIndex < 0) _selectedDayIndex = 0;
+
+      if (_selectedDayIndex < 0) {
+        _selectedDayIndex = 0;
+      }
     }
   }
 
@@ -111,15 +140,23 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     super.dispose();
   }
 
-  Widget _buildExThumb(String? url,
-      {required double size,
+  // ═════════════════════════════════════════════════════════════════
+  // EXERCISE THUMBNAIL
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildExThumb(
+      String? url, {
+        required double size,
         required double radius,
         required Color accent,
-        required String fallbackEmoji}) {
+        required String fallbackEmoji,
+      }) {
     final hasImage = url != null && url.isNotEmpty;
 
-    final Widget fallback =
-    Text(fallbackEmoji, style: TextStyle(fontSize: size * 0.50));
+    final Widget fallback = Text(
+      fallbackEmoji,
+      style: TextStyle(fontSize: size * 0.50),
+    );
 
     return Container(
       width: size,
@@ -127,50 +164,65 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       decoration: BoxDecoration(
         color: _Zal.forest2,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: _Zal.line),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       child: hasImage
           ? (url!.startsWith('assets/')
-          ? Image.asset(url,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback)
+          ? Image.asset(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      )
           : url.startsWith('http')
           ? CachedNetworkImage(
-          imageUrl: url,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          placeholder: (_, __) => Container(color: _Zal.forest2),
-          errorWidget: (_, __, ___) => fallback)
-          : Image.file(File(url),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback))
+        imageUrl: url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: (_, __) =>
+            Container(color: _Zal.forest2),
+        errorWidget: (_, __, ___) => fallback,
+      )
+          : Image.file(
+        File(url),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      ))
           : fallback,
     );
   }
+
+  // ═════════════════════════════════════════════════════════════════
+  // BUILD
+  // ═════════════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
 
     WorkoutProgram program;
+
     try {
-      program = provider.programs.firstWhere((p) => p.id == widget.program.id);
+      program = provider.programs.firstWhere(
+            (p) => p.id == widget.program.id,
+      );
     } catch (_) {
       program = widget.program;
     }
 
-    final sessionForProgram =
-    provider.sessions.where((s) => s.programId == program.id).toList();
+    final sessionForProgram = provider.sessions
+        .where((s) => s.programId == program.id)
+        .toList();
+
     final activeSession = sessionForProgram
         .where((s) => s.status == ProgramSessionStatus.active)
         .firstOrNull;
+
     final isProgramActive = activeSession != null;
 
     return Scaffold(
@@ -200,11 +252,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // APP BAR
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildAppBar(
-      WorkoutProgram program, FitnessProvider provider, bool isProgramActive) {
+      WorkoutProgram program,
+      FitnessProvider provider,
+      bool isProgramActive,
+      ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
       child: Row(
@@ -214,12 +270,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             child: Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.chevron_left_rounded,
-                  color: _Zal.ink, size: 22),
+              decoration: const BoxDecoration(
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.chevron_left_rounded,
+                color: _Zal.ink,
+                size: 22,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -233,9 +292,11 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                       width: 14,
                       height: 2,
                       decoration: BoxDecoration(
-                          color:
-                          isProgramActive ? _Zal.limeDark : _Zal.muted,
-                          borderRadius: BorderRadius.circular(1)),
+                        color: isProgramActive
+                            ? _Zal.limeDark
+                            : _Zal.muted,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -243,40 +304,50 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                           ? 'АКТИВНАЯ ПРОГРАММА'
                           : 'ПРОГРАММА',
                       style: _T.overline.copyWith(
-                          color:
-                          isProgramActive ? _Zal.limeDark : _Zal.muted,
-                          fontSize: 9),
+                        color: isProgramActive
+                            ? _Zal.limeDark
+                            : _Zal.muted,
+                        fontSize: 9,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(program.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _T.title2),
+                Text(
+                  program.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _T.title2,
+                ),
               ],
             ),
           ),
           GestureDetector(
             onTap: () {
               Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ChangeNotifierProvider.value(
-                      value: provider,
-                      child: ProgramBuilderScreen(existingProgram: program),
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChangeNotifierProvider.value(
+                    value: provider,
+                    child: ProgramBuilderScreen(
+                      existingProgram: program,
                     ),
-                  ));
+                  ),
+                ),
+              );
             },
             child: Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.edit_rounded,
-                  color: _Zal.peach, size: 18),
+              decoration: const BoxDecoration(
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.edit_rounded,
+                color: _Zal.peach,
+                size: 18,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -285,12 +356,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             child: Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.delete_outline_rounded,
-                  color: _Zal.rose, size: 18),
+              decoration: const BoxDecoration(
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: _Zal.rose,
+                size: 18,
+              ),
             ),
           ),
         ],
@@ -298,13 +372,16 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // PROGRAM HEADER
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildProgramHeader(
-      WorkoutProgram program, ProgramSession? activeSession) {
-    final hasBg =
-        program.backgroundImage != null && program.backgroundImage!.isNotEmpty;
+      WorkoutProgram program,
+      ProgramSession? activeSession,
+      ) {
+    final hasBg = program.backgroundImage != null &&
+        program.backgroundImage!.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 8, 18, 16),
@@ -312,7 +389,6 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       decoration: BoxDecoration(
         color: _Zal.paper,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _Zal.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -320,12 +396,16 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         children: [
           if (hasBg)
             program.backgroundImage!.startsWith('assets/')
-                ? Image.asset(program.backgroundImage!, fit: BoxFit.cover)
+                ? Image.asset(
+              program.backgroundImage!,
+              fit: BoxFit.cover,
+            )
                 : CachedNetworkImage(
-                imageUrl: program.backgroundImage!,
-                fit: BoxFit.cover,
-                errorWidget: (_, __, ___) =>
-                    Container(color: _Zal.forest2)),
+              imageUrl: program.backgroundImage!,
+              fit: BoxFit.cover,
+              errorWidget: (_, __, ___) =>
+                  Container(color: _Zal.forest2),
+            ),
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -333,7 +413,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                 end: Alignment.bottomCenter,
                 colors: [
                   Colors.transparent,
-                  Colors.black.withOpacity(0.85)
+                  Colors.black.withOpacity(0.85),
                 ],
                 stops: const [0.3, 1.0],
               ),
@@ -348,36 +428,47 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                 Row(
                   children: [
                     _buildInfoPill(
-                        program.type.displayName,
-                        hasBg ? Colors.white : _Zal.ink,
-                        hasBg
-                            ? Colors.white.withOpacity(0.15)
-                            : _Zal.forest2),
+                      program.type.displayName,
+                      hasBg ? Colors.white : _Zal.ink,
+                      hasBg
+                          ? Colors.white.withOpacity(0.15)
+                          : _Zal.forest2,
+                    ),
                     const SizedBox(width: 6),
                     _buildInfoPill(
-                        '${program.days.length} дней',
-                        hasBg ? Colors.white : _Zal.ink,
-                        hasBg
-                            ? Colors.white.withOpacity(0.15)
-                            : _Zal.forest2),
+                      '${program.days.length} дней',
+                      hasBg ? Colors.white : _Zal.ink,
+                      hasBg
+                          ? Colors.white.withOpacity(0.15)
+                          : _Zal.forest2,
+                    ),
                     const Spacer(),
                     if (activeSession != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                            color: _Zal.limeDark,
-                            borderRadius: BorderRadius.circular(10)),
+                          color: _Zal.limeDark,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.local_fire_department_rounded,
-                                color: _Zal.forest, size: 12),
+                            const Icon(
+                              Icons.local_fire_department_rounded,
+                              color: _Zal.forest,
+                              size: 12,
+                            ),
                             const SizedBox(width: 4),
                             Text(
-                                '${(activeSession.progressPercent * 100).toInt()}%',
-                                style: _T.number.copyWith(
-                                    color: _Zal.forest, fontSize: 11)),
+                              '${(activeSession.progressPercent * 100).toInt()}%',
+                              style: _T.number.copyWith(
+                                color: _Zal.forest,
+                                fontSize: 11,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -390,10 +481,11 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: _T.body.copyWith(
-                        color: hasBg
-                            ? Colors.white.withOpacity(0.85)
-                            : _Zal.muted,
-                        fontSize: 13),
+                      color: hasBg
+                          ? Colors.white.withOpacity(0.85)
+                          : _Zal.muted,
+                      fontSize: 13,
+                    ),
                   ),
               ],
             ),
@@ -403,57 +495,84 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _buildInfoPill(String label, Color textColor, Color bgColor) {
+  Widget _buildInfoPill(
+      String label,
+      Color textColor,
+      Color bgColor,
+      ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 6,
+      ),
       decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white.withOpacity(0.1))),
-      child: Text(label,
-          style: _T.caption.copyWith(
-              color: textColor,
-              fontSize: 10,
-              fontWeight: FontWeight.w700)),
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: _T.caption.copyWith(
+          color: textColor,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // TAB BAR
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildTabBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-            color: _Zal.paper,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _Zal.line)),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: TabBar(
           controller: _tabController,
           labelColor: _Zal.forest,
           unselectedLabelColor: _Zal.muted,
           indicator: BoxDecoration(
-              color: _Zal.lime, borderRadius: BorderRadius.circular(12)),
+            color: _Zal.lime,
+            borderRadius: BorderRadius.circular(12),
+          ),
           indicatorSize: TabBarIndicatorSize.tab,
           dividerColor: Colors.transparent,
-          labelStyle:
-          _T.caption.copyWith(fontWeight: FontWeight.w800, color: _Zal.forest),
-          unselectedLabelStyle:
-          _T.caption.copyWith(fontWeight: FontWeight.w600),
-          tabs: const [Tab(text: 'ДЕНЬ'), Tab(text: 'ОБЗОР')],
+          labelStyle: _T.caption.copyWith(
+            fontWeight: FontWeight.w800,
+            color: _Zal.forest,
+          ),
+          unselectedLabelStyle: _T.caption.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+          tabs: const [
+            Tab(text: 'ДЕНЬ'),
+            Tab(text: 'ОБЗОР'),
+          ],
         ),
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // DAY VIEW
-  // =====================================================================
-  Widget _buildDayView(WorkoutProgram program, ProgramSession? activeSession) {
-    if (program.days.isEmpty) return _buildEmptyProgram();
-    final day = program.days[_selectedDayIndex.clamp(0, program.days.length - 1)];
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildDayView(
+      WorkoutProgram program,
+      ProgramSession? activeSession,
+      ) {
+    if (program.days.isEmpty) {
+      return _buildEmptyProgram();
+    }
+
+    final day = program.days[
+    _selectedDayIndex.clamp(0, program.days.length - 1)];
 
     return Column(
       children: [
@@ -471,24 +590,34 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                   const SizedBox(height: 22),
                   Row(
                     children: [
-                      Text('Упражнения', style: _T.headline),
+                      Text(
+                        'Упражнения',
+                        style: _T.headline,
+                      ),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                            color: _Zal.forest2,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: _Zal.line)),
-                        child: Text('${day.exercises.length}',
-                            style: _T.number.copyWith(
-                                fontSize: 11, color: _Zal.muted)),
+                          color: _Zal.forest2,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '${day.exercises.length}',
+                          style: _T.number.copyWith(
+                            fontSize: 11,
+                            color: _Zal.muted,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   ...day.exercises.asMap().entries.map(
-                          (e) => _buildExerciseCard(e.value, e.key)),
+                        (e) => _buildExerciseCard(e.value, e.key),
+                  ),
                 ],
                 if (day.notes != null && day.notes!.isNotEmpty) ...[
                   const SizedBox(height: 22),
@@ -504,9 +633,10 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // DAY SELECTOR
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildDaySelector(WorkoutProgram program) {
     final dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     final today = DateTime.now().weekday - 1;
@@ -520,14 +650,20 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         itemBuilder: (context, index) {
           final day = program.days[index];
           final isSelected = index == _selectedDayIndex;
-          final isToday = index == today && program.type == ProgramType.weekly;
+
+          final isToday = index == today &&
+              program.type == ProgramType.weekly;
+
           final hasExercises = day.exercises.isNotEmpty;
+
           final label = program.type == ProgramType.weekly
               ? dayNames[index % 7]
               : 'Д${index + 1}';
 
           return GestureDetector(
-            onTap: () => setState(() => _selectedDayIndex = index),
+            onTap: () {
+              setState(() => _selectedDayIndex = index);
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 56,
@@ -537,33 +673,44 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                     ? _Zal.limeDark.withOpacity(0.15)
                     : _Zal.paper,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: isSelected
-                        ? _Zal.limeDark
-                        : (isToday
-                        ? _Zal.peach.withOpacity(0.4)
-                        : _Zal.line),
-                    width: isSelected ? 1.5 : 1),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(label,
-                      style: _T.number.copyWith(
-                          fontSize: 11,
-                          color: isSelected ? _Zal.limeDark : _Zal.ink)),
+                  Text(
+                    label,
+                    style: _T.number.copyWith(
+                      fontSize: 11,
+                      color: isSelected ? _Zal.limeDark : _Zal.ink,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   if (day.isRestDay)
-                    Icon(Icons.bedtime_rounded,
-                        size: 16,
-                        color: isSelected ? _Zal.limeDark : _Zal.muted)
+                    Icon(
+                      Icons.bedtime_rounded,
+                      size: 16,
+                      color: isSelected ? _Zal.limeDark : _Zal.muted,
+                    )
                   else
-                    Text('${day.exercises.length}',
-                        style: _T.number.copyWith(
-                            fontSize: 16,
-                            color: hasExercises
-                                ? (isSelected ? _Zal.limeDark : _Zal.ink)
-                                : _Zal.muted)),
+                    Text(
+                      '${day.exercises.length}',
+                      style: _T.number.copyWith(
+                        fontSize: 16,
+                        color: hasExercises
+                            ? (isSelected ? _Zal.limeDark : _Zal.ink)
+                            : _Zal.muted,
+                      ),
+                    ),
+                  if (isToday && !isSelected)
+                    Container(
+                      margin: const EdgeInsets.only(top: 3),
+                      width: 4,
+                      height: 4,
+                      decoration: const BoxDecoration(
+                        color: _Zal.peach,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -573,78 +720,116 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // DAY CARD
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildDayCard(WorkoutDay day) {
     final isRest = day.isRestDay;
     final accent = isRest ? _Zal.blue : _Zal.limeDark;
-    final bg = isRest ? _Zal.blue.withOpacity(0.08) : _Zal.forest2;
-    final icon = isRest ? Icons.bedtime_rounded : Icons.fitness_center_rounded;
+    final bg = isRest
+        ? _Zal.blue.withOpacity(0.08)
+        : _Zal.forest2;
+
+    final icon = isRest
+        ? Icons.bedtime_rounded
+        : Icons.fitness_center_rounded;
+
     final title = isRest ? 'Отдых' : 'Тренировка';
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _Zal.line)),
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _Zal.line)),
-            child: Icon(icon, color: accent, size: 24),
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              icon,
+              color: accent,
+              size: 24,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('День ${day.dayNumber}',
-                    style:
-                    _T.number.copyWith(fontSize: 18, color: _Zal.ink)),
+                Text(
+                  'День ${day.dayNumber}',
+                  style: _T.number.copyWith(
+                    fontSize: 18,
+                    color: _Zal.ink,
+                  ),
+                ),
                 const SizedBox(height: 3),
-                Text(title,
-                    style: _T.caption.copyWith(
-                        color: accent, fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: _T.caption.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
           if (!isRest && day.exercises.isNotEmpty)
             Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
               decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: _Zal.line)),
-              child: Text('${day.exercises.length} упр.',
-                  style:
-                  _T.number.copyWith(fontSize: 11, color: _Zal.ink)),
+                color: _Zal.paper,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '${day.exercises.length} упр.',
+                style: _T.number.copyWith(
+                  fontSize: 11,
+                  color: _Zal.ink,
+                ),
+              ),
             ),
         ],
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // EXERCISE CARD
-  // =====================================================================
-  Widget _buildExerciseCard(WorkoutExercise exercise, int index) {
+  // ═════════════════════════════════════════════════════════════════
+
+  Widget _buildExerciseCard(
+      WorkoutExercise exercise,
+      int index,
+      ) {
     final provider = context.read<FitnessProvider>();
+
     final exerciseData = provider.exercises.firstWhere(
-            (e) => e.id == exercise.exerciseId,
-        orElse: () => Exercise(id: '', name: 'Удалено'));
+          (e) => e.id == exercise.exerciseId,
+      orElse: () => Exercise(
+        id: '',
+        name: 'Удалено',
+      ),
+    );
+
     final accent = exerciseData.muscleGroups.isNotEmpty
         ? exerciseData.muscleGroups.first.color
         : _Zal.peach;
+
     final format = FitnessHelpers.resolveFormat(
-        exercise, exerciseData.id.isEmpty ? null : exerciseData);
+      exercise,
+      exerciseData.id.isEmpty ? null : exerciseData,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -652,53 +837,65 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       decoration: BoxDecoration(
         color: _Zal.paper,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('${index + 1}',
-                  style: _T.number.copyWith(
-                      fontSize: 14, color: _Zal.muted)),
+              Text(
+                '${index + 1}',
+                style: _T.number.copyWith(
+                  fontSize: 14,
+                  color: _Zal.muted,
+                ),
+              ),
               const SizedBox(width: 12),
-              _buildExThumb(exerciseData.imageUrl,
-                  size: 42,
-                  radius: 12,
-                  accent: accent,
-                  fallbackEmoji: exerciseData.exerciseType.emoji),
+              _buildExThumb(
+                exerciseData.imageUrl,
+                size: 42,
+                radius: 12,
+                accent: accent,
+                fallbackEmoji: exerciseData.exerciseType.emoji,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exerciseData.name,
-                        style: _T.headline.copyWith(fontSize: 14),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
+                    Text(
+                      exerciseData.name,
+                      style: _T.headline.copyWith(fontSize: 14),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                              color: _Zal.forest2,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: _Zal.line)),
-                          child: Text('${format.emoji} ${format.shortName}',
-                              style: _T.caption.copyWith(fontSize: 10)),
+                            color: _Zal.forest2,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${format.emoji} ${format.shortName}',
+                            style: _T.caption.copyWith(fontSize: 10),
+                          ),
                         ),
                         if (exerciseData.muscleGroups.isNotEmpty) ...[
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                                exerciseData.muscleGroups
-                                    .map((m) => m.displayName)
-                                    .join(' • '),
-                                style: _T.caption.copyWith(fontSize: 10),
-                                overflow: TextOverflow.ellipsis),
+                              exerciseData.muscleGroups
+                                  .map((m) => m.displayName)
+                                  .join(' • '),
+                              style: _T.caption.copyWith(fontSize: 10),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ],
@@ -715,29 +912,38 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             children: exercise.sets.map((set) {
               final displayText =
               FitnessHelpers.formatSetForDisplay(set, format);
+
               return Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: set.isWarmup ? _Zal.peachSoft : _Zal.forest2,
+                  color: set.isWarmup
+                      ? _Zal.peachSoft
+                      : _Zal.forest2,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: set.isWarmup
-                          ? _Zal.peach.withOpacity(0.3)
-                          : _Zal.line),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('П${set.setNumber}',
-                        style: _T.number.copyWith(
-                            fontSize: 10,
-                            color:
-                            set.isWarmup ? _Zal.peach : _Zal.muted)),
+                    Text(
+                      'П${set.setNumber}',
+                      style: _T.number.copyWith(
+                        fontSize: 10,
+                        color: set.isWarmup
+                            ? _Zal.peach
+                            : _Zal.muted,
+                      ),
+                    ),
                     const SizedBox(width: 6),
-                    Text(displayText,
-                        style: _T.number.copyWith(
-                            fontSize: 12, color: _Zal.ink)),
+                    Text(
+                      displayText,
+                      style: _T.number.copyWith(
+                        fontSize: 12,
+                        color: _Zal.ink,
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -748,78 +954,103 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // NOTES CARD
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildNotesCard(String notes) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.line)),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.notes_rounded,
-                  size: 16, color: _Zal.peach),
+              const Icon(
+                Icons.notes_rounded,
+                size: 16,
+                color: _Zal.peach,
+              ),
               const SizedBox(width: 8),
-              Text('Заметки', style: _T.headline.copyWith(fontSize: 14)),
+              Text(
+                'Заметки',
+                style: _T.headline.copyWith(fontSize: 14),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(notes, style: _T.body.copyWith(fontSize: 13)),
+          Text(
+            notes,
+            style: _T.body.copyWith(fontSize: 13),
+          ),
         ],
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // ACTION BUTTONS
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildActionButtons(
-      WorkoutProgram program, WorkoutDay day, ProgramSession? activeSession) {
+      WorkoutProgram program,
+      WorkoutDay day,
+      ProgramSession? activeSession,
+      ) {
     final provider = context.read<FitnessProvider>();
     final hasActiveSession = provider.activeSession != null;
     final isThisProgramActive = activeSession != null;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
-          18, 14, 18, 14 + MediaQuery.of(context).padding.bottom),
+        18,
+        14,
+        18,
+        14 + MediaQuery.of(context).padding.bottom,
+      ),
       decoration: const BoxDecoration(
-          color: _Zal.canvas,
-          border: Border(top: BorderSide(color: _Zal.line))),
+        color: _Zal.canvas,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isThisProgramActive &&
               activeSession.currentDayIndex == _selectedDayIndex)
             _buildPrimaryButton(
-                label: 'НАЧАТЬ ДЕНЬ',
-                icon: Icons.play_arrow_rounded,
-                color: _Zal.lime,
-                onTap: () => _startWorkout(day))
+              label: 'НАЧАТЬ ДЕНЬ',
+              icon: Icons.play_arrow_rounded,
+              color: _Zal.lime,
+              onTap: () => _startWorkout(day),
+            )
           else if (!hasActiveSession && !isThisProgramActive) ...[
             _buildPrimaryButton(
-                label: 'НАЧАТЬ ПРОХОЖДЕНИЕ',
-                icon: Icons.flag_rounded,
-                color: _Zal.peach,
-                textColor: _Zal.ink,
-                onTap: () => _showStartProgramDialog(program, provider)),
+              label: 'НАЧАТЬ ПРОХОЖДЕНИЕ',
+              icon: Icons.flag_rounded,
+              color: _Zal.peach,
+              textColor: _Zal.ink,
+              onTap: () => _showStartProgramDialog(
+                program,
+                provider,
+              ),
+            ),
             const SizedBox(height: 8),
             _buildSecondaryButton(
-                label: 'ПРОСТО ТРЕНИРОВКА',
-                icon: Icons.play_arrow_rounded,
-                onTap: () => _startWorkout(day)),
+              label: 'ПРОСТО ТРЕНИРОВКА',
+              icon: Icons.play_arrow_rounded,
+              onTap: () => _startWorkout(day),
+            ),
           ] else if (hasActiveSession && !isThisProgramActive)
             _buildPrimaryButton(
-                label: 'НАЧАТЬ ТРЕНИРОВКУ',
-                icon: Icons.play_arrow_rounded,
-                color: _Zal.peach,
-                textColor: _Zal.ink,
-                onTap: () => _startWorkout(day))
+              label: 'НАЧАТЬ ТРЕНИРОВКУ',
+              icon: Icons.play_arrow_rounded,
+              color: _Zal.peach,
+              textColor: _Zal.ink,
+              onTap: () => _startWorkout(day),
+            )
           else if (isThisProgramActive)
               _buildPrimaryButton(
                 label: 'К ПРОХОЖДЕНИЮ',
@@ -846,12 +1077,13 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _buildPrimaryButton(
-      {required String label,
-        required IconData icon,
-        required Color color,
-        required VoidCallback onTap,
-        Color textColor = _Zal.forest}) {
+  Widget _buildPrimaryButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    Color textColor = _Zal.forest,
+  }) {
     return SizedBox(
       width: double.infinity,
       height: 54,
@@ -862,16 +1094,26 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         },
         child: Container(
           decoration: BoxDecoration(
-              color: color, borderRadius: BorderRadius.circular(16)),
+            color: color,
+            borderRadius: BorderRadius.circular(16),
+          ),
           alignment: Alignment.center,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: textColor),
+              Icon(
+                icon,
+                size: 20,
+                color: textColor,
+              ),
               const SizedBox(width: 8),
-              Text(label,
-                  style: _T.headline.copyWith(
-                      color: textColor, fontSize: 14)),
+              Text(
+                label,
+                style: _T.headline.copyWith(
+                  color: textColor,
+                  fontSize: 14,
+                ),
+              ),
             ],
           ),
         ),
@@ -879,10 +1121,11 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _buildSecondaryButton(
-      {required String label,
-        required IconData icon,
-        required VoidCallback onTap}) {
+  Widget _buildSecondaryButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return SizedBox(
       width: double.infinity,
       height: 48,
@@ -893,18 +1136,26 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         },
         child: Container(
           decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _Zal.line),
-              color: _Zal.paper),
+            borderRadius: BorderRadius.circular(16),
+            color: _Zal.paper,
+          ),
           alignment: Alignment.center,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 16, color: _Zal.ink),
+              Icon(
+                icon,
+                size: 16,
+                color: _Zal.ink,
+              ),
               const SizedBox(width: 6),
-              Text(label,
-                  style:
-                  _T.headline.copyWith(color: _Zal.ink, fontSize: 12)),
+              Text(
+                label,
+                style: _T.headline.copyWith(
+                  color: _Zal.ink,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
@@ -912,11 +1163,14 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // START PROGRAM SHEET
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   void _showStartProgramDialog(
-      WorkoutProgram program, FitnessProvider provider) {
+      WorkoutProgram program,
+      FitnessProvider provider,
+      ) {
     ProgramDifficulty selectedDifficulty = ProgramDifficulty.standard;
 
     showModalBottomSheet(
@@ -927,9 +1181,11 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         builder: (ctx, setSheetState) => Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           decoration: const BoxDecoration(
-              color: _Zal.canvas,
-              borderRadius:
-              BorderRadius.vertical(top: Radius.circular(28))),
+            color: _Zal.canvas,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
+          ),
           child: SafeArea(
             top: false,
             child: Column(
@@ -937,56 +1193,78 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
-                    child: Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                            color: _Zal.line,
-                            borderRadius: BorderRadius.circular(2)))),
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: _Zal.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 20),
-                Text('Режим прохождения', style: _T.title2),
+                Text(
+                  'Режим прохождения',
+                  style: _T.title2,
+                ),
                 const SizedBox(height: 6),
-                Text('Выберите, насколько строго вы будете следовать программе',
-                    style: _T.caption),
+                Text(
+                  'Выберите, насколько строго вы будете следовать программе',
+                  style: _T.caption,
+                ),
                 const SizedBox(height: 20),
                 _buildDifficultyOption(
-                    '🟢',
-                    'Гибкий',
-                    'Можно пропускать без штрафов',
-                    selectedDifficulty == ProgramDifficulty.flexible,
-                        () => setSheetState(
-                            () => selectedDifficulty = ProgramDifficulty.flexible)),
+                  '🟢',
+                  'Гибкий',
+                  'Можно пропускать без штрафов',
+                  selectedDifficulty == ProgramDifficulty.flexible,
+                      () => setSheetState(
+                        () => selectedDifficulty =
+                        ProgramDifficulty.flexible,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 _buildDifficultyOption(
-                    '🟡',
-                    'Стандарт',
-                    'Пропуск сбрасывает серию',
-                    selectedDifficulty == ProgramDifficulty.standard,
-                        () => setSheetState(() =>
-                    selectedDifficulty = ProgramDifficulty.standard)),
+                  '🟡',
+                  'Стандарт',
+                  'Пропуск сбрасывает серию',
+                  selectedDifficulty == ProgramDifficulty.standard,
+                      () => setSheetState(
+                        () => selectedDifficulty =
+                        ProgramDifficulty.standard,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 _buildDifficultyOption(
-                    '🔴',
-                    'Хардкор',
-                    'Пропуск = сброс недели',
-                    selectedDifficulty == ProgramDifficulty.hardcore,
-                        () => setSheetState(() =>
-                    selectedDifficulty = ProgramDifficulty.hardcore)),
+                  '🔴',
+                  'Хардкор',
+                  'Пропуск = сброс недели',
+                  selectedDifficulty == ProgramDifficulty.hardcore,
+                      () => setSheetState(
+                        () => selectedDifficulty =
+                        ProgramDifficulty.hardcore,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 Row(
                   children: [
                     Expanded(
-                        child: SizedBox(
-                            height: 52,
-                            child: OutlinedButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                style: OutlinedButton.styleFrom(
-                                    foregroundColor: _Zal.ink,
-                                    side: const BorderSide(color: _Zal.line),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                        BorderRadius.circular(16))),
-                                child: const Text('Отмена')))),
+                      child: SizedBox(
+                        height: 52,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _Zal.ink,
+                            side: BorderSide.none,
+                            backgroundColor: _Zal.paper,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text('Отмена'),
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
@@ -996,37 +1274,49 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                           onPressed: () async {
                             HapticFeedback.mediumImpact();
                             Navigator.pop(ctx);
+
                             try {
-                              await provider.startProgramSession(program.id,
-                                  difficulty: selectedDifficulty);
+                              await provider.startProgramSession(
+                                program.id,
+                                difficulty: selectedDifficulty,
+                              );
+
                               if (context.mounted) {
                                 Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            ChangeNotifierProvider.value(
-                                              value: provider,
-                                              child: ActiveProgramScreen(
-                                                  program: program, isDark: true),
-                                            )));
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ChangeNotifierProvider.value(
+                                          value: provider,
+                                          child: ActiveProgramScreen(
+                                            program: program,
+                                            isDark: true,
+                                          ),
+                                        ),
+                                  ),
+                                );
                               }
                             } catch (e) {
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content: Text(e.toString()),
-                                        backgroundColor: _Zal.rose,
-                                        behavior: SnackBarBehavior.floating));
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(
+                                  SnackBar(
+                                    content: Text(e.toString()),
+                                    backgroundColor: _Zal.rose,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
                               }
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                              backgroundColor: _Zal.lime,
-                              foregroundColor: _Zal.forest,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16))),
+                            backgroundColor: _Zal.lime,
+                            foregroundColor: _Zal.forest,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
                           child: const Text('НАЧАТЬ'),
                         ),
                       ),
@@ -1041,48 +1331,67 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _buildDifficultyOption(String emoji, String title, String desc,
-      bool isSelected, VoidCallback onTap) {
+  Widget _buildDifficultyOption(
+      String emoji,
+      String title,
+      String desc,
+      bool isSelected,
+      VoidCallback onTap,
+      ) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? _Zal.limeDark.withOpacity(0.12) : _Zal.paper,
+          color: isSelected
+              ? _Zal.limeDark.withOpacity(0.12)
+              : _Zal.paper,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color: isSelected ? _Zal.limeDark : _Zal.line,
-              width: isSelected ? 1.5 : 1),
         ),
         child: Row(
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 20)),
+            Text(
+              emoji,
+              style: const TextStyle(fontSize: 20),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: _T.headline.copyWith(fontSize: 14)),
+                  Text(
+                    title,
+                    style: _T.headline.copyWith(fontSize: 14),
+                  ),
                   const SizedBox(height: 2),
-                  Text(desc, style: _T.caption),
+                  Text(
+                    desc,
+                    style: _T.caption,
+                  ),
                 ],
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check_circle_rounded,
-                  color: _Zal.limeDark, size: 22),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: _Zal.limeDark,
+                size: 22,
+              ),
           ],
         ),
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // OVERVIEW VIEW
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildOverviewView(
-      WorkoutProgram program, ProgramSession? activeSession) {
+      WorkoutProgram program,
+      ProgramSession? activeSession,
+      ) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(18),
@@ -1093,7 +1402,8 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: program.type == ProgramType.monthly ? 7 : 4,
+              crossAxisCount:
+              program.type == ProgramType.monthly ? 7 : 4,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
               childAspectRatio: 0.9,
@@ -1101,9 +1411,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             itemCount: program.days.length,
             itemBuilder: (context, index) {
               final day = program.days[index];
-              final isCurrentDay =
-                  activeSession != null && activeSession.currentDayIndex == index;
-              return _buildOverviewDayCard(day, index, isCurrentDay);
+
+              final isCurrentDay = activeSession != null &&
+                  activeSession.currentDayIndex == index;
+
+              return _buildOverviewDayCard(
+                day,
+                index,
+                isCurrentDay,
+              );
             },
           ),
           const SizedBox(height: 24),
@@ -1114,19 +1430,26 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
   }
 
   Widget _buildOverviewDayCard(
-      WorkoutDay day, int index, bool isCurrentDay) {
+      WorkoutDay day,
+      int index,
+      bool isCurrentDay,
+      ) {
     final dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     final today = DateTime.now().weekday - 1;
-    final isToday = index == today && widget.program.type == ProgramType.weekly;
+
+    final isToday = index == today &&
+        widget.program.type == ProgramType.weekly;
+
     final label = widget.program.type == ProgramType.weekly
         ? dayNames[index % 7]
         : '${index + 1}';
 
-    Color accent = isCurrentDay
+    final Color accent = isCurrentDay
         ? _Zal.limeDark
         : (day.isRestDay
         ? _Zal.blue
         : (isToday ? _Zal.peach : _Zal.muted));
+
     final hasExercises = day.exercises.isNotEmpty;
 
     return GestureDetector(
@@ -1138,36 +1461,59 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isCurrentDay ? _Zal.limeDark.withOpacity(0.12) : _Zal.paper,
+          color: isCurrentDay
+              ? _Zal.limeDark.withOpacity(0.12)
+              : _Zal.paper,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: isCurrentDay ? _Zal.limeDark : _Zal.line,
-              width: isCurrentDay ? 1.5 : 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (isCurrentDay)
-              const Text('🔥', style: TextStyle(fontSize: 10)),
-            Text(label,
-                style: _T.number.copyWith(fontSize: 12, color: accent)),
+              const Text(
+                '🔥',
+                style: TextStyle(fontSize: 10),
+              ),
+            Text(
+              label,
+              style: _T.number.copyWith(
+                fontSize: 12,
+                color: accent,
+              ),
+            ),
             const SizedBox(height: 6),
             if (day.isRestDay)
-              Icon(Icons.bedtime_rounded, size: 18, color: accent)
+              Icon(
+                Icons.bedtime_rounded,
+                size: 18,
+                color: accent,
+              )
             else if (!hasExercises)
-              Text('—',
-                  style: _T.number.copyWith(
-                      fontSize: 16, color: _Zal.muted))
+              Text(
+                '—',
+                style: _T.number.copyWith(
+                  fontSize: 16,
+                  color: _Zal.muted,
+                ),
+              )
             else
               Column(
                 children: [
-                  Text('${day.exercises.length}',
-                      style: _T.number.copyWith(
-                          fontSize: 20, color: accent)),
+                  Text(
+                    '${day.exercises.length}',
+                    style: _T.number.copyWith(
+                      fontSize: 20,
+                      color: accent,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text('УПР',
-                      style: _T.overline.copyWith(
-                          fontSize: 8, color: _Zal.muted)),
+                  Text(
+                    'УПР',
+                    style: _T.overline.copyWith(
+                      fontSize: 8,
+                      color: _Zal.muted,
+                    ),
+                  ),
                 ],
               ),
           ],
@@ -1176,13 +1522,21 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
+  // ═════════════════════════════════════════════════════════════════
+  // OVERVIEW SUMMARY
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildOverviewSummary(WorkoutProgram program) {
-    int totalExercises = 0, totalSets = 0, restDays = 0;
+    int totalExercises = 0;
+    int totalSets = 0;
+    int restDays = 0;
+
     for (final day in program.days) {
       if (day.isRestDay) {
         restDays++;
       } else {
         totalExercises += day.exercises.length;
+
         for (final ex in day.exercises) {
           totalSets += ex.sets.length;
         }
@@ -1192,44 +1546,80 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: _Zal.line)),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(24),
+      ),
       child: Row(
         children: [
-          _buildSummaryItem('📅', '${program.days.length}', 'ДНЕЙ'),
+          _buildSummaryItem(
+            '📅',
+            '${program.days.length}',
+            'ДНЕЙ',
+          ),
           _summaryDivider(),
-          _buildSummaryItem('💪', '$totalExercises', 'УПР'),
+          _buildSummaryItem(
+            '💪',
+            '$totalExercises',
+            'УПР',
+          ),
           _summaryDivider(),
-          _buildSummaryItem('🔄', '$totalSets', 'ПОДХ'),
+          _buildSummaryItem(
+            '🔄',
+            '$totalSets',
+            'ПОДХ',
+          ),
           _summaryDivider(),
-          _buildSummaryItem('😴', '$restDays', 'ОТДЫХ'),
+          _buildSummaryItem(
+            '😴',
+            '$restDays',
+            'ОТДЫХ',
+          ),
         ],
       ),
     );
   }
 
-  Widget _summaryDivider() => Container(width: 1, height: 40, color: _Zal.line);
+  Widget _summaryDivider() {
+    return const SizedBox(width: 4);
+  }
 
-  Widget _buildSummaryItem(String emoji, String value, String label) {
+  Widget _buildSummaryItem(
+      String emoji,
+      String value,
+      String label,
+      ) {
     return Expanded(
       child: Column(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 20)),
+          Text(
+            emoji,
+            style: const TextStyle(fontSize: 20),
+          ),
           const SizedBox(height: 6),
-          Text(value,
-              style: _T.number.copyWith(fontSize: 20, color: _Zal.ink)),
+          Text(
+            value,
+            style: _T.number.copyWith(
+              fontSize: 20,
+              color: _Zal.ink,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(label,
-              style: _T.overline.copyWith(fontSize: 8, color: _Zal.muted)),
+          Text(
+            label,
+            style: _T.overline.copyWith(
+              fontSize: 8,
+              color: _Zal.muted,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // EMPTY PROGRAM
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   Widget _buildEmptyProgram() {
     return Center(
       child: Column(
@@ -1238,38 +1628,55 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           Container(
             width: 96,
             height: 96,
-            decoration: BoxDecoration(
-                color: _Zal.paper,
-                shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line)),
-            child: const Icon(Icons.fitness_center_rounded,
-                size: 42, color: _Zal.muted),
+            decoration: const BoxDecoration(
+              color: _Zal.paper,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              size: 42,
+              color: _Zal.muted,
+            ),
           ),
           const SizedBox(height: 22),
-          Text('Программа пуста', style: _T.title2),
+          Text(
+            'Программа пуста',
+            style: _T.title2,
+          ),
           const SizedBox(height: 6),
-          Text('Добавьте упражнения через редактирование',
-              style: _T.caption),
+          Text(
+            'Добавьте упражнения через редактирование',
+            style: _T.caption,
+          ),
         ],
       ),
     );
   }
 
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
   // ACTIONS
-  // =====================================================================
+  // ═════════════════════════════════════════════════════════════════
+
   void _startWorkout(WorkoutDay day) {
     final provider = context.read<FitnessProvider>();
+
     HapticFeedback.mediumImpact();
+
     Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => ChangeNotifierProvider.value(
-                value: provider,
-                child: WorkoutExecutionScreen(day: day))));
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChangeNotifierProvider.value(
+          value: provider,
+          child: WorkoutExecutionScreen(day: day),
+        ),
+      ),
+    );
   }
 
-  void _confirmDelete(WorkoutProgram program, FitnessProvider provider) {
+  void _confirmDelete(
+      WorkoutProgram program,
+      FitnessProvider provider,
+      ) {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -1277,9 +1684,9 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         insetPadding: const EdgeInsets.symmetric(horizontal: 40),
         child: Container(
           decoration: BoxDecoration(
-              color: _Zal.paper,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _Zal.line)),
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1287,39 +1694,66 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                 child: Column(
                   children: [
-                    Text('Удалить программу?',
-                        textAlign: TextAlign.center,
-                        style:
-                        _T.title2.copyWith(fontSize: 18)),
+                    Text(
+                      'Удалить программу?',
+                      textAlign: TextAlign.center,
+                      style: _T.title2.copyWith(fontSize: 18),
+                    ),
                     const SizedBox(height: 6),
-                    Text('«${program.name}» будет удалена безвозвратно',
-                        textAlign: TextAlign.center,
-                        style: _T.caption),
+                    Text(
+                      '«${program.name}» будет удалена безвозвратно',
+                      textAlign: TextAlign.center,
+                      style: _T.caption,
+                    ),
                   ],
                 ),
               ),
-              Container(height: 1, color: _Zal.line),
-              Row(
-                children: [
-                  Expanded(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
                       child: TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: Text('Отмена',
-                              style: _T.headline.copyWith(
-                                  color: _Zal.muted)))),
-                  Container(width: 1, height: 50, color: _Zal.line),
-                  Expanded(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: TextButton.styleFrom(
+                          foregroundColor: _Zal.muted,
+                        ),
+                        child: Text(
+                          'Отмена',
+                          style: _T.headline.copyWith(
+                            color: _Zal.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
                       child: TextButton(
-                          onPressed: () async {
-                            HapticFeedback.mediumImpact();
-                            await provider.deleteProgram(program.id);
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (context.mounted) Navigator.pop(context);
-                          },
-                          child: Text('Удалить',
-                              style: _T.headline.copyWith(
-                                  color: _Zal.rose)))),
-                ],
+                        onPressed: () async {
+                          HapticFeedback.mediumImpact();
+
+                          await provider.deleteProgram(program.id);
+
+                          if (ctx.mounted) {
+                            Navigator.pop(ctx);
+                          }
+
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                          }
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: _Zal.rose,
+                        ),
+                        child: Text(
+                          'Удалить',
+                          style: _T.headline.copyWith(
+                            color: _Zal.rose,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

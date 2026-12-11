@@ -6,12 +6,44 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
+
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
+
+// ═══════════════════════════════════════════════════════════════
+// JVM TARGET FIX — принудительно Java 17 + Kotlin 17 для ВСЕХ модулей
+// Работает и с новыми (plugins {}), и со старыми (apply plugin:) плагинами
+// ═══════════════════════════════════════════════════════════════
+subprojects { subProject ->
+    // Пропускаем :app — он уже оценён через evaluationDependsOn
+    // и у него свои настройки в app/build.gradle (уже Java 17)
+    if (subProject.name == 'app') return
+
+    afterEvaluate {
+        // Java 17 для Android-библиотек (все Flutter-плагины)
+        if (subProject.hasProperty('android')) {
+            subProject.android {
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+            }
+        }
+
+        // Kotlin JVM 17 для всех Kotlin-задач
+        subProject.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions {
+                jvmTarget = "17"
+            }
+        }
+    }
+}
+// ═══════════════════════════════════════════════════════════════
 
 tasks.register("clean", Delete) {
     delete rootProject.buildDir

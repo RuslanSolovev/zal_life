@@ -13,7 +13,7 @@ import 'recipe_editor_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // ZAL LIFE — FOOD JOURNAL × NEO MARKET
-// Editorial food library / premium dark interface
+// Premium Editorial Dark / Food Atlas
 // ═══════════════════════════════════════════════════════════════════
 
 class _Zal {
@@ -120,11 +120,13 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
   @override
   void initState() {
     super.initState();
+
     _tab = TabController(
       length: 2,
       vsync: this,
       initialIndex: widget.initialTab.clamp(0, 1),
     );
+
     _tab.addListener(_onTabChanged);
   }
 
@@ -175,8 +177,8 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
           _Press(
             onTap: () => Navigator.pop(context),
             child: Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: _Zal.surface,
                 shape: BoxShape.circle,
@@ -209,11 +211,11 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
             ),
           ),
           Container(
-            width: 38,
-            height: 38,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: _Zal.limeSoft,
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(15),
             ),
             child: const Icon(
               Icons.auto_awesome_rounded,
@@ -234,7 +236,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: _Zal.surface,
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: _Zal.line),
         ),
         child: LayoutBuilder(
@@ -253,7 +255,7 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
                   child: Container(
                     decoration: BoxDecoration(
                       color: _Zal.surface3,
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: _Zal.line),
                     ),
                   ),
@@ -377,6 +379,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
       if (product == null) continue;
 
       final macros = product.forGrams(item.grams);
+
       cal += macros.calories;
       pro += macros.protein;
       fat += macros.fat;
@@ -404,6 +407,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
       case RecipeSortMode.name:
         list.sort((a, b) => a.name.compareTo(b.name));
         break;
+
       case RecipeSortMode.caloriesDesc:
         list.sort(
               (a, b) => _macros(provider, b)
@@ -411,6 +415,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
               .compareTo(_macros(provider, a).cal),
         );
         break;
+
       case RecipeSortMode.caloriesAsc:
         list.sort(
               (a, b) => _macros(provider, a)
@@ -418,6 +423,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
               .compareTo(_macros(provider, b).cal),
         );
         break;
+
       case RecipeSortMode.proteinDesc:
         list.sort(
               (a, b) => _macros(provider, b)
@@ -425,6 +431,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
               .compareTo(_macros(provider, a).pro),
         );
         break;
+
       case RecipeSortMode.recent:
         list.sort(
               (a, b) => (b.createdAt ?? DateTime(2000))
@@ -446,18 +453,37 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
         CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _journalIntro(recipes.length)),
-            SliverToBoxAdapter(child: _searchField()),
-            SliverToBoxAdapter(child: _collectionHeader(recipes.length)),
+            SliverToBoxAdapter(
+              child: _journalIntro(recipes.length),
+            ),
+            SliverToBoxAdapter(
+              child: _searchField(),
+            ),
+            SliverToBoxAdapter(
+              child: _collectionHeader(recipes.length),
+            ),
             if (recipes.isEmpty)
-              SliverToBoxAdapter(child: _emptyState())
+              SliverToBoxAdapter(
+                child: _emptyState(),
+              )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                sliver: SliverList(
+                padding: const EdgeInsets.fromLTRB(16, 5, 16, 0),
+                sliver: SliverGrid(
+                  gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 11,
+                    mainAxisSpacing: 11,
+                    childAspectRatio: 0.70,
+                  ),
                   delegate: SliverChildBuilderDelegate(
                         (context, index) {
-                      return _recipeCard(provider, recipes[index], index);
+                      return _recipeCard(
+                        provider,
+                        recipes[index],
+                        index,
+                      );
                     },
                     childCount: recipes.length,
                   ),
@@ -478,27 +504,31 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // INTRO
+  // ─────────────────────────────────────────────────────────────────
+
   Widget _journalIntro(int count) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(20, 20, 18, 18),
+        padding: const EdgeInsets.fromLTRB(21, 21, 19, 19),
         decoration: BoxDecoration(
           color: _Zal.surface2,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(29),
           border: Border.all(color: _Zal.line),
         ),
         child: Stack(
           children: [
             Positioned(
-              right: -5,
-              top: -13,
+              right: -7,
+              top: -15,
               child: Transform.rotate(
                 angle: -0.18,
                 child: Icon(
                   Icons.restaurant_rounded,
-                  size: 112,
+                  size: 116,
                   color: _Zal.lime.withOpacity(0.055),
                 ),
               ),
@@ -525,7 +555,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Еда, которая\\nработает на тебя.',
+                  'Еда, которая\nработает на тебя.',
                   style: _Type.display.copyWith(fontSize: 29),
                 ),
                 const SizedBox(height: 10),
@@ -571,15 +601,19 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // SEARCH
+  // ─────────────────────────────────────────────────────────────────
+
   Widget _searchField() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
       child: Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
+        height: 55,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: _Zal.surface,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(21),
           border: Border.all(color: _Zal.line),
         ),
         child: Row(
@@ -629,9 +663,13 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // COLLECTION HEADER
+  // ─────────────────────────────────────────────────────────────────
+
   Widget _collectionHeader(int count) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 18, 10),
+      padding: const EdgeInsets.fromLTRB(20, 25, 18, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -645,6 +683,11 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                   'Мои рецепты',
                   style: _Type.title.copyWith(fontSize: 23),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  '$count ${_dishesWord(count)} в коллекции',
+                  style: _Type.muted.copyWith(fontSize: 10),
+                ),
               ],
             ),
           ),
@@ -653,11 +696,11 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: 9,
+                vertical: 10,
               ),
               decoration: BoxDecoration(
                 color: _Zal.surface,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: _Zal.line),
               ),
               child: Row(
@@ -672,7 +715,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                     _sortLabel(_sort),
                     style: GoogleFonts.inter(
                       color: _Zal.ink,
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -685,6 +728,10 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // RECIPE CARD — TWO COLUMN GRID
+  // ─────────────────────────────────────────────────────────────────
+
   Widget _recipeCard(
       NutritionProvider provider,
       MealTemplate template,
@@ -694,212 +741,313 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     final portions = template.portions > 0 ? template.portions : 1;
     final perPortion = macros.cal / portions;
 
-    final accent = index % 4 == 0
-        ? _Zal.lime
-        : index % 4 == 1
-        ? _Zal.orange
-        : index % 4 == 2
-        ? _Zal.green
-        : _Zal.blue;
+    final accents = [
+      _Zal.lime,
+      _Zal.orange,
+      _Zal.green,
+      _Zal.blue,
+    ];
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _Press(
-        onTap: () => _showRecipeDetail(template),
-        child: Container(
-          decoration: BoxDecoration(
-            color: _Zal.surface,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: _Zal.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 15, 15, 14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final symbols = [
+      '🍲',
+      '🥗',
+      '🍝',
+      '🥑',
+      '🥩',
+      '🍳',
+      '🥣',
+      '🍓',
+    ];
+
+    final accent = accents[index % accents.length];
+    final symbol = symbols[index % symbols.length];
+
+    return _Press(
+      onTap: () => _showRecipeDetail(template),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: _Zal.surface,
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: _Zal.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Artwork
+            Expanded(
+              flex: 10,
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.09),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: accent.withOpacity(0.13),
+                  ),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    _recipeArtwork(accent, index),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'RECIPE  /  ${(index + 1).toString().padLeft(2, '0')}',
-                            style: _Type.label.copyWith(
-                              color: accent,
-                              fontSize: 9,
-                            ),
+                    Positioned(
+                      right: -13,
+                      top: -19,
+                      child: Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: accent.withOpacity(0.09),
+                            width: 17,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            template.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
-                              color: _Zal.ink,
-                              fontSize: 16,
-                              height: 1.15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          if ((template.description ?? '').isNotEmpty) ...[
-                            const SizedBox(height: 5),
-                            Text(
-                              template.description!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: _Type.muted.copyWith(fontSize: 11),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 7),
-                    const Icon(
-                      Icons.arrow_outward_rounded,
-                      size: 17,
-                      color: _Zal.faint,
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _Zal.canvas.withOpacity(0.65),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'RECIPE',
+                          style: _Type.label.copyWith(
+                            color: accent,
+                            fontSize: 8,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 11,
+                      top: 11,
+                      child: Container(
+                        width: 27,
+                        height: 27,
+                        decoration: BoxDecoration(
+                          color: _Zal.canvas.withOpacity(0.55),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_outward_rounded,
+                          size: 13,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: Transform.rotate(
+                        angle: -0.08,
+                        child: Text(
+                          symbol,
+                          style: const TextStyle(fontSize: 48),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 13,
+                      bottom: 11,
+                      child: Text(
+                        '#${(index + 1).toString().padLeft(2, '0')}',
+                        style: _Type.number.copyWith(
+                          color: accent.withOpacity(0.75),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 13,
+                      bottom: 13,
+                      child: Container(
+                        width: 21,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: accent.withOpacity(0.7),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              Container(height: 1, color: _Zal.line),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
-                child: Row(
+            ),
+
+            // Name and description
+            Expanded(
+              flex: 7,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _recipeMetric(
-                        '${perPortion.round()}',
-                        'ККАЛ / ПОРЦИЯ',
-                        accent,
+                    Text(
+                      template.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 14,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.35,
                       ),
                     ),
-                    _verticalDivider(),
+                    const SizedBox(height: 5),
                     Expanded(
-                      child: _recipeMetric(
-                        '${macros.pro.round()} г',
-                        'БЕЛОК',
-                        _Zal.green,
+                      child: Text(
+                        (template.description ?? '').isNotEmpty
+                            ? template.description!
+                            : '${template.items.length} ингредиентов в составе',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _Type.muted.copyWith(
+                          fontSize: 9,
+                          height: 1.35,
+                        ),
                       ),
                     ),
-                    _verticalDivider(),
-                    Expanded(
-                      child: _recipeMetric(
-                        '${template.items.length}',
-                        'ИНГРЕДИЕНТОВ',
-                        _Zal.blue,
-                      ),
-                    ),
-                    if (template.totalTimeMin != null) ...[
-                      _verticalDivider(),
+                  ],
+                ),
+              ),
+            ),
+
+            // Calories and protein
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 1,
+                    color: _Zal.line,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                       Expanded(
-                        child: _recipeMetric(
-                          '${template.totalTimeMin}',
-                          'МИНУТ',
-                          _Zal.orange,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${perPortion.round()}',
+                              maxLines: 1,
+                              style: _Type.number.copyWith(
+                                color: accent,
+                                fontSize: 21,
+                                letterSpacing: -0.8,
+                                height: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'ККАЛ / ПОРЦИЯ',
+                              maxLines: 1,
+                              style: _Type.label.copyWith(
+                                fontSize: 7,
+                                letterSpacing: 0.55,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 29,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: _Zal.line,
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${macros.pro.round()} г',
+                              maxLines: 1,
+                              style: _Type.number.copyWith(
+                                color: _Zal.green,
+                                fontSize: 16,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'БЕЛОК',
+                              maxLines: 1,
+                              style: _Type.label.copyWith(
+                                fontSize: 7,
+                                letterSpacing: 0.55,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _miniInfo(
+                        Icons.restaurant_outlined,
+                        '${template.items.length}',
+                      ),
+                      const SizedBox(width: 12),
+                      if (template.totalTimeMin != null)
+                        _miniInfo(
+                          Icons.schedule_rounded,
+                          '${template.totalTimeMin} мин',
+                        ),
+                      const Spacer(),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 17,
+                        color: accent.withOpacity(0.8),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _recipeArtwork(Color accent, int index) {
-    final symbols = ['🍲', '🥗', '🍝', '🥑'];
-    final symbol = symbols[index % symbols.length];
-
-    return Container(
-      width: 68,
-      height: 76,
-      decoration: BoxDecoration(
-        color: accent.withOpacity(0.09),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: accent.withOpacity(0.18)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: 6,
-            top: 5,
-            child: Icon(
-              Icons.circle,
-              size: 8,
-              color: accent.withOpacity(0.6),
-            ),
-          ),
-          Center(
-            child: Text(
-              symbol,
-              style: const TextStyle(fontSize: 31),
-            ),
-          ),
-          Positioned(
-            bottom: 6,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                width: 18,
-                height: 2,
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _recipeMetric(String value, String label, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _miniInfo(IconData icon, String value) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Icon(
+          icon,
+          size: 12,
+          color: _Zal.faint,
+        ),
+        const SizedBox(width: 4),
         Text(
           value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _Type.number.copyWith(
-            color: color,
-            fontSize: 15,
-            letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _Type.label.copyWith(
-            fontSize: 8,
-            letterSpacing: 0.6,
+          style: GoogleFonts.inter(
+            color: _Zal.muted,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
     );
   }
 
-  Widget _verticalDivider() {
-    return Container(
-      width: 1,
-      height: 27,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: _Zal.line,
-    );
-  }
+  // ─────────────────────────────────────────────────────────────────
+  // EMPTY STATE
+  // ─────────────────────────────────────────────────────────────────
 
   Widget _emptyState() {
     final hasQuery = _query.trim().isNotEmpty;
@@ -909,12 +1057,14 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
       child: Column(
         children: [
           Container(
-            width: 78,
-            height: 78,
+            width: 82,
+            height: 82,
             decoration: BoxDecoration(
               color: _Zal.limeSoft,
               shape: BoxShape.circle,
-              border: Border.all(color: _Zal.lime.withOpacity(0.18)),
+              border: Border.all(
+                color: _Zal.lime.withOpacity(0.18),
+              ),
             ),
             child: Icon(
               hasQuery
@@ -943,6 +1093,10 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // CREATE BUTTON
+  // ─────────────────────────────────────────────────────────────────
+
   Widget _createBar(NutritionProvider provider) {
     return ClipRect(
       child: BackdropFilter(
@@ -958,10 +1112,11 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 54,
+              height: 56,
               child: _Press(
                 onTap: () {
                   HapticFeedback.mediumImpact();
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -975,7 +1130,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: _Zal.lime,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1012,6 +1167,10 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────
+  // SORT
+  // ─────────────────────────────────────────────────────────────────
+
   String _sortLabel(RecipeSortMode mode) {
     switch (mode) {
       case RecipeSortMode.name:
@@ -1037,9 +1196,11 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
           decoration: const BoxDecoration(
             color: _Zal.surface,
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(26),
+              top: Radius.circular(29),
             ),
-            border: Border(top: BorderSide(color: _Zal.line)),
+            border: Border(
+              top: BorderSide(color: _Zal.line),
+            ),
           ),
           child: SafeArea(
             top: false,
@@ -1081,7 +1242,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                         color: selected
                             ? _Zal.limeSoft
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
@@ -1174,6 +1335,7 @@ class _RecipeDetailSheet extends StatelessWidget {
       if (product == null) continue;
 
       final macros = product.forGrams(item.grams);
+
       cal += macros.calories;
       pro += macros.protein;
       fat += macros.fat;
@@ -1200,9 +1362,11 @@ class _RecipeDetailSheet extends StatelessWidget {
           decoration: const BoxDecoration(
             color: _Zal.canvas,
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(27),
+              top: Radius.circular(30),
             ),
-            border: Border(top: BorderSide(color: _Zal.line)),
+            border: Border(
+              top: BorderSide(color: _Zal.line),
+            ),
           ),
           child: Column(
             children: [
@@ -1234,12 +1398,18 @@ class _RecipeDetailSheet extends StatelessWidget {
                     const SizedBox(height: 22),
                     _detailHero(perPortion),
                     const SizedBox(height: 24),
-                    _sectionTitle('NUTRITION FACTS', 'КБЖУ на всё блюдо'),
+                    _sectionTitle(
+                      'NUTRITION FACTS',
+                      'КБЖУ на всё блюдо',
+                    ),
                     const SizedBox(height: 11),
                     _macroPanel(macros),
                     if (template.tags.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      _sectionTitle('FOOD PROFILE', 'Категории'),
+                      _sectionTitle(
+                        'FOOD PROFILE',
+                        'Категории',
+                      ),
                       const SizedBox(height: 11),
                       _tags(),
                     ],
@@ -1278,12 +1448,14 @@ class _RecipeDetailSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 58,
-          height: 58,
+          width: 62,
+          height: 62,
           decoration: BoxDecoration(
             color: _Zal.limeSoft,
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: _Zal.lime.withOpacity(0.18)),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: _Zal.lime.withOpacity(0.18),
+            ),
           ),
           child: const Center(
             child: Text('🍲', style: TextStyle(fontSize: 27)),
@@ -1325,8 +1497,8 @@ class _RecipeDetailSheet extends StatelessWidget {
         _Press(
           onTap: () => Navigator.pop(context),
           child: Container(
-            width: 35,
-            height: 35,
+            width: 37,
+            height: 37,
             decoration: BoxDecoration(
               color: _Zal.surface,
               shape: BoxShape.circle,
@@ -1345,10 +1517,10 @@ class _RecipeDetailSheet extends StatelessWidget {
 
   Widget _detailHero(double perPortion) {
     return Container(
-      padding: const EdgeInsets.all(17),
+      padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
         color: _Zal.surface2,
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(25),
         border: Border.all(color: _Zal.line),
       ),
       child: Column(
@@ -1458,10 +1630,13 @@ class _RecipeDetailSheet extends StatelessWidget {
       ({double cal, double pro, double fat, double carb}) macros,
       ) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 10),
+      padding: const EdgeInsets.symmetric(
+        vertical: 18,
+        horizontal: 10,
+      ),
       decoration: BoxDecoration(
         color: _Zal.surface,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: _Zal.line),
       ),
       child: Row(
@@ -1507,12 +1682,12 @@ class _RecipeDetailSheet extends StatelessWidget {
       children: template.tags.map((tag) {
         return Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 8,
+            horizontal: 12,
+            vertical: 9,
           ),
           decoration: BoxDecoration(
             color: _Zal.surface2,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: _Zal.line),
           ),
           child: Row(
@@ -1547,24 +1722,24 @@ class _RecipeDetailSheet extends StatelessWidget {
       final ingredientMacros = product?.forGrams(item.grams);
 
       return Container(
-        margin: const EdgeInsets.only(bottom: 7),
+        margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(
           horizontal: 13,
           vertical: 12,
         ),
         decoration: BoxDecoration(
           color: _Zal.surface,
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
             Container(
-              width: 37,
-              height: 37,
+              width: 39,
+              height: 39,
               decoration: BoxDecoration(
                 color: _Zal.surface2,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(13),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -1615,21 +1790,21 @@ class _RecipeDetailSheet extends StatelessWidget {
     return template.steps.map((step) {
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(13),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: _Zal.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _Zal.line),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 29,
-              height: 29,
+              width: 30,
+              height: 30,
               decoration: BoxDecoration(
                 color: _Zal.limeSoft,
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -1662,7 +1837,7 @@ class _RecipeDetailSheet extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: _Zal.surface2,
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1699,16 +1874,19 @@ class _RecipeDetailSheet extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 11, 18, 15),
       decoration: BoxDecoration(
         color: _Zal.canvas,
-        border: const Border(top: BorderSide(color: _Zal.line)),
+        border: const Border(
+          top: BorderSide(color: _Zal.line),
+        ),
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 52,
+          height: 54,
           width: double.infinity,
           child: _Press(
             onTap: () {
               Navigator.pop(context);
+
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1722,7 +1900,7 @@ class _RecipeDetailSheet extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: _Zal.lime,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(19),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1756,7 +1934,10 @@ class _RecipeDetailSheet extends StatelessWidget {
     final remaining = seconds % 60;
 
     if (minutes == 0) return '${remaining}с';
-    return remaining == 0 ? '${minutes}м' : '${minutes}м ${remaining}с';
+
+    return remaining == 0
+        ? '${minutes}м'
+        : '${minutes}м ${remaining}с';
   }
 }
 

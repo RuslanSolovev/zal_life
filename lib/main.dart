@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'features/fitness/database/fitness_database.dart';
 import 'features/fitness/providers/fitness_provider.dart';
 import 'features/fitness/providers/pedometer_provider.dart';
+import 'features/day_feed/providers/day_feed_provider.dart';
 import 'features/nutrition/providers/nutrition_provider.dart';
 import 'features/nutrition/providers/wellness_provider.dart';
 import 'features/nutrition/providers/color_settings_provider.dart';
@@ -69,6 +70,12 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
 
     final pedometer = PedometerProvider();
     await pedometer.init();
+    progress.value = 0.92;
+
+    // Лента дня — агрегатор: создаётся ПОСЛЕ шагомера,
+    // слушает его и архивирует шаги по часам в свою БД.
+    final dayFeed = DayFeedProvider();
+    await dayFeed.init(pedometer: pedometer);
     progress.value = 1.0;
 
     stopwatch.stop();
@@ -81,6 +88,7 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
       'nutrition': nutrition,
       'fitness': fitness,
       'pedometer': pedometer,
+      'dayFeed': dayFeed,
     };
   }
 
@@ -124,6 +132,8 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
                 value: data['nutrition']),
             ChangeNotifierProvider<PedometerProvider>.value(
                 value: data['pedometer']),
+            ChangeNotifierProvider<DayFeedProvider>.value(
+                value: data['dayFeed']),
             ChangeNotifierProvider<WellnessProvider>(
                 create: (_) => WellnessProvider()),
             ChangeNotifierProvider<ColorSettingsProvider>(

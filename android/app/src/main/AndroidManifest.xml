@@ -1,41 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  ВИБРАЦИЯ                                                       -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- ─── ШАГОМЕР: разрешения ─── -->
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
-    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
-    <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false"/>
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  ШАГОМЕР: разрешения и фичи                                     -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
 
-    <!-- ─── ФОНОВАЯ РАБОТА ─── -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  ФОНОВАЯ РАБОТА                                                 -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- FOREGROUND SERVICE: оба типа для совместимости -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <!-- FOREGROUND SERVICE: только health-тип (dataSync не используем — убивается Android 15) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
 
-    <!-- ─── КАМЕРА И ГАЛЕРЕЯ (для image_picker) ─── -->
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <!-- Android 13+ (API 33+) — новая модель медиа-разрешений -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-    <!-- Android 12 и ниже (API ≤ 32) — старый способ -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND" />
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  ТОЧНЫЕ БУДИЛЬНИКИ / УВЕДОМЛЕНИЯ                                -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  КАМЕРА И ГАЛЕРЕЯ (для image_picker)                            -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32"/>
-    <!-- Опционально: работа на устройствах без камеры -->
-    <uses-feature android:name="android.hardware.camera" android:required="false"/>
-    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
-    <!-- ─────────────────────────────────────────── -->
+        android:maxSdkVersion="32" />
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  APPLICATION                                                    -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <application
         android:label="zal_life"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
+        <!-- ─── MAIN ACTIVITY ─── -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -47,13 +66,26 @@
             android:windowSoftInputMode="adjustResize">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme"
-                />
+                android:resource="@style/NormalTheme" />
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- ─── FOREGROUND STEP COUNTER SERVICE ─── -->
+        <!--
+            android:foregroundServiceType="health"
+              → обязательно для Android 14+ при FOREGROUND_SERVICE_HEALTH.
+            android:stopWithTask="false"
+              → сервис продолжает жить после свайпа из недавних.
+        -->
+        <service
+            android:name=".StepCounterService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="health"
+            android:stopWithTask="false" />
 
         <!-- ─── АВТОЗАПУСК ПОСЛЕ РЕБУТА ─── -->
         <receiver
@@ -65,21 +97,38 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-        <!-- ────────────────────────────── -->
 
+        <!-- ─── FLUTTER LOCAL NOTIFICATIONS ─── -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ─── FLUTTER META ─── -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
 
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!--  QUERIES                                                        -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <queries>
         <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
         </intent>
-        <!-- image_picker: проверка доступности камеры -->
         <intent>
-            <action android:name="android.media.action.IMAGE_CAPTURE"/>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 </manifest>
