@@ -1,3 +1,4 @@
+
 plugins {
     id "com.android.application"
     id "kotlin-android"
@@ -6,6 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.zal_life"
+
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -13,7 +15,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
 
-        // ВАЖНО: добавляем эту строку
+        // Поддержка современных Java API на Android
         coreLibraryDesugaringEnabled true
     }
 
@@ -23,24 +25,33 @@ android {
 
     defaultConfig {
         applicationId = "com.example.zal_life"
+
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
+
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
         release {
+            // Текущая конфигурация подписи сохранена
             signingConfig = signingConfigs.debug
+
+            // Оптимизация и уменьшение размера APK
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+
+            // Правила R8 / ProGuard
+            proguardFiles getDefaultProguardFile(
+                    'proguard-android-optimize.txt'
+            ), 'proguard-rules.pro'
         }
     }
 }
 
-// ДОБАВИТЬ ЭТОТ БЛОК
 dependencies {
+    // Java API desugaring для flutter_local_notifications
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
 }
 

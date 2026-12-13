@@ -223,7 +223,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     );
   }
 
+  // ── ФИКС РЕАКТИВНОСТИ ШАГОВ ──
+  // ListenableBuilder внутри OnboardingScaffold перерисовывает только
+  // «хромию» (прогресс, заголовок, CTA). Контент шага приходит снаружи
+  // как готовый widget.child — тот же самый инстанс, поэтому Flutter
+  // пропускает его subtree при ребилде скаффолда. Из-за этого выбор
+  // пола/возраста/профессии сохранялся в черновик, но не подсвечивался.
+  // Оборачиваем КАЖДЫЙ шаг здесь: при любом notifyListeners() степ
+  // пересобирается целиком и читает свежие значения controller.draft.
   Widget _buildStep(int index) {
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => _buildStepBody(index),
+    );
+  }
+
+  Widget _buildStepBody(int index) {
     switch (kOnboardingSteps[index].id) {
       case 'welcome':
         return WelcomeStep(controller: _controller);

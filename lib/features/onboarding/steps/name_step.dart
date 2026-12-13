@@ -1,5 +1,10 @@
 // features/onboarding/steps/name_step.dart
-// Экран 1 · Имя: крупный ввод с живым приветствием.
+// Экран · Имя: крупный ввод, живое приветствие.
+// Клавиатура поднимает только нужное — поле остаётся видимым,
+// остальная композиция не прыгает.
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,14 +13,14 @@ import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
+  static const canvas = Color(0xFFFAFAF7);
   static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
+  static const ink = Color(0xFF1B211B);
+  static const muted = Color(0xFF909690);
+  static const line = Color(0xFFEBEDE6);
+  static const forest = Color(0xFF2A3B2E);
+  static const lime = Color(0xFFD6E99E);
+  static const sage = Color(0xFF7BA184);
 }
 
 class NameStep extends StatelessWidget {
@@ -26,79 +31,177 @@ class NameStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = controller.draft.name.trim();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final mq = MediaQuery.of(context);
+
+    // Ключевой момент: minHeight считаем от ПОЛНОЙ высоты экрана, а не от
+    // shrunk-viewport. Пока клавиатура скрыта — контент занимает экран
+    // (подсказка прижата к низу на больших экранах). Когда клавиатура
+    // появляется — контент остаётся «высоким», а viewport сжимается,
+    // поэтому SingleChildScrollView может плавно подскроллиться ровно
+    // настолько, чтобы поле и подсказка были над клавиатурой.
+    final minContent = math.max(
+      0.0,
+      mq.size.height - mq.padding.top - mq.padding.bottom - 140,
+    );
+
     return OnboardingScaffold(
       controller: controller,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 16),
-            // ── ЖИВОЕ ПРИВЕТСТВИЕ ──
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.15),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: Text(
-                name.isEmpty ? 'Привет! 👋' : 'Привет, $name! 👋',
-                key: ValueKey(name.isEmpty),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
-                  color: _Zal.forest,
-                  fontSize: 34,
-                  height: 1.05,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1.6,
-                ),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minContent),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: reduce ? 0 : 360),
+            curve: Curves.easeOutCubic,
+            builder: (_, t, child) => Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, 8 * (1 - t)),
+                child: child,
               ),
             ),
-            const SizedBox(height: 7),
-            Text(
-              'Так приложение будет обращаться к тебе',
-              style: GoogleFonts.inter(
-                color: _Zal.muted,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 28),
-            _NameField(controller: controller),
-            const Spacer(),
-            Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 14,
-                  color: _Zal.muted,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    'Имя можно поменять позже в профиле',
-                    style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                    ),
+                _Greeting(name: name, reduce: reduce),
+                const SizedBox(height: 10),
+                Text(
+                  'Так приложение будет обращаться к тебе',
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 12,
+                    height: 1.45,
                   ),
+                ),
+                const SizedBox(height: 26),
+                _NameField(controller: controller),
+                const SizedBox(height: 24),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Icons.info_outline_rounded,
+                        size: 13,
+                        color: _Zal.muted,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Имя можно поменять позже в профиле',
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: 10.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+// ============================================================
+// ПРИВЕТСТВИЕ
+// ============================================================
+class _Greeting extends StatelessWidget {
+  final String name;
+  final bool reduce;
+
+  const _Greeting({required this.name, required this.reduce});
+
+  TextStyle get _big => GoogleFonts.manrope(
+    color: _Zal.ink,
+    fontSize: 34,
+    height: 1.05,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.4,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = name.isEmpty;
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: reduce ? 0 : 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .10),
+            end: Offset.zero,
+          ).animate(anim),
+          child: child,
+        ),
+      ),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topLeft,
+        children: [
+          ...previous,
+          if (current != null) current,
+        ],
+      ),
+      child: empty
+          ? Text(
+        'Привет 👋',
+        key: const ValueKey('empty'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _big,
+      )
+          : Column(
+        key: const ValueKey('named'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Привет,', style: _big),
+          const SizedBox(height: 8),
+          AnimatedSize(
+            duration: Duration(milliseconds: reduce ? 0 : 180),
+            alignment: Alignment.centerLeft,
+            curve: Curves.easeOutCubic,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: _Zal.lime,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _big.copyWith(fontSize: 32),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// ПОЛЕ ИМЕНИ — упрощённое, без ручного управления скроллом.
+// Скролл к полю отдаём встроенному механизму Flutter
+// (EditableText._scheduleShowCaretOnScreen + scrollPadding).
+// ============================================================
 class _NameField extends StatefulWidget {
   final OnboardingController controller;
 
@@ -110,19 +213,45 @@ class _NameField extends StatefulWidget {
 
 class _NameFieldState extends State<_NameField> {
   late final TextEditingController _ctrl;
+  late final FocusNode _focus;
+  bool _focused = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = TextEditingController(
-      text: widget.controller.draft.name,
-    );
+    _ctrl = TextEditingController(text: widget.controller.draft.name);
+    _focus = FocusNode();
+    _ctrl.addListener(_onCtrlChanged);
+    _focus.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _NameField old) {
+    super.didUpdateWidget(old);
+    final draftName = widget.controller.draft.name;
+    if (!_focus.hasFocus && draftName != _ctrl.text) {
+      _ctrl.value = TextEditingValue(
+        text: draftName,
+        selection: TextSelection.collapsed(offset: draftName.length),
+      );
+    }
   }
 
   @override
   void dispose() {
+    _ctrl.removeListener(_onCtrlChanged);
+    _focus.removeListener(_onFocusChanged);
     _ctrl.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  void _onCtrlChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() => _focused = _focus.hasFocus);
   }
 
   void _submit() {
@@ -133,95 +262,196 @@ class _NameFieldState extends State<_NameField> {
     }
   }
 
+  void _clear() {
+    HapticFeedback.selectionClick();
+    _ctrl.clear();
+    widget.controller.update((d) => d.name = '');
+    _focus.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final empty = widget.controller.draft.name.trim().isEmpty;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final raw = _ctrl.text;
+    final empty = raw.trim().isEmpty;
+
+    final borderColor =
+    _focused ? _Zal.ink.withOpacity(.55) : _Zal.line;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
+        Row(
+          children: [
+            Text(
+              'ИМЯ',
+              style: GoogleFonts.inter(
+                color: _Zal.muted,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.8,
+              ),
+            ),
+            const Spacer(),
+            AnimatedOpacity(
+              duration: Duration(milliseconds: reduce ? 0 : 180),
+              opacity: raw.isEmpty ? 0 : 1,
+              child: Text(
+                '${raw.characters.length}/30',
+                style: GoogleFonts.inter(
+                  color: _Zal.muted,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        AnimatedContainer(
+          duration: Duration(milliseconds: reduce ? 0 : 220),
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: _Zal.paper,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: empty ? _Zal.line : _Zal.forest.withOpacity(.45),
-              width: empty ? 1 : 1.4,
+              color: borderColor,
+              width: _focused ? 1.4 : 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF344333).withOpacity(.05),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
           ),
           child: TextField(
             controller: _ctrl,
-            autofocus: true,
+            focusNode: _focus,
+            autofocus: false,
+            // Вместо 180 — умеренные 90. Ровно столько, чтобы под полем
+            // (высота ~60) + подсказка под ним (~32) целиком помещались
+            // над клавиатурой. Дальше Flutter сам подскроллит на минимум.
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 90),
             maxLength: 30,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.done,
+            keyboardAppearance: Brightness.light,
+            enableSuggestions: false,
+            autocorrect: false,
+            inputFormatters: [
+              FilteringTextInputFormatter.deny(RegExp(r'^\s+')),
+            ],
             onSubmitted: (_) => _submit(),
-            onChanged: (v) =>
-                widget.controller.update((d) => d.name = v),
+            onChanged: (v) => widget.controller.update((d) => d.name = v),
             style: GoogleFonts.manrope(
               color: _Zal.ink,
               fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.4,
             ),
             cursorColor: _Zal.forest,
+            cursorWidth: 2,
+            cursorRadius: const Radius.circular(2),
             decoration: InputDecoration(
               hintText: 'Твоё имя',
               hintStyle: GoogleFonts.manrope(
-                color: _Zal.muted.withOpacity(.6),
+                color: _Zal.muted.withOpacity(.45),
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.6,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.4,
               ),
               counterText: '',
               filled: true,
               fillColor: Colors.transparent,
-              contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              contentPadding:
+              const EdgeInsets.fromLTRB(18, 18, 12, 18),
               border: InputBorder.none,
-              suffixIcon: _ctrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                onPressed: () {
-                  _ctrl.clear();
-                  widget.controller.update((d) => d.name = '');
-                },
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 17,
-                  color: _Zal.muted,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              suffixIcon: AnimatedScale(
+                duration: Duration(milliseconds: reduce ? 0 : 200),
+                curve: Curves.easeOutCubic,
+                scale: raw.isEmpty ? 0 : 1,
+                child: AnimatedOpacity(
+                  duration: Duration(milliseconds: reduce ? 0 : 140),
+                  opacity: raw.isEmpty ? 0 : 1,
+                  child: IconButton(
+                    onPressed: raw.isEmpty ? null : _clear,
+                    splashRadius: 18,
+                    tooltip: 'Очистить',
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 17,
+                      color: _Zal.muted,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 12),
         Row(
           children: [
-            Icon(
-              empty ? Icons.edit_note_rounded : Icons.check_circle_rounded,
-              size: 13,
-              color: empty ? _Zal.muted : _Zal.sage,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              empty
-                  ? 'Минимум одна буква — и кнопка «Далее» оживёт'
-                  : 'Отлично, запомнили',
-              style: GoogleFonts.inter(
-                color: empty ? _Zal.muted : _Zal.sage,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: Duration(milliseconds: reduce ? 0 : 200),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: child,
+                ),
+                child: Text(
+                  empty ? 'Как тебя зовут?' : 'Приятно познакомиться',
+                  key: ValueKey(empty),
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
+            _AvatarPreview(controller: widget.controller),
           ],
         ),
       ],
+    );
+  }
+}
+
+// ============================================================
+// ПРЕВЬЮ АВАТАРА
+// ============================================================
+class _AvatarPreview extends StatelessWidget {
+  final OnboardingController controller;
+
+  const _AvatarPreview({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = controller.draft;
+    final path = draft.avatarPath;
+    final hasPhoto =
+        path != null && path.isNotEmpty && File(path).existsSync();
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: hasPhoto ? _Zal.sage.withOpacity(.5) : _Zal.line,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      child: hasPhoto
+          ? Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) =>
+            Text(draft.emoji, style: const TextStyle(fontSize: 16)),
+      )
+          : Text(draft.emoji, style: const TextStyle(fontSize: 16)),
     );
   }
 }

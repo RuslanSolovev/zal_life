@@ -1,280 +1,612 @@
 // features/onboarding/steps/notifications_step.dart
-// Экран 12 · Напоминания: будильник на подъём + умный отбой.
-// Разрешения запрашиваются контекстно на шаге коммита.
+// Экран · Ритуалы и режим: будильник и умный отбой.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../day_feed/models/day_feed_models.dart';
 import '../../day_feed/ui/widgets/day_time_picker.dart';
+import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
+  static const canvas = Color(0xFFFAFAF7);
   static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const sage = Color(0xFF5C9975);
-  static const blue = Color(0xFF7296C6);
-  static const yellow = Color(0xFFC49B42);
+  static const ink = Color(0xFF1B211B);
+  static const muted = Color(0xFF909690);
+  static const line = Color(0xFFEBEDE6);
+  static const forest = Color(0xFF2A3B2E);
+  static const lime = Color(0xFFD6E99E);
+  static const sage = Color(0xFF7BA184);
+  static const yellow = Color(0xFFC9A94E);
+  static const blue = Color(0xFF8CA6C9);
 }
 
-const _wdLabels = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+const _weekdayLabels = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 
 class NotificationsStep extends StatelessWidget {
   final OnboardingController controller;
 
   const NotificationsStep({super.key, required this.controller});
 
-  String _fmt(int min) =>
-      '${formatDayMinutes(min % 1440)}${min >= 1440 ? '⁺¹' : ''}';
-
   int get _bedtime {
-    final d = controller.draft;
-    return (d.wakeMin + 1440 - d.sleepGoalMin).clamp(0, 1795);
+    final draft = controller.draft;
+    return (draft.wakeMin + 1440 - draft.sleepGoalMin).clamp(0, 1795).toInt();
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = controller.draft;
+    final draft = controller.draft;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
     return OnboardingScaffold(
       controller: controller,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 10),
-            // ── БУДИЛЬНИК ──
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: d.alarmEnabled
-                      ? _Zal.yellow.withOpacity(.45)
-                      : _Zal.line,
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: reduce ? 0 : 420),
+          curve: Curves.easeOutCubic,
+          builder: (_, progress, child) => Opacity(
+            opacity: progress,
+            child: Transform.translate(
+              offset: Offset(0, 10 * (1 - progress)),
+              child: child,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              Text(
+                'День начинается\nс заботы о себе',
+                style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 28,
+                  height: 1.08,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.1,
                 ),
               ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.alarm_rounded,
-                        color: _Zal.yellow,
-                        size: 19,
+              const SizedBox(height: 12),
+              Text(
+                'Мягкие напоминания помогут держать ритм без лишнего шума.',
+                style: GoogleFonts.inter(
+                  color: _Zal.muted,
+                  fontSize: 12.5,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              const _SectionLabel('01 · Утро'),
+              const SizedBox(height: 14),
+              _AlarmCard(
+                draft: draft,
+                reduce: reduce,
+                onTimeChange: (value) {
+                  HapticFeedback.selectionClick();
+                  controller.update((d) => d.wakeMin = value);
+                },
+                onToggle: (value) {
+                  HapticFeedback.selectionClick();
+                  controller.update((d) => d.alarmEnabled = value);
+                },
+                onWeekdayToggle: (weekday) {
+                  HapticFeedback.selectionClick();
+                  controller.update((d) {
+                    if (d.alarmWeekdays.contains(weekday)) {
+                      d.alarmWeekdays.remove(weekday);
+                    } else {
+                      d.alarmWeekdays.add(weekday);
+                    }
+                  });
+                },
+                onSetWorkdays: () {
+                  HapticFeedback.selectionClick();
+                  controller.update(
+                        (d) => d.alarmWeekdays = List<int>.from(d.workdays),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+
+              const _SectionLabel('02 · Вечер'),
+              const SizedBox(height: 14),
+              _BedtimeCard(
+                draft: draft,
+                bedtime: _bedtime,
+                reduce: reduce,
+                onToggle: (value) {
+                  HapticFeedback.selectionClick();
+                  controller.update((d) => d.bedtimeReminderEnabled = value);
+                },
+              ),
+              const SizedBox(height: 20),
+              const _PermissionNote(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: GoogleFonts.inter(
+      color: _Zal.muted,
+      fontSize: 9.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.8,
+    ),
+  );
+}
+
+class _AlarmCard extends StatelessWidget {
+  final OnboardingDraft draft;
+  final bool reduce;
+  final ValueChanged<int> onTimeChange;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<int> onWeekdayToggle;
+  final VoidCallback onSetWorkdays;
+
+  const _AlarmCard({
+    required this.draft,
+    required this.reduce,
+    required this.onTimeChange,
+    required this.onToggle,
+    required this.onWeekdayToggle,
+    required this.onSetWorkdays,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = draft.alarmEnabled;
+    final dur = Duration(milliseconds: reduce ? 0 : 220);
+
+    return AnimatedContainer(
+      duration: dur,
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _Zal.yellow.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.wb_sunny_rounded,
+                  color: _Zal.yellow,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Подъём',
+                      style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.2,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Будильник на подъём',
-                              style: GoogleFonts.inter(
-                                color: _Zal.ink,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            GestureDetector(
-                              onTap: () async {
-                                final r = await showDayTimePicker(
-                                  context,
-                                  initialMin: d.wakeMin,
-                                  title: 'Будильник',
-                                );
-                                if (r != null) {
-                                  controller.update(
-                                        (dd) => dd.wakeMin = r,
-                                  );
-                                }
-                              },
-                              child: Text(
-                                _fmt(d.wakeMin),
-                                style: GoogleFonts.manrope(
-                                  color: _Zal.yellow,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      enabled ? 'Будильник активен' : 'Будильник выключен',
+                      style: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: enabled,
+                activeColor: _Zal.yellow,
+                onChanged: onToggle,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _TimeDisplay(
+            value: draft.wakeMin,
+            label: 'ВРЕМЯ ПОДЪЁМА',
+            color: _Zal.yellow,
+            reduce: reduce,
+            onTap: () async {
+              HapticFeedback.selectionClick();
+              final result = await showDayTimePicker(
+                context,
+                initialMin: draft.wakeMin,
+                title: 'Будильник',
+              );
+              if (result != null) onTimeChange(result);
+            },
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'ПОВТОРЯТЬ',
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: onSetWorkdays,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    'Рабочие дни',
+                    style: GoogleFonts.inter(
+                      color: _Zal.sage,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: List.generate(7, (index) {
+              final weekday = index + 1;
+              final selected = draft.alarmWeekdays.contains(weekday);
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: index == 6 ? 0 : 5),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onWeekdayToggle(weekday),
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: reduce ? 0 : 160),
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? _Zal.yellow.withOpacity(.10)
+                            : _Zal.canvas,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: selected
+                              ? _Zal.yellow.withOpacity(.45)
+                              : _Zal.line,
                         ),
                       ),
-                      Switch.adaptive(
-                        value: d.alarmEnabled,
-                        activeColor: _Zal.yellow,
-                        onChanged: (v) {
-                          HapticFeedback.selectionClick();
-                          controller.update((dd) => dd.alarmEnabled = v);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: List.generate(7, (i) {
-                      final wd = i + 1;
-                      final on = d.alarmWeekdays.contains(wd);
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            controller.update((dd) {
-                              if (on) {
-                                dd.alarmWeekdays.remove(wd);
-                              } else {
-                                dd.alarmWeekdays.add(wd);
-                              }
-                            });
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 140),
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 2,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: on
-                                  ? _Zal.yellow.withOpacity(.15)
-                                  : _Zal.canvas,
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(
-                                color: on
-                                    ? _Zal.yellow.withOpacity(.5)
-                                    : _Zal.line,
-                              ),
-                            ),
-                            child: Text(
-                              _wdLabels[i],
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                color: on ? _Zal.yellow : _Zal.muted,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 9),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        controller.update(
-                              (dd) => dd.alarmWeekdays =
-                          List<int>.from(dd.workdays),
-                        );
-                      },
                       child: Text(
-                        'как рабочие дни',
+                        _weekdayLabels[index],
                         style: GoogleFonts.inter(
-                          color: _Zal.sage,
-                          fontSize: 10,
+                          color: selected ? _Zal.yellow : _Zal.muted,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            // ── УМНЫЙ ОТБОЙ ──
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: d.bedtimeReminderEnabled
-                      ? _Zal.blue.withOpacity(.45)
-                      : _Zal.line,
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BedtimeCard extends StatelessWidget {
+  final OnboardingDraft draft;
+  final int bedtime;
+  final bool reduce;
+  final ValueChanged<bool> onToggle;
+
+  const _BedtimeCard({
+    required this.draft,
+    required this.bedtime,
+    required this.reduce,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = draft.bedtimeReminderEnabled;
+    final dur = Duration(milliseconds: reduce ? 0 : 220);
+    final sleepHours = (draft.sleepGoalMin / 60).toStringAsFixed(1);
+
+    return AnimatedContainer(
+      duration: dur,
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _Zal.forest.withOpacity(.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.nights_stay_rounded,
+                  color: _Zal.forest,
+                  size: 17,
                 ),
               ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.bedtime_rounded,
-                    color: _Zal.blue,
-                    size: 19,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Умный отбой',
-                          style: GoogleFonts.inter(
-                            color: _Zal.ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${_fmt(_bedtime)} · подъём − цель сна',
-                          style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Умный отбой',
+                      style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.2,
+                      ),
                     ),
-                  ),
-                  Switch.adaptive(
-                    value: d.bedtimeReminderEnabled,
-                    activeColor: _Zal.blue,
-                    onChanged: (v) {
-                      HapticFeedback.selectionClick();
-                      controller.update(
-                            (dd) => dd.bedtimeReminderEnabled = v,
-                      );
-                    },
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      enabled
+                          ? 'Напомним подготовиться ко сну'
+                          : 'Напоминание выключено',
+                      style: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              Switch.adaptive(
+                value: enabled,
+                activeColor: _Zal.forest,
+                onChanged: onToggle,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
+            decoration: BoxDecoration(
+              color: _Zal.canvas,
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 16),
-            Row(
+            child: Column(
               children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 14,
-                  color: _Zal.muted,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    'Разрешения на уведомления и точные будильники '
-                        'запросим, когда соберёшь день',
-                    style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                      height: 1.4,
-                    ),
+                Text(
+                  'ПОРА ЗАВЕРШАТЬ ДЕНЬ',
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
                   ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: bedtime.toDouble()),
+                      duration: Duration(milliseconds: reduce ? 0 : 320),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, value, __) => Text(
+                        _formatTime(value.round()),
+                        style: GoogleFonts.manrope(
+                          color: _Zal.ink,
+                          fontSize: 34,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _Zal.forest.withOpacity(.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '$sleepHours ч сна',
+                        style: GoogleFonts.inter(
+                          color: _Zal.forest,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  size: 13,
+                  color: _Zal.muted,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Напомним за 30 минут до расчётного времени отбоя.',
+                  style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 10.5,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _formatTime(int minutes) {
+  final normalized = minutes % 1440;
+  final hour = (normalized ~/ 60).toString().padLeft(2, '0');
+  final minute = (normalized % 60).toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
+
+class _TimeDisplay extends StatelessWidget {
+  final int value;
+  final String label;
+  final Color color;
+  final bool reduce;
+  final VoidCallback onTap;
+
+  const _TimeDisplay({
+    required this.value,
+    required this.label,
+    required this.color,
+    required this.reduce,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: _Zal.canvas,
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: GoogleFonts.inter(
+                      color: _Zal.muted,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: value.toDouble()),
+                    duration: Duration(milliseconds: reduce ? 0 : 300),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, animated, __) => Text(
+                      _formatTime(animated.round()),
+                      style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 32,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.edit_rounded,
+              color: _Zal.muted,
+              size: 16,
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+class _PermissionNote extends StatelessWidget {
+  const _PermissionNote();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(top: 1),
+        child: Icon(
+          Icons.shield_outlined,
+          size: 13,
+          color: _Zal.muted,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          'Разрешения на уведомления и точные будильники запросим '
+              'только при завершении настройки — когда ты нажмёшь '
+              '«Собрать день».',
+          style: GoogleFonts.inter(
+            color: _Zal.muted,
+            fontSize: 10.5,
+            height: 1.5,
+          ),
+        ),
+      ),
+    ],
+  );
 }

@@ -1,5 +1,5 @@
 // features/onboarding/steps/commute_step.dart
-// Экран 9 · Дорога: этапы туда/обратно из видов транспорта.
+// Экран · Дорога: этапы туда/обратно.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,15 +12,20 @@ import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
+  static const canvas = Color(0xFFFAFAF7);
   static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const sage = Color(0xFF5C9975);
-  static const blue = Color(0xFF7296C6);
-  static const rose = Color(0xFFD77D82);
+  static const ink = Color(0xFF1B211B);
+  static const muted = Color(0xFF909690);
+  static const line = Color(0xFFEBEDE6);
+  static const forest = Color(0xFF2A3B2E);
+  static const lime = Color(0xFFD6E99E);
+  static const sage = Color(0xFF7BA184);
+  static const blue = Color(0xFF8CA6C9);
+  static const rose = Color(0xFFD4878A);
+  static const peach = Color(0xFFC89272);
+  static const yellow = Color(0xFFC9A94E);
+  static const violet = Color(0xFF9B8FCB);
+  static const track = Color(0xFFECEEE7);
 }
 
 const _modeMeta = <CommuteMode, (String, String, int)>{
@@ -34,151 +39,431 @@ const _modeMeta = <CommuteMode, (String, String, int)>{
   CommuteMode.other: ('🚏', 'Другое', 10),
 };
 
+Color _modeColor(CommuteMode m) {
+  switch (m) {
+    case CommuteMode.walk:
+      return _Zal.sage;
+    case CommuteMode.bus:
+      return _Zal.blue;
+    case CommuteMode.metro:
+      return _Zal.violet;
+    case CommuteMode.train:
+      return _Zal.peach;
+    case CommuteMode.car:
+      return _Zal.rose;
+    case CommuteMode.bike:
+      return _Zal.forest;
+    case CommuteMode.taxi:
+      return _Zal.yellow;
+    case CommuteMode.other:
+      return _Zal.muted;
+  }
+}
+
 class CommuteStep extends StatelessWidget {
   final OnboardingController controller;
 
   const CommuteStep({super.key, required this.controller});
 
-  List<CommuteLegDraft> _legs(bool there) =>
-      there ? controller.draft.commuteThere : controller.draft.commuteBack;
-
-  int _total(bool there) =>
-      _legs(there).fold(0, (s, l) => s + l.minutes);
-
-  int _walkTotal(bool there) => _legs(there)
-      .where((l) => l.mode == CommuteMode.walk)
-      .fold(0, (s, l) => s + l.minutes);
-
   @override
   Widget build(BuildContext context) {
     final d = controller.draft;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
     return OnboardingScaffold(
       controller: controller,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 10),
-            _label('ТУДА · ДОБАВЬ ЭТАПЫ'),
-            const SizedBox(height: 10),
-            _modeWrap(true),
-            const SizedBox(height: 12),
-            ..._legTiles(true),
-            _summary(true),
-            const SizedBox(height: 20),
-            _mirrorCard(d),
-            if (!d.mirrorCommute) ...[
-              const SizedBox(height: 20),
-              _label('ОБРАТНО · ДОБАВЬ ЭТАПЫ'),
-              const SizedBox(height: 10),
-              _modeWrap(false),
-              const SizedBox(height: 12),
-              ..._legTiles(false),
-              _summary(false),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 14,
-                  color: _Zal.muted,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    'Этапы попадут в шаблон рабочего дня '
-                        'и в превью на финальном шаге',
-                    style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                      height: 1.4,
-                    ),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: reduce ? 0 : 420),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, __) => Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, 12 * (1 - t)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  _DirectionBlock(
+                    controller: controller,
+                    there: true,
+                    reduce: reduce,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 22),
+                  _MirrorCard(controller: controller, reduce: reduce),
+                  if (!d.mirrorCommute) ...[
+                    const SizedBox(height: 22),
+                    _DirectionBlock(
+                      controller: controller,
+                      there: false,
+                      reduce: reduce,
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          size: 13,
+                          color: _Zal.muted,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Этапы попадут в шаблон рабочего дня. Порядок '
+                              'меняется перетаскиванием за ≡.',
+                          style: GoogleFonts.inter(
+                            color: _Zal.muted,
+                            fontSize: 10.5,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _label(String t) => Text(
-    t,
-    style: GoogleFonts.inter(
-      color: _Zal.muted,
-      fontSize: 9,
-      fontWeight: FontWeight.w900,
-      letterSpacing: 1.4,
-    ),
-  );
+class _DirectionBlock extends StatelessWidget {
+  final OnboardingController controller;
+  final bool there;
+  final bool reduce;
 
-  Widget _modeWrap(bool there) {
-    return Wrap(
-      spacing: 7,
-      runSpacing: 7,
-      children: CommuteMode.values.map((mode) {
-        final meta = _modeMeta[mode]!;
-        return GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            controller.update((d) {
-              final list = there ? d.commuteThere : d.commuteBack;
-              list.add(CommuteLegDraft(mode: mode, minutes: meta.$3));
-            });
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 9,
+  const _DirectionBlock({
+    required this.controller,
+    required this.there,
+    required this.reduce,
+  });
+
+  List<CommuteLegDraft> get _legs =>
+      there ? controller.draft.commuteThere : controller.draft.commuteBack;
+
+  int get _total => _legs.fold(0, (s, l) => s + l.minutes);
+
+  @override
+  Widget build(BuildContext context) {
+    final legs = _legs;
+    final total = _total;
+    final dur = Duration(milliseconds: reduce ? 0 : 260);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              there ? 'Туда' : 'Обратно',
+              style: GoogleFonts.manrope(
+                color: _Zal.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.3,
+              ),
             ),
-            decoration: BoxDecoration(
-              color: _Zal.paper,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: _Zal.line),
+            const SizedBox(width: 10),
+            Text(
+              there ? 'дом → офис' : 'офис → дом',
+              style: GoogleFonts.inter(
+                color: _Zal.muted,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(meta.$1, style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 6),
-                Text(
-                  meta.$2,
-                  style: GoogleFonts.inter(
-                    color: _Zal.ink,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+            const Spacer(),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: total.toDouble()),
+              duration: dur,
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => Text(
+                '${v.round()} мин',
+                style: GoogleFonts.manrope(
+                  color: total > 0 ? _Zal.ink : _Zal.muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.2,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _RouteStrip(legs: legs, there: there, reduce: reduce),
+        const SizedBox(height: 16),
+        _ModeWrap(controller: controller, there: there, reduce: reduce),
+        const SizedBox(height: 14),
+        if (legs.isEmpty)
+          _EmptyHint(there: there)
+        else
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            buildDefaultDragHandles: false,
+            itemCount: legs.length,
+            onReorder: (oldI, newI) {
+              HapticFeedback.selectionClick();
+              controller.update((d) {
+                final list = there ? d.commuteThere : d.commuteBack;
+                if (newI > oldI) newI -= 1;
+                final item = list.removeAt(oldI);
+                list.insert(newI, item);
+              });
+            },
+            itemBuilder: (ctx, i) => _LegTile(
+              key: ObjectKey(legs[i]),
+              controller: controller,
+              leg: legs[i],
+              index: i,
+              there: there,
+              reduce: reduce,
+            ),
+          ),
+        const SizedBox(height: 12),
+        _Summary(legs: legs, reduce: reduce),
+      ],
+    );
+  }
+}
+
+class _RouteStrip extends StatelessWidget {
+  final List<CommuteLegDraft> legs;
+  final bool there;
+  final bool reduce;
+
+  const _RouteStrip({
+    required this.legs,
+    required this.there,
+    required this.reduce,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const nodeW = 28.0;
+    const gap = 8.0;
+    final dur = Duration(milliseconds: reduce ? 0 : 280);
+    final total = legs.fold<int>(0, (s, l) => s + l.minutes);
+
+    return LayoutBuilder(builder: (ctx, cons) {
+      final W = cons.maxWidth;
+      final barW = W - 2 * nodeW - 2 * gap;
+      return Row(
+        children: [
+          _node(there ? '🏠' : '💼'),
+          const SizedBox(width: gap),
+          Expanded(
+            child: SizedBox(
+              height: 30,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: ColoredBox(
+                  color: _Zal.track,
+                  child: total == 0
+                      ? Center(
+                    child: Text(
+                      'маршрут пуст',
+                      style: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  )
+                      : Row(
+                    children: [
+                      for (var i = 0; i < legs.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        _segment(legs[i], barW, total, legs.length, dur),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(width: 5),
-                const Icon(
-                  Icons.add_rounded,
-                  size: 13,
-                  color: _Zal.blue,
+              ),
+            ),
+          ),
+          const SizedBox(width: gap),
+          _node(there ? '💼' : '🏠'),
+        ],
+      );
+    });
+  }
+
+  Widget _node(String emoji) {
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        shape: BoxShape.circle,
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Text(emoji, style: const TextStyle(fontSize: 12)),
+    );
+  }
+
+  Widget _segment(
+      CommuteLegDraft leg,
+      double barW,
+      int total,
+      int n,
+      Duration dur,
+      ) {
+    final gaps = 2.0 * (n - 1);
+    final w = math.max(6.0, (leg.minutes / total) * (barW - gaps));
+    final c = _modeColor(leg.mode);
+    return AnimatedContainer(
+      duration: dur,
+      curve: Curves.easeOutCubic,
+      width: w,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.withOpacity(.16),
+      ),
+      child: w >= 20
+          ? Text(_modeMeta[leg.mode]!.$1, style: const TextStyle(fontSize: 11))
+          : null,
+    );
+  }
+}
+
+class _ModeWrap extends StatelessWidget {
+  final OnboardingController controller;
+  final bool there;
+  final bool reduce;
+
+  const _ModeWrap({
+    required this.controller,
+    required this.there,
+    required this.reduce,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final legs = there
+        ? controller.draft.commuteThere
+        : controller.draft.commuteBack;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: CommuteMode.values.map((mode) {
+        final meta = _modeMeta[mode]!;
+        final c = _modeColor(mode);
+        final count = legs.where((l) => l.mode == mode).length;
+        return Material(
+          color: count > 0 ? c.withOpacity(.06) : _Zal.paper,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              controller.update((d) {
+                final list = there ? d.commuteThere : d.commuteBack;
+                list.add(CommuteLegDraft(mode: mode, minutes: meta.$3));
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 9,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: count > 0 ? c.withOpacity(.35) : _Zal.line,
                 ),
-              ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(meta.$1, style: const TextStyle(fontSize: 13)),
+                  const SizedBox(width: 6),
+                  Text(
+                    meta.$2,
+                    style: GoogleFonts.inter(
+                      color: _Zal.ink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _Zal.lime,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: GoogleFonts.inter(
+                          color: _Zal.forest,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         );
       }).toList(),
     );
   }
+}
 
-  List<Widget> _legTiles(bool there) {
-    final legs = _legs(there);
-    return [
-      for (var i = 0; i < legs.length; i++) _legTile(i, legs[i], there),
-    ];
+class _LegTile extends StatelessWidget {
+  final OnboardingController controller;
+  final CommuteLegDraft leg;
+  final int index;
+  final bool there;
+  final bool reduce;
+
+  const _LegTile({
+    super.key,
+    required this.controller,
+    required this.leg,
+    required this.index,
+    required this.there,
+    required this.reduce,
+  });
+
+  void _setMinutes(int v) {
+    controller.update((d) {
+      leg.minutes = v.clamp(5, 240);
+    });
   }
 
-  Widget _legTile(int index, CommuteLegDraft leg, bool there) {
+  @override
+  Widget build(BuildContext context) {
     final meta = _modeMeta[leg.mode]!;
+    final c = _modeColor(leg.mode);
+    final dur = Duration(milliseconds: reduce ? 0 : 180);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
       decoration: BoxDecoration(
         color: _Zal.paper,
         borderRadius: BorderRadius.circular(16),
@@ -186,27 +471,41 @@ class CommuteStep extends StatelessWidget {
       ),
       child: Row(
         children: [
+          ReorderableDelayedDragStartListener(
+            index: index,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Icon(
+                Icons.drag_handle_rounded,
+                size: 18,
+                color: _Zal.muted,
+              ),
+            ),
+          ),
           Container(
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _Zal.blue.withOpacity(.10),
-              borderRadius: BorderRadius.circular(12),
+              color: c.withOpacity(.10),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(meta.$1, style: const TextStyle(fontSize: 17)),
+            child: Text(meta.$1, style: const TextStyle(fontSize: 15)),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   meta.$2,
-                  style: GoogleFonts.inter(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
                     color: _Zal.ink,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.1,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -214,62 +513,68 @@ class CommuteStep extends StatelessWidget {
                   'Этап ${index + 1}',
                   style: GoogleFonts.inter(
                     color: _Zal.muted,
-                    fontSize: 8.5,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
           _stepBtn(Icons.remove_rounded, () {
-            controller.update((d) {
-              leg.minutes = math.max(5, leg.minutes - 5);
-            });
+            HapticFeedback.selectionClick();
+            _setMinutes(leg.minutes - 5);
           }),
           SizedBox(
-            width: 44,
+            width: 40,
             child: Column(
               children: [
-                Text(
-                  '${leg.minutes}',
-                  style: GoogleFonts.manrope(
-                    color: _Zal.blue,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
+                AnimatedSwitcher(
+                  duration: dur,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: child,
+                  ),
+                  child: Text(
+                    '${leg.minutes}',
+                    key: ValueKey(leg.minutes),
+                    style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 Text(
-                  'МИН',
+                  'мин',
                   style: GoogleFonts.inter(
                     color: _Zal.muted,
-                    fontSize: 7,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
           _stepBtn(Icons.add_rounded, () {
-            controller.update((d) {
-              leg.minutes = math.min(240, leg.minutes + 5);
-            });
+            HapticFeedback.selectionClick();
+            _setMinutes(leg.minutes + 5);
           }),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-              HapticFeedback.mediumImpact();
+              HapticFeedback.selectionClick();
               controller.update((d) {
                 final list = there ? d.commuteThere : d.commuteBack;
                 list.removeAt(index);
               });
             },
             child: const Padding(
-              padding: EdgeInsets.all(5),
+              padding: EdgeInsets.all(6),
               child: Icon(
                 Icons.close_rounded,
-                size: 16,
-                color: _Zal.rose,
+                size: 15,
+                color: _Zal.muted,
               ),
             ),
           ),
@@ -280,54 +585,53 @@ class CommuteStep extends StatelessWidget {
 
   Widget _stepBtn(IconData icon, VoidCallback onTap) {
     return Material(
-      color: _Zal.canvas,
-      borderRadius: BorderRadius.circular(10),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
         child: Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _Zal.line),
-          ),
-          child: Icon(icon, size: 14, color: _Zal.ink),
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          child: Icon(icon, size: 16, color: _Zal.ink),
         ),
       ),
     );
   }
+}
 
-  Widget _summary(bool there) {
-    final total = _total(there);
-    final walk = _walkTotal(there);
+class _EmptyHint extends StatelessWidget {
+  final bool there;
+  const _EmptyHint({required this.there});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _Zal.blue.withOpacity(.07),
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Zal.blue.withOpacity(.22)),
+        border: Border.all(color: _Zal.line),
       ),
       child: Row(
         children: [
           const Icon(
-            Icons.route_rounded,
-            color: _Zal.blue,
+            Icons.add_road_rounded,
             size: 16,
+            color: _Zal.muted,
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
-              total == 0
-                  ? 'Этапов пока нет'
-                  : '$total мин в пути · пешком ≈ ${walk * 100} шагов',
+              there
+                  ? 'Добавь первый этап — например, прогулку до остановки'
+                  : 'Добавь этапы обратного пути',
               style: GoogleFonts.inter(
-                color: _Zal.ink,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
+                color: _Zal.muted,
+                fontSize: 11,
+                height: 1.4,
               ),
             ),
           ),
@@ -335,52 +639,132 @@ class CommuteStep extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _mirrorCard(OnboardingDraft d) {
+class _Summary extends StatelessWidget {
+  final List<CommuteLegDraft> legs;
+  final bool reduce;
+
+  const _Summary({required this.legs, required this.reduce});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = legs.fold<int>(0, (s, l) => s + l.minutes);
+    final walk = legs
+        .where((l) => l.mode == CommuteMode.walk)
+        .fold<int>(0, (s, l) => s + l.minutes);
     return Container(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: _Zal.canvas,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.route_rounded,
+            color: _Zal.muted,
+            size: 15,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              total == 0
+                  ? 'Этапов пока нет'
+                  : '$total мин в пути · пешком ≈ ${walk * 100} шагов',
+              style: GoogleFonts.inter(
+                color: _Zal.ink,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MirrorCard extends StatelessWidget {
+  final OnboardingController controller;
+  final bool reduce;
+
+  const _MirrorCard({
+    required this.controller,
+    required this.reduce,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final d = controller.draft;
+    final on = d.mirrorCommute;
+    return AnimatedContainer(
+      duration: Duration(milliseconds: reduce ? 0 : 220),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: on ? _Zal.paper : _Zal.canvas,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _Zal.line),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.swap_horiz_rounded,
-            color: _Zal.sage,
-            size: 18,
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _Zal.sage.withOpacity(.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.swap_horiz_rounded,
+              color: _Zal.sage,
+              size: 17,
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Обратно — так же',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.manrope(
                     color: _Zal.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.1,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'скопировать этапы пути туда',
+                  on
+                      ? 'копирует этапы «туда»'
+                      : 'настроен отдельно',
                   style: GoogleFonts.inter(
                     color: _Zal.muted,
-                    fontSize: 9.5,
+                    fontSize: 10.5,
                   ),
                 ),
               ],
             ),
           ),
           Switch.adaptive(
-            value: d.mirrorCommute,
+            value: on,
             activeColor: _Zal.sage,
             onChanged: (v) {
               HapticFeedback.selectionClick();
-              controller.update((dd) => dd.mirrorCommute = v);
+              controller.update((dd) {
+                dd.mirrorCommute = v;
+                if (!v && dd.commuteBack.isEmpty) {
+                  dd.commuteBack = dd.commuteThere
+                      .map((l) => CommuteLegDraft(
+                    mode: l.mode,
+                    minutes: l.minutes,
+                  ))
+                      .toList();
+                }
+              });
             },
           ),
         ],

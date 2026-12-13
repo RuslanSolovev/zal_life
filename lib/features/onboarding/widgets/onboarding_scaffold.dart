@@ -1,6 +1,4 @@
 // features/onboarding/widgets/onboarding_scaffold.dart
-// Каркас шага онбординга: прогресс по главам, назад/пропустить,
-// заголовок шага и нижняя CTA-кнопка. Светлый editorial, как основной экран.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,17 +19,9 @@ class _Zal {
 class OnboardingScaffold extends StatelessWidget {
   final OnboardingController controller;
   final Widget child;
-
-  /// Переопределение подписи кнопки (например, «СОБРАТЬ МОЙ ДЕНЬ»).
   final String? nextLabel;
-
-  /// Переопределение действия кнопки (коммит в финале).
   final VoidCallback? onNextOverride;
-
-  /// Спрятать нижнюю кнопку (шаг рисует свою).
   final bool hideNext;
-
-  /// Вызов при «назад» на первом шаге (выход из флоу).
   final VoidCallback? onExit;
 
   const OnboardingScaffold({
@@ -56,200 +46,221 @@ class OnboardingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ← ДОБАВЬ ЭТУ ОБЁРТКУ
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
-        final reduce =
-            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-        final step = controller.step;
+    // viewInsets больше не считаем: Scaffold с resizeToAvoidBottomInset:true
+    // (дефолт) сам сжимает body под клавиатуру. Ручные +viewInsets ниже
+    // давали тройное сжатие и «улетающий» контент.
+    final reduce =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final step = controller.step;
 
-        return Scaffold(
-          backgroundColor: _Zal.canvas,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                // ── ВЕРХ: назад · счётчик · пропустить ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  child: Row(
-                    children: [
-                      _circleBtn(
-                        icon: Icons.arrow_back_rounded,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          if (controller.isFirst) {
-                            onExit?.call();
-                          } else {
-                            controller.back();
-                          }
-                        },
-                      ),
-                      const Spacer(),
-                      Text(
-                        _counter,
-                        style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
+    return Scaffold(
+      backgroundColor: _Zal.canvas,
+      // resizeToAvoidBottomInset: true — по умолчанию, не переопределяем.
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // ── ВЕРХ: назад · счётчик · пропустить ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  _circleBtn(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      if (controller.isFirst) {
+                        onExit?.call();
+                      } else {
+                        controller.back();
+                      }
+                    },
+                  ),
+                  const Spacer(),
+                  Text(
+                    _counter,
+                    style: GoogleFonts.inter(
+                      color: _Zal.muted,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_canSkip)
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        controller.next(force: true);
+                      },
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: Text(
+                            'мимо',
+                            style: TextStyle(
+                              color: _Zal.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      if (_canSkip)
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            controller.next(force: true);
-                          },
-                          child: const SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: Text(
-                                'мимо',
-                                style: TextStyle(
-                                  color: _Zal.muted,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                    )
+                  else
+                    const SizedBox(width: 44, height: 44),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // ── ПРОГРЕСС ПО ГЛАВАМ ──
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: List.generate(controller.chaptersCount, (i) {
+                  final double fill = i < controller.chapterIndex
+                      ? 1.0
+                      : (i == controller.chapterIndex
+                      ? controller.chapterProgress
+                      : 0.0);
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: i == controller.chaptersCount - 1 ? 0 : 5,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          height: 3,
+                          child: Stack(
+                            children: [
+                              const Positioned.fill(
+                                child: ColoredBox(color: _Zal.line),
+                              ),
+                              AnimatedFractionallySizedBox(
+                                duration: Duration(
+                                  milliseconds: reduce ? 0 : 320,
+                                ),
+                                curve: Curves.easeOutCubic,
+                                widthFactor: fill.clamp(0.0, 1.0),
+                                child: const ColoredBox(
+                                  color: _Zal.forest,
                                 ),
                               ),
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 44, height: 44),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // ── ПРОГРЕСС ПО ГЛАВАМ ──
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: List.generate(controller.chaptersCount, (i) {
-                      final double fill = i < controller.chapterIndex
-                          ? 1.0
-                          : (i == controller.chapterIndex
-                          ? controller.chapterProgress
-                          : 0.0);
-                      return Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            right: i == controller.chaptersCount - 1 ? 0 : 5,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: SizedBox(
-                              height: 3,
-                              child: Stack(
-                                children: [
-                                  const Positioned.fill(
-                                    child: ColoredBox(color: _Zal.line),
-                                  ),
-                                  AnimatedFractionallySizedBox(
-                                    duration: Duration(
-                                      milliseconds: reduce ? 0 : 320,
-                                    ),
-                                    curve: Curves.easeOutCubic,
-                                    widthFactor: fill.clamp(0.0, 1.0),
-                                    child: const ColoredBox(
-                                      color: _Zal.forest,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                // ── ЗАГОЛОВОК ШАГА ──
-                if (step.title.isNotEmpty) ...[
-                  const SizedBox(height: 26),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          step.title,
-                          style: GoogleFonts.manrope(
-                            color: _Zal.ink,
-                            fontSize: 30,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.4,
-                          ),
-                        ),
-                        if (step.subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            step.subtitle,
-                            style: GoogleFonts.inter(
-                              color: _Zal.muted,
-                              fontSize: 13,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                // ── КОНТЕНТ ШАГА ──
-                Expanded(child: child),
-                // ── CTA ──
-                if (!hideNext)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + viewInsets),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: FilledButton(
-                        onPressed: controller.canNext
-                            ? () {
-                          HapticFeedback.lightImpact();
-                          if (onNextOverride != null) {
-                            onNextOverride!();
-                          } else {
-                            controller.next();
-                          }
-                        }
-                            : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _Zal.ink,
-                          disabledBackgroundColor: _Zal.line,
-                          foregroundColor: _Zal.canvas,
-                          disabledForegroundColor: _Zal.muted,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                        child: Text(
-                          nextLabel ?? 'Далее',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  )
-                else
-                  SizedBox(height: 16 + viewInsets),
-              ],
+                  );
+                }),
+              ),
             ),
-          ),
-        );
-      },
+
+            // ── ЗАГОЛОВОК ШАГА ──
+            if (step.title.isNotEmpty) ...[
+              const SizedBox(height: 26),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      step.title,
+                      style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 30,
+                        height: 1.05,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.4,
+                      ),
+                    ),
+                    if (step.subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        step.subtitle,
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+
+            // ── КОНТЕНТ ШАГА ──
+            // Flexible + SingleChildScrollView: при клавиатуре Flexible
+            // получает меньше места, scrollview сжимается. Встроенный
+            // механизм EditableText._scheduleShowCaretOnScreen подскроллит
+            // поле ровно настолько, чтобы каретка была видна.
+            Flexible(
+              child: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+
+            // ── CTA ──
+            // Без + viewInsets: кнопка уже над клавиатурой, потому что
+            // Scaffold сжал body до верха клавиатуры.
+            if (!hideNext)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: controller.canNext
+                        ? () {
+                      HapticFeedback.lightImpact();
+                      if (onNextOverride != null) {
+                        onNextOverride!();
+                      } else {
+                        controller.next();
+                      }
+                    }
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _Zal.ink,
+                      disabledBackgroundColor: _Zal.line,
+                      foregroundColor: _Zal.canvas,
+                      disabledForegroundColor: _Zal.muted,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: Text(
+                      nextLabel ?? 'Далее',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              const SizedBox(height: 16),
+          ],
+        ),
+      ),
     );
   }
 

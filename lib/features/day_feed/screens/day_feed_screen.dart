@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -180,7 +179,7 @@ class _SheetRow {
 }
 
 // ============================================================
-// TIME ANALYTICS — donut + подписи у секторов
+// TIME ANALYTICS — точный donut + аккуратные выноски
 // ============================================================
 enum _TimePeriod { day, week, month }
 
@@ -279,15 +278,128 @@ class _TimeSlice {
   const _TimeSlice(this.cat, this.minutes);
 }
 
-/// Подпись сектора: угол середины, сторона и скорректированная Y.
+/// Делит сутки на непересекающиеся интервалы.
+/// Если события вложены (например, «Фокус» внутри «Работы»),
+/// более конкретная категория получает только свой участок времени.
+Map<_TimeCat, int> _exclusiveMinutes(List<DaySegment> segments) {
+  final intervals = <({int start, int end, _TimeCat cat})>[];
+  final boundaries = <int>{};
+  for (final segment in segments) {
+    final start = segment.effectiveStartMin;
+    final end = segment.effectiveEndMin;
+    if (start == null || end == null || end <= start) continue;
+    final a = start.clamp(0, 1440).toInt();
+    final b = end.clamp(0, 1440).toInt();
+    if (b <= a) continue;
+    intervals.add((start: a, end: b, cat: _catFor(segment.type)));
+    boundaries..add(a)..add(b);
+  }
+  final points = boundaries.toList()..sort();
+  final totals = <_TimeCat, int>{};
+  for (var i = 0; i + 1 < points.length; i++) {
+    final a = points[i];
+    final b = points[i + 1];
+    if (b <= a) continue;
+    final active = intervals.where((v) => v.start < b && v.end > a).toList();
+    if (active.isEmpty) continue;
+    // Приоритет узких/специфичных активностей над общей категорией «Работа».
+    const priority = <_TimeCat>[
+      _TimeCat.sleep, _TimeCat.sport, _TimeCat.meal, _TimeCat.meeting,
+      _TimeCat.focus, _TimeCat.commute, _TimeCat.chores, _TimeCat.rest,
+      _TimeCat.work, _TimeCat.other,
+    ];
+    var chosen = active.first.cat;
+    for (final category in priority) {
+      if (active.any((v) => v.cat == category)) {
+        chosen = category;
+        break;
+      }
+    }
+    totals[chosen] = (totals[chosen] ?? 0) + (b - a);
+  }
+  return totals;
+}
+
+/// Сектор диаграммы: доли [f0, f1) от полного круга.
+class _DonutArc {
+  final _TimeCat cat;
+  final double f0;
+  final double f1;
+  const _DonutArc(this.cat, this.f0, this.f1);
+}
+
+/// Выноска сектора: угол середины, сторона и скорректированная Y.
 class _DonutLabel {
   final _TimeCat cat;
   final int pct;
   final int minutes;
   final double angle;
   final bool right;
+  final double anchorR;
   double y;
-  _DonutLabel(this.cat, this.pct, this.minutes, this.angle, this.right, this.y);
+  _DonutLabel(
+      this.cat,
+      this.pct,
+      this.minutes,
+      this.angle,
+      this.right,
+      this.anchorR,
+      this.y,
+      );
+}
+
+/// Сон через полночь: корректная длительность (0…14 ч).
+int? _sleepMinutes(int? start, int? end) {
+  if (start == null || end == null) return null;
+  var d = (end - start) % 1440;
+  if (d < 0) d += 1440;
+  if (d == 0 || d > 14 * 60) return null;
+  return d;
+}
+
+int? _pickInt(Map<String, Object?> row, List<String> keys) {
+  for (final k in keys) {
+    final v = row[k];
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+  }
+  return null;
+}
+
+/// Проценты методом наибольшего остатка — сумма ровно 100.
+List<int> _exactPcts(List<int> values, int total) {
+  if (total <= 0 || values.isEmpty) {
+    return List.filled(values.length, 0);
+  }
+  final base = values.map((v) => (v * 100) ~/ total).toList();
+  var rem = 100 - base.fold<int>(0, (a, b) => a + b);
+  final order = List.generate(values.length, (i) => i)
+    ..sort((a, b) {
+      final ra = (values[a] * 100) % total;
+      final rb = (values[b] * 100) % total;
+      return rb.compareTo(ra);
+    });
+  for (var k = 0; k < order.length && rem > 0; k++) {
+    base[order[k]]++;
+    rem--;
+  }
+  return base;
+}
+
+int _segSig(List<DaySegment> segs) {
+  var s = 0;
+  for (final e in segs) {
+    s += (e.effectiveStartMin ?? -1) * 131 +
+        (e.effectiveEndMin ?? -1) * 17 +
+        e.type.index;
+  }
+  return s;
+}
+
+String _planSig(dynamic p) {
+  if (p == null) return '';
+  return '${p.sleepPlannedMin}-${p.sleepActualMin}-'
+      '${p.wakePlannedMin}-${p.wakeActualMin}';
 }
 
 class _TimeAnalyticsCard extends StatefulWidget {
@@ -300,6 +412,8 @@ class _TimeAnalyticsCard extends StatefulWidget {
 class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
   _TimePeriod _period = _TimePeriod.day;
   Future<List<_TimeSlice>>? _future;
+  List<_TimeSlice>? _lastData;
+  _TimeCat? _selected;
 
   @override
   void initState() {
@@ -310,11 +424,12 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
   @override
   void didUpdateWidget(covariant _TimeAnalyticsCard old) {
     super.didUpdateWidget(old);
-    // segments — новый List.unmodifiable на каждый вызов, сравнивать
-    // идентичность нельзя: смотрим на дату, количество и план.
-    if (old.feed.selectedDate != widget.feed.selectedDate ||
-        old.feed.segments.length != widget.feed.segments.length ||
-        old.feed.plan != widget.feed.plan) {
+    final o = old.feed;
+    final n = widget.feed;
+    if (o.selectedDate != n.selectedDate ||
+        o.segments.length != n.segments.length ||
+        _segSig(o.segments) != _segSig(n.segments) ||
+        _planSig(o.plan) != _planSig(n.plan)) {
       _recompute();
     }
   }
@@ -324,6 +439,7 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     HapticFeedback.selectionClick();
     setState(() {
       _period = p;
+      _selected = null;
       _recompute();
     });
   }
@@ -334,77 +450,153 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
 
   Future<List<_TimeSlice>> _compute() async {
     if (_period == _TimePeriod.day) {
-      return _slicesForSegments(widget.feed.segments);
+      final r = _daySlices();
+      _lastData = r;
+      return r;
     }
-    final db = DayFeedDatabase();
-    DateTime from;
-    DateTime to;
-    if (_period == _TimePeriod.week) {
-      final monday = widget.feed.selectedDate.subtract(
-        Duration(days: widget.feed.selectedDate.weekday - 1),
+    try {
+      DateTime from;
+      DateTime to;
+      if (_period == _TimePeriod.week) {
+        final monday = widget.feed.selectedDate.subtract(
+          Duration(days: widget.feed.selectedDate.weekday - 1),
+        );
+        from = monday;
+        to = monday.add(const Duration(days: 6));
+      } else {
+        final d = widget.feed.selectedDate;
+        from = DateTime(d.year, d.month, 1);
+        to = DateTime(d.year, d.month + 1, 0);
+      }
+      final db = DayFeedDatabase();
+      final rows = await db.query(
+        'day_segments',
+        where: 'dayKey >= ? AND dayKey <= ?',
+        whereArgs: [dayKeyOf(from), dayKeyOf(to)],
       );
-      from = monday;
-      to = monday.add(const Duration(days: 6));
-    } else {
-      final d = widget.feed.selectedDate;
-      from = DateTime(d.year, d.month, 1);
-      to = DateTime(d.year, d.month + 1, 0);
-    }
-    final rows = await db.query(
-      'day_segments',
-      where: 'dayKey >= ? AND dayKey <= ?',
-      whereArgs: [dayKeyOf(from), dayKeyOf(to)],
-    );
-    final segs = rows.map(DaySegment.fromMap).toList();
-    final total = _slicesForSegments(segs, usePlan: false);
-    final daysInRange = to.difference(from).inDays + 1;
-    if (daysInRange <= 1) return total;
-    return total
-        .map((s) => _TimeSlice(
-      s.cat,
-      (s.minutes / daysInRange).round(),
-    ))
-        .where((s) => s.minutes > 0)
-        .toList();
-  }
+      final segs = rows.map(DaySegment.fromMap).toList();
 
-  List<_TimeSlice> _slicesForSegments(
-      List<DaySegment> segs, {
-        bool usePlan = true,
-      }) {
-    final totals = <_TimeCat, int>{};
-    for (final s in segs) {
-      final st = s.effectiveStartMin;
-      final en = s.effectiveEndMin;
-      if (st == null || en == null) continue;
-      if (en <= st) continue;
-      final cat = _catFor(s.type);
-      totals[cat] = (totals[cat] ?? 0) + (en - st);
-    }
-    if (usePlan && _period == _TimePeriod.day) {
-      final plan = widget.feed.plan;
-      if (plan != null) {
-        final sleepStart = plan.sleepActualMin ?? plan.sleepPlannedMin;
-        final wakeEnd = plan.wakeActualMin ?? plan.wakePlannedMin;
-        if (sleepStart != null && wakeEnd != null) {
-          var sleep = ((wakeEnd + 1440) - sleepStart);
-          if (sleep < 0 || sleep > 14 * 60) sleep = 0;
-          if (sleep > 0) {
-            totals[_TimeCat.sleep] =
-                (totals[_TimeCat.sleep] ?? 0) + sleep;
-          }
+      final totals = <_TimeCat, int>{};
+      final byDay = <String, List<DaySegment>>{};
+      final sleepSegDays = <String>{};
+      for (final segment in segs) {
+        byDay.putIfAbsent(segment.dayKey, () => <DaySegment>[]).add(segment);
+        if (_catFor(segment.type) == _TimeCat.sleep &&
+            segment.effectiveStartMin != null &&
+            segment.effectiveEndMin != null &&
+            segment.effectiveEndMin! > segment.effectiveStartMin!) {
+          sleepSegDays.add(segment.dayKey);
         }
       }
-      final occupied = totals.values.fold<int>(0, (a, b) => a + b);
-      final free = math.max(0, 24 * 60 - occupied);
-      if (free > 0) totals[_TimeCat.free] = free;
+      for (final daySegments in byDay.values) {
+        final dayTotals = _exclusiveMinutes(daySegments);
+        dayTotals.forEach((cat, minutes) {
+          totals[cat] = (totals[cat] ?? 0) + minutes;
+        });
+      }
+
+      // Сон из плана добавляем только в дни, где нет реального sleep-сегмента.
+      final planSleep = await _planSleepByDay(db, from, to);
+      planSleep.forEach((key, minutes) {
+        if (!sleepSegDays.contains(key)) {
+          totals[_TimeCat.sleep] = (totals[_TimeCat.sleep] ?? 0) + minutes;
+        }
+      });
+
+      final periodDays = to.difference(from).inDays + 1;
+      if (periodDays <= 0 || totals.isEmpty) {
+        _lastData = const [];
+        return const [];
+      }
+      // Среднее именно за календарный день периода, включая дни без записей.
+      final avg = totals.entries
+          .where((e) => e.value > 0)
+          .map((e) => _TimeSlice(e.key, (e.value / periodDays).round()))
+          .where((e) => e.minutes > 0)
+          .toList()
+        ..sort((a, b) => b.minutes.compareTo(a.minutes));
+      final occupied = avg.fold<int>(0, (a, b) => a + b.minutes);
+      final free = math.max(0, 1440 - occupied);
+      if (free > 0) avg.add(_TimeSlice(_TimeCat.free, free));
+      _lastData = avg;
+      return avg;
+    } catch (_) {
+      _lastData = const [];
+      return const [];
     }
-    final result = totals.entries
+  }
+
+  /// Сон из таблицы плана: ищем таблицу и колонки устойчиво к схеме.
+  Future<Map<String, int>> _planSleepByDay(
+      DayFeedDatabase db,
+      DateTime from,
+      DateTime to,
+      ) async {
+    final out = <String, int>{};
+    try {
+      final tables = await db.query('sqlite_master');
+      String? planTable;
+      for (final r in tables) {
+        if ((r['type'] ?? '').toString() != 'table') continue;
+        final name = (r['name'] ?? '').toString();
+        if (name == 'day_plan' || name == 'day_plans') {
+          planTable = name;
+          break;
+        }
+        if (planTable == null &&
+            name.contains('plan') &&
+            !name.contains('work')) {
+          planTable = name;
+        }
+      }
+      if (planTable == null) return out;
+      final rows = await db.query(
+        planTable,
+        where: 'dayKey >= ? AND dayKey <= ?',
+        whereArgs: [dayKeyOf(from), dayKeyOf(to)],
+      );
+      for (final r in rows) {
+        final key = (r['dayKey'] ?? '').toString();
+        if (key.isEmpty) continue;
+        final sleepStart = _pickInt(r, const [
+          'sleepActualMin', 'sleep_actual_min',
+          'sleepPlannedMin', 'sleep_planned_min',
+        ]);
+        final wakeEnd = _pickInt(r, const [
+          'wakeActualMin', 'wake_actual_min',
+          'wakePlannedMin', 'wake_planned_min',
+        ]);
+        final m = _sleepMinutes(sleepStart, wakeEnd);
+        if (m != null && m > 0) out[key] = m;
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  List<_TimeSlice> _daySlices() {
+    final totals = _exclusiveMinutes(widget.feed.segments);
+    final plan = widget.feed.plan;
+    if (plan != null) {
+      final plannedSleep = _sleepMinutes(
+        plan.sleepActualMin ?? plan.sleepPlannedMin,
+        plan.wakeActualMin ?? plan.wakePlannedMin,
+      );
+      if (plannedSleep != null) {
+        // Не дублируем сон: если сегмент сна есть, берём максимум из двух источников.
+        totals[_TimeCat.sleep] = math.max(
+          totals[_TimeCat.sleep] ?? 0,
+          plannedSleep,
+        );
+      }
+    }
+    final occupied = totals.values.fold<int>(0, (a, b) => a + b);
+    final free = math.max(0, 24 * 60 - occupied);
+    if (free > 0) totals[_TimeCat.free] = free;
+    return totals.entries
         .where((e) => e.value > 0)
         .map((e) => _TimeSlice(e.key, e.value))
         .toList()
       ..sort((a, b) => b.minutes.compareTo(a.minutes));
-    return result;
   }
 
   String _fmtHM(int minutes) {
@@ -482,6 +674,7 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
           const SizedBox(height: 20),
           FutureBuilder<List<_TimeSlice>>(
             future: _future,
+            initialData: _lastData,
             builder: (ctx, snap) {
               if (!snap.hasData) {
                 return const SizedBox(
@@ -568,62 +761,75 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     );
   }
 
-  // ── ДИАГРАММА: подписи рядом с каждым сектором ──
+  // ── ДИАГРАММА: точные углы, выноски-«локоть», выбор сектора ──
   Widget _content(List<_TimeSlice> slices, bool reduce) {
-    final total = slices.fold<int>(0, (a, b) => a + b.minutes);
-    final chartSlices =
-    slices.where((s) => s.cat != _TimeCat.free).toList();
-    final chartTotal =
-    chartSlices.fold<int>(0, (a, b) => a + b.minutes);
     final freeMin = slices
         .where((s) => s.cat == _TimeCat.free)
         .fold<int>(0, (a, b) => a + b.minutes);
+    var chart = slices.where((s) => s.cat != _TimeCat.free).toList()
+      ..sort((a, b) => b.minutes.compareTo(a.minutes));
+
+    // Слишком много секторов — хвост сливаем в «Другое».
+    if (chart.length > 7) {
+      final keep = chart.take(6).toList();
+      final rest =
+      chart.skip(6).fold<int>(0, (a, b) => a + b.minutes);
+      final oi = keep.indexWhere((s) => s.cat == _TimeCat.other);
+      if (oi >= 0) {
+        keep[oi] = _TimeSlice(_TimeCat.other, keep[oi].minutes + rest);
+      } else {
+        keep.add(_TimeSlice(_TimeCat.other, rest));
+      }
+      chart = keep
+        ..sort((a, b) => b.minutes.compareTo(a.minutes));
+    }
+
+    final chartTotal = chart.fold<int>(0, (a, b) => a + b.minutes);
+    final pcts = _exactPcts(
+      chart.map((e) => e.minutes).toList(),
+      chartTotal,
+    );
+    final sel = (_selected != null &&
+        chart.any((e) => e.cat == _selected))
+        ? _selected
+        : null;
+
+    final arcs = <_DonutArc>[];
+    var acc = 0;
+    final denom = chartTotal == 0 ? 1 : chartTotal;
+    for (final s in chart) {
+      final f0 = acc / denom;
+      acc += s.minutes;
+      arcs.add(_DonutArc(s.cat, f0, acc / denom));
+    }
 
     return LayoutBuilder(builder: (ctx, cons) {
       final W = cons.maxWidth;
-      const labelW = 84.0;
-      const labelGap = 20.0;
-      final d = math.max(140.0, math.min(230.0, W - 150));
+      const labelW = 82.0;
+      final d = math.min(210.0, math.max(120.0, W - 2 * (labelW + 24)));
+      final ringW = (d * 0.17).clamp(16.0, 26.0);
       final outerR = d / 2 - 2;
-      final boxH = d + 44;
+      final midR = outerR - ringW / 2;
+      final sideGap =
+      math.min(18.0, math.max(8.0, (W - d) / 2 - labelW - 4));
+      final boxH = d + 78;
       final cx = W / 2;
       final cy = boxH / 2;
-      final centerR = d / 2 - 46;
+      final edgeR = cx + outerR + sideGap;
+      final edgeL = cx - outerR - sideGap;
 
-      final sections = chartSlices.isEmpty
-          ? [
-        PieChartSectionData(
-          value: 1,
-          color: _Zal.track,
-          radius: 34,
-          showTitle: false,
-        ),
-      ]
-          : chartSlices.map((s) {
-        final ratio =
-        chartTotal > 0 ? s.minutes / chartTotal : 0.0;
-        return PieChartSectionData(
-          value: s.minutes.toDouble(),
-          color: s.cat.color,
-          radius: ratio > 0.25 ? 44 : 34,
-          showTitle: false,
-        );
-      }).toList();
-
-      // Углы середин секторов (fl_chart: clockwise, start -90).
       final labels = <_DonutLabel>[];
-      var acc = 0;
-      for (final s in chartSlices) {
-        final midDeg = -90 +
-            360 * (acc + s.minutes / 2) /
-                (chartTotal == 0 ? 1 : chartTotal);
-        acc += s.minutes;
-        final rad = midDeg * math.pi / 180;
+      for (var i = 0; i < arcs.length; i++) {
+        final a = arcs[i];
+        final mid = (a.f0 + a.f1) / 2;
+        final deg = -90 + 360 * mid;
+        final rad = deg * math.pi / 180;
         final right = math.cos(rad) >= 0;
+        final anchorR = outerR + 5 + (sel == a.cat ? 3 : 0);
         final y = cy + math.sin(rad) * (outerR + 14);
-        final pct =
-        chartTotal > 0 ? (s.minutes * 100 / chartTotal).round() : 0;
-        labels.add(_DonutLabel(s.cat, pct, s.minutes, rad, right, y));
+        labels.add(_DonutLabel(
+          a.cat, pcts[i], chart[i].minutes, rad, right, anchorR, y,
+        ));
       }
 
       // Разводим подписи по вертикали на каждой стороне.
@@ -632,19 +838,24 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
           ..sort((a, b) => a.y.compareTo(b.y));
         var prev = -1e9;
         for (final l in list) {
-          if (l.y < prev + labelGap) l.y = prev + labelGap;
-          prev = l.y;
+          var y = l.y;
+          if (y < 18) y = 18;
+          if (y < prev + 30) y = prev + 30;
+          l.y = y;
+          prev = y;
         }
-        if (list.isNotEmpty && list.last.y > boxH - 10) {
-          var next = boxH - 10;
-          for (var i = list.length - 1; i >= 0; i--) {
-            if (list[i].y > next) list[i].y = next;
-            next = list[i].y - labelGap;
-          }
+        var next = boxH - 18;
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i].y > next) list[i].y = next;
+          next = list[i].y - 30;
         }
       }
 
-      final edgeX = outerR * 0.72;
+      final centerW = (midR - ringW / 2) * 2 * 0.94;
+      final selIdx =
+      sel == null ? -1 : chart.indexWhere((e) => e.cat == sel);
+      final selSlice = selIdx >= 0 ? chart[selIdx] : null;
+      final selPct = selIdx >= 0 ? pcts[selIdx] : null;
 
       return Column(
         children: [
@@ -659,99 +870,65 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
                   top: cy - d / 2,
                   width: d,
                   height: d,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 2,
-                      startDegreeOffset: -90,
-                      centerSpaceRadius: centerR,
-                      sections: sections,
-                      pieTouchData: PieTouchData(enabled: false),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (det) => _onDonutTap(
+                      det.localPosition, d, ringW, arcs,
                     ),
-                    swapAnimationDuration: Duration(
-                      milliseconds: reduce ? 0 : 520,
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey(_period),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: Duration(
+                        milliseconds: reduce ? 0 : 700,
+                      ),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, t, __) => CustomPaint(
+                        painter: _DonutPainter(
+                          arcs: arcs,
+                          progress: t,
+                          ringW: ringW,
+                          selected: sel,
+                        ),
+                      ),
                     ),
-                    swapAnimationCurve: Curves.easeOutCubic,
                   ),
                 ),
                 Positioned.fill(
-                  child: CustomPaint(
-                    painter: _DonutLeadersPainter(
-                      labels: labels,
-                      cx: cx,
-                      cy: cy,
-                      outerR: outerR,
-                      edgeX: edgeX,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _DonutLeadersPainter(
+                        labels: labels,
+                        cx: cx,
+                        cy: cy,
+                        edgeR: edgeR,
+                        edgeL: edgeL,
+                        selected: sel,
+                      ),
                     ),
                   ),
                 ),
                 Positioned(
-                  left: cx - 60,
-                  top: cy - 24,
-                  width: 120,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _fmtHM(total),
-                        style: GoogleFonts.manrope(
-                          color: _Zal.ink,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
-                          letterSpacing: -1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'ВСЕГО',
-                        style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                    ],
+                  left: cx - centerW / 2,
+                  top: cy - 26,
+                  width: centerW,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (sel != null) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selected = null);
+                      }
+                    },
+                    child: _center(
+                      selSlice, chartTotal, selPct, reduce,
+                    ),
                   ),
                 ),
                 for (final l in labels)
                   Positioned(
-                    left: l.right ? cx + edgeX : cx - edgeX - labelW,
-                    top: l.y - 9,
+                    left: l.right ? edgeR : edgeL - labelW,
+                    top: l.y - 13,
                     width: labelW,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: l.cat.color,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            l.cat.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              color: _Zal.ink,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${l.pct}%',
-                          style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _labelRow(l, sel),
                   ),
               ],
             ),
@@ -777,6 +954,168 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
         ],
       );
     });
+  }
+
+  void _onDonutTap(
+      Offset local,
+      double d,
+      double ringW,
+      List<_DonutArc> arcs,
+      ) {
+    final v = local - Offset(d / 2, d / 2);
+    final r = v.distance;
+    final midR = d / 2 - 2 - ringW / 2;
+    if (r < midR - ringW / 2 - 4 || r > midR + ringW / 2 + 8) {
+      if (_selected != null) setState(() => _selected = null);
+      return;
+    }
+    var deg = math.atan2(v.dy, v.dx) * 180 / math.pi + 90;
+    var a = deg % 360;
+    if (a < 0) a += 360;
+    final f = a / 360;
+    _TimeCat? hit;
+    for (final arc in arcs) {
+      if (f >= arc.f0 && f < arc.f1) {
+        hit = arc.cat;
+        break;
+      }
+    }
+    if (hit == null) return;
+    HapticFeedback.selectionClick();
+    setState(() => _selected = _selected == hit ? null : hit);
+  }
+
+  Widget _center(
+      _TimeSlice? s,
+      int chartTotal,
+      int? selPct,
+      bool reduce,
+      ) {
+    final big = s != null ? _fmtHM(s.minutes) : _fmtHM(chartTotal);
+    final caption = s != null
+        ? s.cat.label.toUpperCase()
+        : (_period == _TimePeriod.day ? 'ЗАНЯТО' : 'В СРЕДНЕМ');
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: reduce ? 0 : 220),
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: .92, end: 1.0).animate(a),
+          child: c,
+        ),
+      ),
+      child: Column(
+        key: ValueKey(s?.cat.name ?? 'total'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (s != null)
+            Text(s.cat.emoji, style: const TextStyle(fontSize: 12)),
+          if (s != null) const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              big,
+              style: GoogleFonts.manrope(
+                color: _Zal.ink,
+                fontSize: s != null ? 21 : 26,
+                fontWeight: FontWeight.w900,
+                height: 1,
+                letterSpacing: -1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              color: _Zal.muted,
+              fontSize: 7.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+            ),
+          ),
+          if (s != null && selPct != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              '$selPct%',
+              style: GoogleFonts.inter(
+                color: s.cat.color,
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _labelRow(_DonutLabel l, _TimeCat? sel) {
+    final selected = sel == l.cat;
+    final dim = sel != null && !selected;
+    final dot = Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: l.cat.color,
+        shape: BoxShape.circle,
+        border: selected
+            ? Border.all(color: _Zal.ink, width: 1.5)
+            : null,
+      ),
+    );
+    final text = Expanded(
+      child: Column(
+        crossAxisAlignment:
+        l.right ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+        children: [
+          Text(
+            l.cat.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: _Zal.ink,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            '${_fmtHM(l.minutes)} · ${l.pct}%',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: _Zal.muted,
+              fontSize: 8.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selected = selected ? null : l.cat);
+      },
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: dim ? .40 : 1,
+        child: Row(
+          children: [
+            if (l.right) dot,
+            if (l.right) const SizedBox(width: 6),
+            text,
+            if (!l.right) const SizedBox(width: 6),
+            if (!l.right) dot,
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -1342,6 +1681,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   bool _alarmReady = false;
   Map<String, List<Color>> _weekDots = {};
   String _dotsMondayKey = '';
+  String _dotsDataSignature = '';
 
   @override
   void initState() {
@@ -3085,50 +3425,29 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // INSERTED CARDS
+  // INSERTED CARDS — прозрачные, цветная рамка
   // ============================================================
-  LinearGradient _insertGradient(
-      Color color, {
-        bool faded = false,
-        bool isCurrent = false,
-      }) {
-    return LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        color.withOpacity(faded ? .14 : (isCurrent ? .46 : .34)),
-        color.withOpacity(faded ? .05 : .12),
-        _Zal.paper,
-      ],
-      stops: const [0.0, 0.42, 0.9],
-    );
-  }
-
-  BoxDecoration _insertDecoration(
+  BoxDecoration _insertFrame(
       Color color,
       double h, {
         bool faded = false,
         bool isCurrent = false,
       }) {
+    final c = color.withOpacity(
+      faded ? .30 : (isCurrent ? .95 : .62),
+    );
     return BoxDecoration(
-      gradient: _insertGradient(
-        color,
-        faded: faded,
-        isCurrent: isCurrent,
-      ),
+      color: Colors.transparent,
       borderRadius: BorderRadius.only(
         topLeft: const Radius.circular(_leftR),
         bottomLeft: const Radius.circular(_leftR),
         topRight: Radius.circular(math.min(_cardR, h / 2)),
         bottomRight: Radius.circular(math.min(_cardR, h / 2)),
       ),
-      boxShadow: [
-        BoxShadow(
-          color: color.withOpacity(isCurrent ? .22 : .10),
-          blurRadius: isCurrent ? 14 : 10,
-          offset: const Offset(0, 3),
-        ),
-      ],
+      border: Border.all(
+        color: c,
+        width: isCurrent ? 2.0 : 1.4,
+      ),
     );
   }
 
@@ -3137,15 +3456,23 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     required double top,
     required Color color,
     required bool isCurrent,
+    required bool faded,
     required Widget child,
   }) {
-    return PhysicalShape(
-      clipper: _ScoopClipper(profile: profile, top: top),
-      clipBehavior: Clip.antiAlias,
-      color: _Zal.paper,
-      elevation: isCurrent ? 3 : 1.5,
-      shadowColor: color.withOpacity(.35),
-      child: child,
+    final borderColor = color.withOpacity(
+      faded ? .30 : (isCurrent ? .95 : .62),
+    );
+    return CustomPaint(
+      foregroundPainter: _ScoopBorderPainter(
+        profile: profile,
+        top: top,
+        color: borderColor,
+        width: isCurrent ? 2.0 : 1.4,
+      ),
+      child: ClipPath(
+        clipper: _ScoopClipper(profile: profile, top: top),
+        child: child,
+      ),
     );
   }
 
@@ -3169,24 +3496,29 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         : s.type.displayName;
     final timeStr =
         '${formatDayMinutes(it.start)} – ${formatDayMinutes(it.end)}';
+
+    // Отступ слева подстраивается под левую границу сокета на середине
+    // карточки. Ниже реального конца реки граница = baseW - neckW = 27,
+    // и с фиксированными 14 эмодзи обрезался бы клипом.
+    final leftPad = profile == null
+        ? 14.0
+        : math.max(
+      14.0,
+      profile.rightAt(topInParent + h / 2) - _riverNarrowW + 10,
+    );
+
     final content = Container(
       width: w,
       height: h,
-      padding: const EdgeInsets.fromLTRB(14, 0, 9, 0),
+      padding: EdgeInsets.fromLTRB(leftPad, 0, 9, 0),
       decoration: profile == null
-          ? _insertDecoration(
+          ? _insertFrame(
         color,
         h,
         faded: faded,
         isCurrent: isCurrent,
       )
-          : BoxDecoration(
-        gradient: _insertGradient(
-          color,
-          faded: faded,
-          isCurrent: isCurrent,
-        ),
-      ),
+          : null,
       child: Row(
         children: [
           Container(
@@ -3195,13 +3527,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             decoration: BoxDecoration(
               color: _Zal.paper,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(.28),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(
+                color: color.withOpacity(faded ? .25 : .55),
+                width: 1.2,
+              ),
             ),
             child: Center(
               child: Text(
@@ -3259,6 +3588,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       top: topInParent,
       color: color,
       isCurrent: isCurrent,
+      faded: faded,
       child: content,
     );
     return GestureDetector(
@@ -3355,7 +3685,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             : EdgeInsets.zero,
         decoration: overlapped
             ? BoxDecoration(
-          color: _Zal.paper.withOpacity(.95),
+          color: _Zal.canvas.withOpacity(.95),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: _Zal.line),
         )
@@ -3701,7 +4031,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         seg: s,
       ));
     }
-
     for (final meal in planMeals) {
       final anchor = _anchorFor(meal);
       final skipped = meal.note == 'Пропущено';
@@ -3869,7 +4198,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       }
       it.parent = best;
     }
-
     final roots = items.where((e) => e.parent == null).toList()
       ..sort((a, b) {
         final d = (b.end - b.start) - (a.end - a.start);
@@ -3883,7 +4211,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         if (x.start < z.end && z.start < x.end) z.parent = x;
       }
     }
-
     _TItem? rootOf(_TItem it) {
       var p = it.parent;
       while (p != null && p.parent != null) p = p.parent;
@@ -3901,7 +4228,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       }
       childrenOf[root]!.add(it);
     }
-
     final topLevel =
     items.where((e) => rootOf(e) == null).toList();
     _assignColumns(topLevel);
@@ -3909,17 +4235,27 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       _assignColumns(childrenOf[r]!);
       _cascadeVisual(childrenOf[r]!);
     }
+    // Реальная визуальная длительность родителя — до продления детьми.
+    final riverRealH = <_TItem, double>{};
     for (final r in rivers) {
+      riverRealH[r] = r.vH;
       var bottom = r.vTop + r.vH;
       for (final c in childrenOf[r]!) {
         bottom = math.max(bottom, c.vTop + c.vH);
       }
+      // Layout-высота: покрывает детей, чтобы ничего не наезжало.
       r.vH = bottom - r.vTop;
     }
     _cascadeVisual(topLevel, fixed: rivers.toSet());
-
+// Высота ОТРИСОВКИ реки: только реальное время родителя
+// (и не больше, чем осталось после каскада top-level).
+    final riverDrawH = <_TItem, double>{};
+    for (final r in rivers) {
+      riverDrawH[r] = math.min(riverRealH[r]!, r.vH);
+    }
     final profiles = <_TItem, _RiverProfile>{};
     for (final r in rivers) {
+      final dh = riverDrawH[r]!;
       final spans = childrenOf[r]!
           .map((c) => Offset(
         c.vTop - r.vTop,
@@ -3929,8 +4265,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ..sort((a, b) => a.dx.compareTo(b.dx));
       final merged = <Offset>[];
       for (final s in spans) {
-        final ns = math.max(0.0, math.min(s.dx, r.vH));
-        final ne = math.max(0.0, math.min(s.dy, r.vH));
+        final ns = math.max(0.0, math.min(s.dx, dh));
+        final ne = math.max(0.0, math.min(s.dy, dh));
         if (merged.isNotEmpty &&
             ns <= merged.last.dy + _mergeGap) {
           merged[merged.length - 1] = Offset(
@@ -3942,7 +4278,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         }
       }
       profiles[r] = _RiverProfile.build(
-        height: r.vH,
+        height: dh,
         scoops: merged,
       );
     }
@@ -3986,7 +4322,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           left: _trackX,
           top: r.vTop,
           width: _riverBaseW,
-          height: r.vH,
+          height: riverDrawH[r]!,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
@@ -4609,8 +4945,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       Duration(days: feed.selectedDate.weekday - 1),
     );
     final mondayKey = dayKeyOf(monday);
-    if (_dotsMondayKey != mondayKey) {
+    final dotsSignature = feed.segments
+        .map((s) => '${s.id}:${s.type.name}:${s.effectiveStartMin}:${s.effectiveEndMin}:${s.status.name}')
+        .join('|');
+    if (_dotsMondayKey != mondayKey || _dotsDataSignature != dotsSignature) {
       _dotsMondayKey = mondayKey;
+      _dotsDataSignature = dotsSignature;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadWeekDots(monday);
       });
@@ -4622,11 +4962,25 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     final untimed = feed.segments
         .where((s) => s.effectiveStartMin == null)
         .toList();
-    final hasTimed = feed.segments
-        .any((s) => s.effectiveStartMin != null) ||
-        feed.notes.isNotEmpty;
-    final hasContent =
-        feed.segments.isNotEmpty || feed.plan != null;
+    // Источники авто-событий должны учитываться до выбора пустого состояния:
+    // иначе еда/тренировки есть, но canvas вообще не строится.
+    var hasDerivedTimed = false;
+    try {
+      final nutrition = context.read<NutritionProvider>();
+      hasDerivedTimed = nutrition
+          .getMealsForDay(feed.selectedDate)
+          .any((m) => (m.templateId ?? '').isNotEmpty);
+    } catch (_) {}
+    try {
+      final fitness = context.read<FitnessProvider>();
+      if (fitness.getLogsForDate(feed.selectedDate).isNotEmpty) {
+        hasDerivedTimed = true;
+      }
+    } catch (_) {}
+    final hasTimed = feed.segments.any((s) => s.effectiveStartMin != null) ||
+        feed.notes.isNotEmpty || hasDerivedTimed;
+    final hasContent = feed.segments.isNotEmpty ||
+        feed.plan != null || feed.notes.isNotEmpty || hasDerivedTimed;
 
     return Scaffold(
       backgroundColor: _Zal.canvas,
@@ -4995,43 +5349,131 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 }
 
 // ============================================================
-// DASHED HELPERS + DONUT LEADERS
+// DONUT PAINTER + LEADERS
 // ============================================================
+class _DonutPainter extends CustomPainter {
+  final List<_DonutArc> arcs;
+  final double progress;
+  final double ringW;
+  final _TimeCat? selected;
+
+  _DonutPainter({
+    required this.arcs,
+    required this.progress,
+    required this.ringW,
+    required this.selected,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final outerR = size.width / 2 - 2;
+    final midR = outerR - ringW / 2;
+    final rect = Rect.fromCircle(center: c, radius: midR);
+
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = _Zal.track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringW,
+    );
+    if (arcs.isEmpty || progress <= 0) return;
+
+    final capDeg = (ringW / 2) / midR * 180 / math.pi;
+    final gap = arcs.length > 1 ? capDeg * 2 + 2.0 : 0.0;
+    final limit = 360 * progress;
+
+    for (final a in arcs) {
+      var a0 = a.f0 * 360;
+      var a1 = a.f1 * 360;
+      if (a0 >= limit) continue;
+      a1 = math.min(a1, limit);
+      var sweep = a1 - a0;
+      var start = a0;
+      if (sweep > gap + 0.4) {
+        start += gap / 2;
+        sweep -= gap;
+      }
+      if (sweep <= 0) continue;
+      final isSel = selected == a.cat;
+      final w = isSel ? ringW + 6 : ringW;
+      final alpha = (selected != null && !isSel) ? .38 : 1.0;
+      canvas.drawArc(
+        rect,
+        (start - 90) * math.pi / 180,
+        sweep * math.pi / 180,
+        false,
+        Paint()
+          ..color = a.cat.color.withOpacity(alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DonutPainter old) =>
+      old.progress != progress ||
+          old.ringW != ringW ||
+          old.selected != selected ||
+          !identical(old.arcs, arcs);
+}
+
 class _DonutLeadersPainter extends CustomPainter {
   final List<_DonutLabel> labels;
   final double cx;
   final double cy;
-  final double outerR;
-  final double edgeX;
+  final double edgeR;
+  final double edgeL;
+  final _TimeCat? selected;
 
   _DonutLeadersPainter({
     required this.labels,
     required this.cx,
     required this.cy,
-    required this.outerR,
-    required this.edgeX,
+    required this.edgeR,
+    required this.edgeL,
+    required this.selected,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final l in labels) {
+      final dim = selected != null && selected != l.cat;
+      final col = l.cat.color.withOpacity(dim ? .18 : .60);
       final p1 = Offset(
-        cx + math.cos(l.angle) * (outerR - 1),
-        cy + math.sin(l.angle) * (outerR - 1),
+        cx + math.cos(l.angle) * (l.anchorR - 3),
+        cy + math.sin(l.angle) * (l.anchorR - 3),
       );
       final p2 = Offset(
-        l.right ? cx + edgeX - 5 : cx - edgeX + 5,
+        cx + math.cos(l.angle) * (l.anchorR + 7),
+        cy + math.sin(l.angle) * (l.anchorR + 7),
+      );
+      final p3 = Offset(
+        l.right ? edgeR - 5 : edgeL + 5,
         l.y,
       );
-      final paint = Paint()
-        ..color = l.cat.color.withOpacity(.55)
-        ..strokeWidth = 1
-        ..style = PaintingStyle.stroke;
-      canvas.drawLine(p1, p2, paint);
+      final path = Path()
+        ..moveTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..lineTo(p3.dx, p3.dy);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = col
+          ..strokeWidth = 1.1
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
       canvas.drawCircle(
         p1,
-        2.4,
-        Paint()..color = l.cat.color,
+        2.3,
+        Paint()..color = l.cat.color.withOpacity(dim ? .30 : 1),
       );
     }
   }
@@ -5041,9 +5483,14 @@ class _DonutLeadersPainter extends CustomPainter {
       old.labels != labels ||
           old.cx != cx ||
           old.cy != cy ||
-          old.outerR != outerR;
+          old.edgeR != edgeR ||
+          old.edgeL != edgeL ||
+          old.selected != selected;
 }
 
+// ============================================================
+// DASHED HELPERS
+// ============================================================
 class _VerticalDashedPainter extends CustomPainter {
   final Color color;
   _VerticalDashedPainter({required this.color});
@@ -5196,45 +5643,80 @@ class _RiverPainter extends CustomPainter {
       old.color != color || old.profile != profile;
 }
 
+/// Общий путь «сокета» — используется и для клипа, и для рамки.
+Path _scoopPath(Size size, _RiverProfile profile, double top) {
+  double left(double y) => math.max(
+    0.0,
+    profile.rightAt(top + y) - _riverNarrowW,
+  );
+  final w = size.width;
+  final h = size.height;
+  final r = math.min(_cardR, h / 2);
+  final p = Path()..moveTo(left(0), 0);
+  p.lineTo(w - r, 0);
+  p.arcTo(
+    Rect.fromLTWH(w - 2 * r, 0, 2 * r, 2 * r),
+    -math.pi / 2,
+    math.pi / 2,
+    false,
+  );
+  p.lineTo(w, h - r);
+  p.arcTo(
+    Rect.fromLTWH(w - 2 * r, h - 2 * r, 2 * r, 2 * r),
+    0,
+    math.pi / 2,
+    false,
+  );
+  p.lineTo(left(h), h);
+  for (double yy = h; yy > 0; yy -= 1.5) {
+    p.lineTo(left(yy), yy);
+  }
+  p.close();
+  return p;
+}
+
 class _ScoopClipper extends CustomClipper<Path> {
   final _RiverProfile profile;
   final double top;
   _ScoopClipper({required this.profile, required this.top});
 
-  double _left(double y) => math.max(
-    0.0,
-    profile.rightAt(top + y) - _riverNarrowW,
-  );
-
   @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    final r = math.min(_cardR, h / 2);
-    final p = Path()..moveTo(_left(0), 0);
-    p.lineTo(w - r, 0);
-    p.arcTo(
-      Rect.fromLTWH(w - 2 * r, 0, 2 * r, 2 * r),
-      -math.pi / 2,
-      math.pi / 2,
-      false,
-    );
-    p.lineTo(w, h - r);
-    p.arcTo(
-      Rect.fromLTWH(w - 2 * r, h - 2 * r, 2 * r, 2 * r),
-      0,
-      math.pi / 2,
-      false,
-    );
-    p.lineTo(_left(h), h);
-    for (double yy = h; yy > 0; yy -= 1.5) {
-      p.lineTo(_left(yy), yy);
-    }
-    p.close();
-    return p;
-  }
+  Path getClip(Size size) => _scoopPath(size, profile, top);
 
   @override
   bool shouldReclip(_ScoopClipper old) =>
       old.profile != profile || old.top != top;
+}
+
+class _ScoopBorderPainter extends CustomPainter {
+  final _RiverProfile profile;
+  final double top;
+  final Color color;
+  final double width;
+  _ScoopBorderPainter({
+    required this.profile,
+    required this.top,
+    required this.color,
+    required this.width,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _scoopPath(size, profile, top);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ScoopBorderPainter old) =>
+      old.profile != profile ||
+          old.top != top ||
+          old.color != color ||
+          old.width != width;
 }

@@ -61,6 +61,7 @@ class RulerPicker extends StatefulWidget {
     this.buttonStep,
     this.rulerExtent = 116,
     this.pixelsPerStep = 6,
+
   });
 
   @override
