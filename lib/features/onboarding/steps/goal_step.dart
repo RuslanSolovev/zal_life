@@ -1,5 +1,4 @@
 // features/onboarding/steps/goal_step.dart
-// Экран · Цель: сушка/поддержание/набор + тренировки + ккал.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,39 +6,21 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const lime = Color(0xFFD6E99E);
-  static const sage = Color(0xFF7BA184);
-  static const blue = Color(0xFF8CA6C9);
-  static const peach = Color(0xFFC89272);
-}
+import '../widgets/onboarding_theme.dart';
 
 Color _goalAccent(OnboardingGoal g) {
   switch (g) {
-    case OnboardingGoal.cut:
-      return _Zal.peach;
-    case OnboardingGoal.maintain:
-      return _Zal.sage;
-    case OnboardingGoal.bulk:
-      return _Zal.blue;
+    case OnboardingGoal.cut:      return ZalTokens.peach;
+    case OnboardingGoal.maintain: return ZalTokens.sage;
+    case OnboardingGoal.bulk:     return ZalTokens.blue;
   }
 }
 
 String _goalSub(OnboardingGoal g) {
   switch (g) {
-    case OnboardingGoal.cut:
-      return 'дефицит ≈ 15% · уходим в рельеф';
-    case OnboardingGoal.maintain:
-      return 'баланс · держим форму и энергию';
-    case OnboardingGoal.bulk:
-      return 'профицит ≈ 10% · растим мышцы';
+    case OnboardingGoal.cut:      return 'дефицит ≈ 15% · уходим в рельеф';
+    case OnboardingGoal.maintain: return 'баланс · держим форму и энергию';
+    case OnboardingGoal.bulk:     return 'профицит ≈ 10% · растим мышцы';
   }
 }
 
@@ -126,19 +107,20 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: GoogleFonts.inter(
-        color: _Zal.muted,
-        fontSize: 9.5,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.8,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: GoogleFonts.inter(
+      color: ZalTokens.muted,
+      fontSize: 9.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.8,
+    ),
+  );
 }
 
+// ============================================================
+// GOAL CARD — дышит
+// ============================================================
 class _GoalCard extends StatelessWidget {
   final OnboardingGoal goal;
   final bool selected;
@@ -155,39 +137,46 @@ class _GoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _goalAccent(goal);
-    final dur = Duration(milliseconds: reduce ? 0 : 200);
+    final dur = Duration(milliseconds: reduce ? 0 : 220);
 
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: AnimatedContainer(
           duration: dur,
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           decoration: BoxDecoration(
-            color: selected ? accent.withOpacity(.06) : _Zal.paper,
-            borderRadius: BorderRadius.circular(18),
+            color: selected ? accent.withOpacity(.06) : ZalTokens.paper,
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? accent.withOpacity(.55) : _Zal.line,
+              color: selected
+                  ? accent.withOpacity(.55)
+                  : ZalTokens.line,
               width: selected ? 1.4 : 1,
             ),
           ),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
+              AnimatedContainer(
+                duration: dur,
+                curve: Curves.easeOutCubic,
+                width: 52,
+                height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(12),
+                  color: accent.withOpacity(selected ? .16 : .10),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Text(goal.emoji, style: const TextStyle(fontSize: 20)),
+                child: Text(
+                  goal.emoji,
+                  style: const TextStyle(fontSize: 24),
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,17 +184,17 @@ class _GoalCard extends StatelessWidget {
                     Text(
                       goal.title,
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 14.5,
+                        color: ZalTokens.ink,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -.2,
+                        letterSpacing: -.3,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       _goalSub(goal),
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                         height: 1.35,
                       ),
@@ -220,7 +209,7 @@ class _GoalCard extends StatelessWidget {
                 child: Icon(
                   Icons.check_circle_rounded,
                   color: accent,
-                  size: 20,
+                  size: 22,
                 ),
               ),
             ],
@@ -231,6 +220,9 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// WORKOUT CHIPS
+// ============================================================
 class _WorkoutChips extends StatelessWidget {
   final int current;
   final bool reduce;
@@ -263,16 +255,16 @@ class _WorkoutChips extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? _Zal.ink : _Zal.paper,
+                color: selected ? ZalTokens.ink : ZalTokens.paper,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: selected ? _Zal.ink : _Zal.line,
+                  color: selected ? ZalTokens.ink : ZalTokens.line,
                 ),
               ),
               child: Text(
                 '$i',
                 style: GoogleFonts.manrope(
-                  color: selected ? _Zal.lime : _Zal.ink,
+                  color: selected ? ZalTokens.lime : ZalTokens.ink,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
@@ -285,6 +277,9 @@ class _WorkoutChips extends StatelessWidget {
   }
 }
 
+// ============================================================
+// KCAL CARD — крупная цифра
+// ============================================================
 class _KcalCard extends StatelessWidget {
   final OnboardingDraft draft;
   final bool reduce;
@@ -306,9 +301,9 @@ class _KcalCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,7 +315,7 @@ class _KcalCard extends StatelessWidget {
                 child: Text(
                   'НОРМА КАЛОРИЙ',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.6,
@@ -334,22 +329,22 @@ class _KcalCard extends StatelessWidget {
                 builder: (_, val, __) => Text(
                   '${val.round()}',
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 32,
+                    color: ZalTokens.ink,
+                    fontSize: 42,
                     height: 1,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -1.6,
+                    letterSpacing: -2.0,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               Padding(
-                padding: const EdgeInsets.only(bottom: 5),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   'ккал',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 11,
+                    color: ZalTokens.muted,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -363,7 +358,7 @@ class _KcalCard extends StatelessWidget {
                 child: Text(
                   'Авто-расчёт по формуле',
                   style: GoogleFonts.inter(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -371,7 +366,7 @@ class _KcalCard extends StatelessWidget {
               ),
               Switch.adaptive(
                 value: auto,
-                activeColor: _Zal.sage,
+                activeColor: ZalTokens.sage,
                 onChanged: (_) => onToggleAuto(),
               ),
             ],
@@ -391,10 +386,10 @@ class _KcalCard extends StatelessWidget {
                     overlayShape: const RoundSliderOverlayShape(
                       overlayRadius: 14,
                     ),
-                    activeTrackColor: _Zal.ink,
-                    inactiveTrackColor: _Zal.line,
-                    thumbColor: _Zal.paper,
-                    overlayColor: _Zal.ink.withOpacity(.06),
+                    activeTrackColor: ZalTokens.ink,
+                    inactiveTrackColor: ZalTokens.line,
+                    thumbColor: ZalTokens.paper,
+                    overlayColor: ZalTokens.ink.withOpacity(.06),
                   ),
                   child: Slider(
                     value: (draft.kcalTarget ?? draft.suggestedKcal)
@@ -414,7 +409,7 @@ class _KcalCard extends StatelessWidget {
                       Text(
                         '1200',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                         ),
@@ -422,7 +417,7 @@ class _KcalCard extends StatelessWidget {
                       Text(
                         '4000',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                         ),
@@ -457,7 +452,7 @@ class _HintCard extends StatelessWidget {
           child: Icon(
             Icons.info_outline_rounded,
             size: 13,
-            color: _Zal.muted,
+            color: ZalTokens.muted,
           ),
         ),
         const SizedBox(width: 8),
@@ -466,7 +461,7 @@ class _HintCard extends StatelessWidget {
             'Эта норма уедет в цели питания и будет использована для '
                 'расчёта макронутриентов сразу после сборки дня.',
             style: GoogleFonts.inter(
-              color: _Zal.muted,
+              color: ZalTokens.muted,
               fontSize: 10.5,
               height: 1.5,
             ),

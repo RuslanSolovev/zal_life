@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +12,13 @@ import 'work_profile_sheet.dart';
 // ═══════════════════════════════════════════════════════════════════
 // ZAL LIFE · DAY COMPOSER
 // Editorial dark · Intentional spacing · Soft geometry
+//
+// ФИКСЫ:
+//   1. ratingOption больше НЕ возвращает Expanded — вызывающий код
+//      уже оборачивает его в Expanded + Padding. Двойной Expanded
+//      внутри Padding давал краш BoxParentData → FlexParentData.
+//   2. timeCard: height 91 вместо minHeight — Spacer внутри Column
+//      теперь получает ограниченную высоту (иначе краш unbounded flex).
 // ═══════════════════════════════════════════════════════════════════
 
 class _Zal {
@@ -221,7 +227,10 @@ Future<void> showSegmentSheet(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(22),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 91),
+                  // ФИКС: фиксированная высота вместо minHeight.
+                  // Spacer внутри Column требует ограниченных constraints,
+                  // а в SingleChildScrollView высота неограничена.
+                  height: 91,
                   padding: const EdgeInsets.fromLTRB(14, 13, 11, 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
@@ -705,36 +714,36 @@ Future<void> showSegmentSheet(
             );
           }
 
+          // ФИКС: возвращаем контент БЕЗ Expanded.
+          // Вызывающий код уже оборачивает в Expanded + Padding.
           Widget ratingOption(int index) {
             final value = index - 2;
             final selected = rating == value;
 
-            return Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setSheet(() {
-                    rating = selected ? null : value;
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  height: 53,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? _Zal.lime.withOpacity(0.13)
-                        : _Zal.paper,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: selected ? _Zal.lime : _Zal.line,
-                      width: selected ? 1.2 : 1,
-                    ),
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setSheet(() {
+                  rating = selected ? null : value;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                height: 53,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? _Zal.lime.withOpacity(0.13)
+                      : _Zal.paper,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: selected ? _Zal.lime : _Zal.line,
+                    width: selected ? 1.2 : 1,
                   ),
-                  child: Text(
-                    _ratingEmoji[index],
-                    style: const TextStyle(fontSize: 21),
-                  ),
+                ),
+                child: Text(
+                  _ratingEmoji[index],
+                  style: const TextStyle(fontSize: 21),
                 ),
               ),
             );

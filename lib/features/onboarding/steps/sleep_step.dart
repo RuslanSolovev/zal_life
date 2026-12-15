@@ -1,5 +1,4 @@
 // features/onboarding/steps/sleep_step.dart
-// Экран · Ритм сна: подъём, отбой, цель сна + рекомендуемый отбой.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,18 +9,7 @@ import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/mini_river_preview.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const sage = Color(0xFF7BA184);
-  static const blue = Color(0xFF8CA6C9);
-  static const yellow = Color(0xFFC9A94E);
-}
+import '../widgets/onboarding_theme.dart';
 
 class SleepStep extends StatelessWidget {
   final OnboardingController controller;
@@ -78,7 +66,7 @@ class SleepStep extends StatelessWidget {
                           label: 'ПОДЪЁМ',
                           value: d.wakeMin,
                           icon: Icons.wb_sunny_rounded,
-                          accent: _Zal.yellow,
+                          accent: ZalTokens.yellow,
                           reduce: reduce,
                           onTap: () async {
                             HapticFeedback.selectionClick();
@@ -99,7 +87,7 @@ class SleepStep extends StatelessWidget {
                           label: 'ОТБОЙ',
                           value: d.sleepMin,
                           icon: Icons.bedtime_rounded,
-                          accent: _Zal.blue,
+                          accent: ZalTokens.blue,
                           reduce: reduce,
                           onTap: () async {
                             HapticFeedback.selectionClick();
@@ -151,9 +139,9 @@ class SleepStep extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: _Zal.paper,
+                      color: ZalTokens.paper,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: _Zal.line),
+                      border: Border.all(color: ZalTokens.line),
                     ),
                     child: MiniRiverPreview(draft: d, compact: true),
                   ),
@@ -175,7 +163,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9.5,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.8,
@@ -206,7 +194,7 @@ class _TimeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _Zal.paper,
+      color: ZalTokens.paper,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -215,7 +203,7 @@ class _TimeCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _Zal.line),
+            border: Border.all(color: ZalTokens.line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,7 +215,7 @@ class _TimeCard extends StatelessWidget {
                   Text(
                     label,
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                       fontSize: 8.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.4,
@@ -243,7 +231,7 @@ class _TimeCard extends StatelessWidget {
                 builder: (_, val, __) => Text(
                   _fmt(val.round()),
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 26,
                     height: 1,
                     fontWeight: FontWeight.w800,
@@ -257,13 +245,13 @@ class _TimeCard extends StatelessWidget {
                   const Icon(
                     Icons.edit_rounded,
                     size: 12,
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     value >= 1440 ? 'следующий день' : 'изменить',
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -301,9 +289,9 @@ class _SleepGoalCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         children: [
@@ -314,12 +302,12 @@ class _SleepGoalCard extends StatelessWidget {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _Zal.blue.withOpacity(.10),
+                  color: ZalTokens.blue.withOpacity(.10),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: const Icon(
                   Icons.nights_stay_rounded,
-                  color: _Zal.blue,
+                  color: ZalTokens.blue,
                   size: 16,
                 ),
               ),
@@ -328,7 +316,7 @@ class _SleepGoalCard extends StatelessWidget {
                 child: Text(
                   'ЦЕЛЬ СНА',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.6,
@@ -344,7 +332,7 @@ class _SleepGoalCard extends StatelessWidget {
                       ? '${val.round()} ч'
                       : '${val.toStringAsFixed(1)} ч',
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     height: 1,
@@ -364,10 +352,10 @@ class _SleepGoalCard extends StatelessWidget {
               overlayShape: const RoundSliderOverlayShape(
                 overlayRadius: 16,
               ),
-              activeTrackColor: _Zal.ink,
-              inactiveTrackColor: _Zal.line,
-              thumbColor: _Zal.paper,
-              overlayColor: _Zal.ink.withOpacity(.06),
+              activeTrackColor: ZalTokens.ink,
+              inactiveTrackColor: ZalTokens.line,
+              thumbColor: ZalTokens.paper,
+              overlayColor: ZalTokens.ink.withOpacity(.06),
             ),
             child: Slider(
               value: draft.sleepGoalMin.clamp(360, 600).toDouble(),
@@ -386,7 +374,7 @@ class _SleepGoalCard extends StatelessWidget {
                 Text(
                   '6 ч',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                   ),
@@ -394,7 +382,7 @@ class _SleepGoalCard extends StatelessWidget {
                 Text(
                   '8 ч',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                   ),
@@ -402,7 +390,7 @@ class _SleepGoalCard extends StatelessWidget {
                 Text(
                   '10 ч',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                   ),
@@ -415,7 +403,7 @@ class _SleepGoalCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _Zal.canvas,
+              color: ZalTokens.canvas,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -425,7 +413,7 @@ class _SleepGoalCard extends StatelessWidget {
                       ? Icons.warning_amber_rounded
                       : Icons.check_circle_rounded,
                   size: 15,
-                  color: isDeficit ? _Zal.yellow : _Zal.sage,
+                  color: isDeficit ? ZalTokens.yellow : ZalTokens.sage,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -434,7 +422,7 @@ class _SleepGoalCard extends StatelessWidget {
                         ? 'Фактически: ${fmtDur(actualSleep)} (недобор)'
                         : 'Фактически: ${fmtDur(actualSleep)}',
                     style: GoogleFonts.inter(
-                      color: _Zal.ink,
+                      color: ZalTokens.ink,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -449,6 +437,9 @@ class _SleepGoalCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// РЕКОМЕНДУЕМЫЙ ОТБОЙ — actionable
+// ============================================================
 class _RecommendedBedtimeCard extends StatelessWidget {
   final int recommended;
   final String Function(int) fmt;
@@ -465,23 +456,34 @@ class _RecommendedBedtimeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _Zal.blue.withOpacity(.05),
+      color: ZalTokens.blue.withOpacity(.05),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _Zal.blue.withOpacity(.25)),
+            border: Border.all(
+              color: ZalTokens.blue.withOpacity(.25),
+            ),
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
-                color: _Zal.blue,
-                size: 16,
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: ZalTokens.blue.withOpacity(.15),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: ZalTokens.blue,
+                  size: 15,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -491,32 +493,40 @@ class _RecommendedBedtimeCard extends StatelessWidget {
                     Text(
                       'Рекомендуемый отбой',
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 12,
+                        color: ZalTokens.ink,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.1,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'чтобы достичь цели сна',
+                      'нажми, чтобы применить к цели сна',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               Text(
                 fmt(recommended),
                 style: GoogleFonts.manrope(
-                  color: _Zal.blue,
-                  fontSize: 14,
+                  color: ZalTokens.blue,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.3,
                 ),
               ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 15,
+                color: ZalTokens.blue,
+              ),
+              const SizedBox(width: 4),
             ],
           ),
         ),

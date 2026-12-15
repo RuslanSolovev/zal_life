@@ -7,15 +7,23 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../day_feed/models/work_profile.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../widgets/onboarding_theme.dart';
 
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const sage = Color(0xFF7BA184);
+// ── Цвет интенсивности по MET ──
+Color _metColor(double met) {
+  if (met < 1.5) return ZalTokens.sage;
+  if (met < 2.5) return ZalTokens.sage;
+  if (met < 4.0) return ZalTokens.yellow;
+  if (met < 6.0) return ZalTokens.peach;
+  return ZalTokens.rose;
+}
+
+String _metLabel(double met) {
+  if (met < 1.5) return 'минимум';
+  if (met < 2.5) return 'лёгкая';
+  if (met < 4.0) return 'умеренная';
+  if (met < 6.0) return 'активная';
+  return 'тяжёлая';
 }
 
 class WorkProfileStep extends StatelessWidget {
@@ -94,7 +102,7 @@ class WorkProfileStep extends StatelessWidget {
                         child: Icon(
                           Icons.info_outline_rounded,
                           size: 13,
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -104,7 +112,7 @@ class WorkProfileStep extends StatelessWidget {
                               'тяжелее работа, тем быстрее расход в течение дня. '
                               'Это можно будет скорректировать позже.',
                           style: GoogleFonts.inter(
-                            color: _Zal.muted,
+                            color: ZalTokens.muted,
                             fontSize: 10.5,
                             height: 1.5,
                           ),
@@ -130,7 +138,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9.5,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.8,
@@ -138,6 +146,9 @@ class _SectionLabel extends StatelessWidget {
   );
 }
 
+// ============================================================
+// PRESET CHIP
+// ============================================================
 class _PresetChip extends StatelessWidget {
   final dynamic preset;
   final bool selected;
@@ -153,7 +164,10 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dur = Duration(milliseconds: reduce ? 0 : 180);
+    final dur = Duration(milliseconds: reduce ? 0 : 200);
+    final met = (preset.met as num).toDouble();
+    final c = _metColor(met);
+
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -163,13 +177,13 @@ class _PresetChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: dur,
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
           decoration: BoxDecoration(
-            color: selected ? _Zal.sage.withOpacity(.08) : _Zal.paper,
+            color: selected ? c.withOpacity(.08) : ZalTokens.paper,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? _Zal.sage.withOpacity(.55) : _Zal.line,
-              width: selected ? 1.3 : 1,
+              color: selected ? c.withOpacity(.55) : ZalTokens.line,
+              width: selected ? 1.4 : 1,
             ),
           ),
           child: Row(
@@ -180,27 +194,30 @@ class _PresetChip extends StatelessWidget {
               Text(
                 preset.name,
                 style: GoogleFonts.inter(
-                  color: _Zal.ink,
+                  color: ZalTokens.ink,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
+              // MET-бейдж окрашен по интенсивности
+              AnimatedContainer(
+                duration: dur,
+                curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 6,
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
                   color: selected
-                      ? _Zal.sage.withOpacity(.15)
-                      : _Zal.canvas,
+                      ? c.withOpacity(.18)
+                      : c.withOpacity(.08),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  preset.met.toStringAsFixed(1),
+                  met.toStringAsFixed(1),
                   style: GoogleFonts.inter(
-                    color: _Zal.sage,
+                    color: c,
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                   ),
@@ -214,6 +231,9 @@ class _PresetChip extends StatelessWidget {
   }
 }
 
+// ============================================================
+// MET SLIDER — с живой зоной интенсивности
+// ============================================================
 class _MetSlider extends StatelessWidget {
   final double currentMet;
   final String description;
@@ -229,18 +249,58 @@ class _MetSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _metColor(currentMet);
+    final label = _metLabel(currentMet);
+    final dur = Duration(milliseconds: reduce ? 0 : 260);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // ── Заголовок + цифра + метка ──
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              'Интенсивность',
-              style: GoogleFonts.inter(
-                color: _Zal.muted,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Интенсивность',
+                    style: GoogleFonts.inter(
+                      color: ZalTokens.muted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedSwitcher(
+                    duration: dur,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: child,
+                    ),
+                    child: Container(
+                      key: ValueKey(label),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.withOpacity(.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        label,
+                        style: GoogleFonts.inter(
+                          color: c,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             TweenAnimationBuilder<double>(
@@ -250,17 +310,19 @@ class _MetSlider extends StatelessWidget {
               builder: (_, val, __) => Text(
                 val.toStringAsFixed(1),
                 style: GoogleFonts.manrope(
-                  color: _Zal.ink,
-                  fontSize: 18,
+                  color: ZalTokens.ink,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
                   height: 1,
-                  letterSpacing: -.4,
+                  letterSpacing: -.6,
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
+
+        // ── Слайдер ──
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 5,
@@ -270,10 +332,10 @@ class _MetSlider extends StatelessWidget {
             overlayShape: const RoundSliderOverlayShape(
               overlayRadius: 16,
             ),
-            activeTrackColor: _Zal.ink,
-            inactiveTrackColor: _Zal.line,
-            thumbColor: _Zal.paper,
-            overlayColor: _Zal.ink.withOpacity(.06),
+            activeTrackColor: c,
+            inactiveTrackColor: ZalTokens.line,
+            thumbColor: ZalTokens.paper,
+            overlayColor: c.withOpacity(.12),
           ),
           child: Slider(
             value: currentMet.clamp(1.0, 9.0),
@@ -287,57 +349,150 @@ class _MetSlider extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '1.0',
-                style: GoogleFonts.inter(
-                  color: _Zal.muted,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                '9.0',
-                style: GoogleFonts.inter(
-                  color: _Zal.muted,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
+
+        // ── Мини-шкала интенсивности (4 зоны) ──
+        _MetZones(met: currentMet, reduce: reduce),
+
         const SizedBox(height: 16),
-        Container(
+
+        // ── Описание — окрашено в цвет зоны ──
+        AnimatedContainer(
+          duration: dur,
+          curve: Curves.easeOutCubic,
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: _Zal.canvas,
+            color: c.withOpacity(.06),
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.withOpacity(.20)),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.trending_up_rounded,
                 size: 15,
-                color: _Zal.sage,
+                color: c,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   description,
                   style: GoogleFonts.inter(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     height: 1.45,
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// MET ZONES — 4-цветная полоса интенсивности
+// ============================================================
+class _MetZones extends StatelessWidget {
+  final double met;
+  final bool reduce;
+
+  const _MetZones({required this.met, required this.reduce});
+
+  static const _zones = <({String label, double from, double to, Color c})>[
+    (label: 'покой', from: 1.0, to: 1.5, c: ZalTokens.sage),
+    (label: 'лёгкая', from: 1.5, to: 2.5, c: ZalTokens.sage),
+    (label: 'умеренно', from: 2.5, to: 4.0, c: ZalTokens.yellow),
+    (label: 'активно', from: 4.0, to: 9.0, c: ZalTokens.rose),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = Duration(milliseconds: reduce ? 0 : 260);
+    final t = ((met - 1.0) / 8.0).clamp(0.0, 1.0);
+
+    return Column(
+      children: [
+        LayoutBuilder(builder: (ctx, cons) {
+          final W = cons.maxWidth;
+          final totalW = W - 20;
+          final left = 10 + totalW * t;
+
+          return SizedBox(
+            height: 14,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Дорожка зон
+                Positioned(
+                  left: 10,
+                  right: 10,
+                  top: 5,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _zones.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex:
+                          ((_zones[i].to - _zones[i].from) * 100)
+                              .round(),
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: _zones[i].c.withOpacity(.55),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                // Маркер
+                AnimatedPositioned(
+                  duration: dur,
+                  curve: Curves.easeOutCubic,
+                  left: left - 7,
+                  top: -1,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: ZalTokens.paper,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _metColor(met),
+                        width: 2.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              for (var i = 0; i < _zones.length; i++)
+                Expanded(
+                  flex: ((_zones[i].to - _zones[i].from) * 100).round(),
+                  child: Text(
+                    _zones[i].label,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      color: ZalTokens.muted,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .2,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

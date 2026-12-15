@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class JourneyView extends StatefulWidget {
@@ -25,19 +26,29 @@ class _JourneyViewState extends State<JourneyView>
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
+  double get _safeWalkedKm =>
+      widget.walkedKm.isFinite ? widget.walkedKm.clamp(0.0, double.infinity) : 0.0;
+
+  int get _safeTotalSteps => widget.totalSteps.clamp(0, 0x7FFFFFFF);
+
+  double get _remainingDistance =>
+      (_totalDistance - _safeWalkedKm).clamp(0.0, _totalDistance);
+
   int get _reachedCitiesCount =>
-      _cities.where((city) => city.distanceFromMoscow <= widget.walkedKm).length;
+      _cities.where((city) => city.distanceFromMoscow <= _safeWalkedKm).length;
 
   int get _remainingCitiesCount =>
       _cities.length - _reachedCitiesCount;
 
   double get _progressPercent =>
-      (widget.walkedKm / _totalDistance).clamp(0.0, 1.0);
+      (_safeWalkedKm / _totalDistance).clamp(0.0, 1.0);
 
   City get _currentCity => _cities.lastWhere(
-        (city) => city.distanceFromMoscow <= widget.walkedKm,
+        (city) => city.distanceFromMoscow <= _safeWalkedKm,
     orElse: () => _cities.first,
   );
+
+  bool get _isFinished => _safeWalkedKm >= _totalDistance;
 
   bool get _isDarkMode =>
       Theme.of(context).brightness == Brightness.dark;
@@ -64,10 +75,14 @@ class _JourneyViewState extends State<JourneyView>
       _isDarkMode ? const Color(0xFF66707D) : const Color(0xFFA0A7AF);
 
   Color get _borderColor =>
-      _isDarkMode ? Colors.white.withOpacity(0.055) : Colors.black.withOpacity(0.055);
+      _isDarkMode
+          ? Colors.white.withOpacity(0.055)
+          : Colors.black.withOpacity(0.055);
 
   Color get _dividerColor =>
-      _isDarkMode ? Colors.white.withOpacity(0.07) : Colors.black.withOpacity(0.07);
+      _isDarkMode
+          ? Colors.white.withOpacity(0.07)
+          : Colors.black.withOpacity(0.07);
 
   Color get _accent => const Color(0xFFFF7548);
 
@@ -107,17 +122,16 @@ class _JourneyViewState extends State<JourneyView>
 
   @override
   Widget build(BuildContext context) {
-    final nextIndex = _cities.indexOf(_currentCity) + 1;
+    final currentCity = _currentCity;
+    final currentIndex = _cities.indexOf(currentCity);
+    final nextIndex = currentIndex + 1;
 
     final nextCity =
     nextIndex < _cities.length ? _cities[nextIndex] : null;
 
     final progressToNext = nextCity == null
         ? 1.0
-        : ((widget.walkedKm - _currentCity.distanceFromMoscow) /
-        (nextCity.distanceFromMoscow -
-            _currentCity.distanceFromMoscow))
-        .clamp(0.0, 1.0);
+        : _calculateProgressToNext(currentCity, nextCity);
 
     return Scaffold(
       backgroundColor: _backgroundColor,
@@ -130,7 +144,7 @@ class _JourneyViewState extends State<JourneyView>
           const SizedBox(height: 14),
           _buildQuickStats(),
           const SizedBox(height: 20),
-          _buildCurrentCityCard(_currentCity),
+          _buildCurrentCityCard(currentCity),
           if (nextCity != null) ...[
             const SizedBox(height: 14),
             _buildNextCityCard(nextCity, progressToNext),
@@ -144,6 +158,15 @@ class _JourneyViewState extends State<JourneyView>
         ],
       ),
     );
+  }
+
+  double _calculateProgressToNext(City current, City next) {
+    final distance = next.distanceFromMoscow - current.distanceFromMoscow;
+
+    if (distance <= 0) return 1.0;
+
+    return ((_safeWalkedKm - current.distanceFromMoscow) / distance)
+        .clamp(0.0, 1.0);
   }
 
   PreferredSizeWidget _buildAppBar() {
@@ -249,7 +272,9 @@ class _JourneyViewState extends State<JourneyView>
                           ),
                           const SizedBox(height: 7),
                           Text(
-                            'Твой путь до\nВладивостока',
+                            _isFinished
+                                ? 'Ты достиг\nВладивостока!'
+                                : 'Твой путь до\nВладивостока',
                             style: TextStyle(
                               color: _textColor,
                               fontSize: 27,
@@ -328,7 +353,7 @@ class _JourneyViewState extends State<JourneyView>
                     Expanded(
                       child: _buildHeroMetric(
                         icon: Icons.directions_walk_rounded,
-                        value: '${widget.totalSteps}',
+                        value: _safeTotalSteps.toString(),
                         label: 'шагов',
                       ),
                     ),
@@ -336,7 +361,7 @@ class _JourneyViewState extends State<JourneyView>
                     Expanded(
                       child: _buildHeroMetric(
                         icon: Icons.route_rounded,
-                        value: widget.walkedKm.toStringAsFixed(1),
+                        value: _safeWalkedKm.toStringAsFixed(1),
                         label: 'км пройдено',
                       ),
                     ),
@@ -344,7 +369,7 @@ class _JourneyViewState extends State<JourneyView>
                     Expanded(
                       child: _buildHeroMetric(
                         icon: Icons.flag_rounded,
-                        value: '${(_totalDistance - widget.walkedKm).clamp(0, _totalDistance).toStringAsFixed(0)}',
+                        value: _remainingDistance.toStringAsFixed(0),
                         label: 'км осталось',
                       ),
                     ),
@@ -373,6 +398,8 @@ class _JourneyViewState extends State<JourneyView>
         const SizedBox(height: 7),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: _textColor,
             fontSize: 17,
@@ -551,7 +578,7 @@ class _JourneyViewState extends State<JourneyView>
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'ВЫ ЗДЕСЬ',
+                        _isFinished ? 'ФИНИШ' : 'ВЫ ЗДЕСЬ',
                         style: TextStyle(
                           color: _accent,
                           fontSize: 9,
@@ -749,12 +776,10 @@ class _JourneyViewState extends State<JourneyView>
     );
   }
 
-  Widget _buildNextCityCard(
-      City city,
-      double progress,
-      ) {
+  Widget _buildNextCityCard(City city, double progress) {
     final remaining =
-    (city.distanceFromMoscow - widget.walkedKm).clamp(0.0, double.infinity);
+    (city.distanceFromMoscow - _safeWalkedKm)
+        .clamp(0.0, double.infinity);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -835,7 +860,7 @@ class _JourneyViewState extends State<JourneyView>
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '$remaining км осталось',
+                      '${remaining.toStringAsFixed(1)} км осталось',
                       style: TextStyle(
                         color: _secondaryTextColor,
                         fontSize: 10.5,
@@ -954,10 +979,9 @@ class _JourneyViewState extends State<JourneyView>
         final city = entry.value;
 
         final isReached =
-            city.distanceFromMoscow <= widget.walkedKm;
+            city.distanceFromMoscow <= _safeWalkedKm;
 
         final isCurrent = city == _currentCity;
-
         final isLast = index == _cities.length - 1;
 
         return InkWell(
@@ -1063,8 +1087,7 @@ class _JourneyViewState extends State<JourneyView>
                       children: [
                         Expanded(
                           child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
@@ -1077,10 +1100,8 @@ class _JourneyViewState extends State<JourneyView>
                                         color: isReached
                                             ? _accent
                                             : _textColor,
-                                        fontSize:
-                                        city.isMajor ? 13.5 : 12,
-                                        fontWeight: isCurrent ||
-                                            city.isMajor
+                                        fontSize: city.isMajor ? 13.5 : 12,
+                                        fontWeight: isCurrent || city.isMajor
                                             ? FontWeight.w700
                                             : FontWeight.w500,
                                       ),
@@ -1089,25 +1110,20 @@ class _JourneyViewState extends State<JourneyView>
                                   if (isCurrent) ...[
                                     const SizedBox(width: 7),
                                     Container(
-                                      padding:
-                                      const EdgeInsets.symmetric(
+                                      padding: const EdgeInsets.symmetric(
                                         horizontal: 6,
                                         vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: _accent.withOpacity(
-                                          0.12,
-                                        ),
-                                        borderRadius:
-                                        BorderRadius.circular(6),
+                                        color: _accent.withOpacity(0.12),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        'ТУТ',
+                                        _isFinished ? 'ФИНИШ' : 'ТУТ',
                                         style: TextStyle(
                                           color: _accent,
                                           fontSize: 7,
-                                          fontWeight:
-                                          FontWeight.w800,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
@@ -1187,8 +1203,7 @@ class _JourneyViewState extends State<JourneyView>
                 24,
               ),
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
                     child: Container(
@@ -1202,8 +1217,7 @@ class _JourneyViewState extends State<JourneyView>
                   ),
                   const SizedBox(height: 18),
                   Row(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 54,
@@ -1217,8 +1231,7 @@ class _JourneyViewState extends State<JourneyView>
                               _accentDark,
                             ],
                           ),
-                          borderRadius:
-                          BorderRadius.circular(17),
+                          borderRadius: BorderRadius.circular(17),
                         ),
                         child: const Icon(
                           Icons.location_city_rounded,
@@ -1229,16 +1242,14 @@ class _JourneyViewState extends State<JourneyView>
                       const SizedBox(width: 13),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               city.name,
                               style: TextStyle(
                                 color: _textColor,
                                 fontSize: 24,
-                                fontWeight:
-                                FontWeight.w800,
+                                fontWeight: FontWeight.w800,
                                 letterSpacing: -0.5,
                               ),
                             ),
@@ -1248,8 +1259,7 @@ class _JourneyViewState extends State<JourneyView>
                               style: TextStyle(
                                 color: _secondaryTextColor,
                                 fontSize: 10.5,
-                                fontWeight:
-                                FontWeight.w500,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -1260,10 +1270,8 @@ class _JourneyViewState extends State<JourneyView>
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: Colors.amber
-                                .withOpacity(0.12),
-                            borderRadius:
-                            BorderRadius.circular(12),
+                            color: Colors.amber.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.star_rounded,
@@ -1316,12 +1324,10 @@ class _JourneyViewState extends State<JourneyView>
                             _accentDark,
                           ],
                         ),
-                        borderRadius:
-                        BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                       child: TextButton(
-                        onPressed: () =>
-                            Navigator.pop(ctx),
+                        onPressed: () => Navigator.pop(ctx),
                         child: const Text(
                           'Закрыть',
                           style: TextStyle(
@@ -1342,10 +1348,7 @@ class _JourneyViewState extends State<JourneyView>
     );
   }
 
-  Widget _buildModalSection(
-      String title,
-      List<String> lines,
-      ) {
+  Widget _buildModalSection(String title, List<String> lines) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(15),
@@ -1357,8 +1360,7 @@ class _JourneyViewState extends State<JourneyView>
         ),
       ),
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
@@ -1370,22 +1372,21 @@ class _JourneyViewState extends State<JourneyView>
             ),
           ),
           const SizedBox(height: 10),
-          ...lines.where((line) => line.trim().isNotEmpty).map(
-                (line) {
-              return Padding(
-                padding:
-                const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  line,
-                  style: TextStyle(
-                    color: _secondaryTextColor,
-                    fontSize: 11.5,
-                    height: 1.45,
-                    fontWeight: FontWeight.w500,
-                  ),
+          ...lines
+              .where((line) => line.trim().isNotEmpty)
+              .map(
+                (line) => Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                line,
+                style: TextStyle(
+                  color: _secondaryTextColor,
+                  fontSize: 11.5,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),

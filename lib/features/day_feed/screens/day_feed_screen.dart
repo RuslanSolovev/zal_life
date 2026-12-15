@@ -1,8 +1,8 @@
 // features/day_feed/screens/day_feed_screen.dart
-import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,22 +10,24 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../fitness/models/enums.dart';
 import '../../fitness/providers/fitness_provider.dart';
 import '../../fitness/providers/pedometer_provider.dart';
-import '../../nutrition/providers/nutrition_provider.dart';
 import '../../nutrition/models/nutrition_models.dart';
-import '../database/day_feed_database.dart';
+import '../../nutrition/providers/nutrition_provider.dart';
+import '../../nutrition/ui/screens/profile_screen.dart';
+import '../../onboarding/onboarding_flow.dart';
+import '../../onboarding/services/onboarding_commit.dart';
 import '../models/day_feed_models.dart';
 import '../providers/day_feed_provider.dart';
 import '../services/day_coach.dart';
 import '../services/day_energy.dart';
-import '../services/day_analytics.dart';
 import '../services/day_settings.dart';
+import '../services/day_alarm_service.dart';
 import '../ui/widgets/day_time_picker.dart';
 import '../ui/widgets/segment_sheet.dart';
 import '../ui/widgets/work_profile_sheet.dart';
-import '../services/day_alarm_service.dart';
 import '../ui/widgets/alarm_sheet.dart';
 import '../ui/widgets/templates_sheet.dart';
 import '../ui/widgets/day_analytics_sheet.dart';
@@ -53,6 +55,7 @@ class _Zal {
   static const peach = Color(0xFFC98760);
   static const track = Color(0xFFE9ECE6);
   static const dark = Color(0xFF202720);
+  static const gold = Color(0xFFB98A3E);
 }
 
 const _axisW = 52.0;
@@ -76,10 +79,25 @@ const _heroH = 186.0;
 const _heroGap = 10.0;
 const _heroIdleMinW = 98.0;
 
-/// Фото/заметка: на таймлайне (по центру реки), с лёгким наклоном.
 const _stickerPhotoW = 52.0;
 const _stickerPhotoH = 68.0;
 const _stickerNoteSize = 38.0;
+
+/// Диаграмма.
+const _donutMaxD = 280.0;
+const _donutLabelW = 66.0;
+const _donutMinPct = 3;
+const _miniDonutD = 68.0;
+const _collapsedBarH = 92.0;
+
+/// Верхняя зона. Высоты фиксированы, чтобы забеление
+/// начиналось ровно посередине и завершалось ДО полосы недели.
+const _railBtn = 46.0;
+const _railGap = 10.0;
+const _zoneTopBlockH = _railBtn * 3 + _railGap * 2; // 158
+const _zoneWeekH = 62.0;
+const _zoneWeekCaptionH = 28.0;
+const _zoneBottomPad = 20.0;
 
 String _fmtDur(int min) {
   if (min < 60) return '$min мин';
@@ -88,11 +106,21 @@ String _fmtDur(int min) {
   return m == 0 ? '$h ч' : '$h ч $m мин';
 }
 
+String _plural(int n, String one, String few, String many) {
+  final h = n % 100;
+  final t = n % 10;
+  if (h >= 11 && h <= 14) return many;
+  if (t == 1) return one;
+  if (t >= 2 && t <= 4) return few;
+  return many;
+}
+
 String _fmtStepsShort(int n) {
   if (n <= 0) return '0';
   if (n < 1000) return '$n';
   final k = n / 1000;
-  return '${k.toStringAsFixed(k < 10 ? 1 : 0)}k';
+  final s = k.toStringAsFixed(k < 10 ? 1 : 0).replaceAll('.', ',');
+  return '${s}к';
 }
 
 String _fmtStepsFull(int n) {
@@ -105,13 +133,20 @@ String _fmtStepsFull(int n) {
   return out.toString();
 }
 
-String _mealName(dynamic type) {
-  final name = type.toString().split('.').last;
-  if (name == 'breakfast') return 'Завтрак';
-  if (name == 'lunch') return 'Обед';
-  if (name == 'dinner') return 'Ужин';
-  return 'Перекус';
-}
+String _fmtDecimal(double v, int digits) =>
+    v.toStringAsFixed(digits).replaceAll('.', ',');
+
+List<Shadow> _photoShadow({double opacity = .58, double blur = 14}) => [
+  Shadow(
+    color: Colors.black.withOpacity(opacity),
+    blurRadius: blur,
+    offset: const Offset(0, 1),
+  ),
+  Shadow(
+    color: Colors.black.withOpacity(opacity * .55),
+    blurRadius: blur * 2.2,
+  ),
+];
 
 Color _toneColor(InsightTone t) {
   switch (t) {
@@ -125,6 +160,40 @@ Color _toneColor(InsightTone t) {
       return _Zal.rose;
   }
 }
+
+// ============================================================
+// ФОНОВЫЕ ИЗОБРАЖЕНИЯ
+// ============================================================
+const List<String> _heroBackgrounds = [
+
+  'assets/images/doroga.jpg',
+  'assets/images/doroga2.jpg',
+  'assets/images/doroga3.jpg',
+  'assets/images/doroga4.jpg',
+  'assets/images/doroga5.jpg',
+  'assets/images/doroga6.jpg',
+  'assets/images/doroga7.jpg',
+  'assets/images/doroga8.jpg',
+  'assets/images/doroga9.jpg',
+  'assets/images/doroga10.jpg',
+  'assets/images/doroga11.jpg',
+  'assets/images/doroga12.jpg',
+  'assets/images/doroga13.jpg',
+  'assets/images/doroga14.jpg',
+  'assets/images/doroga15.jpg',
+  'assets/images/doroga16.jpg',
+  'assets/images/doroga17.jpg',
+];
+
+const List<String> _backgroundNames = [
+
+  'Дорога 1', 'Дорога 2', 'Дорога 3',
+  'Дорога 4', 'Дорога 5', 'Дорога 6',
+  'Дорога 7', 'Дорога 8', 'Дорога 9',
+  'Дорога 10', 'Дорога 11', 'Дорога 12',
+  'Дорога 13', 'Дорога 14', 'Дорога 15',
+  'Дорога 16', 'Дорога 17',
+];
 
 // ============================================================
 // TIMELINE MODEL
@@ -155,85 +224,125 @@ class _TItem {
 
   bool get isNote => note != null;
   bool get isPhotoCluster => photoCluster != null;
-  bool get isMeal => meal != null;
   bool get isJournal => isNote || isPhotoCluster;
   bool get hasPhoto =>
       isPhotoCluster ||
           (note?.photoPath != null && File(note!.photoPath!).existsSync());
 }
 
-// ============================================================
-// SHEET ROW (iOS-style)
-// ============================================================
 class _SheetRow {
   final IconData icon;
   final String label;
+  final String hint;
   final Color color;
   final VoidCallback onTap;
   const _SheetRow({
     required this.icon,
     required this.label,
+    required this.hint,
     required this.color,
     required this.onTap,
   });
 }
 
 // ============================================================
-// TIME ANALYTICS — точный donut + аккуратные выноски
+// АНАЛИТИКА ВРЕМЕНИ
 // ============================================================
 enum _TimePeriod { day, week, month }
 
 enum _TimeCat {
-  sleep, work, meeting, focus, commute,
-  meal, sport, rest, chores, other, free,
+  sleep,
+  work,
+  meeting,
+  focus,
+  commute,
+  meal,
+  sport,
+  rest,
+  chores,
+  other,
+  free,
 }
 
 extension _TimeCatMeta on _TimeCat {
   String get label {
     switch (this) {
-      case _TimeCat.sleep:   return 'Сон';
-      case _TimeCat.work:    return 'Работа';
-      case _TimeCat.meeting: return 'Встречи';
-      case _TimeCat.focus:   return 'Фокус';
-      case _TimeCat.commute: return 'Дорога';
-      case _TimeCat.meal:    return 'Еда';
-      case _TimeCat.sport:   return 'Спорт';
-      case _TimeCat.rest:    return 'Отдых';
-      case _TimeCat.chores:  return 'Дела';
-      case _TimeCat.other:   return 'Другое';
-      case _TimeCat.free:    return 'Свободно';
+      case _TimeCat.sleep:
+        return 'Сон';
+      case _TimeCat.work:
+        return 'Работа';
+      case _TimeCat.meeting:
+        return 'Встречи';
+      case _TimeCat.focus:
+        return 'Фокус';
+      case _TimeCat.commute:
+        return 'Дорога';
+      case _TimeCat.meal:
+        return 'Еда';
+      case _TimeCat.sport:
+        return 'Спорт';
+      case _TimeCat.rest:
+        return 'Отдых';
+      case _TimeCat.chores:
+        return 'Дела';
+      case _TimeCat.other:
+        return 'Другое';
+      case _TimeCat.free:
+        return 'Свободно';
     }
   }
 
   String get emoji {
     switch (this) {
-      case _TimeCat.sleep:   return '😴';
-      case _TimeCat.work:    return '💼';
-      case _TimeCat.meeting: return '🤝';
-      case _TimeCat.focus:   return '🎯';
-      case _TimeCat.commute: return '🚗';
-      case _TimeCat.meal:    return '🍽';
-      case _TimeCat.sport:   return '🏃';
-      case _TimeCat.rest:    return '🌿';
-      case _TimeCat.chores:  return '🧹';
-      case _TimeCat.other:   return '✨';
-      case _TimeCat.free:    return '☕';
+      case _TimeCat.sleep:
+        return '😴';
+      case _TimeCat.work:
+        return '💼';
+      case _TimeCat.meeting:
+        return '🤝';
+      case _TimeCat.focus:
+        return '🎯';
+      case _TimeCat.commute:
+        return '🚗';
+      case _TimeCat.meal:
+        return '🍽';
+      case _TimeCat.sport:
+        return '🏃';
+      case _TimeCat.rest:
+        return '🌿';
+      case _TimeCat.chores:
+        return '🧹';
+      case _TimeCat.other:
+        return '✨';
+      case _TimeCat.free:
+        return '☕';
     }
   }
 
   Color get color {
     switch (this) {
-      case _TimeCat.sleep:   return const Color(0xFF7296C6);
-      case _TimeCat.work:    return const Color(0xFF5C9975);
-      case _TimeCat.meeting: return const Color(0xFFC98760);
-      case _TimeCat.focus:   return const Color(0xFF24382B);
-      case _TimeCat.commute: return const Color(0xFFC49B42);
-      case _TimeCat.meal:    return const Color(0xFFE8A87C);
-      case _TimeCat.sport:   return const Color(0xFF9BC95C);
-      case _TimeCat.rest:    return const Color(0xFF8CD9B4);
-      case _TimeCat.chores:  return const Color(0xFFD77D82);
-      case _TimeCat.other:   return const Color(0xFF858D83);
-      case _TimeCat.free:    return const Color(0xFFB8B8A8);
+      case _TimeCat.sleep:
+        return const Color(0xFF7296C6);
+      case _TimeCat.work:
+        return const Color(0xFF5C9975);
+      case _TimeCat.meeting:
+        return const Color(0xFFC98760);
+      case _TimeCat.focus:
+        return const Color(0xFF24382B);
+      case _TimeCat.commute:
+        return const Color(0xFFC49B42);
+      case _TimeCat.meal:
+        return const Color(0xFFE8A87C);
+      case _TimeCat.sport:
+        return const Color(0xFF9BC95C);
+      case _TimeCat.rest:
+        return const Color(0xFF8CD9B4);
+      case _TimeCat.chores:
+        return const Color(0xFFD77D82);
+      case _TimeCat.other:
+        return const Color(0xFF858D83);
+      case _TimeCat.free:
+        return const Color(0xFFB8B8A8);
     }
   }
 }
@@ -241,31 +350,37 @@ extension _TimeCatMeta on _TimeCat {
 _TimeCat _catFor(SegmentType t) {
   final n = t.name.toLowerCase();
   if (n.contains('sleep')) return _TimeCat.sleep;
-  if (n.contains('workout') || n.contains('exercise') ||
-      n.contains('sport') || n.contains('gym') || n.contains('run') ||
-      n.contains('training')) {
-    return _TimeCat.sport;
-  }
+  if (n.contains('workout') ||
+      n.contains('exercise') ||
+      n.contains('sport') ||
+      n.contains('gym') ||
+      n.contains('run') ||
+      n.contains('training')) return _TimeCat.sport;
   if (n.contains('work') && !n.contains('workout')) return _TimeCat.work;
   if (n.contains('meet') || n.contains('call')) return _TimeCat.meeting;
   if (n.contains('focus') || n.contains('study') || n.contains('read')) {
     return _TimeCat.focus;
   }
-  if (n.contains('commut') || n.contains('travel') ||
-      n.contains('drive') || n.contains('road')) {
-    return _TimeCat.commute;
-  }
-  if (n.contains('meal') || n.contains('food') ||
-      n.contains('eat') || n.contains('breakfast') ||
-      n.contains('lunch') || n.contains('dinner')) {
+  if (n.contains('commut') ||
+      n.contains('travel') ||
+      n.contains('drive') ||
+      n.contains('road')) return _TimeCat.commute;
+  if (n.contains('meal') ||
+      n.contains('food') ||
+      n.contains('eat') ||
+      n.contains('breakfast') ||
+      n.contains('lunch') ||
+      n.contains('dinner')) {
     return _TimeCat.meal;
   }
-  if (n.contains('rest') || n.contains('leisure') ||
-      n.contains('relax') || n.contains('hobby')) {
-    return _TimeCat.rest;
-  }
-  if (n.contains('chore') || n.contains('errand') ||
-      n.contains('home') || n.contains('clean') ||
+  if (n.contains('rest') ||
+      n.contains('leisure') ||
+      n.contains('relax') ||
+      n.contains('hobby')) return _TimeCat.rest;
+  if (n.contains('chore') ||
+      n.contains('errand') ||
+      n.contains('home') ||
+      n.contains('clean') ||
       n.contains('shop')) {
     return _TimeCat.chores;
   }
@@ -278,9 +393,6 @@ class _TimeSlice {
   const _TimeSlice(this.cat, this.minutes);
 }
 
-/// Делит сутки на непересекающиеся интервалы.
-/// Если события вложены (например, «Фокус» внутри «Работы»),
-/// более конкретная категория получает только свой участок времени.
 Map<_TimeCat, int> _exclusiveMinutes(List<DaySegment> segments) {
   final intervals = <({int start, int end, _TimeCat cat})>[];
   final boundaries = <int>{};
@@ -296,18 +408,24 @@ Map<_TimeCat, int> _exclusiveMinutes(List<DaySegment> segments) {
   }
   final points = boundaries.toList()..sort();
   final totals = <_TimeCat, int>{};
+  const priority = <_TimeCat>[
+    _TimeCat.sleep,
+    _TimeCat.sport,
+    _TimeCat.meal,
+    _TimeCat.meeting,
+    _TimeCat.focus,
+    _TimeCat.commute,
+    _TimeCat.chores,
+    _TimeCat.rest,
+    _TimeCat.work,
+    _TimeCat.other,
+  ];
   for (var i = 0; i + 1 < points.length; i++) {
     final a = points[i];
     final b = points[i + 1];
     if (b <= a) continue;
     final active = intervals.where((v) => v.start < b && v.end > a).toList();
     if (active.isEmpty) continue;
-    // Приоритет узких/специфичных активностей над общей категорией «Работа».
-    const priority = <_TimeCat>[
-      _TimeCat.sleep, _TimeCat.sport, _TimeCat.meal, _TimeCat.meeting,
-      _TimeCat.focus, _TimeCat.commute, _TimeCat.chores, _TimeCat.rest,
-      _TimeCat.work, _TimeCat.other,
-    ];
     var chosen = active.first.cat;
     for (final category in priority) {
       if (active.any((v) => v.cat == category)) {
@@ -320,7 +438,6 @@ Map<_TimeCat, int> _exclusiveMinutes(List<DaySegment> segments) {
   return totals;
 }
 
-/// Сектор диаграммы: доли [f0, f1) от полного круга.
 class _DonutArc {
   final _TimeCat cat;
   final double f0;
@@ -328,7 +445,6 @@ class _DonutArc {
   const _DonutArc(this.cat, this.f0, this.f1);
 }
 
-/// Выноска сектора: угол середины, сторона и скорректированная Y.
 class _DonutLabel {
   final _TimeCat cat;
   final int pct;
@@ -337,18 +453,10 @@ class _DonutLabel {
   final bool right;
   final double anchorR;
   double y;
-  _DonutLabel(
-      this.cat,
-      this.pct,
-      this.minutes,
-      this.angle,
-      this.right,
-      this.anchorR,
-      this.y,
-      );
+  _DonutLabel(this.cat, this.pct, this.minutes, this.angle, this.right,
+      this.anchorR, this.y);
 }
 
-/// Сон через полночь: корректная длительность (0…14 ч).
 int? _sleepMinutes(int? start, int? end) {
   if (start == null || end == null) return null;
   var d = (end - start) % 1440;
@@ -357,20 +465,8 @@ int? _sleepMinutes(int? start, int? end) {
   return d;
 }
 
-int? _pickInt(Map<String, Object?> row, List<String> keys) {
-  for (final k in keys) {
-    final v = row[k];
-    if (v is int) return v;
-    if (v is num) return v.toInt();
-  }
-  return null;
-}
-
-/// Проценты методом наибольшего остатка — сумма ровно 100.
 List<int> _exactPcts(List<int> values, int total) {
-  if (total <= 0 || values.isEmpty) {
-    return List.filled(values.length, 0);
-  }
+  if (total <= 0 || values.isEmpty) return List.filled(values.length, 0);
   final base = values.map((v) => (v * 100) ~/ total).toList();
   var rem = 100 - base.fold<int>(0, (a, b) => a + b);
   final order = List.generate(values.length, (i) => i)
@@ -386,51 +482,93 @@ List<int> _exactPcts(List<int> values, int total) {
   return base;
 }
 
-int _segSig(List<DaySegment> segs) {
-  var s = 0;
-  for (final e in segs) {
-    s += (e.effectiveStartMin ?? -1) * 131 +
-        (e.effectiveEndMin ?? -1) * 17 +
-        e.type.index;
+List<_TimeSlice> _prepareChart(List<_TimeSlice> slices,
+    {int minPct = _donutMinPct}) {
+  final nonFree = slices.where((s) => s.cat != _TimeCat.free).toList()
+    ..sort((a, b) => b.minutes.compareTo(a.minutes));
+  final total = nonFree.fold<int>(0, (a, b) => a + b.minutes);
+  if (total <= 0) return nonFree;
+
+  final keep = <_TimeSlice>[];
+  var rest = 0;
+  for (final s in nonFree) {
+    final pct = (s.minutes * 100) / total;
+    if (pct >= minPct || keep.length < 2) {
+      keep.add(s);
+    } else {
+      rest += s.minutes;
+    }
   }
-  return s;
+  if (rest > 0) {
+    final oi = keep.indexWhere((s) => s.cat == _TimeCat.other);
+    if (oi >= 0) {
+      keep[oi] = _TimeSlice(_TimeCat.other, keep[oi].minutes + rest);
+    } else {
+      keep.add(_TimeSlice(_TimeCat.other, rest));
+    }
+  }
+  return keep..sort((a, b) => b.minutes.compareTo(a.minutes));
 }
 
-String _planSig(dynamic p) {
-  if (p == null) return '';
-  return '${p.sleepPlannedMin}-${p.sleepActualMin}-'
-      '${p.wakePlannedMin}-${p.wakeActualMin}';
+List<_DonutArc> _arcsOf(List<_TimeSlice> chart) {
+  final total = chart.fold<int>(0, (a, b) => a + b.minutes);
+  final denom = total == 0 ? 1 : total;
+  final arcs = <_DonutArc>[];
+  var acc = 0;
+  for (final s in chart) {
+    final f0 = acc / denom;
+    acc += s.minutes;
+    arcs.add(_DonutArc(s.cat, f0, acc / denom));
+  }
+  return arcs;
 }
 
+// ============================================================
+// ДИАГРАММА
+// ============================================================
 class _TimeAnalyticsCard extends StatefulWidget {
   final DayFeedProvider feed;
   const _TimeAnalyticsCard({required this.feed});
+
   @override
   State<_TimeAnalyticsCard> createState() => _TimeAnalyticsCardState();
 }
 
-class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
+class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard>
+    with SingleTickerProviderStateMixin {
   _TimePeriod _period = _TimePeriod.day;
   Future<List<_TimeSlice>>? _future;
   List<_TimeSlice>? _lastData;
   _TimeCat? _selected;
+  int _rev = -1;
+  String _dayKey = '';
+  bool _expanded = false;
+
+  late final AnimationController _pulse;
 
   @override
   void initState() {
     super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1900),
+    )..repeat(reverse: true);
     _recompute();
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant _TimeAnalyticsCard old) {
     super.didUpdateWidget(old);
-    final o = old.feed;
-    final n = widget.feed;
-    if (o.selectedDate != n.selectedDate ||
-        o.segments.length != n.segments.length ||
-        _segSig(o.segments) != _segSig(n.segments) ||
-        _planSig(o.plan) != _planSig(n.plan)) {
-      _recompute();
+    if (!identical(old.feed, widget.feed) ||
+        widget.feed.dataRevision != _rev ||
+        widget.feed.selectedDayKey != _dayKey) {
+      setState(_recompute);
     }
   }
 
@@ -444,62 +582,74 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     });
   }
 
+  void _setExpanded(bool v) {
+    if (_expanded == v) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _expanded = v;
+      if (!v) _selected = null;
+    });
+  }
+
   void _recompute() {
+    _rev = widget.feed.dataRevision;
+    _dayKey = widget.feed.selectedDayKey;
     _future = _compute();
   }
 
   Future<List<_TimeSlice>> _compute() async {
+    final feed = widget.feed;
     if (_period == _TimePeriod.day) {
       final r = _daySlices();
       _lastData = r;
       return r;
     }
     try {
-      DateTime from;
-      DateTime to;
+      DateTime from, to;
       if (_period == _TimePeriod.week) {
-        final monday = widget.feed.selectedDate.subtract(
-          Duration(days: widget.feed.selectedDate.weekday - 1),
-        );
+        final monday = feed.selectedDate
+            .subtract(Duration(days: feed.selectedDate.weekday - 1));
         from = monday;
         to = monday.add(const Duration(days: 6));
       } else {
-        final d = widget.feed.selectedDate;
+        final d = feed.selectedDate;
         from = DateTime(d.year, d.month, 1);
         to = DateTime(d.year, d.month + 1, 0);
       }
-      final db = DayFeedDatabase();
-      final rows = await db.query(
-        'day_segments',
-        where: 'dayKey >= ? AND dayKey <= ?',
-        whereArgs: [dayKeyOf(from), dayKeyOf(to)],
-      );
-      final segs = rows.map(DaySegment.fromMap).toList();
 
-      final totals = <_TimeCat, int>{};
+      final segs = await feed.segmentsBetween(from, to);
+      final plans = await feed.plansBetween(from, to);
+      if (!mounted) return _lastData ?? const [];
+
       final byDay = <String, List<DaySegment>>{};
       final sleepSegDays = <String>{};
-      for (final segment in segs) {
-        byDay.putIfAbsent(segment.dayKey, () => <DaySegment>[]).add(segment);
-        if (_catFor(segment.type) == _TimeCat.sleep &&
-            segment.effectiveStartMin != null &&
-            segment.effectiveEndMin != null &&
-            segment.effectiveEndMin! > segment.effectiveStartMin!) {
-          sleepSegDays.add(segment.dayKey);
+      for (final s in segs) {
+        byDay.putIfAbsent(s.dayKey, () => <DaySegment>[]).add(s);
+        final st = s.effectiveStartMin;
+        final en = s.effectiveEndMin;
+        if (_catFor(s.type) == _TimeCat.sleep &&
+            st != null &&
+            en != null &&
+            en > st) {
+          sleepSegDays.add(s.dayKey);
         }
       }
+
+      final totals = <_TimeCat, int>{};
       for (final daySegments in byDay.values) {
-        final dayTotals = _exclusiveMinutes(daySegments);
-        dayTotals.forEach((cat, minutes) {
+        _exclusiveMinutes(daySegments).forEach((cat, minutes) {
           totals[cat] = (totals[cat] ?? 0) + minutes;
         });
       }
 
-      // Сон из плана добавляем только в дни, где нет реального sleep-сегмента.
-      final planSleep = await _planSleepByDay(db, from, to);
-      planSleep.forEach((key, minutes) {
-        if (!sleepSegDays.contains(key)) {
-          totals[_TimeCat.sleep] = (totals[_TimeCat.sleep] ?? 0) + minutes;
+      plans.forEach((key, plan) {
+        if (sleepSegDays.contains(key)) return;
+        final m = _sleepMinutes(
+          plan.sleepActualMin ?? plan.sleepPlannedMin,
+          plan.wakeActualMin ?? plan.wakePlannedMin,
+        );
+        if (m != null && m > 0) {
+          totals[_TimeCat.sleep] = (totals[_TimeCat.sleep] ?? 0) + m;
         }
       });
 
@@ -508,13 +658,14 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
         _lastData = const [];
         return const [];
       }
-      // Среднее именно за календарный день периода, включая дни без записей.
+
       final avg = totals.entries
           .where((e) => e.value > 0)
           .map((e) => _TimeSlice(e.key, (e.value / periodDays).round()))
           .where((e) => e.minutes > 0)
           .toList()
         ..sort((a, b) => b.minutes.compareTo(a.minutes));
+
       final occupied = avg.fold<int>(0, (a, b) => a + b.minutes);
       final free = math.max(0, 1440 - occupied);
       if (free > 0) avg.add(_TimeSlice(_TimeCat.free, free));
@@ -526,53 +677,6 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     }
   }
 
-  /// Сон из таблицы плана: ищем таблицу и колонки устойчиво к схеме.
-  Future<Map<String, int>> _planSleepByDay(
-      DayFeedDatabase db,
-      DateTime from,
-      DateTime to,
-      ) async {
-    final out = <String, int>{};
-    try {
-      final tables = await db.query('sqlite_master');
-      String? planTable;
-      for (final r in tables) {
-        if ((r['type'] ?? '').toString() != 'table') continue;
-        final name = (r['name'] ?? '').toString();
-        if (name == 'day_plan' || name == 'day_plans') {
-          planTable = name;
-          break;
-        }
-        if (planTable == null &&
-            name.contains('plan') &&
-            !name.contains('work')) {
-          planTable = name;
-        }
-      }
-      if (planTable == null) return out;
-      final rows = await db.query(
-        planTable,
-        where: 'dayKey >= ? AND dayKey <= ?',
-        whereArgs: [dayKeyOf(from), dayKeyOf(to)],
-      );
-      for (final r in rows) {
-        final key = (r['dayKey'] ?? '').toString();
-        if (key.isEmpty) continue;
-        final sleepStart = _pickInt(r, const [
-          'sleepActualMin', 'sleep_actual_min',
-          'sleepPlannedMin', 'sleep_planned_min',
-        ]);
-        final wakeEnd = _pickInt(r, const [
-          'wakeActualMin', 'wake_actual_min',
-          'wakePlannedMin', 'wake_planned_min',
-        ]);
-        final m = _sleepMinutes(sleepStart, wakeEnd);
-        if (m != null && m > 0) out[key] = m;
-      }
-    } catch (_) {}
-    return out;
-  }
-
   List<_TimeSlice> _daySlices() {
     final totals = _exclusiveMinutes(widget.feed.segments);
     final plan = widget.feed.plan;
@@ -582,11 +686,8 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
         plan.wakeActualMin ?? plan.wakePlannedMin,
       );
       if (plannedSleep != null) {
-        // Не дублируем сон: если сегмент сна есть, берём максимум из двух источников.
-        totals[_TimeCat.sleep] = math.max(
-          totals[_TimeCat.sleep] ?? 0,
-          plannedSleep,
-        );
+        totals[_TimeCat.sleep] =
+            math.max(totals[_TimeCat.sleep] ?? 0, plannedSleep);
       }
     }
     final occupied = totals.values.fold<int>(0, (a, b) => a + b);
@@ -619,14 +720,194 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final reduce =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return FutureBuilder<List<_TimeSlice>>(
+      future: _future,
+      initialData: _lastData,
+      builder: (ctx, snap) {
+        if (!snap.hasData) {
+          return SizedBox(
+            height: _expanded ? 300 : _collapsedBarH,
+            child: const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child:
+                CircularProgressIndicator(strokeWidth: 2, color: _Zal.sage),
+              ),
+            ),
+          );
+        }
+        final slices = snap.data!;
+        return AnimatedCrossFade(
+          duration: Duration(milliseconds: reduce ? 0 : 340),
+          sizeCurve: Curves.easeInOutCubic,
+          firstCurve: Curves.easeOutCubic,
+          secondCurve: Curves.easeOutCubic,
+          crossFadeState:
+          _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          firstChild: _collapsed(slices, reduce),
+          secondChild: _expandedView(slices, reduce),
+        );
+      },
+    );
+  }
+
+  Widget _collapsed(List<_TimeSlice> slices, bool reduce) {
+    final chart = _prepareChart(slices);
+    final arcs = _arcsOf(chart);
+    final total = chart.fold<int>(0, (a, b) => a + b.minutes);
+
+    return SizedBox(
+      width: double.infinity,
+      height: _collapsedBarH,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Row(
+          Positioned(
+            left: 20,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('КУДА УХОДИТ',
+                      style: GoogleFonts.inter(
+                          color: _Zal.sage,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.35,
+                          height: 1.1)),
+                  const SizedBox(height: 3),
+                  Text('ВРЕМЯ',
+                      style: GoogleFonts.inter(
+                          color: _Zal.sage,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.35,
+                          height: 1.1)),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: _miniDonut(arcs, total, reduce),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniDonut(List<_DonutArc> arcs, int total, bool reduce) {
+    final centerText = total <= 0
+        ? '—'
+        : (total < 60 ? '${total}м' : '${total ~/ 60}ч');
+
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final t = reduce ? 0.5 : _pulse.value;
+        return Transform.scale(
+          scale: 1.0 + t * 0.035,
+          child: Semantics(
+            button: true,
+            label: 'Развернуть диаграмму времени',
+            value: total > 0 ? _fmtHM(total) : null,
+            child: Tooltip(
+              message: 'Открыть диаграмму',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _setExpanded(true),
+                child: SizedBox(
+                  width: _miniDonutD + 16,
+                  height: _miniDonutD + 16,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: _miniDonutD,
+                        height: _miniDonutD,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: _Zal.sage.withOpacity(.16 + t * .26),
+                              blurRadius: 14 + t * 16,
+                              spreadRadius: 1 + t * 3,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: _miniDonutD,
+                        height: _miniDonutD,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _Zal.paper,
+                          border: Border.all(
+                            color: _Zal.sage.withOpacity(.30 + t * .40),
+                            width: 1.4,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: _miniDonutD,
+                        height: _miniDonutD,
+                        child: CustomPaint(
+                          painter: _DonutPainter(
+                            arcs: arcs,
+                            progress: 1,
+                            ringW: 10,
+                            selected: null,
+                            overlap: true,
+                          ),
+                        ),
+                      ),
+                      Text(centerText,
+                          style: GoogleFonts.manrope(
+                              color: _Zal.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.5,
+                              height: 1)),
+                      Positioned(
+                        right: 2,
+                        bottom: 2,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: _Zal.forest,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _Zal.canvas, width: 2),
+                          ),
+                          child: const Icon(Icons.open_in_full_rounded,
+                              size: 9, color: _Zal.lime),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _expandedView(List<_TimeSlice> slices, bool reduce) {
+    final onlyFree = slices.every((s) => s.cat == _TimeCat.free);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
             children: [
               Container(
                 width: 30,
@@ -635,83 +916,82 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
                   color: _Zal.sage.withOpacity(.14),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: const Icon(
-                  Icons.pie_chart_outline_rounded,
-                  size: 15,
-                  color: _Zal.sage,
-                ),
+                child: const Icon(Icons.pie_chart_outline_rounded,
+                    size: 15, color: _Zal.sage),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'КУДА УХОДИТ ВРЕМЯ',
-                      style: GoogleFonts.inter(
-                        color: _Zal.sage,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.3,
-                      ),
-                    ),
+                    Text('КУДА УХОДИТ ВРЕМЯ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                            color: _Zal.sage,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.3)),
                     const SizedBox(height: 2),
-                    Text(
-                      _periodLabel(),
-                      style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.3,
-                      ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(_periodLabel(),
+                          maxLines: 1,
+                          style: GoogleFonts.manrope(
+                              color: _Zal.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.3)),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
               _periodSwitcher(),
+              const SizedBox(width: 8),
+              _collapseButton(),
             ],
           ),
-          const SizedBox(height: 20),
-          FutureBuilder<List<_TimeSlice>>(
-            future: _future,
-            initialData: _lastData,
-            builder: (ctx, snap) {
-              if (!snap.hasData) {
-                return const SizedBox(
-                  height: 260,
-                  child: Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: _Zal.sage,
-                      ),
-                    ),
-                  ),
-                );
-              }
-              final slices = snap.data!;
-              if (slices.isEmpty) {
-                return SizedBox(
-                  height: 180,
-                  child: Center(
-                    child: Text(
-                      'Пока нет данных — добавь сегменты в ленту',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 11,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                );
-              }
-              return _content(slices, reduce);
-            },
+        ),
+        const SizedBox(height: 16),
+        if (slices.isEmpty || onlyFree)
+          SizedBox(
+            height: 150,
+            child: Center(
+              child: Text(
+                'Пока нет данных — добавь события в ленту',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                    color: _Zal.muted, fontSize: 11, height: 1.4),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: _content(slices, reduce),
           ),
-        ],
+      ],
+    );
+  }
+
+  Widget _collapseButton() {
+    return Tooltip(
+      message: 'Свернуть',
+      child: Material(
+        color: _Zal.paper,
+        shape: CircleBorder(side: BorderSide(color: _Zal.line)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _setExpanded(false),
+          child: const SizedBox(
+            width: 30,
+            height: 30,
+            child: Icon(Icons.keyboard_arrow_up_rounded,
+                size: 18, color: _Zal.sage),
+          ),
+        ),
       ),
     );
   }
@@ -727,92 +1007,66 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _periodBtn('Д', _TimePeriod.day),
-          _periodBtn('Н', _TimePeriod.week),
-          _periodBtn('М', _TimePeriod.month),
+          _periodBtn('Д', 'День', _TimePeriod.day),
+          _periodBtn('Н', 'Неделя', _TimePeriod.week),
+          _periodBtn('М', 'Месяц', _TimePeriod.month),
         ],
       ),
     );
   }
 
-  Widget _periodBtn(String label, _TimePeriod p) {
+  Widget _periodBtn(String label, String hint, _TimePeriod p) {
     final active = _period == p;
-    return GestureDetector(
-      onTap: () => _setPeriod(p),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        width: 28,
-        height: 26,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? _Zal.forest : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.inter(
-            color: active ? _Zal.lime : _Zal.muted,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
+    return Tooltip(
+      message: hint,
+      child: GestureDetector(
+        onTap: () => _setPeriod(p),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          width: 26,
+          height: 26,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? _Zal.forest : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
           ),
+          child: Text(label,
+              style: GoogleFonts.inter(
+                  color: active ? _Zal.lime : _Zal.muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800)),
         ),
       ),
     );
   }
 
-  // ── ДИАГРАММА: точные углы, выноски-«локоть», выбор сектора ──
   Widget _content(List<_TimeSlice> slices, bool reduce) {
     final freeMin = slices
         .where((s) => s.cat == _TimeCat.free)
         .fold<int>(0, (a, b) => a + b.minutes);
-    var chart = slices.where((s) => s.cat != _TimeCat.free).toList()
-      ..sort((a, b) => b.minutes.compareTo(a.minutes));
 
-    // Слишком много секторов — хвост сливаем в «Другое».
-    if (chart.length > 7) {
-      final keep = chart.take(6).toList();
-      final rest =
-      chart.skip(6).fold<int>(0, (a, b) => a + b.minutes);
-      final oi = keep.indexWhere((s) => s.cat == _TimeCat.other);
-      if (oi >= 0) {
-        keep[oi] = _TimeSlice(_TimeCat.other, keep[oi].minutes + rest);
-      } else {
-        keep.add(_TimeSlice(_TimeCat.other, rest));
-      }
-      chart = keep
-        ..sort((a, b) => b.minutes.compareTo(a.minutes));
-    }
-
+    final chart = _prepareChart(slices);
     final chartTotal = chart.fold<int>(0, (a, b) => a + b.minutes);
-    final pcts = _exactPcts(
-      chart.map((e) => e.minutes).toList(),
-      chartTotal,
-    );
-    final sel = (_selected != null &&
-        chart.any((e) => e.cat == _selected))
+    final pcts = _exactPcts(chart.map((e) => e.minutes).toList(), chartTotal);
+    final sel = (_selected != null && chart.any((e) => e.cat == _selected))
         ? _selected
         : null;
-
-    final arcs = <_DonutArc>[];
-    var acc = 0;
-    final denom = chartTotal == 0 ? 1 : chartTotal;
-    for (final s in chart) {
-      final f0 = acc / denom;
-      acc += s.minutes;
-      arcs.add(_DonutArc(s.cat, f0, acc / denom));
-    }
+    final arcs = _arcsOf(chart);
 
     return LayoutBuilder(builder: (ctx, cons) {
       final W = cons.maxWidth;
-      const labelW = 82.0;
-      final d = math.min(210.0, math.max(120.0, W - 2 * (labelW + 24)));
-      final ringW = (d * 0.17).clamp(16.0, 26.0);
+      final d =
+      math.min(_donutMaxD, math.max(140.0, W - 2 * (_donutLabelW + 4)));
+      final ringW = (d * 0.16).clamp(18.0, 34.0);
       final outerR = d / 2 - 2;
       final midR = outerR - ringW / 2;
-      final sideGap =
-      math.min(18.0, math.max(8.0, (W - d) / 2 - labelW - 4));
-      final boxH = d + 78;
+      final sideAvail = (W - d) / 2;
+      final labelW = math.max(44.0, math.min(_donutLabelW, sideAvail - 6));
+      final sideGap = math.max(2.0, sideAvail - labelW - 2);
+      final baseH = d + 84;
+      final needH = chart.length * 38 + 40;
+      final boxH = math.max(baseH, needH).toDouble();
       final cx = W / 2;
       final cy = boxH / 2;
       final edgeR = cx + outerR + sideGap;
@@ -822,38 +1076,35 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
       for (var i = 0; i < arcs.length; i++) {
         final a = arcs[i];
         final mid = (a.f0 + a.f1) / 2;
-        final deg = -90 + 360 * mid;
-        final rad = deg * math.pi / 180;
+        final rad = (-90 + 360 * mid) * math.pi / 180;
         final right = math.cos(rad) >= 0;
         final anchorR = outerR + 5 + (sel == a.cat ? 3 : 0);
         final y = cy + math.sin(rad) * (outerR + 14);
         labels.add(_DonutLabel(
-          a.cat, pcts[i], chart[i].minutes, rad, right, anchorR, y,
-        ));
+            a.cat, pcts[i], chart[i].minutes, rad, right, anchorR, y));
       }
 
-      // Разводим подписи по вертикали на каждой стороне.
+      const labelStep = 38.0;
       for (final side in [true, false]) {
         final list = labels.where((l) => l.right == side).toList()
           ..sort((a, b) => a.y.compareTo(b.y));
         var prev = -1e9;
         for (final l in list) {
           var y = l.y;
-          if (y < 18) y = 18;
-          if (y < prev + 30) y = prev + 30;
+          if (y < 22) y = 22;
+          if (y < prev + labelStep) y = prev + labelStep;
           l.y = y;
           prev = y;
         }
-        var next = boxH - 18;
+        var next = boxH - 22;
         for (var i = list.length - 1; i >= 0; i--) {
           if (list[i].y > next) list[i].y = next;
-          next = list[i].y - 30;
+          next = list[i].y - labelStep;
         }
       }
 
       final centerW = (midR - ringW / 2) * 2 * 0.94;
-      final selIdx =
-      sel == null ? -1 : chart.indexWhere((e) => e.cat == sel);
+      final selIdx = sel == null ? -1 : chart.indexWhere((e) => e.cat == sel);
       final selSlice = selIdx >= 0 ? chart[selIdx] : null;
       final selPct = selIdx >= 0 ? pcts[selIdx] : null;
 
@@ -872,15 +1123,12 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
                   height: d,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapUp: (det) => _onDonutTap(
-                      det.localPosition, d, ringW, arcs,
-                    ),
+                    onTapUp: (det) =>
+                        _onDonutTap(det.localPosition, d, ringW, arcs),
                     child: TweenAnimationBuilder<double>(
                       key: ValueKey(_period),
                       tween: Tween(begin: 0, end: 1),
-                      duration: Duration(
-                        milliseconds: reduce ? 0 : 700,
-                      ),
+                      duration: Duration(milliseconds: reduce ? 0 : 700),
                       curve: Curves.easeOutCubic,
                       builder: (_, t, __) => CustomPaint(
                         painter: _DonutPainter(
@@ -888,6 +1136,7 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
                           progress: t,
                           ringW: ringW,
                           selected: sel,
+                          overlap: true,
                         ),
                       ),
                     ),
@@ -907,26 +1156,27 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
                     ),
                   ),
                 ),
-                Positioned(
-                  left: cx - centerW / 2,
-                  top: cy - 26,
-                  width: centerW,
-                  child: GestureDetector(
-                    onTap: () {
-                      if (sel != null) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selected = null);
-                      }
-                    },
-                    child: _center(
-                      selSlice, chartTotal, selPct, reduce,
+                Positioned.fill(
+                  child: Center(
+                    child: SizedBox(
+                      width: centerW,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (sel != null) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selected = null);
+                          }
+                        },
+                        child: _center(selSlice, chartTotal, selPct, reduce),
+                      ),
                     ),
                   ),
                 ),
                 for (final l in labels)
                   Positioned(
                     left: l.right ? edgeR : edgeL - labelW,
-                    top: l.y - 13,
+                    top: l.y - 15,
                     width: labelW,
                     child: _labelRow(l, sel),
                   ),
@@ -940,14 +1190,11 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
               children: [
                 const Text('☕', style: TextStyle(fontSize: 11)),
                 const SizedBox(width: 6),
-                Text(
-                  'Свободно · ${_fmtHM(freeMin)}',
-                  style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Свободно · ${_fmtHM(freeMin)}',
+                    style: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600)),
               ],
             ),
           ],
@@ -957,11 +1204,7 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
   }
 
   void _onDonutTap(
-      Offset local,
-      double d,
-      double ringW,
-      List<_DonutArc> arcs,
-      ) {
+      Offset local, double d, double ringW, List<_DonutArc> arcs) {
     final v = local - Offset(d / 2, d / 2);
     final r = v.distance;
     final midR = d / 2 - 2 - ringW / 2;
@@ -985,12 +1228,7 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     setState(() => _selected = _selected == hit ? null : hit);
   }
 
-  Widget _center(
-      _TimeSlice? s,
-      int chartTotal,
-      int? selPct,
-      bool reduce,
-      ) {
+  Widget _center(_TimeSlice? s, int chartTotal, int? selPct, bool reduce) {
     final big = s != null ? _fmtHM(s.minutes) : _fmtHM(chartTotal);
     final caption = s != null
         ? s.cat.label.toUpperCase()
@@ -1000,53 +1238,41 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
       transitionBuilder: (c, a) => FadeTransition(
         opacity: a,
         child: ScaleTransition(
-          scale: Tween(begin: .92, end: 1.0).animate(a),
-          child: c,
-        ),
+            scale: Tween(begin: .92, end: 1.0).animate(a), child: c),
       ),
       child: Column(
         key: ValueKey(s?.cat.name ?? 'total'),
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (s != null)
-            Text(s.cat.emoji, style: const TextStyle(fontSize: 12)),
-          if (s != null) const SizedBox(height: 2),
+          if (s != null) Text(s.cat.emoji, style: const TextStyle(fontSize: 16)),
+          if (s != null) const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              big,
-              style: GoogleFonts.manrope(
-                color: _Zal.ink,
-                fontSize: s != null ? 21 : 26,
-                fontWeight: FontWeight.w900,
-                height: 1,
-                letterSpacing: -1.2,
-              ),
-            ),
+            child: Text(big,
+                style: GoogleFonts.manrope(
+                    color: _Zal.ink,
+                    fontSize: s != null ? 30 : 34,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                    letterSpacing: -1.4)),
           ),
-          const SizedBox(height: 3),
-          Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: _Zal.muted,
-              fontSize: 7.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.2,
-            ),
-          ),
-          if (s != null && selPct != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              '$selPct%',
+          const SizedBox(height: 4),
+          Text(caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: GoogleFonts.inter(
-                color: s.cat.color,
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+                  color: _Zal.muted,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2)),
+          if (s != null && selPct != null) ...[
+            const SizedBox(height: 3),
+            Text('$selPct%',
+                style: GoogleFonts.inter(
+                    color: s.cat.color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800)),
           ],
         ],
       ),
@@ -1057,14 +1283,12 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
     final selected = sel == l.cat;
     final dim = sel != null && !selected;
     final dot = Container(
-      width: 8,
-      height: 8,
+      width: 9,
+      height: 9,
       decoration: BoxDecoration(
         color: l.cat.color,
         shape: BoxShape.circle,
-        border: selected
-            ? Border.all(color: _Zal.ink, width: 1.5)
-            : null,
+        border: selected ? Border.all(color: _Zal.ink, width: 1.5) : null,
       ),
     );
     final text = Expanded(
@@ -1072,27 +1296,17 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
         crossAxisAlignment:
         l.right ? CrossAxisAlignment.start : CrossAxisAlignment.end,
         children: [
-          Text(
-            l.cat.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              color: _Zal.ink,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          Text(l.cat.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                  color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w800)),
           const SizedBox(height: 1),
-          Text(
-            '${_fmtHM(l.minutes)} · ${l.pct}%',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              color: _Zal.muted,
-              fontSize: 8.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text('${_fmtHM(l.minutes)} · ${l.pct}%',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                  color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -1120,11 +1334,12 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard> {
 }
 
 // ============================================================
-// HERO PAIR — изолированный стейт
+// HERO PAIR — стекло
 // ============================================================
 class _HeroCards extends StatefulWidget {
   final DayFeedProvider feed;
   const _HeroCards({required this.feed});
+
   @override
   State<_HeroCards> createState() => _HeroCardsState();
 }
@@ -1140,9 +1355,7 @@ class _HeroCardsState extends State<_HeroCards> {
 
   Color _energyAccent() {
     final b = widget.feed.battery;
-    return b.isCritical
-        ? _Zal.rose
-        : (b.isLow ? _Zal.yellow : _Zal.sage);
+    return b.isCritical ? _Zal.rose : (b.isLow ? _Zal.yellow : _Zal.sage);
   }
 
   @override
@@ -1165,11 +1378,7 @@ class _HeroCardsState extends State<_HeroCards> {
                 final cur = widget.feed.currentSegment;
                 if (cur != null) {
                   HapticFeedback.selectionClick();
-                  showSegmentSheet(
-                    context,
-                    widget.feed,
-                    segment: cur,
-                  );
+                  showSegmentSheet(context, widget.feed, segment: cur);
                 }
               } else {
                 _set(0);
@@ -1203,77 +1412,57 @@ class _HeroCardsState extends State<_HeroCards> {
     required Widget idle,
   }) {
     final active = _focus == index;
-    final dur = Duration(milliseconds: 520);
-    const curve = Curves.easeInOutCubic;
     return AnimatedContainer(
-      duration: dur,
-      curve: curve,
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeInOutCubic,
       width: width,
       height: _heroH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              accent.withOpacity(active ? .15 : .08),
-              _Zal.paper,
-            ),
-            _Zal.paper,
-            Color.alphaBlend(
-              accent.withOpacity(active ? .10 : .05),
-              _Zal.paper,
-            ),
-          ],
-          stops: const [0, .5, 1],
-        ),
+        color: Colors.white.withOpacity(active ? 0.22 : 0.12),
         border: Border.all(
           color: active
-              ? accent.withOpacity(.55)
-              : accent.withOpacity(.24),
-          width: active ? 1.6 : 1.1,
+              ? accent.withOpacity(0.55)
+              : Colors.white.withOpacity(0.35),
+          width: active ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withOpacity(active ? .20 : .10),
-            blurRadius: active ? 22 : 12,
+            color: const Color(0xFF344333).withOpacity(active ? .10 : .06),
+            blurRadius: active ? 20 : 12,
             offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
+      child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              active ? 14 : 8,
-              12,
-              active ? 14 : 8,
-              12,
-            ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, anim) {
-                return FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: .94, end: 1)
-                        .animate(anim),
-                    child: child,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: onTap,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    active ? 14 : 8, 12, active ? 14 : 8, 12),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: ScaleTransition(
+                        scale: Tween<double>(begin: .94, end: 1).animate(anim),
+                        child: child),
                   ),
-                );
-              },
-              child: SizedBox(
-                key: ValueKey('hero$index-$active'),
-                width: double.infinity,
-                height: double.infinity,
-                child: active ? main : idle,
+                  child: SizedBox(
+                    key: ValueKey('hero$index-$active'),
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: active ? main : idle,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1282,12 +1471,7 @@ class _HeroCardsState extends State<_HeroCards> {
     );
   }
 
-  Widget _idleShell(
-      Color accent,
-      IconData icon,
-      Widget value,
-      String label,
-      ) {
+  Widget _idleShell(Color accent, IconData icon, Widget value, String label) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -1295,26 +1479,23 @@ class _HeroCardsState extends State<_HeroCards> {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: accent.withOpacity(.15),
+            color: accent.withOpacity(.20),
             shape: BoxShape.circle,
-            border: Border.all(color: accent.withOpacity(.30)),
+            border: Border.all(color: accent.withOpacity(.40)),
           ),
           child: Icon(icon, size: 17, color: accent),
         ),
         const SizedBox(height: 9),
         value,
         const SizedBox(height: 3),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
-            fontSize: 7.5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1,
-            color: accent,
-          ),
-        ),
+        Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+                fontSize: 7.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+                color: accent)),
       ],
     );
   }
@@ -1324,10 +1505,7 @@ class _HeroCardsState extends State<_HeroCards> {
     return _idleShell(
       _Zal.sage,
       Icons.play_circle_fill_rounded,
-      Text(
-        cur?.type.emoji ?? '🌿',
-        style: const TextStyle(fontSize: 24),
-      ),
+      Text(cur?.type.emoji ?? '🌿', style: const TextStyle(fontSize: 24)),
       'ДЕЛА',
     );
   }
@@ -1341,26 +1519,20 @@ class _HeroCardsState extends State<_HeroCards> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(
-            '${b.percent}',
-            style: GoogleFonts.manrope(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: _Zal.ink,
-              height: 1,
-              letterSpacing: -1,
-            ),
-          ),
+          Text('${b.percent}',
+              style: GoogleFonts.manrope(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: _Zal.ink,
+                  height: 1,
+                  letterSpacing: -1)),
           Padding(
             padding: const EdgeInsets.only(bottom: 2, left: 1),
-            child: Text(
-              '%',
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: _Zal.muted,
-              ),
-            ),
+            child: Text('%',
+                style: GoogleFonts.inter(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: _Zal.muted)),
           ),
         ],
       ),
@@ -1372,16 +1544,14 @@ class _HeroCardsState extends State<_HeroCards> {
     final feed = widget.feed;
     final cur = feed.currentSegment;
     final next = feed.nextSegment;
-    final title = cur != null
-        ? (cur.title ?? cur.type.displayName)
-        : 'Свободное время';
+    final title =
+    cur != null ? (cur.title ?? cur.type.displayName) : 'Свободное время';
     double progress = 0;
     if (cur != null && cur.effectiveEndMin != null) {
       final st = cur.effectiveStartMin ?? feed.nowMinutes;
       final total = cur.effectiveEndMin! - st;
       if (total > 0) {
-        progress =
-            ((feed.nowMinutes - st) / total).clamp(0.0, 1.0);
+        progress = ((feed.nowMinutes - st) / total).clamp(0.0, 1.0);
       }
     }
     return Column(
@@ -1393,48 +1563,36 @@ class _HeroCardsState extends State<_HeroCards> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: _Zal.sage.withOpacity(.15),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(
-                Icons.play_circle_fill_rounded,
-                size: 15,
-                color: _Zal.sage,
-              ),
+                  color: _Zal.sage.withOpacity(.20),
+                  borderRadius: BorderRadius.circular(9)),
+              child: const Icon(Icons.play_circle_fill_rounded,
+                  size: 15, color: _Zal.sage),
             ),
             const SizedBox(width: 8),
-            Text(
-              'ДЕЛА',
-              style: GoogleFonts.inter(
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.1,
-                color: _Zal.sage,
-              ),
-            ),
+            Text('ДЕЛА',
+                style: GoogleFonts.inter(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.1,
+                    color: _Zal.sage)),
           ],
         ),
         const SizedBox(height: 10),
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: _Zal.ink,
-            letterSpacing: -.4,
-          ),
-        ),
+        Text(title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.manrope(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: _Zal.ink,
+                letterSpacing: -.4)),
         const SizedBox(height: 3),
         Text(
-          cur != null
-              ? '${formatDayMinutes(cur.effectiveStartMin ?? feed.nowMinutes)}'
-              ' – '
-              '${formatDayMinutes(cur.effectiveEndMin ?? feed.nowMinutes)}'
-              : 'Нет активных событий',
-          style: GoogleFonts.inter(fontSize: 11, color: _Zal.muted),
-        ),
+            cur != null
+                ? '${formatDayMinutes(cur.effectiveStartMin ?? feed.nowMinutes)}'
+                ' – ${formatDayMinutes(cur.effectiveEndMin ?? feed.nowMinutes)}'
+                : 'Нет активных событий',
+            style: GoogleFonts.inter(fontSize: 11, color: _Zal.muted)),
         const SizedBox(height: 10),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
@@ -1445,24 +1603,20 @@ class _HeroCardsState extends State<_HeroCards> {
             builder: (_, v, __) => LinearProgressIndicator(
               value: v,
               minHeight: 5,
-              backgroundColor: _Zal.line,
-              valueColor:
-              const AlwaysStoppedAnimation<Color>(_Zal.sage),
+              backgroundColor: Colors.white.withOpacity(0.35),
+              valueColor: const AlwaysStoppedAnimation<Color>(_Zal.sage),
             ),
           ),
         ),
         const Spacer(),
-        Container(height: 1, color: _Zal.line),
+        Container(height: 1, color: Colors.white.withOpacity(0.45)),
         const SizedBox(height: 9),
-        Text(
-          'NEXT',
-          style: GoogleFonts.inter(
-            fontSize: 8,
-            fontWeight: FontWeight.w900,
-            color: _Zal.muted,
-            letterSpacing: 1.2,
-          ),
-        ),
+        Text('ДАЛЕЕ',
+            style: GoogleFonts.inter(
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                color: _Zal.muted,
+                letterSpacing: 1.2)),
         const SizedBox(height: 5),
         Row(
           children: [
@@ -1470,36 +1624,28 @@ class _HeroCardsState extends State<_HeroCards> {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: next != null
-                    ? segmentTypeColor(next.type)
-                    : _Zal.line,
-                shape: BoxShape.circle,
-              ),
+                  color: next != null ? segmentTypeColor(next.type) : _Zal.line,
+                  shape: BoxShape.circle),
             ),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                next != null
-                    ? (next.title ?? next.type.displayName)
-                    : 'Дальше планов нет',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: _Zal.ink,
-                ),
-              ),
+                  next != null
+                      ? (next.title ?? next.type.displayName)
+                      : 'Дальше планов нет',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: _Zal.ink)),
             ),
             if (next?.effectiveStartMin != null)
-              Text(
-                formatDayMinutes(next!.effectiveStartMin!),
-                style: GoogleFonts.manrope(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: _Zal.sage,
-                ),
-              ),
+              Text(formatDayMinutes(next!.effectiveStartMin!),
+                  style: GoogleFonts.manrope(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: _Zal.sage)),
           ],
         ),
       ],
@@ -1519,69 +1665,51 @@ class _HeroCardsState extends State<_HeroCards> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: color.withOpacity(.15),
-                borderRadius: BorderRadius.circular(9),
-              ),
+                  color: color.withOpacity(.20),
+                  borderRadius: BorderRadius.circular(9)),
               child: Icon(Icons.bolt_rounded, size: 15, color: color),
             ),
             const SizedBox(width: 8),
-            Text(
-              'ЭНЕРГИЯ',
-              style: GoogleFonts.inter(
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.1,
-                color: color,
-              ),
-            ),
+            Text('ЭНЕРГИЯ',
+                style: GoogleFonts.inter(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.1,
+                    color: color)),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 11),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              '${b.percent}',
-              style: GoogleFonts.manrope(
-                fontSize: 38,
-                fontWeight: FontWeight.w800,
-                color: _Zal.ink,
-                height: 1,
-                letterSpacing: -1.6,
-              ),
-            ),
+            Text('${b.percent}',
+                style: GoogleFonts.manrope(
+                    fontSize: 38,
+                    fontWeight: FontWeight.w800,
+                    color: _Zal.ink,
+                    height: 1,
+                    letterSpacing: -1.6)),
             Padding(
               padding: const EdgeInsets.only(bottom: 4, left: 2),
-              child: Text(
-                '%',
-                style: GoogleFonts.manrope(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: _Zal.muted,
-                ),
-              ),
+              child: Text('%',
+                  style: GoogleFonts.manrope(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: _Zal.muted)),
             ),
             const Spacer(),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: color.withOpacity(.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
+                  color: color.withOpacity(.20),
+                  borderRadius: BorderRadius.circular(8)),
               child: Text(
-                b.isCritical
-                    ? 'КРИТИЧНО'
-                    : (b.isLow ? 'НИЗКО' : 'НОРМА'),
-                style: GoogleFonts.inter(
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .8,
-                  color: color,
-                ),
-              ),
+                  b.isCritical ? 'КРИТИЧНО' : (b.isLow ? 'НИЗКО' : 'НОРМА'),
+                  style: GoogleFonts.inter(
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .8,
+                      color: color)),
             ),
           ],
         ),
@@ -1596,25 +1724,21 @@ class _HeroCardsState extends State<_HeroCards> {
                 height: 9,
                 margin: EdgeInsets.only(right: i == 9 ? 0 : 2),
                 decoration: BoxDecoration(
-                  color: filled ? color : _Zal.line,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                    color: filled ? color : Colors.white.withOpacity(0.35),
+                    borderRadius: BorderRadius.circular(2)),
               ),
             );
           }),
         ),
         const Spacer(),
-        Container(height: 1, color: _Zal.line),
+        Container(height: 1, color: Colors.white.withOpacity(0.45)),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _miniStat('RECOV.', '${b.charge.round()}%'),
-            _miniStat('LOAD', '${b.drain.round()}'),
-            _miniStat(
-              'SLEEP',
-              '${b.sleepHours.toStringAsFixed(1)}h',
-            ),
+            _miniStat('ВОССТ.', '${b.charge.round()}%'),
+            _miniStat('НАГРУЗКА', '${b.drain.round()}'),
+            _miniStat('СОН', '${_fmtDecimal(b.sleepHours, 1)} ч'),
           ],
         ),
       ],
@@ -1625,43 +1749,32 @@ class _HeroCardsState extends State<_HeroCards> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 8,
-            fontWeight: FontWeight.w600,
-            color: _Zal.muted,
-          ),
-        ),
+        Text(label,
+            style: GoogleFonts.inter(
+                fontSize: 8, fontWeight: FontWeight.w600, color: _Zal.muted)),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: GoogleFonts.inter(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: _Zal.ink,
-          ),
-        ),
+        Text(value,
+            style: GoogleFonts.inter(
+                fontSize: 11.5, fontWeight: FontWeight.w800, color: _Zal.ink)),
       ],
     );
   }
 }
 
 // ============================================================
-// SCREEN
+// ЭКРАН
 // ============================================================
 class DayFeedScreen extends StatefulWidget {
   final bool isDark;
   const DayFeedScreen({super.key, this.isDark = false});
+
   @override
   State<DayFeedScreen> createState() => _DayFeedScreenState();
 }
 
 class _DayFeedScreenState extends State<DayFeedScreen>
     with SingleTickerProviderStateMixin {
-  static const _weekLabels = [
-    'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN',
-  ];
+  static const _weekLabels = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
   static const _weekdaysFull = [
     'Понедельник', 'Вторник', 'Среда', 'Четверг',
     'Пятница', 'Суббота', 'Воскресенье',
@@ -1675,23 +1788,27 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   final ScrollController _scroll = ScrollController();
   final ScrollController _hScroll = ScrollController();
   final ValueNotifier<bool> _sticky = ValueNotifier(false);
+
   bool _reduceMotion = false;
   double _scale = 2.0;
   bool _attached = false;
   bool _alarmReady = false;
   Map<String, List<Color>> _weekDots = {};
   String _dotsMondayKey = '';
-  String _dotsDataSignature = '';
+  int _dotsRevision = -1;
+
+  String? _background;
+  String _profileName = 'Спортсмен';
 
   @override
   void initState() {
     super.initState();
     _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+        vsync: this, duration: const Duration(milliseconds: 1600))
+      ..repeat(reverse: true);
     _scroll.addListener(_onScroll);
     _loadScale();
+    _loadPreferences();
     _initAlarm();
     DaySettings.instance.load();
     DaySettings.instance.addListener(_onDaySettingsChanged);
@@ -1700,9 +1817,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   void _onDaySettingsChanged() {
     if (mounted) setState(() {});
   }
-
-  int _anchorFor(PlanMeal meal) =>
-      DaySettings.instance.anchorFor(meal.mealType);
 
   Future<void> _initAlarm() async {
     try {
@@ -1713,61 +1827,66 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    _sticky.value = _scroll.position.pixels > 320;
+    _sticky.value = _scroll.position.pixels > 170;
   }
 
   Future<void> _loadScale() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _scale = (prefs.getDouble('day_feed_scale') ?? 2.0)
-          .clamp(1.0, 4.0)
-          .toDouble();
+      _scale =
+          (prefs.getDouble('day_feed_scale') ?? 2.0).clamp(1.0, 4.0).toDouble();
     });
   }
 
   Future<void> _setScale(double v) async {
     HapticFeedback.selectionClick();
-    setState(() {
-      _scale = v.clamp(1.0, 4.0).toDouble();
-    });
+    setState(() => _scale = v.clamp(1.0, 4.0).toDouble());
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('day_feed_scale', _scale);
   }
 
-  Future<void> _loadWeekDots(DateTime monday) async {
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _profileName = prefs.getString('profile_name') ?? 'Спортсмен';
+      _background = prefs.getString('day_feed_bg_image');
+    });
+  }
+
+  Future<void> _saveBackground(String? path) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (path == null) {
+      await prefs.remove('day_feed_bg_image');
+    } else {
+      await prefs.setString('day_feed_bg_image', path);
+    }
+    if (!mounted) return;
+    setState(() => _background = path);
+    HapticFeedback.lightImpact();
+  }
+
+  Future<void> _loadWeekDots(DayFeedProvider feed, DateTime monday) async {
     try {
-      final db = DayFeedDatabase();
+      final types = await feed.segmentTypesByDay(
+          monday, monday.add(const Duration(days: 6)));
+      if (!mounted) return;
       final map = <String, List<Color>>{};
       for (var i = 0; i < 7; i++) {
-        final d = monday.add(Duration(days: i));
-        final key = dayKeyOf(d);
-        final rows = await db.query(
-          'day_segments',
-          where: 'dayKey = ?',
-          whereArgs: [key],
-        );
-        final colors = <Color>[];
-        for (final r in rows) {
-          final t = SegmentType.values.firstWhere(
-                (e) => e.name == r['type'],
-            orElse: () => SegmentType.custom,
-          );
-          final c = segmentTypeColor(t);
-          if (!colors.contains(c)) colors.add(c);
-          if (colors.length >= 4) break;
-        }
-        map[key] = colors;
+        final key = dayKeyOf(monday.add(Duration(days: i)));
+        map[key] = (types[key] ?? const <SegmentType>[])
+            .map(segmentTypeColor)
+            .toList();
       }
-      if (mounted) setState(() => _weekDots = map);
+      setState(() => _weekDots = map);
     } catch (_) {}
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduce =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduce != _reduceMotion) {
       _reduceMotion = reduce;
       if (reduce) {
@@ -1788,12 +1907,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         fitness = context.read<FitnessProvider>();
       } catch (_) {}
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          feed.attachSources(
-            nutrition: nutrition,
-            fitness: fitness,
-          );
-        }
+        if (mounted) feed.attachSources(nutrition: nutrition, fitness: fitness);
       });
     }
   }
@@ -1809,44 +1923,36 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     super.dispose();
   }
 
-  Widget _pad(Widget child, {double l = 20, double r = 20}) {
-    return Padding(
-      padding: EdgeInsets.only(left: l, right: r),
-      child: child,
-    );
-  }
+  Widget _pad(Widget child, {double l = 20, double r = 20}) =>
+      Padding(padding: EdgeInsets.only(left: l, right: r), child: child);
 
   TextStyle _labelStyle({
     Color color = _Zal.muted,
     double size = 9,
     double spacing = 1.4,
-  }) {
-    return GoogleFonts.inter(
-      color: color,
-      fontSize: size,
-      fontWeight: FontWeight.w800,
-      letterSpacing: spacing,
-    );
-  }
+  }) =>
+      GoogleFonts.inter(
+          color: color,
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          letterSpacing: spacing);
 
   BoxDecoration _surface({
     Color color = _Zal.paper,
     double radius = 20,
     Color? borderColor,
-  }) {
-    return BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: borderColor ?? _Zal.line),
-      boxShadow: [
-        BoxShadow(
-          color: const Color(0xFF344333).withOpacity(.035),
-          blurRadius: 18,
-          offset: const Offset(0, 7),
-        ),
-      ],
-    );
-  }
+  }) =>
+      BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? _Zal.line),
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFF344333).withOpacity(.035),
+              blurRadius: 18,
+              offset: const Offset(0, 7)),
+        ],
+      );
 
   Future<bool> _confirmDialog({
     required String title,
@@ -1858,48 +1964,32 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: _Zal.paper,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
-        title: Text(
-          title,
-          style: GoogleFonts.manrope(
-            color: _Zal.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.4,
-          ),
-        ),
-        content: Text(
-          message,
-          style: GoogleFonts.inter(
-            color: _Zal.muted,
-            fontSize: 12.5,
-            height: 1.5,
-          ),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(title,
+            style: GoogleFonts.manrope(
+                color: _Zal.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.4)),
+        content: Text(message,
+            style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 12.5, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Отмена',
-              style: GoogleFonts.inter(
-                color: _Zal.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            child: Text('Отмена',
+                style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              action,
-              style: GoogleFonts.inter(
-                color: _Zal.sage,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text(action,
+                style: GoogleFonts.inter(
+                    color: _Zal.sage,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -1911,78 +2001,53 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     HapticFeedback.selectionClick();
     final confirm = await _confirmDialog(
       title: 'Копия предыдущего дня',
-      message:
-      'Плановые сегменты этого дня будут заменены '
-          'копией предыдущего. Ручные и автоматические '
-          'записи останутся.',
+      message: 'Плановые события этого дня будут заменены копией '
+          'предыдущего. Ручные и автоматические записи, а также '
+          'факты подъёма и отбоя останутся.',
       action: 'Копировать',
     );
     if (!confirm || !mounted) return;
     HapticFeedback.mediumImpact();
-    final planSegs = feed.segments
-        .where((s) => s.source == SegmentSource.plan)
-        .toList();
-    for (final s in planSegs) {
-      await feed.deleteSegment(s.id);
-    }
     await feed.copyFromPreviousDay(feed.selectedDate);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'День скопирован из предыдущего',
-            style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12),
-          ),
-          backgroundColor: _Zal.paper,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      );
+      ..showSnackBar(SnackBar(
+        content: Text('День скопирован из предыдущего',
+            style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12)),
+        backgroundColor: _Zal.paper,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ));
   }
 
   Future<String?> _pickPhoto(ImageSource source) async {
     try {
-      final x = await ImagePicker().pickImage(
-        source: source,
-        imageQuality: 85,
-        maxWidth: 1600,
-      );
+      final x = await ImagePicker()
+          .pickImage(source: source, imageQuality: 85, maxWidth: 1600);
       if (x == null) return null;
       final dir = await getApplicationDocumentsDirectory();
       final folder = Directory('${dir.path}/day_feed_photos');
-      if (!await folder.exists()) {
-        await folder.create(recursive: true);
-      }
-      final name =
-          '${DateTime.now().millisecondsSinceEpoch}_${x.name}';
+      if (!await folder.exists()) await folder.create(recursive: true);
+      final name = '${DateTime.now().millisecondsSinceEpoch}_${x.name}';
       final saved = await File(x.path).copy('${folder.path}/$name');
       return saved.path;
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Не удалось открыть камеру/галерею',
-              style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12),
-            ),
-            backgroundColor: _Zal.paper,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Не удалось открыть камеру или галерею',
+              style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12)),
+          backgroundColor: _Zal.paper,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ));
       }
       return null;
     }
   }
 
   // ============================================================
-  // PHOTO
+  // ФОТО / ЗАМЕТКИ
   // ============================================================
   Widget _photoImage(String path, {double height = _photoH}) {
     return Image.file(
@@ -1990,29 +2055,22 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       height: height,
       fit: BoxFit.contain,
       gaplessPlayback: true,
-      errorBuilder: (_, __, ___) {
-        return SizedBox(
-          height: height,
-          child: const Icon(
-            Icons.broken_image_rounded,
-            color: _Zal.muted,
-            size: 20,
-          ),
-        );
-      },
+      errorBuilder: (_, __, ___) => SizedBox(
+        height: height,
+        child: const Icon(Icons.broken_image_rounded,
+            color: _Zal.muted, size: 20),
+      ),
     );
   }
 
-  Future<void> _noteSheet(
-      DayFeedProvider feed, {
-        DayNote? note,
-        String? initialPhoto,
-      }) async {
+  Future<void> _noteSheet(DayFeedProvider feed,
+      {DayNote? note, String? initialPhoto}) async {
     HapticFeedback.selectionClick();
     final editing = note != null;
     final ctrl = TextEditingController(text: note?.text ?? '');
     var timeMin = note?.timeMin ?? feed.nowMinutes;
     String? photoPath = note?.photoPath ?? initialPhoto;
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -2021,21 +2079,16 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         builder: (ctx, setSheet) {
           final viewInsets = MediaQuery.of(ctx).viewInsets.bottom;
           final screenH = MediaQuery.sizeOf(ctx).height;
-          final sheetH = math.min(
-            screenH * .78,
-            math.max(300.0, screenH - viewInsets - 8),
-          );
-          final canSave =
-              ctrl.text.trim().isNotEmpty || photoPath != null;
+          final sheetH =
+          math.min(screenH * .78, math.max(300.0, screenH - viewInsets - 8));
+          final canSave = ctrl.text.trim().isNotEmpty || photoPath != null;
           return Padding(
             padding: EdgeInsets.only(bottom: viewInsets),
             child: Container(
               height: sheetH,
               decoration: const BoxDecoration(
                 color: _Zal.canvas,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(30),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
               child: SafeArea(
@@ -2046,23 +2099,19 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: _Zal.line,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+                          color: _Zal.line,
+                          borderRadius: BorderRadius.circular(5)),
                     ),
                     const SizedBox(height: 17),
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            editing ? 'Заметка' : 'Новая заметка',
-                            style: GoogleFonts.manrope(
-                              color: _Zal.ink,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -.6,
-                            ),
-                          ),
+                          child: Text(editing ? 'Заметка' : 'Новая заметка',
+                              style: GoogleFonts.manrope(
+                                  color: _Zal.ink,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -.6)),
                         ),
                         if (editing)
                           IconButton(
@@ -2072,11 +2121,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                               await feed.deleteNote(note!.id);
                               nav.pop();
                             },
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: _Zal.rose,
-                              size: 20,
-                            ),
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                color: _Zal.rose, size: 20),
                           ),
                       ],
                     ),
@@ -2090,48 +2136,30 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                             InkWell(
                               borderRadius: BorderRadius.circular(14),
                               onTap: () async {
-                                final r = await showDayTimePicker(
-                                  ctx,
-                                  initialMin: timeMin,
-                                  title: 'Время заметки',
-                                );
-                                if (r != null) {
-                                  setSheet(() => timeMin = r);
-                                }
+                                final r = await showDayTimePicker(ctx,
+                                    initialMin: timeMin, title: 'Время заметки');
+                                if (r != null) setSheet(() => timeMin = r);
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 12,
-                                ),
+                                    horizontal: 13, vertical: 12),
                                 decoration: _surface(radius: 14),
                                 child: Row(
                                   children: [
-                                    const Icon(
-                                      Icons.schedule_rounded,
-                                      size: 16,
-                                      color: _Zal.sage,
-                                    ),
+                                    const Icon(Icons.schedule_rounded,
+                                        size: 16, color: _Zal.sage),
                                     const SizedBox(width: 9),
                                     Text(
-                                      formatDayMinutes(timeMin) +
-                                          (timeMin >= 1440
-                                              ? '⁺¹'
-                                              : ''),
-                                      style: GoogleFonts.manrope(
-                                        color: _Zal.ink,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                                        formatDayMinutes(timeMin) +
+                                            (timeMin >= 1440 ? '⁺¹' : ''),
+                                        style: GoogleFonts.manrope(
+                                            color: _Zal.ink,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800)),
                                     const Spacer(),
-                                    Text(
-                                      'изменить',
-                                      style: GoogleFonts.inter(
-                                        color: _Zal.muted,
-                                        fontSize: 10,
-                                      ),
-                                    ),
+                                    Text('изменить',
+                                        style: GoogleFonts.inter(
+                                            color: _Zal.muted, fontSize: 10)),
                                   ],
                                 ),
                               ),
@@ -2142,24 +2170,16 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                               maxLines: 4,
                               onChanged: (_) => setSheet(() {}),
                               style: GoogleFonts.inter(
-                                color: _Zal.ink,
-                                fontSize: 14,
-                                height: 1.45,
-                              ),
+                                  color: _Zal.ink, fontSize: 14, height: 1.45),
                               decoration: InputDecoration(
                                 hintText: 'Что важного происходит?',
-                                hintStyle: GoogleFonts.inter(
-                                  color: _Zal.muted,
-                                ),
+                                hintStyle: GoogleFonts.inter(color: _Zal.muted),
                                 filled: true,
                                 fillColor: _Zal.paper,
-                                contentPadding:
-                                const EdgeInsets.all(15),
+                                contentPadding: const EdgeInsets.all(15),
                                 border: OutlineInputBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  borderSide: BorderSide.none,
-                                ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none),
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -2167,78 +2187,49 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                               Stack(
                                 children: [
                                   ClipRRect(
-                                    borderRadius:
-                                    BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(14),
                                     child: SizedBox(
                                       width: double.infinity,
                                       height: 160,
-                                      child: _photoImage(
-                                        photoPath!,
-                                        height: 160,
-                                      ),
+                                      child: _photoImage(photoPath!, height: 160),
                                     ),
                                   ),
                                   Positioned(
                                     right: 8,
                                     top: 8,
                                     child: GestureDetector(
-                                      onTap: () => setSheet(
-                                            () => photoPath = null,
-                                      ),
+                                      onTap: () =>
+                                          setSheet(() => photoPath = null),
                                       child: Container(
-                                        padding:
-                                        const EdgeInsets.all(6),
+                                        padding: const EdgeInsets.all(6),
                                         decoration: BoxDecoration(
-                                          color:
-                                          _Zal.ink.withOpacity(.75),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.close_rounded,
-                                          size: 14,
-                                          color: Colors.white,
-                                        ),
+                                            color: _Zal.ink.withOpacity(.75),
+                                            shape: BoxShape.circle),
+                                        child: const Icon(Icons.close_rounded,
+                                            size: 14, color: Colors.white),
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            if (photoPath != null)
-                              const SizedBox(height: 15),
+                            if (photoPath != null) const SizedBox(height: 15),
                             Row(
                               children: [
                                 Expanded(
-                                  child: _sheetBtn(
-                                    Icons.photo_library_rounded,
-                                    'Галерея',
-                                        () async {
-                                      final p = await _pickPhoto(
-                                        ImageSource.gallery,
-                                      );
-                                      if (p != null) {
-                                        setSheet(
-                                              () => photoPath = p,
-                                        );
-                                      }
-                                    },
-                                  ),
+                                  child: _sheetBtn(Icons.photo_library_rounded,
+                                      'Галерея', () async {
+                                        final p =
+                                        await _pickPhoto(ImageSource.gallery);
+                                        if (p != null) setSheet(() => photoPath = p);
+                                      }),
                                 ),
                                 const SizedBox(width: 9),
                                 Expanded(
-                                  child: _sheetBtn(
-                                    Icons.photo_camera_rounded,
-                                    'Камера',
-                                        () async {
-                                      final p = await _pickPhoto(
-                                        ImageSource.camera,
-                                      );
-                                      if (p != null) {
-                                        setSheet(
-                                              () => photoPath = p,
-                                        );
-                                      }
-                                    },
-                                  ),
+                                  child: _sheetBtn(Icons.photo_camera_rounded,
+                                      'Камера', () async {
+                                        final p = await _pickPhoto(ImageSource.camera);
+                                        if (p != null) setSheet(() => photoPath = p);
+                                      }),
                                 ),
                               ],
                             ),
@@ -2257,22 +2248,19 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                           final text = ctrl.text.trim();
                           HapticFeedback.lightImpact();
                           if (editing) {
-                            await feed.updateNote(
-                              DayNote(
-                                id: note!.id,
-                                dayKey: note.dayKey,
-                                timeMin: timeMin,
-                                text: text,
-                                photoPath: photoPath,
-                                createdAt: note.createdAt,
-                              ),
-                            );
+                            await feed.updateNote(DayNote(
+                              id: note!.id,
+                              dayKey: note.dayKey,
+                              timeMin: timeMin,
+                              text: text,
+                              photoPath: photoPath,
+                              createdAt: note.createdAt,
+                            ));
                           } else {
                             await feed.addNote(
-                              text: text,
-                              timeMin: timeMin,
-                              photoPath: photoPath,
-                            );
+                                text: text,
+                                timeMin: timeMin,
+                                photoPath: photoPath);
                           }
                           nav.pop();
                         }
@@ -2284,18 +2272,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                           disabledForegroundColor: _Zal.muted,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                            BorderRadius.circular(15),
-                          ),
+                              borderRadius: BorderRadius.circular(15)),
                         ),
-                        child: Text(
-                          'СОХРАНИТЬ ЗАМЕТКУ',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
-                            fontSize: 11,
-                          ),
-                        ),
+                        child: Text('СОХРАНИТЬ ЗАМЕТКУ',
+                            style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1,
+                                fontSize: 11)),
                       ),
                     ),
                   ],
@@ -2309,11 +2292,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     ctrl.dispose();
   }
 
-  Widget _sheetBtn(
-      IconData icon,
-      String label,
-      VoidCallback onTap,
-      ) {
+  Widget _sheetBtn(IconData icon, String label, VoidCallback onTap) {
     return Material(
       color: _Zal.paper,
       borderRadius: BorderRadius.circular(14),
@@ -2331,14 +2310,11 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             children: [
               Icon(icon, size: 16, color: _Zal.sage),
               const SizedBox(width: 7),
-              Text(
-                label,
-                style: GoogleFonts.inter(
-                  color: _Zal.ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text(label,
+                  style: GoogleFonts.inter(
+                      color: _Zal.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -2347,25 +2323,9 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // MEALS
+  // ПРИЁМЫ ПИЩИ
   // ============================================================
-  String _mealTitle(NutritionProvider p, PlanMeal meal) {
-    final raw = meal.templateId ?? '';
-    if (raw.startsWith('PROD:')) {
-      final id = raw.replaceFirst('PROD:', '');
-      final prod = p.products.where((e) => e.id == id).firstOrNull;
-      if (prod != null) return prod.name;
-    } else if (raw.isNotEmpty) {
-      final t = p.templates.where((e) => e.id == raw).firstOrNull;
-      if (t != null) return t.name;
-    }
-    return _mealName(meal.mealType);
-  }
-
-  Future<void> _toggleMeal(
-      DayFeedProvider feed,
-      PlanMeal meal,
-      ) async {
+  Future<void> _toggleMeal(DayFeedProvider feed, PlanMeal meal) async {
     NutritionProvider? nutrition;
     try {
       nutrition = context.read<NutritionProvider>();
@@ -2376,20 +2336,16 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     if (eaten) {
       await nutrition.unmarkMealAsCompleted(meal.id);
     } else {
-      final portionsRaw = meal.portions;
-      final double portions = portionsRaw is num
-          ? portionsRaw.toDouble()
-          : 1.0;
-      await nutrition.markMealAsCompleted(
-        meal.id,
-        portions: portions,
-        date: feed.selectedDate,
-      );
+      final raw = meal.portions;
+      final portions = raw is num ? raw.toDouble() : 1.0;
+      await nutrition.markMealAsCompleted(meal.id,
+          portions: portions, date: feed.selectedDate);
     }
+    await feed.syncNow();
   }
 
   // ============================================================
-  // QUICK ACCESS
+  // КНОПКИ
   // ============================================================
   Widget _quickIcon({
     required IconData icon,
@@ -2397,27 +2353,135 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     required String tooltip,
     required VoidCallback onTap,
     double size = 46,
+    bool onPhoto = false,
+    bool filled = false,
+    int badge = 0,
   }) {
-    return Tooltip(
-      message: tooltip,
+    final button = Container(
+      decoration: onPhoto && !filled
+          ? BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(.30),
+              blurRadius: 12,
+              offset: const Offset(0, 3)),
+        ],
+      )
+          : null,
       child: Material(
-        color: _Zal.paper,
+        color: filled ? null : _Zal.paper,
         shape: CircleBorder(
-          side: BorderSide(color: accent.withOpacity(.30)),
+          side: BorderSide(
+            color: filled
+                ? Colors.white.withOpacity(.45)
+                : accent.withOpacity(.32),
+            width: filled ? 1.4 : 1,
+          ),
         ),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(icon, size: size * .52, color: accent),
+        child: Ink(
+          decoration: filled
+              ? BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_Zal.forest, _Zal.sage],
+            ),
+            boxShadow: [
+              BoxShadow(
+                  color: _Zal.forest.withOpacity(.30),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4)),
+            ],
+          )
+              : null,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon,
+                  size: size * .50, color: filled ? _Zal.lime : accent),
+            ),
           ),
         ),
       ),
+    );
+
+    return Tooltip(
+      message: tooltip,
+      child: badge > 0
+          ? Stack(
+        clipBehavior: Clip.none,
+        children: [
+          button,
+          Positioned(
+            right: -2,
+            top: -2,
+            child: IgnorePointer(
+              child: Container(
+                constraints:
+                const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _Zal.yellow,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: _Zal.canvas, width: 1.6),
+                ),
+                child: Text('$badge',
+                    style: GoogleFonts.inter(
+                        color: _Zal.forest,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        height: 1)),
+              ),
+            ),
+          ),
+        ],
+      )
+          : button,
+    );
+  }
+
+  /// Вертикальная панель: 1 — меню, 2 — действия дня, 3 — идеи.
+  Widget _actionRail(DayFeedProvider feed, {required bool onPhoto}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _quickIcon(
+          icon: Icons.tune_rounded,
+          accent: _Zal.forest,
+          tooltip: 'Меню',
+          size: _railBtn,
+          onPhoto: onPhoto,
+          onTap: _openSettings,
+        ),
+        const SizedBox(height: _railGap),
+        _quickIcon(
+          icon: Icons.dashboard_customize_rounded,
+          accent: _Zal.sage,
+          tooltip: 'Инструменты и модули дня',
+          size: _railBtn,
+          filled: true,
+          onTap: () => _actionsSheet(feed),
+        ),
+        const SizedBox(height: _railGap),
+        _quickIcon(
+          icon: Icons.lightbulb_outline_rounded,
+          accent: _Zal.yellow,
+          tooltip: 'Идеи на сегодня',
+          size: _railBtn,
+          onPhoto: onPhoto,
+          badge: feed.insights.length,
+          onTap: () => _tipsSheet(feed),
+        ),
+      ],
     );
   }
 
@@ -2425,192 +2489,378 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     return InkWell(
       onTap: row.onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 11,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: row.color.withOpacity(.14),
-                borderRadius: BorderRadius.circular(9),
-              ),
+                  color: row.color.withOpacity(.14),
+                  borderRadius: BorderRadius.circular(10)),
               child: Icon(row.icon, size: 17, color: row.color),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                row.label,
-                style: GoogleFonts.inter(
-                  color: _Zal.ink,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(row.label,
+                      style: GoogleFonts.inter(
+                          color: _Zal.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(row.hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                          color: _Zal.muted, fontSize: 10, height: 1.2)),
+                ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: _Zal.muted,
-            ),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: _Zal.muted),
           ],
         ),
       ),
     );
   }
 
-  /// Шторка советов (insights).
-  Future<void> _tipsSheet(DayFeedProvider feed) async {
+  Widget _actionTile(_SheetRow row, {required bool wide}) {
+    return Material(
+      color: _Zal.paper,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: row.onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _Zal.line),
+          ),
+          child: wide
+              ? Row(
+            children: [
+              _tileIcon(row),
+              const SizedBox(width: 12),
+              Expanded(child: _tileText(row)),
+              const Icon(Icons.chevron_right_rounded,
+                  size: 18, color: _Zal.muted),
+            ],
+          )
+              : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _tileIcon(row),
+              const SizedBox(height: 10),
+              _tileText(row),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tileIcon(_SheetRow row) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+        color: row.color.withOpacity(.14),
+        borderRadius: BorderRadius.circular(11)),
+    child: Icon(row.icon, size: 18, color: row.color),
+  );
+
+  Widget _tileText(_SheetRow row) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(row.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.inter(
+              color: _Zal.ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 2),
+      Text(row.hint,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.inter(
+              color: _Zal.muted, fontSize: 9.5, height: 1.25)),
+    ],
+  );
+
+  Widget _sheetSection(
+      String title, IconData icon, Color accent, String subtitle) {
+    return Row(
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+              color: accent.withOpacity(.14),
+              borderRadius: BorderRadius.circular(8)),
+          child: Icon(icon, size: 14, color: accent),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: GoogleFonts.inter(
+                      color: accent,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                      color: _Zal.muted, fontSize: 10, height: 1.2)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // ОБЪЕДИНЁННАЯ ШТОРКА: ИНСТРУМЕНТЫ + МОДУЛИ ДНЯ
+  // ============================================================
+  Future<void> _actionsSheet(DayFeedProvider feed) async {
     HapticFeedback.selectionClick();
-    final insights = feed.insights;
+
+    final tools = <_SheetRow>[
+      _SheetRow(
+        icon: Icons.content_copy_rounded,
+        label: 'Копия дня',
+        hint: 'Перенести план вчера',
+        color: _Zal.sage,
+        onTap: () => _copyPreviousDay(feed),
+      ),
+      _SheetRow(
+        icon: Icons.view_module_rounded,
+        label: 'Шаблоны',
+        hint: 'Готовые расклады дня',
+        color: _Zal.blue,
+        onTap: () => showTemplatesSheet(context, feed),
+      ),
+      _SheetRow(
+        icon: _alarmReady && DayAlarmService.instance.wakeAlarm?.enabled == true
+            ? Icons.alarm_on_rounded
+            : Icons.alarm_rounded,
+        label: 'Будильник',
+        hint: 'Подъём без опозданий',
+        color: _Zal.yellow,
+        onTap: () async {
+          await DayAlarmService.instance.loadDay(feed.selectedDayKey);
+          if (!mounted) return;
+          showAlarmSheet(context, feed);
+        },
+      ),
+      _SheetRow(
+        icon: Icons.photo_camera_rounded,
+        label: 'Фото',
+        hint: 'Снимок в ленту дня',
+        color: _Zal.peach,
+        onTap: () async {
+          final p = await _pickPhoto(ImageSource.gallery);
+          if (p != null && mounted) _noteSheet(feed, initialPhoto: p);
+        },
+      ),
+      _SheetRow(
+        icon: Icons.edit_note_rounded,
+        label: 'Заметка',
+        hint: 'Мысль, событие, итог — с временем и фото',
+        color: _Zal.rose,
+        onTap: () => _noteSheet(feed),
+      ),
+    ];
+
+    final modules = <_SheetRow>[
+      _SheetRow(
+        icon: Icons.insights_rounded,
+        label: 'Аналитика',
+        hint: 'Куда уходит время и энергия',
+        color: _Zal.blue,
+        onTap: () => showDayAnalyticsSheet(context, feed),
+      ),
+      _SheetRow(
+        icon: Icons.wb_sunny_rounded,
+        label: 'Ритуалы',
+        hint: 'Утро и вечер по шагам',
+        color: _Zal.yellow,
+        onTap: () => showRitualsSheet(context, feed),
+      ),
+      _SheetRow(
+        icon: Icons.nightlight_round,
+        label: 'Итог дня',
+        hint: 'Что получилось, что перенести',
+        color: _Zal.peach,
+        onTap: () => showDayDebriefSheet(context, feed),
+      ),
+      _SheetRow(
+        icon: Icons.schedule_rounded,
+        label: 'Часы дня',
+        hint: 'Якоря приёмов пищи и тренировки',
+        color: _Zal.sage,
+        onTap: () => showMealAnchorsSheet(context, feed),
+      ),
+    ];
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: _Zal.ink.withOpacity(.30),
+      barrierColor: _Zal.ink.withOpacity(.32),
       builder: (ctx) {
+        final maxH = MediaQuery.sizeOf(ctx).height * 0.86;
         return ClipRRect(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(28),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
           child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+            filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: Container(
-              color: _Zal.canvas.withOpacity(.84),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              constraints: BoxConstraints(maxHeight: maxH),
+              color: _Zal.canvas.withOpacity(.93),
               child: SafeArea(
                 top: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: _Zal.muted.withOpacity(.35),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
+                    const SizedBox(height: 10),
+                    const _SheetHandle(),
                     const SizedBox(height: 16),
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
                       child: Row(
                         children: [
                           Container(
-                            width: 34,
-                            height: 34,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              color: _Zal.yellow.withOpacity(.15),
-                              borderRadius:
-                              BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.lightbulb_outline_rounded,
-                              size: 17,
-                              color: _Zal.yellow,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Советы на сегодня',
-                              style: GoogleFonts.manrope(
-                                color: _Zal.ink,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.3,
+                              borderRadius: BorderRadius.circular(13),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [_Zal.forest, _Zal.sage],
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                    color: _Zal.forest.withOpacity(.24),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4)),
+                              ],
+                            ),
+                            child: const Icon(Icons.dashboard_customize_rounded,
+                                size: 20, color: _Zal.lime),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Действия дня',
+                                    style: GoogleFonts.manrope(
+                                        color: _Zal.ink,
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -.5)),
+                                const SizedBox(height: 2),
+                                Text('Инструменты и модули — в одном месте',
+                                    style: GoogleFonts.inter(
+                                        color: _Zal.muted, fontSize: 10.5)),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    if (insights.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: _Zal.paper,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                    const SizedBox(height: 16),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.check_circle_outline_rounded,
-                              size: 36,
-                              color: _Zal.sage,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Всё отлично!',
-                              style: GoogleFonts.manrope(
-                                color: _Zal.ink,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                            _sheetSection(
+                                'ИНСТРУМЕНТЫ',
+                                Icons.construction_rounded,
+                                _Zal.sage,
+                                'Быстрые действия с этим днём'),
+                            const SizedBox(height: 11),
+                            LayoutBuilder(builder: (_, c) {
+                              final half = (c.maxWidth - 10) / 2;
+                              return Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  for (var i = 0; i < tools.length; i++)
+                                    SizedBox(
+                                      width: (i == tools.length - 1 &&
+                                          tools.length.isOdd)
+                                          ? c.maxWidth
+                                          : half,
+                                      child: _actionTile(tools[i],
+                                          wide: i == tools.length - 1 &&
+                                              tools.length.isOdd),
+                                    ),
+                                ],
+                              );
+                            }),
+                            const SizedBox(height: 22),
+                            _sheetSection(
+                                'МОДУЛИ ДНЯ',
+                                Icons.widgets_rounded,
+                                _Zal.blue,
+                                'Разборы, ритуалы и ритм суток'),
+                            const SizedBox(height: 11),
+                            Container(
+                              decoration: BoxDecoration(
+                                  color: _Zal.paper,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: _Zal.line)),
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < modules.length; i++) ...[
+                                    if (i > 0)
+                                      Padding(
+                                        padding:
+                                        const EdgeInsets.only(left: 60),
+                                        child: Container(
+                                            height: .8, color: _Zal.line),
+                                      ),
+                                    _iosRow(modules[i]),
+                                  ],
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Сейчас нет советов — продолжай в том же духе.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                color: _Zal.muted,
-                                fontSize: 11,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Container(
-                        decoration: BoxDecoration(
-                          color: _Zal.paper,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < insights.length; i++) ...[
-                              if (i > 0)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: 58,
-                                  ),
-                                  child: Container(
-                                    height: .8,
-                                    color: _Zal.line,
-                                  ),
-                                ),
-                              _insightRow(feed, insights[i]),
-                            ],
+                            const SizedBox(height: 6),
                           ],
                         ),
                       ),
-                    const SizedBox(height: 10),
-                    Material(
-                      color: _Zal.paper,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                      child: Material(
+                        color: _Zal.paper,
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () => Navigator.pop(ctx),
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: Center(
-                            child: Text(
-                              'Закрыть',
-                              style: GoogleFonts.inter(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: _Zal.muted,
-                              ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => Navigator.pop(ctx),
+                          child: Container(
+                            width: double.infinity,
+                            height: 50,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: _Zal.line),
                             ),
+                            child: Text('Закрыть',
+                                style: GoogleFonts.inter(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: _Zal.muted)),
                           ),
                         ),
                       ),
@@ -2625,15 +2875,147 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     );
   }
 
+  Future<void> _tipsSheet(DayFeedProvider feed) async {
+    HapticFeedback.selectionClick();
+    final insights = feed.insights;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: _Zal.ink.withOpacity(.30),
+      builder: (ctx) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          child: Container(
+            color: _Zal.canvas.withOpacity(.86),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _SheetHandle(),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                              color: _Zal.yellow.withOpacity(.15),
+                              borderRadius: BorderRadius.circular(10)),
+                          child: const Icon(Icons.lightbulb_outline_rounded,
+                              size: 17, color: _Zal.yellow),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('Идеи на сегодня',
+                              style: GoogleFonts.manrope(
+                                  color: _Zal.ink,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.3)),
+                        ),
+                        if (insights.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(
+                                color: _Zal.yellow.withOpacity(.16),
+                                borderRadius: BorderRadius.circular(20)),
+                            child: Text('${insights.length}',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.gold,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (insights.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                          color: _Zal.paper,
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.check_circle_outline_rounded,
+                              size: 36, color: _Zal.sage),
+                          const SizedBox(height: 12),
+                          Text('Всё отлично!',
+                              style: GoogleFonts.manrope(
+                                  color: _Zal.ink,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Text('Сейчас нет идей — продолжай в том же духе.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                  color: _Zal.muted,
+                                  fontSize: 11,
+                                  height: 1.4)),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      decoration: BoxDecoration(
+                          color: _Zal.paper,
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < insights.length; i++) ...[
+                            if (i > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 58),
+                                child: Container(height: .8, color: _Zal.line),
+                              ),
+                            _insightRow(feed, insights[i]),
+                          ],
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Material(
+                    color: _Zal.paper,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(ctx),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: Center(
+                          child: Text('Закрыть',
+                              style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _Zal.muted)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _insightRow(DayFeedProvider feed, DayInsight i) {
     final c = _toneColor(i.tone);
     return InkWell(
       onTap: i.action == 'note' ? () => _noteSheet(feed) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 11,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2641,43 +3023,33 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: c.withOpacity(.12),
-                borderRadius: BorderRadius.circular(9),
-              ),
+                  color: c.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(9)),
               child: Icon(
-                i.tone == InsightTone.success
-                    ? Icons.verified_rounded
-                    : (i.tone == InsightTone.danger
-                    ? Icons.priority_high_rounded
-                    : (i.tone == InsightTone.warning
-                    ? Icons.warning_amber_rounded
-                    : Icons.lightbulb_rounded)),
-                size: 15,
-                color: c,
-              ),
+                  i.tone == InsightTone.success
+                      ? Icons.verified_rounded
+                      : (i.tone == InsightTone.danger
+                      ? Icons.priority_high_rounded
+                      : (i.tone == InsightTone.warning
+                      ? Icons.warning_amber_rounded
+                      : Icons.lightbulb_rounded)),
+                  size: 15,
+                  color: c),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    i.title,
-                    style: GoogleFonts.inter(
-                      color: _Zal.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  Text(i.title,
+                      style: GoogleFonts.inter(
+                          color: _Zal.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(
-                    i.message,
-                    style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                      height: 1.35,
-                    ),
-                  ),
+                  Text(i.message,
+                      style: GoogleFonts.inter(
+                          color: _Zal.muted, fontSize: 10.5, height: 1.35)),
                 ],
               ),
             ),
@@ -2687,237 +3059,403 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     );
   }
 
-  Future<void> _quickSheet(
-      DayFeedProvider feed, {
-        required bool tools,
-      }) async {
-    HapticFeedback.selectionClick();
-    final accent = tools ? _Zal.sage : _Zal.blue;
-    final title = tools ? 'Инструменты' : 'Модули дня';
-    final headIcon = tools
-        ? Icons.construction_rounded
-        : Icons.widgets_rounded;
-    await showModalBottomSheet<void>(
+  // ============================================================
+  // НАСТРОЙКИ (меню)
+  // ============================================================
+  Future<void> _openSettings() async {
+    HapticFeedback.mediumImpact();
+    final bgLabel = _background == null
+        ? 'Не задан'
+        : _backgroundNames[_heroBackgrounds
+        .indexOf(_background!)
+        .clamp(0, _heroBackgrounds.length - 1)];
+    final action = await showModalBottomSheet<String>(
       context: context,
-      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: _Zal.ink.withOpacity(.30),
-      builder: (ctx) {
-        final rows = tools
-            ? <_SheetRow>[
-          _SheetRow(
-            icon: Icons.content_copy_rounded,
-            label: 'Копия дня',
-            color: _Zal.sage,
-            onTap: () {
-              Navigator.pop(ctx);
-              _copyPreviousDay(feed);
-            },
+      isScrollControlled: true,
+      builder: (ctx) => _SettingsSheet(
+        profileName: _profileName,
+        backgroundName: bgLabel,
+        hasBackground: _background != null,
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'profile':
+        await _openProfileScreen();
+        break;
+      case 'background':
+        await _chooseBackground();
+        break;
+      case 'clear_background':
+        await _saveBackground(null);
+        break;
+      case 'redo_onboarding':
+        await _redoOnboarding();
+        break;
+    }
+  }
+
+  Future<void> _openProfileScreen() async {
+    HapticFeedback.mediumImpact();
+    FitnessProvider? fitness;
+    try {
+      fitness = context.read<FitnessProvider>();
+    } catch (_) {}
+    final stats = fitness?.getStats() ?? <String, dynamic>{};
+    int statInt(String key) {
+      final v = stats[key];
+      return v is num ? v.toInt() : 0;
+    }
+
+    double statDouble(String key) {
+      final v = stats[key];
+      return v is num ? v.toDouble() : 0;
+    }
+
+    final result = await Navigator.push<ProfileResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(
+          initialName: _profileName,
+          initialEmoji: '💪',
+          initialImagePath: '',
+          level: 1 + (statInt('totalWorkouts') ~/ 3),
+          streak: statInt('currentStreak'),
+          totalWorkouts: statInt('totalWorkouts'),
+          totalVolume: statDouble('totalVolume'),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _profileName = result.name);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('profile_name', result.name);
+    HapticFeedback.lightImpact();
+  }
+
+  Future<void> _chooseBackground() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _BackgroundPickerSheet(
+        selected: _background,
+        backgrounds: _heroBackgrounds,
+        labels: _backgroundNames,
+      ),
+    );
+    if (!mounted || selected == null) return;
+    await _saveBackground(selected);
+  }
+
+  Future<void> _redoOnboarding() async {
+    HapticFeedback.mediumImpact();
+    final draft = await OnboardingCommit.draftFromCurrent(context);
+    if (!mounted) return;
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: context.read<FitnessProvider>()),
+            ChangeNotifierProvider.value(
+                value: context.read<NutritionProvider>()),
+            ChangeNotifierProvider.value(
+                value: context.read<PedometerProvider>()),
+            ChangeNotifierProvider.value(
+                value: context.read<DayFeedProvider>()),
+          ],
+          child: OnboardingFlow(initialDraft: draft),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) {
+      await _loadPreferences();
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  // ============================================================
+  // ВЕРХНЯЯ ЗОНА — фон живёт внутри скролла и забеливается
+  // с середины, полностью сливаясь с канвой ДО полосы недели.
+  // ============================================================
+  Widget _topZone({
+    required DayFeedProvider feed,
+    required double topInset,
+    required DateTime monday,
+    required String todayKey,
+  }) {
+    final onPhoto = _background != null;
+    final topPad = topInset + 12;
+    final breath = onPhoto ? 64.0 : 20.0;
+
+    final zoneH = topPad +
+        _zoneTopBlockH +
+        breath +
+        _zoneWeekH +
+        _zoneWeekCaptionH +
+        _zoneBottomPad;
+
+    final fadeStart = (topPad + _zoneTopBlockH) / zoneH;
+    final fadeEnd = (topPad + _zoneTopBlockH + breath) / zoneH;
+    final d = math.max(0.001, fadeEnd - fadeStart);
+
+    return Stack(
+      children: [
+        if (onPhoto)
+          Positioned.fill(
+            child: ClipRect(
+              child: Image.asset(
+                _background!,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (_, __, ___) =>
+                const ColoredBox(color: _Zal.sageSoft),
+              ),
+            ),
           ),
-          _SheetRow(
-            icon: Icons.view_module_rounded,
-            label: 'Шаблоны',
-            color: _Zal.blue,
-            onTap: () {
-              Navigator.pop(ctx);
-              showTemplatesSheet(context, feed);
-            },
-          ),
-          _SheetRow(
-            icon: _alarmReady &&
-                DayAlarmService.instance
-                    .wakeAlarm?.enabled ==
-                    true
-                ? Icons.alarm_on_rounded
-                : Icons.alarm_rounded,
-            label: 'Будильник',
-            color: _Zal.yellow,
-            onTap: () async {
-              Navigator.pop(ctx);
-              await DayAlarmService.instance
-                  .loadDay(feed.selectedDayKey);
-              if (!mounted) return;
-              showAlarmSheet(context, feed);
-            },
-          ),
-          _SheetRow(
-            icon: Icons.photo_camera_rounded,
-            label: 'Фото',
-            color: _Zal.peach,
-            onTap: () async {
-              Navigator.pop(ctx);
-              final p = await _pickPhoto(
-                ImageSource.gallery,
-              );
-              if (p != null && mounted) {
-                _noteSheet(feed, initialPhoto: p);
-              }
-            },
-          ),
-          _SheetRow(
-            icon: Icons.edit_note_rounded,
-            label: 'Заметка',
-            color: _Zal.rose,
-            onTap: () {
-              Navigator.pop(ctx);
-              _noteSheet(feed);
-            },
-          ),
-        ]
-            : <_SheetRow>[
-          _SheetRow(
-            icon: Icons.insights_rounded,
-            label: 'Аналитика',
-            color: _Zal.blue,
-            onTap: () {
-              Navigator.pop(ctx);
-              showDayAnalyticsSheet(context, feed);
-            },
-          ),
-          _SheetRow(
-            icon: Icons.wb_sunny_rounded,
-            label: 'Ритуалы',
-            color: _Zal.yellow,
-            onTap: () {
-              Navigator.pop(ctx);
-              showRitualsSheet(context, feed);
-            },
-          ),
-          _SheetRow(
-            icon: Icons.nightlight_round,
-            label: 'Итог дня',
-            color: _Zal.peach,
-            onTap: () {
-              Navigator.pop(ctx);
-              showDayDebriefSheet(context, feed);
-            },
-          ),
-          _SheetRow(
-            icon: Icons.schedule_rounded,
-            label: 'Часы дня',
-            color: _Zal.sage,
-            onTap: () {
-              Navigator.pop(ctx);
-              showMealAnchorsSheet(context, feed);
-            },
-          ),
-        ];
-        return ClipRRect(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(28),
-          ),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-            child: Container(
-              color: _Zal.canvas.withOpacity(.84),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: _Zal.muted.withOpacity(.35),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: accent.withOpacity(.15),
-                              borderRadius:
-                              BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              headIcon,
-                              size: 17,
-                              color: accent,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: GoogleFonts.manrope(
-                                color: _Zal.ink,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.3,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: _Zal.paper,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < rows.length; i++) ...[
-                            if (i > 0)
-                              Padding(
-                                padding:
-                                const EdgeInsets.only(left: 58),
-                                child: Container(
-                                  height: .8,
-                                  color: _Zal.line,
-                                ),
-                              ),
-                            _iosRow(rows[i]),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Material(
-                      color: _Zal.paper,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => Navigator.pop(ctx),
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: Center(
-                            child: Text(
-                              'Отмена',
-                              style: GoogleFonts.inter(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: _Zal.rose,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+        if (onPhoto)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      _Zal.canvas.withOpacity(0),
+                      _Zal.canvas.withOpacity(0),
+                      _Zal.canvas.withOpacity(0.26),
+                      _Zal.canvas.withOpacity(0.66),
+                      _Zal.canvas.withOpacity(0.93),
+                      _Zal.canvas,
+                      _Zal.canvas,
+                    ],
+                    stops: [
+                      0.0,
+                      fadeStart.clamp(0.0, 0.90),
+                      (fadeStart + d * 0.30).clamp(0.0, 0.96),
+                      (fadeStart + d * 0.58).clamp(0.0, 0.97),
+                      (fadeStart + d * 0.82).clamp(0.0, 0.98),
+                      fadeEnd.clamp(0.0, 0.99),
+                      1.0,
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        );
-      },
+        Column(
+          children: [
+            SizedBox(height: topPad),
+            SizedBox(
+              height: _zoneTopBlockH,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _brandAndTitle(onPhoto: onPhoto)),
+                    const SizedBox(width: 12),
+                    _actionRail(feed, onPhoto: onPhoto),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: breath),
+            SizedBox(
+              height: _zoneWeekH,
+              child: _weekSelector(feed, monday, todayKey),
+            ),
+            SizedBox(
+              height: _zoneWeekCaptionH,
+              child: _weekdayCaption(feed),
+            ),
+            const SizedBox(height: _zoneBottomPad),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Логотип в старорусском стиле + заголовок экрана.
+  Widget _brandAndTitle({required bool onPhoto}) {
+    final logo = Text(
+      'ZalLife',
+      maxLines: 1,
+      style: GoogleFonts.ruslanDisplay(
+        color: onPhoto ? Colors.white : _Zal.forest,
+        fontSize: 31,
+        height: 1.06,
+        letterSpacing: .4,
+        shadows: onPhoto ? _photoShadow(opacity: .62, blur: 16) : null,
+      ),
+    );
+
+    final ornamentColor =
+    onPhoto ? Colors.white.withOpacity(.80) : _Zal.sage.withOpacity(.75);
+    final diamondColor = onPhoto ? _Zal.lime : _Zal.gold;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_Zal.forest, _Zal.sage],
+                ),
+                border: Border.all(
+                    color: onPhoto
+                        ? Colors.white.withOpacity(.78)
+                        : _Zal.sage.withOpacity(.45),
+                    width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: (onPhoto ? Colors.black : _Zal.sage)
+                        .withOpacity(onPhoto ? .32 : .22),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/nature_hero21.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Center(
+                    child: Text('Z',
+                        style: GoogleFonts.ruslanDisplay(
+                            color: Colors.white, fontSize: 24)),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: onPhoto
+                        ? logo
+                        : ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [_Zal.forest, _Zal.sage, _Zal.gold],
+                        stops: [0.0, 0.62, 1.0],
+                      ).createShader(bounds),
+                      child: logo,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(width: 14, height: 1, color: ornamentColor),
+                        const SizedBox(width: 6),
+                        Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                              width: 5, height: 5, color: diamondColor),
+                        ),
+                        const SizedBox(width: 6),
+                        Text('ОСИЛИТ ДОРОГУ ИДУЩИЙ',
+                            style: GoogleFonts.inter(
+                                color: onPhoto
+                                    ? Colors.white.withOpacity(.92)
+                                    : _Zal.sage,
+                                fontSize: 7.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2.4,
+                                shadows: onPhoto
+                                    ? _photoShadow(opacity: .5, blur: 10)
+                                    : null)),
+                        const SizedBox(width: 6),
+                        Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                              width: 5, height: 5, color: diamondColor),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(width: 14, height: 1, color: ornamentColor),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text('',
+            style: GoogleFonts.manrope(
+                color: onPhoto ? Colors.white : _Zal.ink,
+                fontSize: 32,
+                height: 1.05,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.2,
+                shadows: onPhoto ? _photoShadow() : null)),
+      ],
+    );
+  }
+
+  /// День недели и дата — внизу, у полосы дат.
+  Widget _weekdayCaption(DayFeedProvider feed) {
+    final d = feed.selectedDate;
+    final weekday = _weekdaysFull[d.weekday - 1];
+    final date = '${d.day} ${_monthsGen[d.month - 1]}';
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 18, height: 1, color: _Zal.line),
+          const SizedBox(width: 9),
+          Text(weekday,
+              style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.2)),
+          const SizedBox(width: 7),
+          Container(
+              width: 4,
+              height: 4,
+              decoration:
+              const BoxDecoration(color: _Zal.sage, shape: BoxShape.circle)),
+          const SizedBox(width: 7),
+          Text(date,
+              style: GoogleFonts.inter(
+                  color: _Zal.muted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600)),
+          const SizedBox(width: 9),
+          Container(width: 18, height: 1, color: _Zal.line),
+        ],
+      ),
     );
   }
 
   // ============================================================
-  // STICKY BAR
+  // ЛИПКАЯ ПАНЕЛЬ
   // ============================================================
   Widget _stickyBar(DayFeedProvider feed) {
     final cur = feed.currentSegment;
@@ -2930,159 +3468,114 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ? 'Дальше планов нет'
         : '${next.type.emoji} '
         '${(next.title?.trim().isNotEmpty ?? false) ? next.title! : next.type.displayName}';
+
     return ValueListenableBuilder<bool>(
       valueListenable: _sticky,
-      builder: (_, visible, __) {
-        return IgnorePointer(
-          ignoring: !visible,
-          child: AnimatedSlide(
-            offset: visible ? Offset.zero : const Offset(0, -1),
-            duration: Duration(
-              milliseconds: _reduceMotion ? 0 : 240,
-            ),
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: visible ? 1 : 0,
-              duration: Duration(
-                milliseconds: _reduceMotion ? 0 : 200,
-              ),
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(
-                    sigmaX: 14,
-                    sigmaY: 14,
+      builder: (_, visible, __) => IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedSlide(
+          offset: visible ? Offset.zero : const Offset(0, -1),
+          duration: Duration(milliseconds: _reduceMotion ? 0 : 240),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: Duration(milliseconds: _reduceMotion ? 0 : 200),
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _Zal.canvas.withOpacity(.94),
+                    border: const Border(bottom: BorderSide(color: _Zal.line)),
                   ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: _Zal.canvas.withOpacity(.94),
-                      border: const Border(
-                        bottom: BorderSide(color: _Zal.line),
-                      ),
-                    ),
-                    child: SafeArea(
-                      bottom: false,
-                      child: SizedBox(
-                        height: 70,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment:
-                                  MainAxisAlignment.center,
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        _pulsingDot(_Zal.sage, 6),
-                                        const SizedBox(width: 7),
-                                        Text(
-                                          formatDayMinutes(
-                                            feed.nowMinutes,
-                                          ),
-                                          style:
-                                          GoogleFonts.manrope(
-                                            color: _Zal.sage,
-                                            fontSize: 11,
-                                            fontWeight:
-                                            FontWeight.w900,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            curLabel,
+                  child: SafeArea(
+                    bottom: false,
+                    child: SizedBox(
+                      height: 70,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      _pulsingDot(_Zal.sage, 6),
+                                      const SizedBox(width: 7),
+                                      Text(formatDayMinutes(feed.nowMinutes),
+                                          style: GoogleFonts.manrope(
+                                              color: _Zal.sage,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w900)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(curLabel,
                                             maxLines: 1,
-                                            overflow:
-                                            TextOverflow.ellipsis,
+                                            overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(
-                                              color: _Zal.ink,
-                                              fontSize: 12.5,
-                                              fontWeight:
-                                              FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons
-                                              .arrow_forward_rounded,
-                                          size: 11,
-                                          color: _Zal.muted,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          next?.effectiveStartMin !=
-                                              null
+                                                color: _Zal.ink,
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w800)),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.arrow_forward_rounded,
+                                          size: 11, color: _Zal.muted),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                          next?.effectiveStartMin != null
                                               ? formatDayMinutes(
-                                            next!
-                                                .effectiveStartMin!,
-                                          )
+                                              next!.effectiveStartMin!)
                                               : '--:--',
-                                          style:
-                                          GoogleFonts.manrope(
-                                            color: _Zal.blue,
-                                            fontSize: 10,
-                                            fontWeight:
-                                            FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            nextLabel,
+                                          style: GoogleFonts.manrope(
+                                              color: _Zal.blue,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(nextLabel,
                                             maxLines: 1,
-                                            overflow:
-                                            TextOverflow.ellipsis,
+                                            overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(
-                                              color: _Zal.muted,
-                                              fontSize: 10.5,
-                                              fontWeight:
-                                              FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                                color: _Zal.muted,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600)),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              _quickIcon(
+                            ),
+                            const SizedBox(width: 8),
+                            _quickIcon(
+                                icon: Icons.tune_rounded,
+                                accent: _Zal.forest,
+                                tooltip: 'Меню',
+                                size: 36,
+                                onTap: _openSettings),
+                            const SizedBox(width: 6),
+                            _quickIcon(
+                                icon: Icons.dashboard_customize_rounded,
+                                accent: _Zal.sage,
+                                tooltip: 'Инструменты и модули дня',
+                                size: 36,
+                                filled: true,
+                                onTap: () => _actionsSheet(feed)),
+                            const SizedBox(width: 6),
+                            _quickIcon(
                                 icon: Icons.lightbulb_outline_rounded,
                                 accent: _Zal.yellow,
-                                tooltip: 'Советы',
+                                tooltip: 'Идеи на сегодня',
                                 size: 36,
-                                onTap: () => _tipsSheet(feed),
-                              ),
-                              const SizedBox(width: 6),
-                              _quickIcon(
-                                icon: Icons.construction_rounded,
-                                accent: _Zal.sage,
-                                tooltip: 'Инструменты',
-                                size: 36,
-                                onTap: () =>
-                                    _quickSheet(feed, tools: true),
-                              ),
-                              const SizedBox(width: 6),
-                              _quickIcon(
-                                icon: Icons.widgets_rounded,
-                                accent: _Zal.blue,
-                                tooltip: 'Модули дня',
-                                size: 36,
-                                onTap: () =>
-                                    _quickSheet(feed, tools: false),
-                              ),
-                            ],
-                          ),
+                                badge: feed.insights.length,
+                                onTap: () => _tipsSheet(feed)),
+                          ],
                         ),
                       ),
                     ),
@@ -3091,27 +3584,20 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
   // ============================================================
-  // SLEEP / WAKE ANCHORS
+  // ПОДЪЁМ / ОТБОЙ
   // ============================================================
-  Widget _anchorChip(
-      String label,
-      int? value,
-      VoidCallback onTap,
-      ) {
+  Widget _anchorChip(String label, int? value, VoidCallback onTap) {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 9,
-          vertical: 7,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
           color: _Zal.paper,
           borderRadius: BorderRadius.circular(10),
@@ -3120,39 +3606,27 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: _labelStyle(size: 6.5, spacing: .8),
-            ),
+            Text(label, style: _labelStyle(size: 6.5, spacing: .8)),
             const SizedBox(height: 2),
             Text(
-              value == null
-                  ? '—'
-                  : '${formatDayMinutes(value)}'
-                  '${value >= 1440 ? '⁺¹' : ''}',
-              style: GoogleFonts.manrope(
-                color: value == null ? _Zal.muted : _Zal.ink,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+                value == null
+                    ? '—'
+                    : '${formatDayMinutes(value)}${value >= 1440 ? '⁺¹' : ''}',
+                style: GoogleFonts.manrope(
+                    color: value == null ? _Zal.muted : _Zal.ink,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800)),
           ],
         ),
       ),
     );
   }
 
-  Widget _anchorRow(
-      DayFeedProvider feed, {
-        required bool isWake,
-      }) {
+  Widget _anchorRow(DayFeedProvider feed, {required bool isWake}) {
     final color = isWake ? _Zal.yellow : _Zal.blue;
-    final planned = isWake
-        ? feed.plan?.wakePlannedMin
-        : feed.plan?.sleepPlannedMin;
-    final actual = isWake
-        ? feed.plan?.wakeActualMin
-        : feed.plan?.sleepActualMin;
+    final planned =
+    isWake ? feed.plan?.wakePlannedMin : feed.plan?.sleepPlannedMin;
+    final actual = isWake ? feed.plan?.wakeActualMin : feed.plan?.sleepActualMin;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
@@ -3161,76 +3635,43 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: color.withOpacity(.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isWake
-                  ? Icons.wb_sunny_rounded
-                  : Icons.bedtime_rounded,
-              color: color,
-              size: 15,
-            ),
+                color: color.withOpacity(.12), shape: BoxShape.circle),
+            child: Icon(isWake ? Icons.wb_sunny_rounded : Icons.bedtime_rounded,
+                color: color, size: 15),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(isWake ? 'Подъём' : 'Отбой',
+                    style: GoogleFonts.inter(
+                        color: _Zal.ink,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800)),
                 Text(
-                  isWake ? 'Подъём' : 'Отбой',
-                  style: GoogleFonts.inter(
-                    color: _Zal.ink,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  isWake
-                      ? 'начало дня'
-                      : 'цель сна '
-                      '${(feed.plan?.sleepGoalMin ?? 480) ~/ 60} ч',
-                  style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 9.5,
-                  ),
-                ),
+                    isWake
+                        ? 'начало дня'
+                        : 'цель сна ${(feed.plan?.sleepGoalMin ?? 480) ~/ 60} ч',
+                    style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9.5)),
               ],
             ),
           ),
-          _anchorChip(
-            'ПЛАН',
-            planned,
-                () async {
-              final r = await showDayTimePicker(
-                context,
+          _anchorChip('ПЛАН', planned, () async {
+            final r = await showDayTimePicker(context,
                 initialMin: planned ?? (isWake ? 420 : 1380),
-                title: isWake ? 'Подъём · план' : 'Отбой · план',
-              );
-              if (r != null) {
-                isWake
-                    ? feed.setWakePlanned(r)
-                    : feed.setSleepPlanned(r);
-              }
-            },
-          ),
+                title: isWake ? 'Подъём · план' : 'Отбой · план');
+            if (r == null) return;
+            isWake ? feed.setWakePlanned(r) : feed.setSleepPlanned(r);
+          }),
           const SizedBox(width: 6),
-          _anchorChip(
-            'ФАКТ',
-            actual,
-                () async {
-              final r = await showDayTimePicker(
-                context,
+          _anchorChip('ФАКТ', actual, () async {
+            final r = await showDayTimePicker(context,
                 initialMin: actual ?? planned ?? feed.nowMinutes,
-                title: isWake ? 'Подъём · факт' : 'Отбой · факт',
-              );
-              if (r != null) {
-                isWake
-                    ? feed.setWakeActual(r)
-                    : feed.setSleepActual(r);
-              }
-            },
-          ),
+                title: isWake ? 'Подъём · факт' : 'Отбой · факт');
+            if (r == null) return;
+            isWake ? feed.setWakeActual(r) : feed.setSleepActual(r);
+          }),
         ],
       ),
     );
@@ -3249,10 +3690,9 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: color.withOpacity(.18 + .2 * t),
-                blurRadius: 4 + 5 * t,
-                spreadRadius: .5 + t,
-              ),
+                  color: color.withOpacity(.18 + .2 * t),
+                  blurRadius: 4 + 5 * t,
+                  spreadRadius: .5 + t),
             ],
           ),
         );
@@ -3261,25 +3701,9 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // STEPS — итог дня
+  // ШАГИ — ИТОГ ДНЯ
   // ============================================================
-  int _dayStepsTotal(PedometerProvider? pedo, DateTime day) {
-    if (pedo == null) return 0;
-    final now = DateTime.now();
-    final isToday = now.year == day.year &&
-        now.month == day.month &&
-        now.day == day.day;
-    if (isToday) return pedo.steps;
-    final entry = pedo.history
-        .where((h) =>
-    h.date.year == day.year &&
-        h.date.month == day.month &&
-        h.date.day == day.day)
-        .firstOrNull;
-    return entry?.steps ?? 0;
-  }
-
-  Widget _hourSpark(Map<int, int> hourly, PedometerProvider? pedo) {
+  Widget _hourSpark(Map<int, int> hourly) {
     final hours = List.generate(24, (h) => hourly[h] ?? 0);
     final maxV = hours.fold<int>(0, math.max);
     if (maxV <= 0) return const SizedBox.shrink();
@@ -3296,10 +3720,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                 child: Container(
                   height: 4 + 28 * (hours[h] / maxV),
                   decoration: BoxDecoration(
-                    color: _Zal.sage
-                        .withOpacity(hours[h] > 0 ? .8 : .16),
-                    borderRadius: BorderRadius.circular(1.5),
-                  ),
+                      color: _Zal.sage.withOpacity(hours[h] > 0 ? .8 : .16),
+                      borderRadius: BorderRadius.circular(1.5)),
                 ),
               ),
             ),
@@ -3308,13 +3730,9 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     );
   }
 
-  Widget _dayCloseBand(
-      DayFeedProvider feed,
-      PedometerProvider? pedo,
-      Map<int, int> hourly,
-      ) {
+  Widget _dayCloseBand(DayFeedProvider feed, PedometerProvider? pedo) {
     final today = feed.isTodaySelected;
-    final total = _dayStepsTotal(pedo, feed.selectedDate);
+    final total = feed.steps;
     final km = (pedo != null && today) ? pedo.distanceKm : 0.0;
     return Container(
       width: double.infinity,
@@ -3323,119 +3741,93 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       child: Column(
         children: [
           _anchorRow(feed, isWake: false),
-          if (pedo != null) ...[
-            Container(height: 1, color: _Zal.line),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: _Zal.sageSoft,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: _Zal.sage.withOpacity(.30),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.directions_walk_rounded,
-                    size: 20,
-                    color: _Zal.sage,
-                  ),
+          Container(height: 1, color: _Zal.line),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _Zal.sageSoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _Zal.sage.withOpacity(.30)),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        today
-                            ? 'ИТОГ ДНЯ · ШАГИ'
-                            : 'ШАГИ ЗА ЭТОТ ДЕНЬ',
+                child: const Icon(Icons.directions_walk_rounded,
+                    size: 20, color: _Zal.sage),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(today ? 'ИТОГ ДНЯ · ШАГИ' : 'ШАГИ ЗА ЭТОТ ДЕНЬ',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.2,
+                            color: _Zal.muted,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2)),
+                    const SizedBox(height: 3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(_fmtStepsFull(total),
+                                style: GoogleFonts.manrope(
+                                    color: _Zal.ink,
+                                    fontSize: 27,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1.4,
+                                    height: 1)),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            _fmtStepsFull(total),
-                            style: GoogleFonts.manrope(
-                              color: _Zal.ink,
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.4,
-                              height: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 2),
-                            child: Text(
-                              '👣',
-                              style: TextStyle(fontSize: 16),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Padding(
-                            padding:
-                            const EdgeInsets.only(bottom: 3),
-                            child: Text(
-                              'шагов',
+                        const SizedBox(width: 6),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 2),
+                          child: Text('👣', style: TextStyle(fontSize: 16)),
+                        ),
+                        const SizedBox(width: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Text(_plural(total, 'шаг', 'шага', 'шагов'),
                               style: GoogleFonts.inter(
-                                color: _Zal.muted,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (today && km > 0) ...[
-                            const SizedBox(width: 9),
-                            Padding(
-                              padding:
-                              const EdgeInsets.only(bottom: 3),
-                              child: Text(
-                                '· ${km.toStringAsFixed(2)} км',
-                                style: GoogleFonts.inter(
-                                  color: _Zal.sage,
+                                  color: _Zal.muted,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                        if (today && km > 0) ...[
+                          const SizedBox(width: 9),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text('· ${_fmtDecimal(km, 2)} км',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.sage,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800)),
+                          ),
                         ],
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
-                if (today) _hourSpark(hourly, pedo),
-              ],
-            ),
-          ],
+              ),
+              _hourSpark(feed.hourlySteps),
+            ],
+          ),
         ],
       ),
     );
   }
 
   // ============================================================
-  // INSERTED CARDS — прозрачные, цветная рамка
+  // КАРТОЧКИ СОБЫТИЙ
   // ============================================================
-  BoxDecoration _insertFrame(
-      Color color,
-      double h, {
-        bool faded = false,
-        bool isCurrent = false,
-      }) {
-    final c = color.withOpacity(
-      faded ? .30 : (isCurrent ? .95 : .62),
-    );
+  BoxDecoration _insertFrame(Color color, double h,
+      {bool faded = false, bool isCurrent = false}) {
+    final c = color.withOpacity(faded ? .30 : (isCurrent ? .95 : .62));
     return BoxDecoration(
       color: Colors.transparent,
       borderRadius: BorderRadius.only(
@@ -3444,10 +3836,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         topRight: Radius.circular(math.min(_cardR, h / 2)),
         bottomRight: Radius.circular(math.min(_cardR, h / 2)),
       ),
-      border: Border.all(
-        color: c,
-        width: isCurrent ? 2.0 : 1.4,
-      ),
+      border: Border.all(color: c, width: isCurrent ? 2.0 : 1.4),
     );
   }
 
@@ -3459,16 +3848,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     required bool faded,
     required Widget child,
   }) {
-    final borderColor = color.withOpacity(
-      faded ? .30 : (isCurrent ? .95 : .62),
-    );
+    final borderColor = color.withOpacity(faded ? .30 : (isCurrent ? .95 : .62));
     return CustomPaint(
       foregroundPainter: _ScoopBorderPainter(
-        profile: profile,
-        top: top,
-        color: borderColor,
-        width: isCurrent ? 2.0 : 1.4,
-      ),
+          profile: profile,
+          top: top,
+          color: borderColor,
+          width: isCurrent ? 2.0 : 1.4),
       child: ClipPath(
         clipper: _ScoopClipper(profile: profile, top: top),
         child: child,
@@ -3491,33 +3877,20 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     final done = s.isDone;
     final skipped = s.status == SegmentStatus.skipped;
     final faded = done || skipped;
-    final title = (s.title?.trim().isNotEmpty ?? false)
-        ? s.title!
-        : s.type.displayName;
-    final timeStr =
-        '${formatDayMinutes(it.start)} – ${formatDayMinutes(it.end)}';
-
-    // Отступ слева подстраивается под левую границу сокета на середине
-    // карточки. Ниже реального конца реки граница = baseW - neckW = 27,
-    // и с фиксированными 14 эмодзи обрезался бы клипом.
+    final title =
+    (s.title?.trim().isNotEmpty ?? false) ? s.title! : s.type.displayName;
+    final timeStr = '${formatDayMinutes(it.start)} – ${formatDayMinutes(it.end)}';
     final leftPad = profile == null
         ? 14.0
-        : math.max(
-      14.0,
-      profile.rightAt(topInParent + h / 2) - _riverNarrowW + 10,
-    );
+        : math.max(14.0,
+        profile.rightAt(topInParent + h / 2) - _riverNarrowW + 10);
 
     final content = Container(
       width: w,
       height: h,
       padding: EdgeInsets.fromLTRB(leftPad, 0, 9, 0),
       decoration: profile == null
-          ? _insertFrame(
-        color,
-        h,
-        faded: faded,
-        isCurrent: isCurrent,
-      )
+          ? _insertFrame(color, h, faded: faded, isCurrent: isCurrent)
           : null,
       child: Row(
         children: [
@@ -3528,16 +3901,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               color: _Zal.paper,
               shape: BoxShape.circle,
               border: Border.all(
-                color: color.withOpacity(faded ? .25 : .55),
-                width: 1.2,
-              ),
+                  color: color.withOpacity(faded ? .25 : .55), width: 1.2),
             ),
             child: Center(
-              child: Text(
-                s.type.emoji,
-                style: const TextStyle(fontSize: 13),
-              ),
-            ),
+                child: Text(s.type.emoji, style: const TextStyle(fontSize: 13))),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -3545,61 +3912,43 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: faded ? _Zal.muted : _Zal.ink,
-                    decoration:
-                    faded ? TextDecoration.lineThrough : null,
-                  ),
-                ),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: faded ? _Zal.muted : _Zal.ink,
+                        decoration: faded ? TextDecoration.lineThrough : null)),
                 const SizedBox(height: 1),
-                Text(
-                  timeStr +
-                      (s.comment != null ? ' · ${s.comment}' : ''),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 9.5,
-                    color: _Zal.muted,
-                  ),
-                ),
+                Text(timeStr + (s.comment != null ? ' · ${s.comment}' : ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontSize: 9.5, color: _Zal.muted)),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          _roundCheck(
-            done: done,
-            skipped: skipped,
-            color: color,
-            onTap: onCheck,
-          ),
+          _roundCheck(done: done, skipped: skipped, color: color, onTap: onCheck),
         ],
       ),
     );
+
     final card = profile == null
         ? content
         : _scoopShape(
-      profile: profile,
-      top: topInParent,
-      color: color,
-      isCurrent: isCurrent,
-      faded: faded,
-      child: content,
-    );
+        profile: profile,
+        top: topInParent,
+        color: color,
+        isCurrent: isCurrent,
+        faded: faded,
+        child: content);
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
-        if (it.meal != null) {
-          showMealAnchorsSheet(context, feed);
-        } else {
-          showSegmentSheet(context, feed, segment: s);
-        }
+        showSegmentSheet(context, feed, segment: s);
       },
       child: card,
     );
@@ -3619,9 +3968,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         height: 34,
         child: Center(
           child: AnimatedContainer(
-            duration: Duration(
-              milliseconds: _reduceMotion ? 0 : 220,
-            ),
+            duration: Duration(milliseconds: _reduceMotion ? 0 : 220),
             curve: Curves.easeOutBack,
             width: 27,
             height: 27,
@@ -3629,31 +3976,20 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               shape: BoxShape.circle,
               color: done ? color : _Zal.paper,
               border: Border.all(
-                color: done ? color : color.withOpacity(.45),
-                width: 1.7,
-              ),
+                  color: done ? color : color.withOpacity(.45), width: 1.7),
               boxShadow: [
                 BoxShadow(
-                  color: done
-                      ? color.withOpacity(.38)
-                      : const Color(0xFF344333).withOpacity(.07),
-                  blurRadius: done ? 10 : 5,
-                  offset: const Offset(0, 2),
-                ),
+                    color: done
+                        ? color.withOpacity(.38)
+                        : const Color(0xFF344333).withOpacity(.07),
+                    blurRadius: done ? 10 : 5,
+                    offset: const Offset(0, 2)),
               ],
             ),
             child: done
-                ? const Icon(
-              Icons.check_rounded,
-              size: 17,
-              color: Colors.white,
-            )
+                ? const Icon(Icons.check_rounded, size: 17, color: Colors.white)
                 : skipped
-                ? Icon(
-              Icons.close_rounded,
-              size: 15,
-              color: _Zal.muted,
-            )
+                ? const Icon(Icons.close_rounded, size: 15, color: _Zal.muted)
                 : null,
           ),
         ),
@@ -3662,16 +3998,11 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   Widget _riverHeader(
-      DayFeedProvider feed,
-      _TItem it,
-      double w,
-      bool overlapped,
-      ) {
+      DayFeedProvider feed, _TItem it, double w, bool overlapped) {
     final s = it.seg!;
     final done = s.isDone;
-    final title = (s.title?.trim().isNotEmpty ?? false)
-        ? s.title!
-        : s.type.displayName;
+    final title =
+    (s.title?.trim().isNotEmpty ?? false) ? s.title! : s.type.displayName;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -3685,10 +4016,9 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             : EdgeInsets.zero,
         decoration: overlapped
             ? BoxDecoration(
-          color: _Zal.canvas.withOpacity(.95),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _Zal.line),
-        )
+            color: _Zal.canvas.withOpacity(.95),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _Zal.line))
             : null,
         child: Row(
           children: [
@@ -3696,49 +4026,32 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: done ? _Zal.muted : _Zal.ink,
-                      decoration: done
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
-                  ),
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: done ? _Zal.muted : _Zal.ink,
+                          decoration: done ? TextDecoration.lineThrough : null)),
                   const SizedBox(height: 2),
                   Text(
-                    '${formatDayMinutes(it.start)}'
-                        ' – ${formatDayMinutes(it.end)}',
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      color: _Zal.muted,
-                    ),
-                  ),
+                      '${formatDayMinutes(it.start)} – ${formatDayMinutes(it.end)}',
+                      style: GoogleFonts.inter(fontSize: 10, color: _Zal.muted)),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: done ? _Zal.line : _Zal.lime,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _fmtDur(it.end - it.start),
-                style: GoogleFonts.inter(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  color: _Zal.ink,
-                ),
-              ),
+                  color: done ? _Zal.line : _Zal.lime,
+                  borderRadius: BorderRadius.circular(8)),
+              child: Text(_fmtDur(it.end - it.start),
+                  style: GoogleFonts.inter(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: _Zal.ink)),
             ),
           ],
         ),
@@ -3746,27 +4059,18 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     );
   }
 
-  /// Фото/заметка: НА таймлайне, по центру реки, с лёгким наклоном.
-  Widget _journalSticker(
-      DayFeedProvider feed,
-      _TItem it,
-      double centerX,
-      ) {
+  Widget _journalSticker(DayFeedProvider feed, _TItem it, double centerX) {
     final cluster = it.photoCluster;
     final n = it.note;
-    final path = cluster != null
-        ? cluster.first.photoPath
-        : n!.photoPath;
+    final path = cluster != null ? cluster.first.photoPath : n!.photoPath;
     final hasPhoto = path != null && File(path).existsSync();
     final extra = cluster != null ? cluster.length - 1 : 0;
     final w = hasPhoto ? _stickerPhotoW : _stickerNoteSize;
     final h = hasPhoto ? _stickerPhotoH : _stickerNoteSize;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _noteSheet(
-        feed,
-        note: cluster != null ? cluster.first : n,
-      ),
+      onTap: () => _noteSheet(feed, note: cluster != null ? cluster.first : n),
       child: Transform.rotate(
         angle: hasPhoto ? -0.05 : 0.04,
         child: Stack(
@@ -3777,22 +4081,15 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               height: h,
               decoration: BoxDecoration(
                 color: hasPhoto ? null : _Zal.sageSoft,
-                borderRadius: hasPhoto
-                    ? BorderRadius.circular(10)
-                    : null,
-                shape: hasPhoto
-                    ? BoxShape.rectangle
-                    : BoxShape.circle,
-                border: hasPhoto
-                    ? null
-                    : Border.all(color: _Zal.paper, width: 2),
+                borderRadius: hasPhoto ? BorderRadius.circular(10) : null,
+                shape: hasPhoto ? BoxShape.rectangle : BoxShape.circle,
+                border:
+                hasPhoto ? null : Border.all(color: _Zal.paper, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: (hasPhoto ? _Zal.ink : _Zal.sage)
-                        .withOpacity(.22),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
+                      color: (hasPhoto ? _Zal.ink : _Zal.sage).withOpacity(.22),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4)),
                 ],
               ),
               child: hasPhoto
@@ -3804,45 +4101,30 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                   gaplessPlayback: true,
                   errorBuilder: (_, __, ___) => Container(
                     color: _Zal.sageSoft,
-                    child: const Icon(
-                      Icons.broken_image_rounded,
-                      size: 16,
-                      color: _Zal.muted,
-                    ),
+                    child: const Icon(Icons.broken_image_rounded,
+                        size: 16, color: _Zal.muted),
                   ),
                 ),
               )
-                  : const Icon(
-                Icons.edit_note_rounded,
-                size: 17,
-                color: _Zal.sage,
-              ),
+                  : const Icon(Icons.edit_note_rounded,
+                  size: 17, color: _Zal.sage),
             ),
             if (extra > 0)
               Positioned(
                 right: -6,
                 bottom: -6,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(
-                    color: _Zal.forest,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(
-                      color: _Zal.paper,
-                      width: 1.4,
-                    ),
-                  ),
-                  child: Text(
-                    '+$extra',
-                    style: GoogleFonts.inter(
-                      color: Colors.white,
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+                      color: _Zal.forest,
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: _Zal.paper, width: 1.4)),
+                  child: Text('+$extra',
+                      style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w900)),
                 ),
               ),
           ],
@@ -3857,11 +4139,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       it.hasPhoto ? _stickerPhotoW : _stickerNoteSize;
 
   // ============================================================
-  // COLUMNS + CASCADE
+  // КОЛОНКИ + КАСКАД
   // ============================================================
   void _assignColumns(List<_TItem> items) {
-    final list = [...items]
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final list = [...items]..sort((a, b) => a.start.compareTo(b.start));
     int i = 0;
     while (i < list.length) {
       final cluster = <_TItem>[list[i]];
@@ -3875,9 +4156,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       final colsEnd = <double>[];
       for (final it in cluster) {
         int c = 0;
-        while (c < colsEnd.length && colsEnd[c] > it.start) {
-          c++;
-        }
+        while (c < colsEnd.length && colsEnd[c] > it.start) c++;
         if (c == colsEnd.length) {
           colsEnd.add(it.end.toDouble());
         } else {
@@ -3885,21 +4164,15 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         }
         it.col = c;
       }
-      for (final it in cluster) {
-        it.maxCols = colsEnd.length;
-      }
+      for (final it in cluster) it.maxCols = colsEnd.length;
       i = j;
     }
   }
 
-  void _cascadeVisual(
-      List<_TItem> group, {
-        Set<_TItem> fixed = const <_TItem>{},
-      }) {
+  void _cascadeVisual(List<_TItem> group,
+      {Set<_TItem> fixed = const <_TItem>{}}) {
     final byCol = <int, List<_TItem>>{};
-    for (final it in group) {
-      byCol.putIfAbsent(it.col, () => []).add(it);
-    }
+    for (final it in group) byCol.putIfAbsent(it.col, () => []).add(it);
     for (final list in byCol.values) {
       list.sort((a, b) => a.vTop.compareTo(b.vTop));
       _TItem? prev;
@@ -3922,185 +4195,20 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // HELPER: workout name / duration / status
+  // ТАЙМЛАЙН
   // ============================================================
-  String _readWorkoutName(dynamic log) {
-    try {
-      final v = (log as dynamic).name;
-      if (v is String && v.trim().isNotEmpty) return v;
-    } catch (_) {}
-    try {
-      final v = (log as dynamic).title;
-      if (v is String && v.trim().isNotEmpty) return v;
-    } catch (_) {}
-    try {
-      final v = (log as dynamic).workoutName;
-      if (v is String && v.trim().isNotEmpty) return v;
-    } catch (_) {}
-    return 'Тренировка';
-  }
-
-  int _readWorkoutDurationMinutes(dynamic log) {
-    try {
-      final d = (log as dynamic).duration;
-      if (d is Duration) return d.inMinutes;
-      if (d is int) return d;
-      if (d is num) return d.toInt();
-    } catch (_) {}
-    try {
-      final d = (log as dynamic).durationMinutes;
-      if (d is int) return d;
-      if (d is num) return d.toInt();
-    } catch (_) {}
-    return 45;
-  }
-
-  bool _isWorkoutDone(dynamic log) {
-    try {
-      final s = (log as dynamic).status;
-      if (s == null) return false;
-      if (s is bool) return s;
-      final str = s.toString().toLowerCase();
-      return str.contains('completed') || str.contains('done');
-    } catch (_) {
-      return false;
-    }
-  }
-
-  bool _isWorkoutSkipped(dynamic log) {
-    try {
-      final s = (log as dynamic).status;
-      if (s == null) return false;
-      final str = s.toString().toLowerCase();
-      return str.contains('skipped');
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // ============================================================
-  // TIMELINE CANVAS
-  // ============================================================
-  Widget _timelineCanvas(
-      DayFeedProvider feed,
-      PedometerProvider? pedo,
-      Map<int, int> hourly,
-      ) {
-    NutritionProvider? nutrition;
-    try {
-      nutrition = context.read<NutritionProvider>();
-    } catch (_) {}
-    FitnessProvider? fitness;
-    try {
-      fitness = context.read<FitnessProvider>();
-    } catch (_) {}
-
-    final planMeals = <PlanMeal>[];
-    if (nutrition != null) {
-      planMeals.addAll(
-        nutrition
-            .getMealsForDay(feed.selectedDate)
-            .where((m) => (m.templateId ?? '').isNotEmpty),
-      );
-    }
-    final mealIds = planMeals.map((m) => m.id).toSet();
-    final mealNames = planMeals
-        .map((m) => _mealTitle(nutrition!, m).trim().toLowerCase())
-        .toSet();
-
+  Widget _timelineCanvas(DayFeedProvider feed, PedometerProvider? pedo) {
     final items = <_TItem>[];
+
     for (final s in feed.segments) {
       final st = s.effectiveStartMin;
       if (st == null) continue;
-      if (s.type == SegmentType.meal) {
-        final idMatch = mealIds.any(
-              (id) => s.id == id || s.id.contains(id),
-        );
-        final nameMatch = mealNames.contains(
-          (s.title ?? s.type.displayName).trim().toLowerCase(),
-        );
-        if (s.source == SegmentSource.auto ||
-            idMatch ||
-            nameMatch) {
-          continue;
-        }
-      }
       items.add(_TItem(
         start: st,
         end: s.effectiveEndMin ?? st + 30,
         seg: s,
+        meal: feed.planMealFor(s),
       ));
-    }
-    for (final meal in planMeals) {
-      final anchor = _anchorFor(meal);
-      final skipped = meal.note == 'Пропущено';
-      final done = meal.isCompleted && !skipped;
-      final seg = DaySegment(
-        id: 'mealview_${meal.id}',
-        dayKey: feed.selectedDayKey,
-        type: SegmentType.meal,
-        title: _mealTitle(nutrition!, meal),
-        plannedStartMin: anchor,
-        plannedEndMin: anchor + 30,
-        status: skipped
-            ? SegmentStatus.skipped
-            : (done ? SegmentStatus.done : SegmentStatus.planned),
-        source: SegmentSource.auto,
-      );
-      items.add(_TItem(
-        start: anchor,
-        end: anchor + 30,
-        seg: seg,
-        meal: meal,
-      ));
-    }
-
-    // ── ТРЕНИРОВКИ: якорь из DaySettings, дедуп по linkId ──
-    if (fitness != null) {
-      final workoutAnchor = DaySettings.instance.workoutAnchor;
-      try {
-        final logs = fitness.getLogsForDate(feed.selectedDate);
-        final existingIds = feed.segments
-            .where((s) => s.type == SegmentType.workout)
-            .expand((s) => [s.id, if (s.linkId != null) s.linkId!])
-            .toSet();
-        for (final log in logs) {
-          final dynamic dynLog = log;
-          final String id;
-          try {
-            id = (dynLog.id ?? '').toString();
-          } catch (_) {
-            continue;
-          }
-          if (id.isEmpty) continue;
-          if (existingIds.contains(id)) continue;
-          final isDone = _isWorkoutDone(dynLog);
-          final isSkipped = _isWorkoutSkipped(dynLog);
-          final dur = math.max(1, _readWorkoutDurationMinutes(dynLog));
-          final name = _readWorkoutName(dynLog);
-          final seg = DaySegment(
-            id: 'workoutview_$id',
-            dayKey: feed.selectedDayKey,
-            type: SegmentType.workout,
-            title: name,
-            plannedStartMin: workoutAnchor,
-            plannedEndMin: workoutAnchor + dur,
-            status: isSkipped
-                ? SegmentStatus.skipped
-                : (isDone
-                ? SegmentStatus.done
-                : SegmentStatus.planned),
-            source: SegmentSource.auto,
-          );
-          items.add(_TItem(
-            start: workoutAnchor,
-            end: workoutAnchor + dur,
-            seg: seg,
-          ));
-        }
-      } catch (e) {
-        debugPrint('[DayFeed] workout load failed: $e');
-      }
     }
 
     final notes = feed.notes.toList()
@@ -4108,8 +4216,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     var i = 0;
     while (i < notes.length) {
       final n = notes[i];
-      final hasPhoto =
-          n.photoPath != null && File(n.photoPath!).existsSync();
+      final hasPhoto = n.photoPath != null && File(n.photoPath!).existsSync();
       if (hasPhoto) {
         final cluster = <DayNote>[n];
         var j = i + 1;
@@ -4122,48 +4229,35 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         }
         if (cluster.length > 1) {
           items.add(_TItem(
-            start: cluster.first.timeMin,
-            end: cluster.last.timeMin,
-            photoCluster: cluster,
-          ));
+              start: cluster.first.timeMin,
+              end: cluster.last.timeMin,
+              photoCluster: cluster));
           i = j;
           continue;
         }
       }
-      items.add(_TItem(
-        start: n.timeMin,
-        end: n.timeMin,
-        note: n,
-      ));
+      items.add(_TItem(start: n.timeMin, end: n.timeMin, note: n));
       i++;
     }
 
     if (items.isEmpty) return const SizedBox.shrink();
     items.sort((a, b) => a.start.compareTo(b.start));
 
-    final wake =
-        feed.plan?.wakeActualMin ?? feed.plan?.wakePlannedMin;
-    final sleep =
-        feed.plan?.sleepActualMin ?? feed.plan?.sleepPlannedMin;
+    final wake = feed.plan?.wakeActualMin ?? feed.plan?.wakePlannedMin;
+    final sleep = feed.plan?.sleepActualMin ?? feed.plan?.sleepPlannedMin;
     final firstStart = items.first.start;
     final lastEnd = items.map((e) => e.end).reduce(math.max);
-    final dayStart =
-        math.min(wake ?? firstStart, firstStart) ~/ 60 * 60;
-    final dayEnd =
-        (math.max(sleep ?? lastEnd, lastEnd) + 59) ~/ 60 * 60;
+    final dayStart = math.min(wake ?? firstStart, firstStart) ~/ 60 * 60;
+    final dayEnd = (math.max(sleep ?? lastEnd, lastEnd) + 59) ~/ 60 * 60;
     final span = math.max(dayEnd - dayStart, 120);
     final nowMin = feed.nowMinutes;
-    final showNow = feed.isTodaySelected &&
-        nowMin >= dayStart &&
-        nowMin <= dayEnd;
+    final showNow =
+        feed.isTodaySelected && nowMin >= dayStart && nowMin <= dayEnd;
 
     double y(int min) => (min - dayStart) * _scale;
     for (final it in items) {
       it.vTop = y(it.start);
-      it.vH = math.max(
-        (it.end - it.start) * _scale,
-        _minCardH,
-      );
+      it.vH = math.max((it.end - it.start) * _scale, _minCardH);
     }
 
     final journals = items.where((e) => e.isJournal).toList()
@@ -4186,18 +4280,19 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         a.start <= b.start &&
             a.end >= b.end &&
             (a.end - a.start) > (b.end - b.start);
+
     for (final it in items) {
       _TItem? best;
       for (final o in items) {
         if (identical(o, it)) continue;
         if (contains(o, it) &&
-            (best == null ||
-                (o.end - o.start) < (best.end - best.start))) {
+            (best == null || (o.end - o.start) < (best.end - best.start))) {
           best = o;
         }
       }
       it.parent = best;
     }
+
     final roots = items.where((e) => e.parent == null).toList()
       ..sort((a, b) {
         final d = (b.end - b.start) - (a.end - a.start);
@@ -4211,6 +4306,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         if (x.start < z.end && z.start < x.end) z.parent = x;
       }
     }
+
     _TItem? rootOf(_TItem it) {
       var p = it.parent;
       while (p != null && p.parent != null) p = p.parent;
@@ -4228,59 +4324,47 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       }
       childrenOf[root]!.add(it);
     }
-    final topLevel =
-    items.where((e) => rootOf(e) == null).toList();
+
+    final topLevel = items.where((e) => rootOf(e) == null).toList();
     _assignColumns(topLevel);
     for (final r in rivers) {
       _assignColumns(childrenOf[r]!);
       _cascadeVisual(childrenOf[r]!);
     }
-    // Реальная визуальная длительность родителя — до продления детьми.
+
     final riverRealH = <_TItem, double>{};
     for (final r in rivers) {
       riverRealH[r] = r.vH;
       var bottom = r.vTop + r.vH;
-      for (final c in childrenOf[r]!) {
-        bottom = math.max(bottom, c.vTop + c.vH);
-      }
-      // Layout-высота: покрывает детей, чтобы ничего не наезжало.
+      for (final c in childrenOf[r]!) bottom = math.max(bottom, c.vTop + c.vH);
       r.vH = bottom - r.vTop;
     }
     _cascadeVisual(topLevel, fixed: rivers.toSet());
-// Высота ОТРИСОВКИ реки: только реальное время родителя
-// (и не больше, чем осталось после каскада top-level).
+
     final riverDrawH = <_TItem, double>{};
     for (final r in rivers) {
       riverDrawH[r] = math.min(riverRealH[r]!, r.vH);
     }
+
     final profiles = <_TItem, _RiverProfile>{};
     for (final r in rivers) {
       final dh = riverDrawH[r]!;
       final spans = childrenOf[r]!
-          .map((c) => Offset(
-        c.vTop - r.vTop,
-        c.vTop + c.vH - r.vTop,
-      ))
+          .map((c) => Offset(c.vTop - r.vTop, c.vTop + c.vH - r.vTop))
           .toList()
         ..sort((a, b) => a.dx.compareTo(b.dx));
       final merged = <Offset>[];
       for (final s in spans) {
         final ns = math.max(0.0, math.min(s.dx, dh));
         final ne = math.max(0.0, math.min(s.dy, dh));
-        if (merged.isNotEmpty &&
-            ns <= merged.last.dy + _mergeGap) {
-          merged[merged.length - 1] = Offset(
-            merged.last.dx,
-            math.max(merged.last.dy, ne),
-          );
+        if (merged.isNotEmpty && ns <= merged.last.dy + _mergeGap) {
+          merged[merged.length - 1] =
+              Offset(merged.last.dx, math.max(merged.last.dy, ne));
         } else {
           merged.add(Offset(ns, ne));
         }
       }
-      profiles[r] = _RiverProfile.build(
-        height: dh,
-        scoops: merged,
-      );
+      profiles[r] = _RiverProfile.build(height: dh, scoops: merged);
     }
 
     _TItem? riverAt(double gy) {
@@ -4290,10 +4374,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       return null;
     }
 
-    final maxCols = items.fold<int>(
-      1,
-          (m, e) => math.max(m, e.maxCols),
-    );
+    final maxCols = items.fold<int>(1, (m, e) => math.max(m, e.maxCols));
 
     return LayoutBuilder(builder: (context, cons) {
       final W = cons.maxWidth;
@@ -4303,10 +4384,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       const laneShift = normalLeft - nestedLeft;
       final cardW = math.max(_minCardW, W - normalLeft - 14);
       final stride = cardW + _colGap;
-      final contentW = math.max(
-        W - nestedLeft,
-        laneShift + maxCols * stride + 16,
-      );
+      final contentW =
+      math.max(W - nestedLeft, laneShift + maxCols * stride + 16);
       final totalW = nestedLeft + contentW;
 
       final fixed = <Widget>[];
@@ -4330,14 +4409,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               showSegmentSheet(context, feed, segment: s);
             },
             child: CustomPaint(
-              painter: _RiverPainter(
-                prof,
-                color.withOpacity(s.isDone ? .4 : .85),
-              ),
+              painter:
+              _RiverPainter(prof, color.withOpacity(s.isDone ? .4 : .85)),
             ),
           ),
         ));
         maxBottom = math.max(maxBottom, r.vTop + r.vH);
+
         final firstKidTop = childrenOf[r]!.isEmpty
             ? double.infinity
             : childrenOf[r]!.map((c) => c.vTop).reduce(math.min);
@@ -4347,15 +4425,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           top: headerTop,
           width: W - normalLeft - 8,
           child: _riverHeader(
-            feed,
-            r,
-            W - normalLeft - 8,
-            firstKidTop < headerTop + 36,
-          ),
+              feed, r, W - normalLeft - 8, firstKidTop < headerTop + 36),
         ));
       }
 
-      // Стикеры фото/заметок — НА таймлайне, по центру реки, с наклоном.
       for (final j in journals) {
         final top = stickerTops[j]!;
         final w = _stickerWidth(j);
@@ -4364,22 +4437,19 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           top: top,
           child: _journalSticker(feed, j, centerX),
         ));
-        maxBottom = math.max(
-          maxBottom,
-          top + _stickerHeight(j),
-        );
+        maxBottom = math.max(maxBottom, top + _stickerHeight(j));
       }
 
       void checkAction(_TItem it) {
         final s = it.seg!;
         if (it.meal != null) {
           _toggleMeal(feed, it.meal!);
-        } else {
-          HapticFeedback.mediumImpact();
-          (s.isDone || s.status == SegmentStatus.skipped)
-              ? feed.resetSegment(s.id)
-              : feed.markSegmentDone(s.id);
+          return;
         }
+        HapticFeedback.mediumImpact();
+        (s.isDone || s.status == SegmentStatus.skipped)
+            ? feed.resetSegment(s.id)
+            : feed.markSegmentDone(s.id);
       }
 
       for (final r in rivers) {
@@ -4400,13 +4470,11 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             top: top,
             width: cardW,
             height: h,
-            child: _eventCard(
-              feed, it, h, cardW,
-              isCurrent: isCur,
-              onCheck: () => checkAction(it),
-              profile: scoop,
-              topInParent: top - r.vTop,
-            ),
+            child: _eventCard(feed, it, h, cardW,
+                isCurrent: isCur,
+                onCheck: () => checkAction(it),
+                profile: scoop,
+                topInParent: top - r.vTop),
           ));
           maxBottom = math.max(maxBottom, top + h);
         }
@@ -4429,18 +4497,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 HapticFeedback.selectionClick();
-                if (it.meal != null) {
-                  showMealAnchorsSheet(context, feed);
-                } else {
-                  showSegmentSheet(context, feed, segment: it.seg);
-                }
+                showSegmentSheet(context, feed, segment: it.seg);
               },
               child: Container(
                 decoration: BoxDecoration(
-                  color: color.withOpacity(done ? .35 : .85),
-                  borderRadius:
-                  BorderRadius.circular(_riverBaseW / 2),
-                ),
+                    color: color.withOpacity(done ? .35 : .85),
+                    borderRadius: BorderRadius.circular(_riverBaseW / 2)),
               ),
             ),
           ));
@@ -4456,19 +4518,14 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           top: top,
           width: cardW,
           height: h,
-          child: _eventCard(
-            feed, it, h, cardW,
-            isCurrent: isCur,
-            onCheck: () => checkAction(it),
-          ),
+          child: _eventCard(feed, it, h, cardW,
+              isCurrent: isCur, onCheck: () => checkAction(it)),
         ));
         maxBottom = math.max(maxBottom, top + h);
       }
 
-      final flow = [
-        ...rivers,
-        ...topLevel.where((e) => !rivers.contains(e)),
-      ]..sort((a, b) => a.vTop.compareTo(b.vTop));
+      final flow = [...rivers, ...topLevel.where((e) => !rivers.contains(e))]
+        ..sort((a, b) => a.vTop.compareTo(b.vTop));
 
       if (flow.isNotEmpty) {
         final firstTop = flow.first.vTop;
@@ -4479,40 +4536,33 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             width: 1,
             height: firstTop - 6,
             child: CustomPaint(
-              painter: _VerticalDashedPainter(
-                color: _Zal.muted.withOpacity(.35),
-              ),
-            ),
+                painter:
+                _VerticalDashedPainter(color: _Zal.muted.withOpacity(.35))),
           ));
           fixed.add(Positioned(
             left: centerX - 3,
             top: 0,
             child: Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: _Zal.yellow,
-                shape: BoxShape.circle,
-              ),
-            ),
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                    color: _Zal.yellow, shape: BoxShape.circle)),
           ));
           final mornMin = flow.first.start - dayStart;
           if (mornMin >= 45) {
             fixed.add(Positioned(
               left: normalLeft,
               top: firstTop / 2 - 8,
-              child: Text(
-                'Утро · ${_fmtDur(mornMin)}',
-                style: GoogleFonts.inter(
-                  color: _Zal.muted,
-                  fontSize: 10,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              child: Text('Утро · ${_fmtDur(mornMin)}',
+                  style: GoogleFonts.inter(
+                      color: _Zal.muted,
+                      fontSize: 10,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w500)),
             ));
           }
         }
+
         final lastBottom = flow.last.vTop + flow.last.vH;
         final tailEnd = y(dayEnd);
         if (tailEnd - lastBottom > 8) {
@@ -4522,37 +4572,29 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             width: 1,
             height: tailEnd - lastBottom - 6,
             child: CustomPaint(
-              painter: _VerticalDashedPainter(
-                color: _Zal.muted.withOpacity(.35),
-              ),
-            ),
+                painter:
+                _VerticalDashedPainter(color: _Zal.muted.withOpacity(.35))),
           ));
           fixed.add(Positioned(
             left: centerX - 3,
             top: tailEnd - 6,
             child: Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: _Zal.blue,
-                shape: BoxShape.circle,
-              ),
-            ),
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                    color: _Zal.blue, shape: BoxShape.circle)),
           ));
           final eveMin = dayEnd - flow.last.end;
           if (eveMin >= 45) {
             fixed.add(Positioned(
               left: normalLeft,
               top: (lastBottom + tailEnd) / 2 - 8,
-              child: Text(
-                'Вечер · ${_fmtDur(eveMin)}',
-                style: GoogleFonts.inter(
-                  color: _Zal.muted,
-                  fontSize: 10,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              child: Text('Вечер · ${_fmtDur(eveMin)}',
+                  style: GoogleFonts.inter(
+                      color: _Zal.muted,
+                      fontSize: 10,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w500)),
             ));
           }
         }
@@ -4570,10 +4612,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           width: 1,
           height: gh - 6,
           child: CustomPaint(
-            painter: _VerticalDashedPainter(
-              color: _Zal.muted.withOpacity(.35),
-            ),
-          ),
+              painter:
+              _VerticalDashedPainter(color: _Zal.muted.withOpacity(.35))),
         ));
         final gapMin = b.start - a.end;
         if (gapMin >= 45) {
@@ -4585,46 +4625,39 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               width: 22,
               height: 22,
               decoration: BoxDecoration(
-                color: _Zal.paper,
-                shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
-              ),
-              child: const Icon(
-                Icons.free_breakfast_rounded,
-                size: 12,
-                color: _Zal.muted,
-              ),
+                  color: _Zal.paper,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _Zal.line)),
+              child: const Icon(Icons.free_breakfast_rounded,
+                  size: 12, color: _Zal.muted),
             ),
           ));
           fixed.add(Positioned(
             left: normalLeft,
             top: mid - 8,
-            child: Text(
-              'Свободное время · ${_fmtDur(gapMin)}',
-              style: GoogleFonts.inter(
-                color: _Zal.muted,
-                fontSize: 10,
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child: Text('Свободное время · ${_fmtDur(gapMin)}',
+                style: GoogleFonts.inter(
+                    color: _Zal.muted,
+                    fontSize: 10,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w500)),
           ));
         }
       }
 
-      // Почасовая ось: время + крупные шаги (👣) под ним.
+      final hourly = feed.hourlySteps;
       double lastMark = -100;
       for (var m = dayStart; m <= dayEnd; m += 60) {
         final yy = y(m);
         if (yy - lastMark < 32) continue;
-        final blocked = stickerBands.any(
-              (b) => yy + 22 > b.dx && yy - 18 < b.dy,
-        );
+        final blocked =
+        stickerBands.any((b) => yy + 22 > b.dx && yy - 18 < b.dy);
         if (blocked) continue;
         lastMark = yy;
         final hour = (m ~/ 60) % 24;
-        final hs = feed.isTodaySelected ? (hourly[hour] ?? 0) : 0;
-        final estimated = pedo?.isHourCorrected(hour) ?? false;
+        final hs = m >= 1440 ? 0 : (hourly[hour] ?? 0);
+        final estimated =
+            feed.isTodaySelected && (pedo?.isHourCorrected(hour) ?? false);
         axis.add(Positioned(
           left: 0,
           top: yy - 13,
@@ -4636,35 +4669,25 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '${formatDayMinutes(m)}${m >= 1440 ? '⁺¹' : ''}',
-                  textAlign: TextAlign.right,
-                  style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('${formatDayMinutes(m)}${m >= 1440 ? '⁺¹' : ''}',
+                    textAlign: TextAlign.right,
+                    style: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600)),
                 if (hs > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          '👣',
-                          style: TextStyle(fontSize: 13),
-                        ),
+                        const Text('👣', style: TextStyle(fontSize: 13)),
                         const SizedBox(width: 3),
-                        Text(
-                          (estimated ? '~' : '') +
-                              _fmtStepsShort(hs),
-                          style: GoogleFonts.inter(
-                            color: _Zal.sage,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                        Text((estimated ? '~' : '') + _fmtStepsShort(hs),
+                            style: GoogleFonts.inter(
+                                color: _Zal.sage,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
@@ -4691,34 +4714,21 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.ink, width: 2),
-                ),
+                    color: _Zal.paper,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _Zal.ink, width: 2)),
               ),
               Expanded(
-                child: Container(
-                  height: 1,
-                  color: _Zal.ink.withOpacity(.45),
-                ),
-              ),
+                  child: Container(height: 1, color: _Zal.ink.withOpacity(.45))),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _Zal.ink,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  formatDayMinutes(nowMin),
-                  style: GoogleFonts.inter(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
+                    color: _Zal.ink, borderRadius: BorderRadius.circular(10)),
+                child: Text(formatDayMinutes(nowMin),
+                    style: GoogleFonts.inter(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white)),
               ),
             ],
           ),
@@ -4745,10 +4755,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                   child: SizedBox(
                     width: totalW,
                     height: height,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: scroll,
-                    ),
+                    child: Stack(clipBehavior: Clip.none, children: scroll),
                   ),
                 ),
               ),
@@ -4771,12 +4778,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _Zal.canvas.withOpacity(0),
-                          _Zal.canvas,
-                        ],
-                      ),
+                      gradient: LinearGradient(colors: [
+                        _Zal.canvas.withOpacity(0),
+                        _Zal.canvas,
+                      ]),
                     ),
                   ),
                 ),
@@ -4786,31 +4791,23 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                 top: 2,
                 child: IgnorePointer(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: _Zal.forest,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
+                        color: _Zal.forest,
+                        borderRadius: BorderRadius.circular(9)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.swipe_left_rounded,
-                          size: 11,
-                          color: _Zal.lime,
-                        ),
+                        const Icon(Icons.swipe_left_rounded,
+                            size: 11, color: _Zal.lime),
                         const SizedBox(width: 4),
                         Text(
-                          '$maxCols ряда',
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                            '$maxCols ${_plural(maxCols, 'ряд', 'ряда', 'рядов')}',
+                            style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
@@ -4824,109 +4821,101 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   }
 
   // ============================================================
-  // WEEK SELECTOR
+  // НЕДЕЛЯ
   // ============================================================
-  Widget _weekSelector(
-      DayFeedProvider feed,
-      DateTime monday,
-      String todayKey,
-      ) {
-    return _pad(
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(7, (i) {
-          final date = monday.add(Duration(days: i));
-          final key = dayKeyOf(date);
-          final selected = key == feed.selectedDayKey;
-          final isToday = key == todayKey;
-          return GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              feed.selectDate(date);
-            },
-            child: Column(
-              children: [
-                Text(
-                  _weekLabels[i],
+  Widget _weekSelector(DayFeedProvider feed, DateTime monday, String todayKey) {
+    return _pad(Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(7, (i) {
+        final date = monday.add(Duration(days: i));
+        final key = dayKeyOf(date);
+        final selected = key == feed.selectedDayKey;
+        final isToday = key == todayKey;
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            feed.selectDate(date);
+          },
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(_weekLabels[i],
                   style: GoogleFonts.inter(
-                    color: selected ? _Zal.ink : _Zal.muted,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color:
-                    selected ? _Zal.lime : Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: Border.all(
+                      color: selected ? _Zal.ink : _Zal.muted,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .5)),
+              const SizedBox(height: 6),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? _Zal.lime : Colors.transparent,
+                  shape: BoxShape.circle,
+                  border: Border.all(
                       color: isToday && !selected
-                          ? _Zal.sage.withOpacity(0.3)
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Text(
-                    '${date.day}',
+                          ? _Zal.sage.withOpacity(0.35)
+                          : Colors.transparent),
+                  boxShadow: selected
+                      ? [
+                    BoxShadow(
+                        color: _Zal.lime.withOpacity(.45),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3)),
+                  ]
+                      : null,
+                ),
+                child: Text('${date.day}',
                     style: GoogleFonts.manrope(
-                      color: _Zal.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                        color: selected ? _Zal.forest : _Zal.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 4,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: (_weekDots[key] ?? []).take(3).map((c) {
+                    return Container(
+                      width: 3,
+                      height: 3,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration:
+                      BoxDecoration(color: c, shape: BoxShape.circle),
+                    );
+                  }).toList(),
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 4,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: (_weekDots[key] ?? [])
-                        .take(3)
-                        .map((c) {
-                      return Container(
-                        width: 3,
-                        height: 3,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c,
-                          shape: BoxShape.circle,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-      ),
-    );
+              ),
+            ],
+          ),
+        );
+      }),
+    ));
   }
 
-  Widget _zoomBtn(IconData icon, VoidCallback onTap) {
-    return Material(
-      color: _Zal.paper,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(7),
-          child: Icon(icon, size: 14, color: _Zal.muted),
+  Widget _zoomBtn(IconData icon, String hint, VoidCallback onTap) {
+    return Tooltip(
+      message: hint,
+      child: Material(
+        color: _Zal.paper,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Icon(icon, size: 14, color: _Zal.muted),
+          ),
         ),
       ),
     );
   }
 
   // ============================================================
-  // MAIN BUILD
+  // СБОРКА ЭКРАНА
   // ============================================================
   @override
   Widget build(BuildContext context) {
@@ -4937,50 +4926,43 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     } catch (_) {
       pedo = null;
     }
-    final hourly = pedo != null && feed.isTodaySelected
-        ? pedo.correctedHourlySteps
-        : const <int, int>{};
+
     final topInset = MediaQuery.paddingOf(context).top;
-    final monday = feed.selectedDate.subtract(
-      Duration(days: feed.selectedDate.weekday - 1),
-    );
+    final monday =
+    feed.selectedDate.subtract(Duration(days: feed.selectedDate.weekday - 1));
     final mondayKey = dayKeyOf(monday);
-    final dotsSignature = feed.segments
-        .map((s) => '${s.id}:${s.type.name}:${s.effectiveStartMin}:${s.effectiveEndMin}:${s.status.name}')
-        .join('|');
-    if (_dotsMondayKey != mondayKey || _dotsDataSignature != dotsSignature) {
+
+    if (_dotsMondayKey != mondayKey || _dotsRevision != feed.dataRevision) {
       _dotsMondayKey = mondayKey;
-      _dotsDataSignature = dotsSignature;
+      _dotsRevision = feed.dataRevision;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadWeekDots(monday);
+        if (mounted) _loadWeekDots(feed, monday);
       });
     }
+
     final todayKey = dayKeyOf(DateTime.now());
-    final d = feed.selectedDate;
-    final eyebrow = '${_weekdaysFull[d.weekday - 1]}, '
-        '${d.day} ${_monthsGen[d.month - 1]}';
-    final untimed = feed.segments
-        .where((s) => s.effectiveStartMin == null)
-        .toList();
-    // Источники авто-событий должны учитываться до выбора пустого состояния:
-    // иначе еда/тренировки есть, но canvas вообще не строится.
-    var hasDerivedTimed = false;
+    final untimed =
+    feed.segments.where((s) => s.effectiveStartMin == null).toList();
+
+    var pendingSources = false;
     try {
-      final nutrition = context.read<NutritionProvider>();
-      hasDerivedTimed = nutrition
+      final n = context.read<NutritionProvider>();
+      pendingSources = n
           .getMealsForDay(feed.selectedDate)
           .any((m) => (m.templateId ?? '').isNotEmpty);
     } catch (_) {}
     try {
-      final fitness = context.read<FitnessProvider>();
-      if (fitness.getLogsForDate(feed.selectedDate).isNotEmpty) {
-        hasDerivedTimed = true;
-      }
+      final f = context.read<FitnessProvider>();
+      if (f.getLogsForDate(feed.selectedDate).isNotEmpty) pendingSources = true;
     } catch (_) {}
+
     final hasTimed = feed.segments.any((s) => s.effectiveStartMin != null) ||
-        feed.notes.isNotEmpty || hasDerivedTimed;
+        feed.notes.isNotEmpty ||
+        pendingSources;
     final hasContent = feed.segments.isNotEmpty ||
-        feed.plan != null || feed.notes.isNotEmpty || hasDerivedTimed;
+        feed.plan != null ||
+        feed.notes.isNotEmpty ||
+        pendingSources;
 
     return Scaffold(
       backgroundColor: _Zal.canvas,
@@ -4991,9 +4973,8 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           backgroundColor: _Zal.forest,
           foregroundColor: Colors.white,
           elevation: 3,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(19),
-          ),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(19)),
           child: const Icon(Icons.add_rounded, size: 27),
         ),
       ),
@@ -5005,343 +4986,192 @@ class _DayFeedScreenState extends State<DayFeedScreen>
             child: ListView(
               controller: _scroll,
               physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              padding: EdgeInsets.fromLTRB(0, topInset + 17, 0, 132),
+                  parent: AlwaysScrollableScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 132),
               children: [
-                _pad(
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Сутки',
-                              style: GoogleFonts.manrope(
-                                color: _Zal.ink,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
-                              ),
-                            ),
-                            Text(
-                              eyebrow,
-                              style: GoogleFonts.inter(
-                                color: _Zal.muted,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(
-                          children: [
-                            _quickIcon(
-                              icon: Icons.lightbulb_outline_rounded,
-                              accent: _Zal.yellow,
-                              tooltip: 'Советы',
-                              size: 46,
-                              onTap: () => _tipsSheet(feed),
-                            ),
-                            const SizedBox(width: 10),
-                            _quickIcon(
-                              icon: Icons.construction_rounded,
-                              accent: _Zal.sage,
-                              tooltip: 'Инструменты',
-                              size: 46,
-                              onTap: () =>
-                                  _quickSheet(feed, tools: true),
-                            ),
-                            const SizedBox(width: 10),
-                            _quickIcon(
-                              icon: Icons.widgets_rounded,
-                              accent: _Zal.blue,
-                              tooltip: 'Модули дня',
-                              size: 46,
-                              onTap: () =>
-                                  _quickSheet(feed, tools: false),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                _topZone(
+                  feed: feed,
+                  topInset: topInset,
+                  monday: monday,
+                  todayKey: todayKey,
                 ),
-                const SizedBox(height: 24),
-                _weekSelector(feed, monday, todayKey),
-                const SizedBox(height: 24),
+                const SizedBox(height: 14),
                 if (hasContent) _TimeAnalyticsCard(feed: feed),
                 if (hasContent) const SizedBox(height: 20),
                 if (hasContent) _pad(_HeroCards(feed: feed)),
                 if (hasContent) const SizedBox(height: 20),
                 if (feed.workProfile == null)
-                  _pad(
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Material(
-                        color: _Zal.sageSoft,
+                  _pad(Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Material(
+                      color: _Zal.sageSoft,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => showWorkProfileSheet(
-                            context,
-                            feed,
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.all(13),
-                            decoration: BoxDecoration(
-                              borderRadius:
-                              BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _Zal.sage.withOpacity(.2),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.work_outline_rounded,
-                                  color: _Zal.sage,
-                                  size: 19,
-                                ),
-                                const SizedBox(width: 11),
-                                Expanded(
-                                  child: Text(
+                        onTap: () => showWorkProfileSheet(context, feed),
+                        child: Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border:
+                              Border.all(color: _Zal.sage.withOpacity(.2))),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.work_outline_rounded,
+                                  color: _Zal.sage, size: 19),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Text(
                                     'Настрой профиль работы — '
-                                        'MET для точной энергии дня',
+                                        'энергия дня будет считаться точнее',
                                     style: GoogleFonts.inter(
-                                      color: _Zal.ink,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: _Zal.sage,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
+                                        color: _Zal.ink,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.35)),
+                              ),
+                              const Icon(Icons.chevron_right_rounded,
+                                  color: _Zal.sage, size: 18),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-                _pad(
-                  Row(
-                    children: [
-                      Text(
-                        'Timeline',
+                  )),
+                _pad(Row(
+                  children: [
+                    Text('Timeline',
                         style: GoogleFonts.manrope(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: _Zal.ink,
-                        ),
-                      ),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: _Zal.ink)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Container(height: 1, color: _Zal.line)),
+                    if (feed.segments.isNotEmpty) ...[
                       const SizedBox(width: 10),
-                      Expanded(
-                        child: Container(
-                          height: 1,
-                          color: _Zal.line,
-                        ),
-                      ),
-                      if (feed.segments.isNotEmpty) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
                             color: _Zal.sageSoft,
-                            borderRadius:
-                            BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'по плану '
-                                '${(feed.adherence * 100).round()}%',
+                            borderRadius: BorderRadius.circular(8)),
+                        child: Text('по плану ${(feed.adherence * 100).round()}%',
                             style: GoogleFonts.inter(
-                              color: _Zal.sage,
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 8),
-                      _zoomBtn(
-                        Icons.remove_rounded,
-                            () => _setScale(_scale - .25),
-                      ),
-                      const SizedBox(width: 6),
-                      _zoomBtn(
-                        Icons.add_rounded,
-                            () => _setScale(_scale + .25),
+                                color: _Zal.sage,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800)),
                       ),
                     ],
-                  ),
-                ),
+                    const SizedBox(width: 8),
+                    _zoomBtn(Icons.remove_rounded, 'Мельче',
+                            () => _setScale(_scale - .25)),
+                    const SizedBox(width: 6),
+                    _zoomBtn(Icons.add_rounded, 'Крупнее',
+                            () => _setScale(_scale + .25)),
+                  ],
+                )),
                 const SizedBox(height: 12),
                 _pad(_anchorRow(feed, isWake: true)),
                 const SizedBox(height: 7),
                 if (!hasTimed)
-                  _pad(
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                      ),
-                      child: Material(
-                        color: _Zal.paper,
+                  _pad(Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Material(
+                      color: _Zal.paper,
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () =>
-                              showSegmentSheet(context, feed),
-                          child: CustomPaint(
-                            painter: _DashedBorderPainter(
-                              color: _Zal.sage.withOpacity(.55),
-                              radius: 18,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(17),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.add_circle_outline_rounded,
-                                    color: _Zal.sage,
-                                    size: 19,
-                                  ),
-                                  const SizedBox(width: 11),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'День ещё не написан',
+                        onTap: () => showSegmentSheet(context, feed),
+                        child: CustomPaint(
+                          painter: _DashedBorderPainter(
+                              color: _Zal.sage.withOpacity(.55), radius: 18),
+                          child: Padding(
+                            padding: const EdgeInsets.all(17),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.add_circle_outline_rounded,
+                                    color: _Zal.sage, size: 19),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      Text('День ещё не написан',
                                           style: GoogleFonts.inter(
-                                            color: _Zal.ink,
-                                            fontSize: 12.5,
-                                            fontWeight:
-                                            FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          'Еда и тренировки '
-                                              'подтянутся сами. '
+                                              color: _Zal.ink,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800)),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                          'Еда и тренировки подтянутся сами. '
                                               'Добавь работу и дорогу.',
                                           style: GoogleFonts.inter(
-                                            color: _Zal.muted,
-                                            fontSize: 10,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 4,
-                      right: 16,
-                    ),
-                    child: _timelineCanvas(feed, pedo, hourly),
-                  ),
-                if (hasTimed) ...[
-                  const SizedBox(height: 12),
-                  _dayCloseBand(feed, pedo, hourly),
-                ],
-                if (!hasTimed)
-                  _pad(_anchorRow(feed, isWake: false)),
-                if (untimed.isNotEmpty) ...[
-                  const SizedBox(height: 17),
-                  _pad(
-                    Text(
-                      'БЕЗ ВРЕМЕНИ · ${untimed.length}',
-                      style: _labelStyle(
-                        color: _Zal.muted,
-                        size: 9,
-                        spacing: 1.4,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _pad(
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: untimed.map((s) {
-                        return GestureDetector(
-                          onTap: () => showSegmentSheet(
-                            context,
-                            feed,
-                            segment: s,
-                          ),
-                          child: Container(
-                            padding:
-                            const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _Zal.paper,
-                              borderRadius:
-                              BorderRadius.circular(14),
-                              border:
-                              Border.all(color: _Zal.line),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  s.type.emoji,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  s.title ?? s.type.displayName,
-                                  style: GoogleFonts.inter(
-                                    color: _Zal.ink,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                              color: _Zal.muted,
+                                              fontSize: 10,
+                                              height: 1.4)),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        );
-                      }).toList(),
+                        ),
+                      ),
                     ),
+                  ))
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, right: 16),
+                    child: _timelineCanvas(feed, pedo),
                   ),
+                if (hasTimed) ...[
+                  const SizedBox(height: 12),
+                  _dayCloseBand(feed, pedo),
+                ],
+                if (!hasTimed) _pad(_anchorRow(feed, isWake: false)),
+                if (untimed.isNotEmpty) ...[
+                  const SizedBox(height: 17),
+                  _pad(Text('БЕЗ ВРЕМЕНИ · ${untimed.length}',
+                      style: _labelStyle(
+                          color: _Zal.muted, size: 9, spacing: 1.4))),
+                  const SizedBox(height: 10),
+                  _pad(Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: untimed.map((s) {
+                      return GestureDetector(
+                        onTap: () =>
+                            showSegmentSheet(context, feed, segment: s),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                              color: _Zal.paper,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _Zal.line)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(s.type.emoji,
+                                  style: const TextStyle(fontSize: 14)),
+                              const SizedBox(width: 8),
+                              Text(s.title ?? s.type.displayName,
+                                  style: GoogleFonts.inter(
+                                      color: _Zal.ink,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  )),
                 ],
               ],
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _stickyBar(feed),
-          ),
+          Positioned(top: 0, left: 0, right: 0, child: _stickyBar(feed)),
         ],
       ),
     );
@@ -5349,19 +5179,298 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 }
 
 // ============================================================
-// DONUT PAINTER + LEADERS
+// ШТОРКА НАСТРОЕК
+// ============================================================
+class _SettingsSheet extends StatelessWidget {
+  final String profileName;
+  final String backgroundName;
+  final bool hasBackground;
+
+  const _SettingsSheet({
+    required this.profileName,
+    required this.backgroundName,
+    required this.hasBackground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _Zal.canvas,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(19, 10, 19, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: _SheetHandle()),
+              const SizedBox(height: 18),
+              Text('Меню',
+                  style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text('Профиль, фон шапки и онбординг',
+                  style:
+                  GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
+              const SizedBox(height: 20),
+              _action(
+                Icons.person_rounded,
+                'Профиль',
+                profileName,
+                    () => Navigator.pop(context, 'profile'),
+              ),
+              const SizedBox(height: 9),
+              _action(
+                Icons.landscape_rounded,
+                'Фон шапки',
+                backgroundName,
+                    () => Navigator.pop(context, 'background'),
+              ),
+              if (hasBackground) ...[
+                const SizedBox(height: 9),
+                _action(
+                  Icons.hide_image_rounded,
+                  'Убрать фон',
+                  'Оставить канву без картинки',
+                      () => Navigator.pop(context, 'clear_background'),
+                  destructive: true,
+                ),
+              ],
+              const SizedBox(height: 9),
+              _action(
+                Icons.replay_rounded,
+                'Пройти настройку заново',
+                'Изменить профиль, ритм и график',
+                    () => Navigator.pop(context, 'redo_onboarding'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _action(
+      IconData icon,
+      String title,
+      String subtitle,
+      VoidCallback onTap, {
+        bool destructive = false,
+      }) {
+    final accent = destructive ? _Zal.rose : _Zal.sage;
+    return Material(
+      color: _Zal.paper,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                    color: accent.withOpacity(.12),
+                    borderRadius: BorderRadius.circular(13)),
+                child: Icon(icon, color: accent, size: 19),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: GoogleFonts.inter(
+                            color: _Zal.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                            color: _Zal.muted, fontSize: 10)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded,
+                  color: _Zal.muted, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 4,
+    decoration: BoxDecoration(
+        color: _Zal.line, borderRadius: BorderRadius.circular(5)),
+  );
+}
+
+// ============================================================
+// ПИКЕР ФОНА
+// ============================================================
+class _BackgroundPickerSheet extends StatelessWidget {
+  final String? selected;
+  final List<String> backgrounds;
+  final List<String> labels;
+
+  const _BackgroundPickerSheet({
+    required this.selected,
+    required this.backgrounds,
+    required this.labels,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.sizeOf(context).height * 0.84,
+      decoration: const BoxDecoration(
+        color: _Zal.canvas,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(19, 10, 19, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: _SheetHandle()),
+              const SizedBox(height: 16),
+              Text('Фон шапки',
+                  style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text('${backgrounds.length} сюжетов · забеление с середины вниз',
+                  style:
+                  GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5)),
+              const SizedBox(height: 15),
+              Expanded(
+                child: GridView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 18),
+                  gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 9,
+                    crossAxisSpacing: 9,
+                    childAspectRatio: 0.9,
+                  ),
+                  itemCount: backgrounds.length,
+                  itemBuilder: (context, index) {
+                    final path = backgrounds[index];
+                    final isSelected = path == selected;
+                    return InkWell(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.pop(context, path);
+                      },
+                      borderRadius: BorderRadius.circular(15),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(15),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              path,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: _Zal.forest),
+                            ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Color(0xB9000000),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 8,
+                              right: 6,
+                              bottom: 8,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(labels[index],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800)),
+                                  ),
+                                  if (isSelected)
+                                    const Icon(Icons.check_circle_rounded,
+                                        color: _Zal.lime, size: 15),
+                                ],
+                              ),
+                            ),
+                            if (isSelected)
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                        color: _Zal.lime, width: 3),
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// ПОНЧИК + ВЫНОСКИ
 // ============================================================
 class _DonutPainter extends CustomPainter {
   final List<_DonutArc> arcs;
   final double progress;
   final double ringW;
   final _TimeCat? selected;
+  final bool overlap;
 
   _DonutPainter({
     required this.arcs,
     required this.progress,
     required this.ringW,
     required this.selected,
+    this.overlap = false,
   });
 
   @override
@@ -5369,6 +5478,7 @@ class _DonutPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final outerR = size.width / 2 - 2;
     final midR = outerR - ringW / 2;
+    if (midR <= 0) return;
     final rect = Rect.fromCircle(center: c, radius: midR);
 
     canvas.drawArc(
@@ -5384,7 +5494,7 @@ class _DonutPainter extends CustomPainter {
     if (arcs.isEmpty || progress <= 0) return;
 
     final capDeg = (ringW / 2) / midR * 180 / math.pi;
-    final gap = arcs.length > 1 ? capDeg * 2 + 2.0 : 0.0;
+    final gap = arcs.length > 1 ? (overlap ? -4.0 : capDeg * 2 + 2.0) : 0.0;
     final limit = 360 * progress;
 
     for (final a in arcs) {
@@ -5401,7 +5511,7 @@ class _DonutPainter extends CustomPainter {
       if (sweep <= 0) continue;
       final isSel = selected == a.cat;
       final w = isSel ? ringW + 6 : ringW;
-      final alpha = (selected != null && !isSel) ? .38 : 1.0;
+      final alpha = (selected != null && !isSel) ? .34 : 1.0;
       canvas.drawArc(
         rect,
         (start - 90) * math.pi / 180,
@@ -5421,6 +5531,7 @@ class _DonutPainter extends CustomPainter {
       old.progress != progress ||
           old.ringW != ringW ||
           old.selected != selected ||
+          old.overlap != overlap ||
           !identical(old.arcs, arcs);
 }
 
@@ -5454,10 +5565,7 @@ class _DonutLeadersPainter extends CustomPainter {
         cx + math.cos(l.angle) * (l.anchorR + 7),
         cy + math.sin(l.angle) * (l.anchorR + 7),
       );
-      final p3 = Offset(
-        l.right ? edgeR - 5 : edgeL + 5,
-        l.y,
-      );
+      final p3 = Offset(l.right ? edgeR - 5 : edgeL + 5, l.y);
       final path = Path()
         ..moveTo(p1.dx, p1.dy)
         ..lineTo(p2.dx, p2.dy)
@@ -5471,10 +5579,7 @@ class _DonutLeadersPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round,
       );
       canvas.drawCircle(
-        p1,
-        2.3,
-        Paint()..color = l.cat.color.withOpacity(dim ? .30 : 1),
-      );
+          p1, 2.3, Paint()..color = l.cat.color.withOpacity(dim ? .30 : 1));
     }
   }
 
@@ -5489,11 +5594,12 @@ class _DonutLeadersPainter extends CustomPainter {
 }
 
 // ============================================================
-// DASHED HELPERS
+// ПУНКТИРЫ
 // ============================================================
 class _VerticalDashedPainter extends CustomPainter {
   final Color color;
   _VerticalDashedPainter({required this.color});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -5510,8 +5616,7 @@ class _VerticalDashedPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VerticalDashedPainter old) =>
-      color != old.color;
+  bool shouldRepaint(_VerticalDashedPainter old) => color != old.color;
 }
 
 class _DashedBorderPainter extends CustomPainter {
@@ -5519,12 +5624,14 @@ class _DashedBorderPainter extends CustomPainter {
   final double radius;
   final double dash;
   final double gap;
+
   _DashedBorderPainter({
     required this.color,
     required this.radius,
     this.dash = 6,
     this.gap = 4,
   });
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -5533,28 +5640,25 @@ class _DashedBorderPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final path = Path()
       ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        Radius.circular(radius),
-      ));
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          Radius.circular(radius)));
     for (final metric in path.computeMetrics()) {
-      double distance = 0.0;
+      double distance = 0;
       while (distance < metric.length) {
         final length = math.min(dash, metric.length - distance);
-        canvas.drawPath(
-          metric.extractPath(distance, distance + length),
-          paint,
-        );
+        canvas.drawPath(metric.extractPath(distance, distance + length), paint);
         distance += length + gap;
       }
     }
   }
 
   @override
-  bool shouldRepaint(_DashedBorderPainter old) => true;
+  bool shouldRepaint(_DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
 }
 
 // ============================================================
-// RIVER PROFILE
+// ПРОФИЛЬ РЕКИ
 // ============================================================
 class _RiverProfile {
   final double height;
@@ -5562,12 +5666,7 @@ class _RiverProfile {
   final double neckW;
   final List<Offset> _scoops;
 
-  _RiverProfile._(
-      this.height,
-      this.baseW,
-      this.neckW,
-      this._scoops,
-      );
+  _RiverProfile._(this.height, this.baseW, this.neckW, this._scoops);
 
   factory _RiverProfile.build({
     required double height,
@@ -5606,22 +5705,12 @@ class _RiverProfile {
     final ry0 = math.min(w0 / 2, 14.0);
     final ry1 = math.min(w1 / 2, 14.0);
     final p = Path()..moveTo(0, ry0);
-    p.arcTo(
-      Rect.fromLTWH(0, 0, w0, ry0 * 2),
-      math.pi,
-      math.pi,
-      false,
-    );
+    p.arcTo(Rect.fromLTWH(0, 0, w0, ry0 * 2), math.pi, math.pi, false);
     for (double yy = ry0; yy < height - ry1; yy += 1.5) {
       p.lineTo(rightAt(yy), yy);
     }
     p.lineTo(w1, height - ry1);
-    p.arcTo(
-      Rect.fromLTWH(0, height - ry1 * 2, w1, ry1 * 2),
-      0,
-      math.pi,
-      false,
-    );
+    p.arcTo(Rect.fromLTWH(0, height - ry1 * 2, w1, ry1 * 2), 0, math.pi, false);
     p.close();
     return p;
   }
@@ -5631,6 +5720,7 @@ class _RiverPainter extends CustomPainter {
   final _RiverProfile profile;
   final Color color;
   _RiverPainter(this.profile, this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = profile.buildPath();
@@ -5643,30 +5733,19 @@ class _RiverPainter extends CustomPainter {
       old.color != color || old.profile != profile;
 }
 
-/// Общий путь «сокета» — используется и для клипа, и для рамки.
 Path _scoopPath(Size size, _RiverProfile profile, double top) {
-  double left(double y) => math.max(
-    0.0,
-    profile.rightAt(top + y) - _riverNarrowW,
-  );
+  double left(double y) =>
+      math.max(0.0, profile.rightAt(top + y) - _riverNarrowW);
   final w = size.width;
   final h = size.height;
   final r = math.min(_cardR, h / 2);
   final p = Path()..moveTo(left(0), 0);
   p.lineTo(w - r, 0);
-  p.arcTo(
-    Rect.fromLTWH(w - 2 * r, 0, 2 * r, 2 * r),
-    -math.pi / 2,
-    math.pi / 2,
-    false,
-  );
+  p.arcTo(Rect.fromLTWH(w - 2 * r, 0, 2 * r, 2 * r), -math.pi / 2, math.pi / 2,
+      false);
   p.lineTo(w, h - r);
   p.arcTo(
-    Rect.fromLTWH(w - 2 * r, h - 2 * r, 2 * r, 2 * r),
-    0,
-    math.pi / 2,
-    false,
-  );
+      Rect.fromLTWH(w - 2 * r, h - 2 * r, 2 * r, 2 * r), 0, math.pi / 2, false);
   p.lineTo(left(h), h);
   for (double yy = h; yy > 0; yy -= 1.5) {
     p.lineTo(left(yy), yy);
@@ -5693,6 +5772,7 @@ class _ScoopBorderPainter extends CustomPainter {
   final double top;
   final Color color;
   final double width;
+
   _ScoopBorderPainter({
     required this.profile,
     required this.top,
@@ -5702,9 +5782,8 @@ class _ScoopBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = _scoopPath(size, profile, top);
     canvas.drawPath(
-      path,
+      _scoopPath(size, profile, top),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke

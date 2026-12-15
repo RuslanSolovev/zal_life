@@ -1,5 +1,4 @@
 // features/onboarding/steps/schedule_step.dart
-// Экран · График: пресеты расписания, свой график, часы работы.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,19 +9,7 @@ import '../../day_feed/ui/widgets/day_time_picker.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const lime = Color(0xFFD6E99E);
-  static const sage = Color(0xFF7BA184);
-  static const peach = Color(0xFFC89272);
-  static const yellow = Color(0xFFC9A94E);
-}
+import '../widgets/onboarding_theme.dart';
 
 const _wdLabels = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 
@@ -99,7 +86,7 @@ class ScheduleStep extends StatelessWidget {
                           label: 'НАЧАЛО',
                           value: d.workStartMin,
                           icon: Icons.wb_sunny_rounded,
-                          accent: _Zal.sage,
+                          accent: ZalTokens.sage,
                           reduce: reduce,
                           onTap: () async {
                             HapticFeedback.selectionClick();
@@ -109,7 +96,9 @@ class ScheduleStep extends StatelessWidget {
                               title: 'Начало работы',
                             );
                             if (r != null) {
-                              controller.update((dd) => dd.workStartMin = r);
+                              controller.update(
+                                    (dd) => dd.workStartMin = r,
+                              );
                             }
                           },
                         ),
@@ -120,7 +109,7 @@ class ScheduleStep extends StatelessWidget {
                           label: 'КОНЕЦ',
                           value: d.workEndMin,
                           icon: Icons.nightlight_rounded,
-                          accent: _Zal.peach,
+                          accent: ZalTokens.peach,
                           reduce: reduce,
                           onTap: () async {
                             HapticFeedback.selectionClick();
@@ -130,7 +119,9 @@ class ScheduleStep extends StatelessWidget {
                               title: 'Конец работы',
                             );
                             if (r != null) {
-                              controller.update((dd) => dd.workEndMin = r);
+                              controller.update(
+                                    (dd) => dd.workEndMin = r,
+                              );
                             }
                           },
                         ),
@@ -159,7 +150,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9.5,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.8,
@@ -182,7 +173,7 @@ class _ScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dur = Duration(milliseconds: reduce ? 0 : 200);
+    final dur = Duration(milliseconds: reduce ? 0 : 220);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(16),
@@ -194,11 +185,15 @@ class _ScheduleCard extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           decoration: BoxDecoration(
-            color: selected ? _Zal.sage.withOpacity(.06) : _Zal.paper,
+            color: selected
+                ? ZalTokens.sage.withOpacity(.06)
+                : ZalTokens.paper,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? _Zal.sage.withOpacity(.55) : _Zal.line,
-              width: selected ? 1.3 : 1,
+              color: selected
+                  ? ZalTokens.sage.withOpacity(.55)
+                  : ZalTokens.line,
+              width: selected ? 1.4 : 1,
             ),
           ),
           child: Row(
@@ -210,8 +205,8 @@ class _ScheduleCard extends StatelessWidget {
                     Text(
                       schedule.displayName,
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
-                        fontSize: 13,
+                        color: ZalTokens.ink,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.1,
                       ),
@@ -220,7 +215,7 @@ class _ScheduleCard extends StatelessWidget {
                     Text(
                       schedule.description,
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                         height: 1.35,
                       ),
@@ -234,8 +229,8 @@ class _ScheduleCard extends StatelessWidget {
                 scale: selected ? 1.0 : 0.0,
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  color: _Zal.sage,
-                  size: 18,
+                  color: ZalTokens.sage,
+                  size: 20,
                 ),
               ),
             ],
@@ -269,9 +264,9 @@ class _CustomCard extends StatelessWidget {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         children: [
@@ -282,12 +277,12 @@ class _CustomCard extends StatelessWidget {
                 height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _Zal.peach.withOpacity(.10),
+                  color: ZalTokens.peach.withOpacity(.10),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(
                   Icons.calendar_month_rounded,
-                  color: _Zal.peach,
+                  color: ZalTokens.peach,
                   size: 17,
                 ),
               ),
@@ -299,7 +294,7 @@ class _CustomCard extends StatelessWidget {
                     Text(
                       'Свой график',
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: ZalTokens.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.1,
@@ -309,7 +304,7 @@ class _CustomCard extends StatelessWidget {
                     Text(
                       'выбрать рабочие дни вручную',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                       ),
                     ),
@@ -318,7 +313,7 @@ class _CustomCard extends StatelessWidget {
               ),
               Switch.adaptive(
                 value: active,
-                activeColor: _Zal.peach,
+                activeColor: ZalTokens.peach,
                 onChanged: onToggle,
               ),
             ],
@@ -333,27 +328,28 @@ class _CustomCard extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () => onDayToggle(wd),
                     child: AnimatedContainer(
-                      duration: Duration(milliseconds: reduce ? 0 : 160),
+                      duration: Duration(
+                        milliseconds: reduce ? 0 : 160,
+                      ),
                       curve: Curves.easeOutCubic,
                       margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
                       decoration: BoxDecoration(
-                        color: on
-                            ? _Zal.peach.withOpacity(.10)
-                            : _Zal.canvas,
-                        borderRadius: BorderRadius.circular(10),
+                        color: on ? ZalTokens.ink : ZalTokens.canvas,
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: on
-                              ? _Zal.peach.withOpacity(.45)
-                              : _Zal.line,
-                          width: on ? 1.2 : 1,
+                              ? ZalTokens.ink
+                              : ZalTokens.line,
                         ),
                       ),
                       child: Text(
                         _wdLabels[i],
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
-                          color: on ? _Zal.peach : _Zal.muted,
+                          color: on
+                              ? ZalTokens.peach
+                              : ZalTokens.muted,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                         ),
@@ -390,7 +386,7 @@ class _TimeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _Zal.paper,
+      color: ZalTokens.paper,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -399,7 +395,7 @@ class _TimeCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _Zal.line),
+            border: Border.all(color: ZalTokens.line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +407,7 @@ class _TimeCard extends StatelessWidget {
                   Text(
                     label,
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                       fontSize: 8.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.4,
@@ -428,7 +424,7 @@ class _TimeCard extends StatelessWidget {
                   '${formatDayMinutes(val.round() % 1440)}'
                       '${val.round() >= 1440 ? '⁺¹' : ''}',
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 26,
                     height: 1,
                     fontWeight: FontWeight.w800,
@@ -442,13 +438,13 @@ class _TimeCard extends StatelessWidget {
                   const Icon(
                     Icons.edit_rounded,
                     size: 12,
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'изменить',
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -472,7 +468,7 @@ class _ValidationAlert extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _Zal.yellow.withOpacity(.06),
+        color: ZalTokens.yellow.withOpacity(.06),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -483,7 +479,7 @@ class _ValidationAlert extends StatelessWidget {
             child: Icon(
               Icons.info_outline_rounded,
               size: 15,
-              color: _Zal.yellow,
+              color: ZalTokens.yellow,
             ),
           ),
           const SizedBox(width: 10),
@@ -492,7 +488,7 @@ class _ValidationAlert extends StatelessWidget {
               'Время конца работы раньше начала. '
                   'Проверь часы перед сборкой дня.',
               style: GoogleFonts.inter(
-                color: _Zal.ink,
+                color: ZalTokens.ink,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 height: 1.45,

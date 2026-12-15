@@ -1,27 +1,14 @@
 // features/onboarding/widgets/mini_river_preview.dart
 // Живое превью дня из черновика онбординга: вертикальная «река» событий.
-// Тот же источник сегментов использует финальный шаг и коммит в шаблоны.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../day_feed/models/day_feed_models.dart';
 import '../../nutrition/models/nutrition_models.dart';
 import '../models/onboarding_draft.dart';
+import 'onboarding_theme.dart';
 
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const blue = Color(0xFF7296C6);
-  static const yellow = Color(0xFFC49B42);
-  static const peach = Color(0xFFC98760);
-}
-
+// ── Segment model (без изменений) ──
 enum PreviewKind { wake, commute, work, meal, workout, sleep }
 
 class PreviewSegment {
@@ -40,17 +27,17 @@ class PreviewSegment {
   Color get color {
     switch (kind) {
       case PreviewKind.wake:
-        return _Zal.yellow;
+        return ZalTokens.yellow;
       case PreviewKind.commute:
         return const Color(0xFF8EB8FF);
       case PreviewKind.work:
-        return _Zal.forest;
+        return ZalTokens.forest;
       case PreviewKind.meal:
-        return _Zal.peach;
+        return ZalTokens.peach;
       case PreviewKind.workout:
-        return _Zal.sage;
+        return ZalTokens.sage;
       case PreviewKind.sleep:
-        return _Zal.blue;
+        return ZalTokens.blue;
     }
   }
 
@@ -72,8 +59,7 @@ class PreviewSegment {
   }
 }
 
-/// Собирает день из черновика: структура без контента программ.
-/// Порядок и времена — ровно то, что уедет в шаблоны и якоря.
+/// Собирает день из черновика (без изменений).
 List<PreviewSegment> buildDayPreview(OnboardingDraft d) {
   final out = <PreviewSegment>[
     PreviewSegment(
@@ -148,26 +134,71 @@ List<PreviewSegment> buildDayPreview(OnboardingDraft d) {
   return out;
 }
 
-class MiniRiverPreview extends StatelessWidget {
+// ── Widget ──
+class MiniRiverPreview extends StatefulWidget {
   final OnboardingDraft draft;
 
   /// compact — узкая полоска для шагов ритма, полная — для финала.
   final bool compact;
 
+  /// С анимацией появления (каскад fade+slide). Один раз при открытии.
+  final bool animateIn;
+
   const MiniRiverPreview({
     super.key,
     required this.draft,
     this.compact = false,
+    this.animateIn = false,
   });
+
+  @override
+  State<MiniRiverPreview> createState() => _MiniRiverPreviewState();
+}
+
+class _MiniRiverPreviewState extends State<MiniRiverPreview>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final bool _reduce;
+
+  @override
+  void initState() {
+    super.initState();
+    final features = WidgetsBinding
+        .instance.platformDispatcher.accessibilityFeatures;
+    _reduce = features.disableAnimations;
+
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: Duration(
+        milliseconds: (widget.animateIn && !_reduce) ? 1000 : 0,
+      ),
+    );
+
+    if (widget.animateIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ctrl.forward();
+      });
+    } else {
+      _ctrl.value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   String _time(int min) =>
       '${formatDayMinutes(min)}${min >= 1440 ? '⁺¹' : ''}';
 
-  Widget _row(PreviewSegment s) {
+  Widget _buildRow(PreviewSegment s) {
     final dur = s.end - s.start;
+    final compact = widget.compact;
     final h = compact
         ? 30.0
         : (dur * 0.22).clamp(34.0, 96.0).toDouble();
+
     return Padding(
       padding: EdgeInsets.only(bottom: compact ? 4 : 6),
       child: SizedBox(
@@ -182,7 +213,7 @@ class MiniRiverPreview extends StatelessWidget {
                 child: Text(
                   _time(s.start),
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -224,7 +255,7 @@ class MiniRiverPreview extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
-                          color: _Zal.ink,
+                          color: ZalTokens.ink,
                           fontSize: compact ? 9.5 : 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -234,7 +265,7 @@ class MiniRiverPreview extends StatelessWidget {
                       Text(
                         '${_time(s.start)}–${_time(s.end)}',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                           fontSize: 8.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -249,9 +280,33 @@ class MiniRiverPreview extends StatelessWidget {
     );
   }
 
+  Widget _animatedRow(PreviewSegment s, int index, int total) {
+    final row = _buildRow(s);
+    if (!widget.animateIn) return row;
+
+    final start = total > 1 ? (index / total) * 0.6 : 0.0;
+    final end = (start + 0.35).clamp(0.0, 1.0);
+    final anim = CurvedAnimation(
+      parent: _ctrl,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .15),
+          end: Offset.zero,
+        ).animate(anim),
+        child: row,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final segs = buildDayPreview(draft);
+    final segs = buildDayPreview(widget.draft);
+    final compact = widget.compact;
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
@@ -261,9 +316,9 @@ class MiniRiverPreview extends StatelessWidget {
         compact ? 10 : 16,
       ),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(compact ? 18 : 24),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF344333).withOpacity(.04),
@@ -275,7 +330,8 @@ class MiniRiverPreview extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final s in segs) _row(s),
+          for (var i = 0; i < segs.length; i++)
+            _animatedRow(segs[i], i, segs.length),
         ],
       ),
     );

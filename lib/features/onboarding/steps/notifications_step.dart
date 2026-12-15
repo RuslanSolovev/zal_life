@@ -1,5 +1,4 @@
 // features/onboarding/steps/notifications_step.dart
-// Экран · Ритуалы и режим: будильник и умный отбой.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,19 +7,7 @@ import '../../day_feed/ui/widgets/day_time_picker.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const lime = Color(0xFFD6E99E);
-  static const sage = Color(0xFF7BA184);
-  static const yellow = Color(0xFFC9A94E);
-  static const blue = Color(0xFF8CA6C9);
-}
+import '../widgets/onboarding_theme.dart';
 
 const _weekdayLabels = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 
@@ -41,6 +28,7 @@ class NotificationsStep extends StatelessWidget {
 
     return OnboardingScaffold(
       controller: controller,
+      hideTitle: true,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
@@ -62,7 +50,7 @@ class NotificationsStep extends StatelessWidget {
               Text(
                 'День начинается\nс заботы о себе',
                 style: GoogleFonts.manrope(
-                  color: _Zal.ink,
+                  color: ZalTokens.ink,
                   fontSize: 28,
                   height: 1.08,
                   fontWeight: FontWeight.w800,
@@ -73,7 +61,7 @@ class NotificationsStep extends StatelessWidget {
               Text(
                 'Мягкие напоминания помогут держать ритм без лишнего шума.',
                 style: GoogleFonts.inter(
-                  color: _Zal.muted,
+                  color: ZalTokens.muted,
                   fontSize: 12.5,
                   height: 1.5,
                 ),
@@ -141,7 +129,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9.5,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.8,
@@ -149,6 +137,9 @@ class _SectionLabel extends StatelessWidget {
   );
 }
 
+// ============================================================
+// ALARM CARD
+// ============================================================
 class _AlarmCard extends StatelessWidget {
   final OnboardingDraft draft;
   final bool reduce;
@@ -176,9 +167,9 @@ class _AlarmCard extends StatelessWidget {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,12 +181,12 @@ class _AlarmCard extends StatelessWidget {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _Zal.yellow.withOpacity(.10),
+                  color: ZalTokens.yellow.withOpacity(.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.wb_sunny_rounded,
-                  color: _Zal.yellow,
+                  color: ZalTokens.yellow,
                   size: 18,
                 ),
               ),
@@ -207,7 +198,7 @@ class _AlarmCard extends StatelessWidget {
                     Text(
                       'Подъём',
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: ZalTokens.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.2,
@@ -217,7 +208,7 @@ class _AlarmCard extends StatelessWidget {
                     Text(
                       enabled ? 'Будильник активен' : 'Будильник выключен',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -227,7 +218,7 @@ class _AlarmCard extends StatelessWidget {
               ),
               Switch.adaptive(
                 value: enabled,
-                activeColor: _Zal.yellow,
+                activeColor: ZalTokens.yellow,
                 onChanged: onToggle,
               ),
             ],
@@ -236,7 +227,6 @@ class _AlarmCard extends StatelessWidget {
           _TimeDisplay(
             value: draft.wakeMin,
             label: 'ВРЕМЯ ПОДЪЁМА',
-            color: _Zal.yellow,
             reduce: reduce,
             onTap: () async {
               HapticFeedback.selectionClick();
@@ -255,7 +245,7 @@ class _AlarmCard extends StatelessWidget {
                 child: Text(
                   'ПОВТОРЯТЬ',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
@@ -272,7 +262,7 @@ class _AlarmCard extends StatelessWidget {
                   child: Text(
                     'Рабочие дни',
                     style: GoogleFonts.inter(
-                      color: _Zal.sage,
+                      color: ZalTokens.sage,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -293,26 +283,30 @@ class _AlarmCard extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onWeekdayToggle(weekday),
                     child: AnimatedContainer(
-                      duration: Duration(milliseconds: reduce ? 0 : 160),
-                      height: 38,
+                      duration: Duration(milliseconds: reduce ? 0 : 180),
+                      curve: Curves.easeOutCubic,
+                      height: 40,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected
-                            ? _Zal.yellow.withOpacity(.10)
-                            : _Zal.canvas,
-                        borderRadius: BorderRadius.circular(10),
+                            ? ZalTokens.ink
+                            : ZalTokens.canvas,
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: selected
-                              ? _Zal.yellow.withOpacity(.45)
-                              : _Zal.line,
+                              ? ZalTokens.ink
+                              : ZalTokens.line,
                         ),
                       ),
                       child: Text(
                         _weekdayLabels[index],
                         style: GoogleFonts.inter(
-                          color: selected ? _Zal.yellow : _Zal.muted,
+                          color: selected
+                              ? ZalTokens.yellow
+                              : ZalTokens.muted,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
+                          letterSpacing: .2,
                         ),
                       ),
                     ),
@@ -327,6 +321,9 @@ class _AlarmCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// BEDTIME CARD
+// ============================================================
 class _BedtimeCard extends StatelessWidget {
   final OnboardingDraft draft;
   final int bedtime;
@@ -351,9 +348,9 @@ class _BedtimeCard extends StatelessWidget {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,12 +362,12 @@ class _BedtimeCard extends StatelessWidget {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _Zal.forest.withOpacity(.08),
+                  color: ZalTokens.forest.withOpacity(.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.nights_stay_rounded,
-                  color: _Zal.forest,
+                  color: ZalTokens.forest,
                   size: 17,
                 ),
               ),
@@ -382,7 +379,7 @@ class _BedtimeCard extends StatelessWidget {
                     Text(
                       'Умный отбой',
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: ZalTokens.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.2,
@@ -394,7 +391,7 @@ class _BedtimeCard extends StatelessWidget {
                           ? 'Напомним подготовиться ко сну'
                           : 'Напоминание выключено',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -404,7 +401,7 @@ class _BedtimeCard extends StatelessWidget {
               ),
               Switch.adaptive(
                 value: enabled,
-                activeColor: _Zal.forest,
+                activeColor: ZalTokens.forest,
                 onChanged: onToggle,
               ),
             ],
@@ -414,7 +411,7 @@ class _BedtimeCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
             decoration: BoxDecoration(
-              color: _Zal.canvas,
+              color: ZalTokens.canvas,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -422,7 +419,7 @@ class _BedtimeCard extends StatelessWidget {
                 Text(
                   'ПОРА ЗАВЕРШАТЬ ДЕНЬ',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
@@ -439,7 +436,7 @@ class _BedtimeCard extends StatelessWidget {
                       builder: (_, value, __) => Text(
                         _formatTime(value.round()),
                         style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: ZalTokens.ink,
                           fontSize: 34,
                           height: 1,
                           fontWeight: FontWeight.w800,
@@ -454,13 +451,13 @@ class _BedtimeCard extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: _Zal.forest.withOpacity(.08),
+                        color: ZalTokens.forest.withOpacity(.08),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '$sleepHours ч сна',
                         style: GoogleFonts.inter(
-                          color: _Zal.forest,
+                          color: ZalTokens.forest,
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
                         ),
@@ -480,7 +477,7 @@ class _BedtimeCard extends StatelessWidget {
                 child: Icon(
                   Icons.info_outline_rounded,
                   size: 13,
-                  color: _Zal.muted,
+                  color: ZalTokens.muted,
                 ),
               ),
               const SizedBox(width: 8),
@@ -488,7 +485,7 @@ class _BedtimeCard extends StatelessWidget {
                 child: Text(
                   'Напомним за 30 минут до расчётного времени отбоя.',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 10.5,
                     height: 1.5,
                   ),
@@ -512,21 +509,19 @@ String _formatTime(int minutes) {
 class _TimeDisplay extends StatelessWidget {
   final int value;
   final String label;
-  final Color color;
   final bool reduce;
   final VoidCallback onTap;
 
   const _TimeDisplay({
     required this.value,
     required this.label,
-    required this.color,
     required this.reduce,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) => Material(
-    color: _Zal.canvas,
+    color: ZalTokens.canvas,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -542,7 +537,7 @@ class _TimeDisplay extends StatelessWidget {
                   Text(
                     label,
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                       fontSize: 8.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.4,
@@ -556,7 +551,7 @@ class _TimeDisplay extends StatelessWidget {
                     builder: (_, animated, __) => Text(
                       _formatTime(animated.round()),
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: ZalTokens.ink,
                         fontSize: 32,
                         height: 1,
                         fontWeight: FontWeight.w800,
@@ -569,7 +564,7 @@ class _TimeDisplay extends StatelessWidget {
             ),
             const Icon(
               Icons.edit_rounded,
-              color: _Zal.muted,
+              color: ZalTokens.muted,
               size: 16,
             ),
           ],
@@ -591,7 +586,7 @@ class _PermissionNote extends StatelessWidget {
         child: Icon(
           Icons.shield_outlined,
           size: 13,
-          color: _Zal.muted,
+          color: ZalTokens.muted,
         ),
       ),
       const SizedBox(width: 8),
@@ -601,7 +596,7 @@ class _PermissionNote extends StatelessWidget {
               'только при завершении настройки — когда ты нажмёшь '
               '«Собрать день».',
           style: GoogleFonts.inter(
-            color: _Zal.muted,
+            color: ZalTokens.muted,
             fontSize: 10.5,
             height: 1.5,
           ),

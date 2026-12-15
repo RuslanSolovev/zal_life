@@ -1,5 +1,4 @@
 // features/onboarding/steps/weight_step.dart
-// Экран · Вес: горизонтальная линейка 0.1 кг + живая BMI-карточка.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,20 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../widgets/onboarding_theme.dart';
 import '../widgets/ruler_picker.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const sage = Color(0xFF7BA184);
-  static const blue = Color(0xFF8CA6C9);
-  static const yellow = Color(0xFFC9A94E);
-  static const rose = Color(0xFFD4878A);
-}
 
 class WeightStep extends StatelessWidget {
   final OnboardingController controller;
@@ -28,11 +15,11 @@ class WeightStep extends StatelessWidget {
   const WeightStep({super.key, required this.controller});
 
   Color _bmiColor(double v) {
-    if (v == 0) return _Zal.muted;
-    if (v < 18.5) return _Zal.blue;
-    if (v < 25) return _Zal.sage;
-    if (v < 30) return _Zal.yellow;
-    return _Zal.rose;
+    if (v == 0) return ZalTokens.muted;
+    if (v < 18.5) return ZalTokens.blue;
+    if (v < 25) return ZalTokens.sage;
+    if (v < 30) return ZalTokens.yellow;
+    return ZalTokens.rose;
   }
 
   String _bmiZoneText(double v) {
@@ -82,7 +69,7 @@ class WeightStep extends StatelessWidget {
                     buttonStep: 0.5,
                     pixelsPerStep: 6,
                     rulerExtent: 112,
-                    accent: _Zal.forest,
+                    accent: ZalTokens.forest,
                   ),
                   const SizedBox(height: 32),
                   _BmiCard(
@@ -100,7 +87,7 @@ class WeightStep extends StatelessWidget {
                         child: Icon(
                           Icons.info_outline_rounded,
                           size: 13,
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -109,7 +96,7 @@ class WeightStep extends StatelessWidget {
                           'BMI — это ориентир. Норма 18.5–25. Точную '
                               'цель по калориям рассчитаем на следующем шаге.',
                           style: GoogleFonts.inter(
-                            color: _Zal.muted,
+                            color: ZalTokens.muted,
                             fontSize: 10.5,
                             height: 1.5,
                           ),
@@ -135,7 +122,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9.5,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.8,
@@ -165,9 +152,9 @@ class _BmiCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         children: [
@@ -179,8 +166,8 @@ class _BmiCard extends StatelessWidget {
                 duration: Duration(milliseconds: reduce ? 0 : 400),
                 curve: Curves.easeOutCubic,
                 builder: (_, val, __) => Container(
-                  width: 56,
-                  height: 56,
+                  width: 64,
+                  height: 64,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: c.withOpacity(.10),
@@ -190,10 +177,10 @@ class _BmiCard extends StatelessWidget {
                     val == 0 ? '—' : val.toStringAsFixed(1),
                     style: GoogleFonts.manrope(
                       color: c,
-                      fontSize: 17,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                       height: 1,
-                      letterSpacing: -.5,
+                      letterSpacing: -.6,
                     ),
                   ),
                 ),
@@ -206,7 +193,7 @@ class _BmiCard extends StatelessWidget {
                     Text(
                       'ИНДЕКС МАССЫ ТЕЛА',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.4,
@@ -223,8 +210,8 @@ class _BmiCard extends StatelessWidget {
                         bmiZoneText(draft.bmi),
                         key: ValueKey(draft.bmiZone),
                         style: GoogleFonts.manrope(
-                          color: _Zal.ink,
-                          fontSize: 16,
+                          color: ZalTokens.ink,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -.3,
                         ),
@@ -236,7 +223,7 @@ class _BmiCard extends StatelessWidget {
                           ? 'при росте ${draft.heightCm.round()} см'
                           : 'рост не указан',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -281,14 +268,18 @@ class _ZoneScale extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: 10,
-                right: 10,
+                left: 10, right: 10,
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(3),
                     gradient: const LinearGradient(
-                      colors: [_Zal.blue, _Zal.sage, _Zal.yellow, _Zal.rose],
+                      colors: [
+                        ZalTokens.blue,
+                        ZalTokens.sage,
+                        ZalTokens.yellow,
+                        ZalTokens.rose,
+                      ],
                       stops: [0.0, 0.175, 0.5, 0.75],
                     ),
                   ),
@@ -303,7 +294,7 @@ class _ZoneScale extends StatelessWidget {
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: _Zal.paper,
+                    color: ZalTokens.paper,
                     shape: BoxShape.circle,
                     border: Border.all(color: color, width: 2.5),
                   ),
@@ -328,7 +319,7 @@ class _ZoneScale extends StatelessWidget {
   Widget _scaleLabel(String text) => Text(
     text,
     style: GoogleFonts.inter(
-      color: _Zal.muted,
+      color: ZalTokens.muted,
       fontSize: 9,
       fontWeight: FontWeight.w500,
     ),

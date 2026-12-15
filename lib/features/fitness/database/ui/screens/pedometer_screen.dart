@@ -431,7 +431,6 @@ class _PedometerScreenState extends State<PedometerScreen>
   //  BUILD
   // ═════════════════════════════════════════════════════════
   @override
-  @override
   Widget build(BuildContext context) {
     final pedo = context.watch<PedometerProvider>();
     final nutrition = context.watch<NutritionProvider>();
@@ -2289,8 +2288,11 @@ class _PedometerScreenState extends State<PedometerScreen>
 
   Widget _hourly(PedometerProvider pedo) {
     final sortedHours = pedo.hourlySteps.keys.toList()..sort();
-    final maxSteps =
-    sortedHours.map((h) => pedo.hourlySteps[h] ?? 0).reduce(math.max);
+    final maxSteps = sortedHours.isEmpty
+        ? 0
+        : sortedHours
+        .map((h) => pedo.hourlySteps[h] ?? 0)
+        .reduce(math.max);
     int peakHour = -1;
     for (final h in sortedHours) {
       if ((pedo.hourlySteps[h] ?? 0) == maxSteps && maxSteps > 0) {

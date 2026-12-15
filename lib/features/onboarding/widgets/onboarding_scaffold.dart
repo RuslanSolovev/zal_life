@@ -4,17 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../onboarding_controller.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-}
+import 'onboarding_theme.dart';
 
 class OnboardingScaffold extends StatelessWidget {
   final OnboardingController controller;
@@ -22,6 +12,7 @@ class OnboardingScaffold extends StatelessWidget {
   final String? nextLabel;
   final VoidCallback? onNextOverride;
   final bool hideNext;
+  final bool hideTitle;
   final VoidCallback? onExit;
 
   const OnboardingScaffold({
@@ -31,11 +22,11 @@ class OnboardingScaffold extends StatelessWidget {
     this.nextLabel,
     this.onNextOverride,
     this.hideNext = false,
+    this.hideTitle = false,
     this.onExit,
   });
 
-  bool get _canSkip =>
-      controller.step.skippable && !controller.isLast;
+  bool get _canSkip => controller.step.skippable && !controller.isLast;
 
   String get _counter {
     final first = controller.chapterFirstIndex;
@@ -46,16 +37,13 @@ class OnboardingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // viewInsets больше не считаем: Scaffold с resizeToAvoidBottomInset:true
-    // (дефолт) сам сжимает body под клавиатуру. Ручные +viewInsets ниже
-    // давали тройное сжатие и «улетающий» контент.
     final reduce =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final step = controller.step;
+    final accent = chapterColor(controller.chapter);
 
     return Scaffold(
-      backgroundColor: _Zal.canvas,
-      // resizeToAvoidBottomInset: true — по умолчанию, не переопределяем.
+      backgroundColor: ZalTokens.canvas,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -77,14 +65,15 @@ class OnboardingScaffold extends StatelessWidget {
                     },
                   ),
                   const Spacer(),
-                  Text(
-                    _counter,
+                  AnimatedDefaultTextStyle(
+                    duration: Duration(milliseconds: reduce ? 0 : 260),
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: accent,
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.4,
                     ),
+                    child: Text(_counter),
                   ),
                   const Spacer(),
                   if (_canSkip)
@@ -93,14 +82,14 @@ class OnboardingScaffold extends StatelessWidget {
                         HapticFeedback.selectionClick();
                         controller.next(force: true);
                       },
-                      child: const SizedBox(
+                      child: SizedBox(
                         width: 44,
                         height: 44,
                         child: Center(
                           child: Text(
                             'мимо',
-                            style: TextStyle(
-                              color: _Zal.muted,
+                            style: GoogleFonts.inter(
+                              color: ZalTokens.muted,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -115,11 +104,13 @@ class OnboardingScaffold extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // ── ПРОГРЕСС ПО ГЛАВАМ ──
+            // ── ПРОГРЕСС ПО ГЛАВАМ (5 цветных сегментов) ──
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: List.generate(controller.chaptersCount, (i) {
+                  final chapter = OnboardingChapter.values[i];
+                  final c = chapterColor(chapter);
                   final double fill = i < controller.chapterIndex
                       ? 1.0
                       : (i == controller.chapterIndex
@@ -128,7 +119,8 @@ class OnboardingScaffold extends StatelessWidget {
                   return Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(
-                        right: i == controller.chaptersCount - 1 ? 0 : 5,
+                        right:
+                        i == controller.chaptersCount - 1 ? 0 : 5,
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(4),
@@ -136,8 +128,10 @@ class OnboardingScaffold extends StatelessWidget {
                           height: 3,
                           child: Stack(
                             children: [
-                              const Positioned.fill(
-                                child: ColoredBox(color: _Zal.line),
+                              Positioned.fill(
+                                child: ColoredBox(
+                                  color: c.withOpacity(.15),
+                                ),
                               ),
                               AnimatedFractionallySizedBox(
                                 duration: Duration(
@@ -145,9 +139,7 @@ class OnboardingScaffold extends StatelessWidget {
                                 ),
                                 curve: Curves.easeOutCubic,
                                 widthFactor: fill.clamp(0.0, 1.0),
-                                child: const ColoredBox(
-                                  color: _Zal.forest,
-                                ),
+                                child: ColoredBox(color: c),
                               ),
                             ],
                           ),
@@ -160,7 +152,7 @@ class OnboardingScaffold extends StatelessWidget {
             ),
 
             // ── ЗАГОЛОВОК ШАГА ──
-            if (step.title.isNotEmpty) ...[
+            if (!hideTitle && step.title.isNotEmpty) ...[
               const SizedBox(height: 26),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -170,7 +162,7 @@ class OnboardingScaffold extends StatelessWidget {
                     Text(
                       step.title,
                       style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: ZalTokens.ink,
                         fontSize: 30,
                         height: 1.05,
                         fontWeight: FontWeight.w900,
@@ -182,7 +174,7 @@ class OnboardingScaffold extends StatelessWidget {
                       Text(
                         step.subtitle,
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                           fontSize: 13,
                           height: 1.4,
                         ),
@@ -195,10 +187,6 @@ class OnboardingScaffold extends StatelessWidget {
             const SizedBox(height: 10),
 
             // ── КОНТЕНТ ШАГА ──
-            // Flexible + SingleChildScrollView: при клавиатуре Flexible
-            // получает меньше места, scrollview сжимается. Встроенный
-            // механизм EditableText._scheduleShowCaretOnScreen подскроллит
-            // поле ровно настолько, чтобы каретка была видна.
             Flexible(
               child: ListenableBuilder(
                 listenable: controller,
@@ -216,44 +204,19 @@ class OnboardingScaffold extends StatelessWidget {
             ),
 
             // ── CTA ──
-            // Без + viewInsets: кнопка уже над клавиатурой, потому что
-            // Scaffold сжал body до верха клавиатуры.
             if (!hideNext)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: FilledButton(
-                    onPressed: controller.canNext
-                        ? () {
-                      HapticFeedback.lightImpact();
-                      if (onNextOverride != null) {
-                        onNextOverride!();
-                      } else {
-                        controller.next();
-                      }
+                child: _MotionCTA(
+                  label: nextLabel ?? 'Далее',
+                  enabled: controller.canNext,
+                  onTap: () {
+                    if (onNextOverride != null) {
+                      onNextOverride!();
+                    } else {
+                      controller.next();
                     }
-                        : null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _Zal.ink,
-                      disabledBackgroundColor: _Zal.line,
-                      foregroundColor: _Zal.canvas,
-                      disabledForegroundColor: _Zal.muted,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    child: Text(
-                      nextLabel ?? 'Далее',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
+                  },
                 ),
               )
             else
@@ -269,15 +232,85 @@ class OnboardingScaffold extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: _Zal.paper,
-      shape: const CircleBorder(side: BorderSide(color: _Zal.line)),
+      color: ZalTokens.paper,
+      shape: const CircleBorder(
+        side: BorderSide(color: ZalTokens.line),
+      ),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, size: 19, color: _Zal.ink),
+          child: Icon(icon, size: 19, color: ZalTokens.ink),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// MOTION CTA
+// ============================================================
+class _MotionCTA extends StatefulWidget {
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _MotionCTA({
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  State<_MotionCTA> createState() => _MotionCTAState();
+}
+
+class _MotionCTAState extends State<_MotionCTA> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.enabled ? ZalTokens.ink : ZalTokens.line;
+    final fg = widget.enabled ? ZalTokens.canvas : ZalTokens.muted;
+
+    return GestureDetector(
+      onTapDown: widget.enabled
+          ? (_) => setState(() => _pressed = true)
+          : null,
+      onTapUp: widget.enabled
+          ? (_) => setState(() => _pressed = false)
+          : null,
+      onTapCancel:
+      widget.enabled ? () => setState(() => _pressed = false) : null,
+      onTap: widget.enabled
+          ? () {
+        HapticFeedback.lightImpact();
+        widget.onTap();
+      }
+          : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Container(
+          width: double.infinity,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Text(
+            widget.label,
+            style: GoogleFonts.inter(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
         ),
       ),
     );

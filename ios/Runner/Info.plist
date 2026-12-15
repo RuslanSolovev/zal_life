@@ -47,6 +47,10 @@
 		<true/>
 		<!-- ─── ШАГОМЕР: разрешение на движение ─── -->
 		<key>NSMotionUsageDescription</key>
+
+		<key>NSHealthShareUsageDescription</key>
+        <string>Zal Life использует данные о шагах для подсчёта активности, дистанции и прогресса.</string>
+
 		<string>Приложению нужен доступ к сенсору движения для подсчёта шагов.</string>
 		<key>UIBackgroundModes</key>
 		<array>

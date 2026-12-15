@@ -1,5 +1,4 @@
 // features/onboarding/steps/body_basics_step.dart
-// Экран · Пол и возраст: уточняют BMR (Mifflin-St Jeor).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,19 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../widgets/onboarding_theme.dart';
 import '../widgets/ruler_picker.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const sage = Color(0xFF7BA184);
-  static const blue = Color(0xFF8CA6C9);
-  static const peach = Color(0xFFC89272);
-}
 
 class BodyBasicsStep extends StatefulWidget {
   final OnboardingController controller;
@@ -81,7 +69,7 @@ class _BodyBasicsStepState extends State<BodyBasicsStep> {
                           symbol: '♂',
                           title: 'Мужской',
                           sub: '+5 ккал',
-                          accent: _Zal.blue,
+                          accent: ZalTokens.blue,
                           selected: draft.gender == OnboardingGender.male,
                           reduce: reduce,
                           onTap: () => _pickGender(OnboardingGender.male),
@@ -93,7 +81,7 @@ class _BodyBasicsStepState extends State<BodyBasicsStep> {
                           symbol: '♀',
                           title: 'Женский',
                           sub: '−161 ккал',
-                          accent: _Zal.peach,
+                          accent: ZalTokens.peach,
                           selected: draft.gender == OnboardingGender.female,
                           reduce: reduce,
                           onTap: () => _pickGender(OnboardingGender.female),
@@ -117,7 +105,7 @@ class _BodyBasicsStepState extends State<BodyBasicsStep> {
                     buttonStep: 1,
                     pixelsPerStep: 9,
                     rulerExtent: 104,
-                    accent: _Zal.forest,
+                    accent: ZalTokens.forest,
                   ),
                   const SizedBox(height: 28),
                   _BmrCard(draft: draft, reduce: reduce),
@@ -130,7 +118,7 @@ class _BodyBasicsStepState extends State<BodyBasicsStep> {
                         child: Icon(
                           Icons.info_outline_rounded,
                           size: 13,
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -140,7 +128,7 @@ class _BodyBasicsStepState extends State<BodyBasicsStep> {
                               'пропустить — возьмём среднюю поправку. '
                               'Повторный тап по карточке снимает выбор.',
                           style: GoogleFonts.inter(
-                            color: _Zal.muted,
+                            color: ZalTokens.muted,
                             fontSize: 10.5,
                             height: 1.5,
                           ),
@@ -163,19 +151,20 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: GoogleFonts.inter(
-        color: _Zal.muted,
-        fontSize: 9.5,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.8,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: GoogleFonts.inter(
+      color: ZalTokens.muted,
+      fontSize: 9.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.8,
+    ),
+  );
 }
 
+// ============================================================
+// GENDER CARD — крупный символ как герой
+// ============================================================
 class _GenderCard extends StatelessWidget {
   final String symbol;
   final String title;
@@ -197,7 +186,7 @@ class _GenderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dur = Duration(milliseconds: reduce ? 0 : 200);
+    final dur = Duration(milliseconds: reduce ? 0 : 220);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(20),
@@ -209,10 +198,12 @@ class _GenderCard extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
           decoration: BoxDecoration(
-            color: selected ? accent.withOpacity(.06) : _Zal.paper,
+            color: selected ? accent.withOpacity(.06) : ZalTokens.paper,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? accent.withOpacity(.55) : _Zal.line,
+              color: selected
+                  ? accent.withOpacity(.55)
+                  : ZalTokens.line,
               width: selected ? 1.4 : 1,
             ),
           ),
@@ -220,21 +211,25 @@ class _GenderCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
+                  AnimatedContainer(
+                    duration: dur,
+                    curve: Curves.easeOutCubic,
+                    width: 52,
+                    height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: accent.withOpacity(selected ? .16 : .08),
+                      color: accent.withOpacity(selected ? .20 : .10),
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       symbol,
                       style: GoogleFonts.manrope(
                         color: accent,
-                        fontSize: 20,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
+                        height: 1,
                       ),
                     ),
                   ),
@@ -245,7 +240,7 @@ class _GenderCard extends StatelessWidget {
                     scale: selected ? 1 : 0,
                     child: Icon(
                       Icons.check_circle_rounded,
-                      size: 18,
+                      size: 20,
                       color: accent,
                     ),
                   ),
@@ -255,8 +250,8 @@ class _GenderCard extends StatelessWidget {
               Text(
                 title,
                 style: GoogleFonts.manrope(
-                  color: _Zal.ink,
-                  fontSize: 14,
+                  color: ZalTokens.ink,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.2,
                 ),
@@ -265,7 +260,7 @@ class _GenderCard extends StatelessWidget {
               Text(
                 sub,
                 style: GoogleFonts.inter(
-                  color: _Zal.muted,
+                  color: ZalTokens.muted,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -278,6 +273,9 @@ class _GenderCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// BMR CARD
+// ============================================================
 class _BmrCard extends StatelessWidget {
   final OnboardingDraft draft;
   final bool reduce;
@@ -293,22 +291,22 @@ class _BmrCard extends StatelessWidget {
     final Color chipColor;
     if (g == OnboardingGender.male) {
       chipText = '+5 ккал';
-      chipColor = _Zal.blue;
+      chipColor = ZalTokens.blue;
     } else if (g == OnboardingGender.female) {
       chipText = '−161 ккал';
-      chipColor = _Zal.peach;
+      chipColor = ZalTokens.peach;
     } else {
       chipText = 'средняя −78';
-      chipColor = _Zal.muted;
+      chipColor = ZalTokens.muted;
     }
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,7 +316,7 @@ class _BmrCard extends StatelessWidget {
               Text(
                 'БАЗОВЫЙ ОБМЕН',
                 style: GoogleFonts.inter(
-                  color: _Zal.muted,
+                  color: ZalTokens.muted,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.6,
@@ -331,7 +329,7 @@ class _BmrCard extends StatelessWidget {
                   chipText,
                   key: ValueKey(chipText),
                   style: GoogleFonts.inter(
-                    color: g == null ? _Zal.muted : chipColor,
+                    color: g == null ? ZalTokens.muted : chipColor,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .3,
@@ -345,12 +343,12 @@ class _BmrCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Padding(
-                padding: const EdgeInsets.only(bottom: 6, right: 6),
+                padding: const EdgeInsets.only(bottom: 8, right: 6),
                 child: Text(
                   '≈',
                   style: GoogleFonts.manrope(
-                    color: _Zal.muted,
-                    fontSize: 20,
+                    color: ZalTokens.muted,
+                    fontSize: 22,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -362,22 +360,22 @@ class _BmrCard extends StatelessWidget {
                 builder: (_, v, __) => Text(
                   '${v.round()}',
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 38,
+                    color: ZalTokens.ink,
+                    fontSize: 42,
                     fontWeight: FontWeight.w800,
                     height: 1,
-                    letterSpacing: -1.8,
+                    letterSpacing: -2.0,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   'ккал',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 11,
+                    color: ZalTokens.muted,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -388,7 +386,7 @@ class _BmrCard extends StatelessWidget {
           Text(
             'Предварительно · уточнится после роста и веса',
             style: GoogleFonts.inter(
-              color: _Zal.muted,
+              color: ZalTokens.muted,
               fontSize: 10,
               fontWeight: FontWeight.w500,
             ),

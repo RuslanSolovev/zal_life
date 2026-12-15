@@ -1,5 +1,4 @@
 // features/onboarding/steps/commute_step.dart
-// Экран · Дорога: этапы туда/обратно.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,53 +9,29 @@ import '../../day_feed/models/day_feed_models.dart';
 import '../models/onboarding_draft.dart';
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const lime = Color(0xFFD6E99E);
-  static const sage = Color(0xFF7BA184);
-  static const blue = Color(0xFF8CA6C9);
-  static const rose = Color(0xFFD4878A);
-  static const peach = Color(0xFFC89272);
-  static const yellow = Color(0xFFC9A94E);
-  static const violet = Color(0xFF9B8FCB);
-  static const track = Color(0xFFECEEE7);
-}
+import '../widgets/onboarding_theme.dart';
 
 const _modeMeta = <CommuteMode, (String, String, int)>{
-  CommuteMode.walk: ('🚶', 'Пешком', 15),
-  CommuteMode.bus: ('🚌', 'Автобус', 20),
+  CommuteMode.walk:  ('🚶', 'Пешком', 15),
+  CommuteMode.bus:   ('🚌', 'Автобус', 20),
   CommuteMode.metro: ('🚇', 'Метро', 15),
   CommuteMode.train: ('🚆', 'Электричка', 30),
-  CommuteMode.car: ('🚗', 'Авто', 20),
-  CommuteMode.bike: ('🚴', 'Велосипед', 15),
-  CommuteMode.taxi: ('🚕', 'Такси', 15),
+  CommuteMode.car:   ('🚗', 'Авто', 20),
+  CommuteMode.bike:  ('🚴', 'Велосипед', 15),
+  CommuteMode.taxi:  ('🚕', 'Такси', 15),
   CommuteMode.other: ('🚏', 'Другое', 10),
 };
 
 Color _modeColor(CommuteMode m) {
   switch (m) {
-    case CommuteMode.walk:
-      return _Zal.sage;
-    case CommuteMode.bus:
-      return _Zal.blue;
-    case CommuteMode.metro:
-      return _Zal.violet;
-    case CommuteMode.train:
-      return _Zal.peach;
-    case CommuteMode.car:
-      return _Zal.rose;
-    case CommuteMode.bike:
-      return _Zal.forest;
-    case CommuteMode.taxi:
-      return _Zal.yellow;
-    case CommuteMode.other:
-      return _Zal.muted;
+    case CommuteMode.walk:  return ZalTokens.sage;
+    case CommuteMode.bus:   return ZalTokens.blue;
+    case CommuteMode.metro: return ZalTokens.violet;
+    case CommuteMode.train: return ZalTokens.peach;
+    case CommuteMode.car:   return ZalTokens.rose;
+    case CommuteMode.bike:  return ZalTokens.forest;
+    case CommuteMode.taxi:  return ZalTokens.yellow;
+    case CommuteMode.other: return ZalTokens.muted;
   }
 }
 
@@ -111,7 +86,7 @@ class CommuteStep extends StatelessWidget {
                         child: Icon(
                           Icons.info_outline_rounded,
                           size: 13,
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -120,7 +95,7 @@ class CommuteStep extends StatelessWidget {
                           'Этапы попадут в шаблон рабочего дня. Порядок '
                               'меняется перетаскиванием за ≡.',
                           style: GoogleFonts.inter(
-                            color: _Zal.muted,
+                            color: ZalTokens.muted,
                             fontSize: 10.5,
                             height: 1.5,
                           ),
@@ -138,6 +113,9 @@ class CommuteStep extends StatelessWidget {
   }
 }
 
+// ============================================================
+// DIRECTION BLOCK
+// ============================================================
 class _DirectionBlock extends StatelessWidget {
   final OnboardingController controller;
   final bool there;
@@ -170,7 +148,7 @@ class _DirectionBlock extends StatelessWidget {
             Text(
               there ? 'Туда' : 'Обратно',
               style: GoogleFonts.manrope(
-                color: _Zal.ink,
+                color: ZalTokens.ink,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.3,
@@ -180,7 +158,7 @@ class _DirectionBlock extends StatelessWidget {
             Text(
               there ? 'дом → офис' : 'офис → дом',
               style: GoogleFonts.inter(
-                color: _Zal.muted,
+                color: ZalTokens.muted,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -193,7 +171,7 @@ class _DirectionBlock extends StatelessWidget {
               builder: (_, v, __) => Text(
                 '${v.round()} мин',
                 style: GoogleFonts.manrope(
-                  color: total > 0 ? _Zal.ink : _Zal.muted,
+                  color: total > 0 ? ZalTokens.ink : ZalTokens.muted,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.2,
@@ -241,6 +219,9 @@ class _DirectionBlock extends StatelessWidget {
   }
 }
 
+// ============================================================
+// ROUTE STRIP
+// ============================================================
 class _RouteStrip extends StatelessWidget {
   final List<CommuteLegDraft> legs;
   final bool there;
@@ -272,13 +253,13 @@ class _RouteStrip extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(15),
                 child: ColoredBox(
-                  color: _Zal.track,
+                  color: ZalTokens.line.withOpacity(.7),
                   child: total == 0
                       ? Center(
                     child: Text(
                       'маршрут пуст',
                       style: GoogleFonts.inter(
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                         fontSize: 9.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -288,7 +269,9 @@ class _RouteStrip extends StatelessWidget {
                     children: [
                       for (var i = 0; i < legs.length; i++) ...[
                         if (i > 0) const SizedBox(width: 2),
-                        _segment(legs[i], barW, total, legs.length, dur),
+                        _segment(
+                          legs[i], barW, total, legs.length, dur,
+                        ),
                       ],
                     ],
                   ),
@@ -303,19 +286,17 @@ class _RouteStrip extends StatelessWidget {
     });
   }
 
-  Widget _node(String emoji) {
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        shape: BoxShape.circle,
-        border: Border.all(color: _Zal.line),
-      ),
-      child: Text(emoji, style: const TextStyle(fontSize: 12)),
-    );
-  }
+  Widget _node(String emoji) => Container(
+    width: 28,
+    height: 28,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: ZalTokens.paper,
+      shape: BoxShape.circle,
+      border: Border.all(color: ZalTokens.line),
+    ),
+    child: Text(emoji, style: const TextStyle(fontSize: 12)),
+  );
 
   Widget _segment(
       CommuteLegDraft leg,
@@ -333,9 +314,7 @@ class _RouteStrip extends StatelessWidget {
       width: w,
       height: 30,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.withOpacity(.16),
-      ),
+      decoration: BoxDecoration(color: c.withOpacity(.18)),
       child: w >= 20
           ? Text(_modeMeta[leg.mode]!.$1, style: const TextStyle(fontSize: 11))
           : null,
@@ -343,6 +322,9 @@ class _RouteStrip extends StatelessWidget {
   }
 }
 
+// ============================================================
+// MODE WRAP
+// ============================================================
 class _ModeWrap extends StatelessWidget {
   final OnboardingController controller;
   final bool there;
@@ -367,7 +349,7 @@ class _ModeWrap extends StatelessWidget {
         final c = _modeColor(mode);
         final count = legs.where((l) => l.mode == mode).length;
         return Material(
-          color: count > 0 ? c.withOpacity(.06) : _Zal.paper,
+          color: count > 0 ? c.withOpacity(.06) : ZalTokens.paper,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -380,13 +362,12 @@ class _ModeWrap extends StatelessWidget {
             },
             child: Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 9,
+                horizontal: 12, vertical: 9,
               ),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: count > 0 ? c.withOpacity(.35) : _Zal.line,
+                  color: count > 0 ? c.withOpacity(.35) : ZalTokens.line,
                 ),
               ),
               child: Row(
@@ -397,7 +378,7 @@ class _ModeWrap extends StatelessWidget {
                   Text(
                     meta.$2,
                     style: GoogleFonts.inter(
-                      color: _Zal.ink,
+                      color: ZalTokens.ink,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -406,17 +387,16 @@ class _ModeWrap extends StatelessWidget {
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
+                        horizontal: 5, vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: _Zal.lime,
+                        color: ZalTokens.lime,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '$count',
                         style: GoogleFonts.inter(
-                          color: _Zal.forest,
+                          color: ZalTokens.forest,
                           fontSize: 8.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -433,6 +413,9 @@ class _ModeWrap extends StatelessWidget {
   }
 }
 
+// ============================================================
+// LEG TILE
+// ============================================================
 class _LegTile extends StatelessWidget {
   final OnboardingController controller;
   final CommuteLegDraft leg;
@@ -463,11 +446,11 @@ class _LegTile extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(4, 10, 8, 10),
       decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _Zal.line),
+        color: ZalTokens.paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Row(
         children: [
@@ -478,19 +461,19 @@ class _LegTile extends StatelessWidget {
               child: Icon(
                 Icons.drag_handle_rounded,
                 size: 18,
-                color: _Zal.muted,
+                color: ZalTokens.muted,
               ),
             ),
           ),
           Container(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: c.withOpacity(.10),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(meta.$1, style: const TextStyle(fontSize: 15)),
+            child: Text(meta.$1, style: const TextStyle(fontSize: 16)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -502,7 +485,7 @@ class _LegTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.1,
@@ -512,7 +495,7 @@ class _LegTile extends StatelessWidget {
                 Text(
                   'Этап ${index + 1}',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 9,
                     fontWeight: FontWeight.w500,
                   ),
@@ -538,7 +521,7 @@ class _LegTile extends StatelessWidget {
                     '${leg.minutes}',
                     key: ValueKey(leg.minutes),
                     style: GoogleFonts.manrope(
-                      color: _Zal.ink,
+                      color: ZalTokens.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
@@ -547,7 +530,7 @@ class _LegTile extends StatelessWidget {
                 Text(
                   'мин',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -574,7 +557,7 @@ class _LegTile extends StatelessWidget {
               child: Icon(
                 Icons.close_rounded,
                 size: 15,
-                color: _Zal.muted,
+                color: ZalTokens.muted,
               ),
             ),
           ),
@@ -594,13 +577,16 @@ class _LegTile extends StatelessWidget {
           width: 28,
           height: 28,
           alignment: Alignment.center,
-          child: Icon(icon, size: 16, color: _Zal.ink),
+          child: Icon(icon, size: 16, color: ZalTokens.ink),
         ),
       ),
     );
   }
 }
 
+// ============================================================
+// EMPTY HINT
+// ============================================================
 class _EmptyHint extends StatelessWidget {
   final bool there;
   const _EmptyHint({required this.there});
@@ -611,16 +597,16 @@ class _EmptyHint extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.add_road_rounded,
             size: 16,
-            color: _Zal.muted,
+            color: ZalTokens.muted,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -629,7 +615,7 @@ class _EmptyHint extends StatelessWidget {
                   ? 'Добавь первый этап — например, прогулку до остановки'
                   : 'Добавь этапы обратного пути',
               style: GoogleFonts.inter(
-                color: _Zal.muted,
+                color: ZalTokens.muted,
                 fontSize: 11,
                 height: 1.4,
               ),
@@ -641,6 +627,9 @@ class _EmptyHint extends StatelessWidget {
   }
 }
 
+// ============================================================
+// SUMMARY
+// ============================================================
 class _Summary extends StatelessWidget {
   final List<CommuteLegDraft> legs;
   final bool reduce;
@@ -656,14 +645,14 @@ class _Summary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _Zal.canvas,
+        color: ZalTokens.canvas,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.route_rounded,
-            color: _Zal.muted,
+            color: ZalTokens.muted,
             size: 15,
           ),
           const SizedBox(width: 10),
@@ -673,7 +662,7 @@ class _Summary extends StatelessWidget {
                   ? 'Этапов пока нет'
                   : '$total мин в пути · пешком ≈ ${walk * 100} шагов',
               style: GoogleFonts.inter(
-                color: _Zal.ink,
+                color: ZalTokens.ink,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
@@ -685,6 +674,9 @@ class _Summary extends StatelessWidget {
   }
 }
 
+// ============================================================
+// MIRROR CARD
+// ============================================================
 class _MirrorCard extends StatelessWidget {
   final OnboardingController controller;
   final bool reduce;
@@ -702,9 +694,9 @@ class _MirrorCard extends StatelessWidget {
       duration: Duration(milliseconds: reduce ? 0 : 220),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: on ? _Zal.paper : _Zal.canvas,
+        color: on ? ZalTokens.paper : ZalTokens.canvas,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: ZalTokens.line),
       ),
       child: Row(
         children: [
@@ -713,12 +705,12 @@ class _MirrorCard extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _Zal.sage.withOpacity(.10),
+              color: ZalTokens.sage.withOpacity(.10),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.swap_horiz_rounded,
-              color: _Zal.sage,
+              color: ZalTokens.sage,
               size: 17,
             ),
           ),
@@ -730,7 +722,7 @@ class _MirrorCard extends StatelessWidget {
                 Text(
                   'Обратно — так же',
                   style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: ZalTokens.ink,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.1,
@@ -738,11 +730,9 @@ class _MirrorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  on
-                      ? 'копирует этапы «туда»'
-                      : 'настроен отдельно',
+                  on ? 'копирует этапы «туда»' : 'настроен отдельно',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 10.5,
                   ),
                 ),
@@ -751,7 +741,7 @@ class _MirrorCard extends StatelessWidget {
           ),
           Switch.adaptive(
             value: on,
-            activeColor: _Zal.sage,
+            activeColor: ZalTokens.sage,
             onChanged: (v) {
               HapticFeedback.selectionClick();
               controller.update((dd) {

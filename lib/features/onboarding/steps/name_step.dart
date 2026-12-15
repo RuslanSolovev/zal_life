@@ -1,7 +1,4 @@
 // features/onboarding/steps/name_step.dart
-// Экран · Имя: крупный ввод, живое приветствие.
-// Клавиатура поднимает только нужное — поле остаётся видимым,
-// остальная композиция не прыгает.
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -11,17 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../onboarding_controller.dart';
 import '../widgets/onboarding_scaffold.dart';
-
-class _Zal {
-  static const canvas = Color(0xFFFAFAF7);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1B211B);
-  static const muted = Color(0xFF909690);
-  static const line = Color(0xFFEBEDE6);
-  static const forest = Color(0xFF2A3B2E);
-  static const lime = Color(0xFFD6E99E);
-  static const sage = Color(0xFF7BA184);
-}
+import '../widgets/onboarding_theme.dart';
 
 class NameStep extends StatelessWidget {
   final OnboardingController controller;
@@ -34,12 +21,6 @@ class NameStep extends StatelessWidget {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final mq = MediaQuery.of(context);
 
-    // Ключевой момент: minHeight считаем от ПОЛНОЙ высоты экрана, а не от
-    // shrunk-viewport. Пока клавиатура скрыта — контент занимает экран
-    // (подсказка прижата к низу на больших экранах). Когда клавиатура
-    // появляется — контент остаётся «высоким», а viewport сжимается,
-    // поэтому SingleChildScrollView может плавно подскроллиться ровно
-    // настолько, чтобы поле и подсказка были над клавиатурой.
     final minContent = math.max(
       0.0,
       mq.size.height - mq.padding.top - mq.padding.bottom - 140,
@@ -47,6 +28,7 @@ class NameStep extends StatelessWidget {
 
     return OnboardingScaffold(
       controller: controller,
+      hideTitle: true,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -73,7 +55,7 @@ class NameStep extends StatelessWidget {
                 Text(
                   'Так приложение будет обращаться к тебе',
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 12,
                     height: 1.45,
                   ),
@@ -89,7 +71,7 @@ class NameStep extends StatelessWidget {
                       child: Icon(
                         Icons.info_outline_rounded,
                         size: 13,
-                        color: _Zal.muted,
+                        color: ZalTokens.muted,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -97,7 +79,7 @@ class NameStep extends StatelessWidget {
                       child: Text(
                         'Имя можно поменять позже в профиле',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: ZalTokens.muted,
                           fontSize: 10.5,
                           height: 1.4,
                         ),
@@ -115,7 +97,7 @@ class NameStep extends StatelessWidget {
 }
 
 // ============================================================
-// ПРИВЕТСТВИЕ
+// ПРИВЕТСТВИЕ — с посимвольным появлением имени
 // ============================================================
 class _Greeting extends StatelessWidget {
   final String name;
@@ -124,7 +106,7 @@ class _Greeting extends StatelessWidget {
   const _Greeting({required this.name, required this.reduce});
 
   TextStyle get _big => GoogleFonts.manrope(
-    color: _Zal.ink,
+    color: ZalTokens.ink,
     fontSize: 34,
     height: 1.05,
     fontWeight: FontWeight.w800,
@@ -171,7 +153,7 @@ class _Greeting extends StatelessWidget {
           Text('Привет,', style: _big),
           const SizedBox(height: 8),
           AnimatedSize(
-            duration: Duration(milliseconds: reduce ? 0 : 180),
+            duration: Duration(milliseconds: reduce ? 0 : 200),
             alignment: Alignment.centerLeft,
             curve: Curves.easeOutCubic,
             child: Container(
@@ -180,14 +162,26 @@ class _Greeting extends StatelessWidget {
                 vertical: 4,
               ),
               decoration: BoxDecoration(
-                color: _Zal.lime,
+                color: ZalTokens.lime,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _big.copyWith(fontSize: 32),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < name.length; i++)
+                      _AnimatedChar(
+                        key: ValueKey(
+                          'c${i}_${name.codeUnitAt(i)}',
+                        ),
+                        char: name[i],
+                        style: _big.copyWith(fontSize: 32),
+                        delayMs: reduce ? 0 : (i * 14).clamp(0, 70),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -197,10 +191,52 @@ class _Greeting extends StatelessWidget {
   }
 }
 
+// ── Один анимированный символ ──
+class _AnimatedChar extends StatefulWidget {
+  final String char;
+  final TextStyle style;
+  final int delayMs;
+
+  const _AnimatedChar({
+    super.key,
+    required this.char,
+    required this.style,
+    required this.delayMs,
+  });
+
+  @override
+  State<_AnimatedChar> createState() => _AnimatedCharState();
+}
+
+class _AnimatedCharState extends State<_AnimatedChar> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      opacity: _visible ? 1 : 0,
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        offset: _visible ? Offset.zero : const Offset(0, 0.18),
+        child: Text(widget.char, style: widget.style),
+      ),
+    );
+  }
+}
+
 // ============================================================
-// ПОЛЕ ИМЕНИ — упрощённое, без ручного управления скроллом.
-// Скролл к полю отдаём встроенному механизму Flutter
-// (EditableText._scheduleShowCaretOnScreen + scrollPadding).
+// ПОЛЕ ИМЕНИ
 // ============================================================
 class _NameField extends StatefulWidget {
   final OnboardingController controller;
@@ -276,7 +312,7 @@ class _NameFieldState extends State<_NameField> {
     final empty = raw.trim().isEmpty;
 
     final borderColor =
-    _focused ? _Zal.ink.withOpacity(.55) : _Zal.line;
+    _focused ? ZalTokens.ink.withOpacity(.55) : ZalTokens.line;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,7 +322,7 @@ class _NameFieldState extends State<_NameField> {
             Text(
               'ИМЯ',
               style: GoogleFonts.inter(
-                color: _Zal.muted,
+                color: ZalTokens.muted,
                 fontSize: 9.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.8,
@@ -299,7 +335,7 @@ class _NameFieldState extends State<_NameField> {
               child: Text(
                 '${raw.characters.length}/30',
                 style: GoogleFonts.inter(
-                  color: _Zal.muted,
+                  color: ZalTokens.muted,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -312,7 +348,7 @@ class _NameFieldState extends State<_NameField> {
           duration: Duration(milliseconds: reduce ? 0 : 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: _Zal.paper,
+            color: ZalTokens.paper,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: borderColor,
@@ -323,9 +359,6 @@ class _NameFieldState extends State<_NameField> {
             controller: _ctrl,
             focusNode: _focus,
             autofocus: false,
-            // Вместо 180 — умеренные 90. Ровно столько, чтобы под полем
-            // (высота ~60) + подсказка под ним (~32) целиком помещались
-            // над клавиатурой. Дальше Flutter сам подскроллит на минимум.
             scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 90),
             maxLength: 30,
             textCapitalization: TextCapitalization.words,
@@ -339,18 +372,18 @@ class _NameFieldState extends State<_NameField> {
             onSubmitted: (_) => _submit(),
             onChanged: (v) => widget.controller.update((d) => d.name = v),
             style: GoogleFonts.manrope(
-              color: _Zal.ink,
+              color: ZalTokens.ink,
               fontSize: 22,
               fontWeight: FontWeight.w700,
               letterSpacing: -.4,
             ),
-            cursorColor: _Zal.forest,
+            cursorColor: ZalTokens.forest,
             cursorWidth: 2,
             cursorRadius: const Radius.circular(2),
             decoration: InputDecoration(
               hintText: 'Твоё имя',
               hintStyle: GoogleFonts.manrope(
-                color: _Zal.muted.withOpacity(.45),
+                color: ZalTokens.muted.withOpacity(.45),
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.4,
@@ -377,7 +410,7 @@ class _NameFieldState extends State<_NameField> {
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 17,
-                      color: _Zal.muted,
+                      color: ZalTokens.muted,
                     ),
                   ),
                 ),
@@ -399,7 +432,7 @@ class _NameFieldState extends State<_NameField> {
                   empty ? 'Как тебя зовут?' : 'Приятно познакомиться',
                   key: ValueKey(empty),
                   style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: ZalTokens.muted,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -435,10 +468,12 @@ class _AvatarPreview extends StatelessWidget {
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: ZalTokens.paper,
         shape: BoxShape.circle,
         border: Border.all(
-          color: hasPhoto ? _Zal.sage.withOpacity(.5) : _Zal.line,
+          color: hasPhoto
+              ? ZalTokens.sage.withOpacity(.5)
+              : ZalTokens.line,
         ),
       ),
       clipBehavior: Clip.antiAlias,
