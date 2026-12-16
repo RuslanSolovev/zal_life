@@ -2,6 +2,7 @@
 // Профиль: полная панель управления + редактирование через onboarding-edit.
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -172,6 +173,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _nameCtrl;
   late String _emoji;
   late String? _imagePath;
+  String? _originalImagePath;
+  bool _pickingImage = false;
 
   bool _saving = false;
   bool _loading = true;
@@ -194,10 +197,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _nameCtrl = TextEditingController(text: widget.initialName);
     _emoji = widget.initialEmoji;
     _imagePath = widget.initialImagePath;
+    _originalImagePath = widget.initialImagePath;
     _nameCtrl.addListener(() {
       if (mounted) setState(() {});
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDraft());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadDraft();
+      _restoreLostImage();
+    });
   }
 
   @override
@@ -242,6 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() {
           _emoji = emoji;
           _imagePath = image;
+          _originalImagePath = image;
         });
       }
     } catch (_) {}
@@ -272,37 +280,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // ImagePicker на Android может потерять Activity во время открытия галереи.
+  // Поэтому отдельно восстанавливаем результат через retrieveLostData().
+  Future<void> _restoreLostImage() async {
+    try {
+      final response = await ImagePicker().retrieveLostData();
+      if (response.isEmpty || !mounted) return;
+      final files = response.files;
+      if (files == null || files.isEmpty) return;
+      await _storePickedImage(files.first);
+    } catch (_) {
+      // Восстановление — дополнительная страховка, не блокируем профиль.
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
+    if (_pickingImage || _saving) return;
+    _pickingImage = true;
     try {
       final picked = await ImagePicker().pickImage(
         source: source,
-        imageQuality: 82,
-        maxWidth: 900,
-        maxHeight: 900,
+        imageQuality: 88,
+        maxWidth: 1200,
+        maxHeight: 1200,
         preferredCameraDevice: CameraDevice.front,
       );
       if (picked == null || !mounted) return;
-
-      final dir = await getApplicationDocumentsDirectory();
-      final folder = Directory('${dir.path}/profile_avatar');
-      if (!await folder.exists()) await folder.create(recursive: true);
-      final name = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final saved = await File(picked.path).copy('${folder.path}/$name');
-
-      final old = _imagePath;
-      if (old != null && old.startsWith(folder.path) && old != saved.path) {
-        try {
-          await File(old).delete();
-        } catch (_) {}
-      }
-
-      setState(() => _imagePath = saved.path);
-      HapticFeedback.selectionClick();
+      await _storePickedImage(picked);
     } catch (_) {
       _snack(source == ImageSource.camera
-          ? 'Не удалось открыть камеру'
-          : 'Не удалось открыть галерею');
+          ? 'Не удалось получить фото с камеры'
+          : 'Не удалось выбрать фото');
+    } finally {
+      _pickingImage = false;
     }
+  }
+
+  Future<void> _storePickedImage(XFile picked) async {
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) throw Exception('Изображение пустое');
+
+    // Проверяем, что файл действительно декодируется до того, как
+    // показывать его в профиле или сохранять путь в настройках.
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    final width = frame.image.width;
+    final height = frame.image.height;
+    frame.image.dispose();
+    codec.dispose();
+    if (width <= 0 || height <= 0) throw Exception('Некорректное изображение');
+
+    final dir = await getApplicationDocumentsDirectory();
+    final folder = Directory('${dir.path}/profile_avatar');
+    if (!await folder.exists()) {
+      await folder.create(recursive: true);
+    }
+
+    // Уникальное имя исключает перезапись/кэширование старого аватара.
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final finalFile = File('${folder.path}/avatar_$stamp.jpg');
+    final tempFile = File('${folder.path}/.avatar_$stamp.tmp');
+    await tempFile.writeAsBytes(bytes, flush: true);
+    if (!await tempFile.exists() || await tempFile.length() != bytes.length) {
+      throw Exception('Не удалось записать фото');
+    }
+    final saved = await tempFile.rename(finalFile.path);
+    if (!await saved.exists() || await saved.length() == 0) {
+      throw Exception('Фото не сохранено');
+    }
+
+    if (!mounted) return;
+    setState(() => _imagePath = saved.path);
+    HapticFeedback.selectionClick();
   }
 
   Future<void> _save() async {
@@ -316,12 +365,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _saving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
+      String? committedImagePath;
+      if (_hasPhoto) {
+        final candidate = File(_imagePath!);
+        if (await candidate.exists() && await candidate.length() > 0) {
+          committedImagePath = candidate.path;
+        } else {
+          throw Exception('Файл аватара не найден');
+        }
+      }
+
       await prefs.setString('profile_name', name);
       await prefs.setString('avatar_emoji', _emoji);
-      if (_hasPhoto) {
-        await prefs.setString('avatar_image_path', _imagePath!);
+      if (committedImagePath != null) {
+        await prefs.setString('avatar_image_path', committedImagePath);
       } else {
         await prefs.remove('avatar_image_path');
+      }
+
+      // Старый аватар удаляем только после успешной записи нового пути.
+      // Если пользователь закрыл экран без сохранения, старый файл остаётся цел.
+      final old = _originalImagePath;
+      if (old != null && old.isNotEmpty && old != committedImagePath) {
+        try {
+          final oldFile = File(old);
+          final dir = await getApplicationDocumentsDirectory();
+          final ownedFolder = '${dir.path}/profile_avatar/';
+          if (old.startsWith(ownedFolder) && await oldFile.exists()) {
+            await oldFile.delete();
+          }
+        } catch (_) {}
       }
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -330,7 +403,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ProfileResult(
           name: name,
           emoji: _emoji,
-          imagePath: _hasPhoto ? _imagePath : null,
+          imagePath: committedImagePath,
         ),
       );
     } catch (_) {

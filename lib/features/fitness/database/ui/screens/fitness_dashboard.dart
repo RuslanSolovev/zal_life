@@ -99,6 +99,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   double _savedWeight = 0;
 
   String _heroBgImage = 'assets/images/nature_hero4.jpg';
+  bool _showAllTargets = false;
 
   static const _heroBackgrounds = [
     'assets/images/nature_hero.jpg',
@@ -122,6 +123,24 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     'assets/images/nature_hero19.jpg',
     'assets/images/nature_hero20.jpg',
     'assets/images/nature_hero21.jpg',
+
+    'assets/images/doroga.jpg',
+    'assets/images/doroga2.jpg',
+    'assets/images/doroga3.jpg',
+    'assets/images/doroga4.jpg',
+    'assets/images/doroga5.jpg',
+    'assets/images/doroga6.jpg',
+    'assets/images/doroga7.jpg',
+    'assets/images/doroga8.jpg',
+    'assets/images/doroga9.jpg',
+    'assets/images/doroga10.jpg',
+    'assets/images/doroga11.jpg',
+    'assets/images/doroga12.jpg',
+    'assets/images/doroga13.jpg',
+    'assets/images/doroga14.jpg',
+    'assets/images/doroga15.jpg',
+    'assets/images/doroga16.jpg',
+    'assets/images/doroga17.jpg',
   ];
 
   static const _heroBgLabels = {
@@ -146,6 +165,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     'assets/images/nature_hero19.jpg': 'Луг',
     'assets/images/nature_hero20.jpg': 'Дюны',
     'assets/images/nature_hero21.jpg': 'Утёс',
+
   };
 
   @override
@@ -269,6 +289,18 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                 child: _buildPowerHero(provider, profile, stats),
               ),
               SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+                  child: Row(
+                    children: [
+                      Expanded(child: _editorialAction(Icons.bolt_rounded, 'БЫСТРЫЙ СТАРТ', () => _quickStartWorkout(provider), true)),
+                      const SizedBox(width: 9),
+                      Expanded(child: _editorialAction(Icons.flag_rounded, 'ЦЕЛИ', () => _openTargets(provider), false)),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
                 child: _appear(0.12, _buildKpiStrip(provider, stats)),
               ),
               if (activeSession != null)
@@ -276,7 +308,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                   child: _appear(
                     0.22,
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                      padding: const EdgeInsets.fromLTRB(0, 18, 0, 0),
                       child: _buildActiveProgramBanner(
                         provider,
                         activeSession,
@@ -297,9 +329,6 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                 ),
               ),
               SliverToBoxAdapter(
-                child: _appear(0.54, _nutritionSection()),
-              ),
-              SliverToBoxAdapter(
                 child: _appear(0.62, _programsSection(provider)),
               ),
               SliverToBoxAdapter(
@@ -310,7 +339,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 40, 18, 132),
+                  padding: const EdgeInsets.fromLTRB(22, 48, 22, 140),
                   child: Center(
                     child: Text(
                       'Маленькие шаги. Большие перемены.',
@@ -491,12 +520,14 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: () => _showEditProfileDialog(provider),
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(34),
+          ),
           child: Stack(
             children: [
               SizedBox(
-                height: 320,
+                height: 348,
                 width: double.infinity,
                 child: _AppImage(
                   path: _heroBgImage,
@@ -535,161 +566,59 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                         letterSpacing: -1.8,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: _Zal.lime,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
                     const Spacer(),
-                    _HeroIconButton(
-                      icon: Icons.monitor_weight_rounded,
-                      onTap: () => _showEditWeightDialog(profile),
-                    ),
-                    const SizedBox(width: 9),
-                    _HeroIconButton(
-                      icon: Icons.wallpaper_rounded,
-                      onTap: _openBackgroundPicker,
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _greeting().toUpperCase(),
-                      style: GoogleFonts.inter(
-                        color: Colors.white.withOpacity(0.76),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.6,
+                    Material(
+                      color: Colors.black.withOpacity(0.28),
+                      borderRadius: BorderRadius.circular(15),
+                      child: PopupMenuButton<String>(
+                        tooltip: 'Настройки фитнеса',
+                        icon: const Icon(
+                          Icons.tune_rounded,
+                          color: Colors.white,
+                          size: 21,
+                        ),
+                        color: _Zal.paper,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: const BorderSide(color: _Zal.line),
+                        ),
+                        onSelected: (value) {
+                          if (value == 'background') _openBackgroundPicker();
+                          if (value == 'profile') _showEditProfileDialog(provider);
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'background',
+                            child: Row(
+                              children: [
+                                Icon(Icons.wallpaper_rounded, color: _Zal.limeDark, size: 19),
+                                SizedBox(width: 10),
+                                Text('Фон шапки', style: TextStyle(color: _Zal.ink)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'profile',
+                            child: Row(
+                              children: [
+                                Icon(Icons.person_outline_rounded, color: _Zal.limeDark, size: 19),
+                                SizedBox(width: 10),
+                                Text('Профиль', style: TextStyle(color: _Zal.ink)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 7),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.16),
-                            ),
-                          ),
-                          child: Text(
-                            _avatarEmoji,
-                            style: const TextStyle(fontSize: 23),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            displayName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
-                              color: Colors.white,
-                              fontSize: 28,
-                              height: 1,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _HeroMeta(
-                          icon: Icons.monitor_weight_outlined,
-                          text: '${weight.toStringAsFixed(1)} кг',
-                        ),
-                        _HeroMeta(
-                          icon: Icons.fitness_center_rounded,
-                          text: '$weekWorkouts/4 неделя',
-                        ),
-                        _HeroMeta(
-                          icon: Icons.local_fire_department_rounded,
-                          text: 'Серия $streak',
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
+
             ],
           ),
         ),
 
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 19, 18, 8),
-          child: Row(
-            children: [
-              metric(
-                '$streak',
-                'Серия',
-                _Zal.peach,
-                onTap: () => _openProgress(provider),
-              ),
-              Container(width: 1, height: 37, color: _Zal.line),
-              metric(
-                '$weekWorkouts/4',
-                'Неделя',
-                _Zal.limeDark,
-                onTap: () => _openWorkoutLog(provider),
-              ),
-              Container(width: 1, height: 37, color: _Zal.line),
-              metric(
-                _formatVolume(volume),
-                'Тоннаж',
-                _Zal.blue,
-                onTap: () => _openProgress(provider),
-              ),
-            ],
-          ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 9, 18, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: _editorialAction(
-                  Icons.bolt_rounded,
-                  'БЫСТРЫЙ СТАРТ',
-                      () => _quickStartWorkout(provider),
-                  true,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: _editorialAction(
-                  Icons.flag_rounded,
-                  'ЦЕЛИ',
-                      () => _openTargets(provider),
-                  false,
-                ),
-              ),
-            ],
-          ),
-        ),
+        const SizedBox(height: 30),
       ],
     );
   }
@@ -770,20 +699,20 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       return Expanded(
         child: _PressCard(
           onTap: onTap,
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.fromLTRB(15, 16, 15, 17),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 27,
-                    height: 27,
+                    width: 31,
+                    height: 31,
                     decoration: BoxDecoration(
                       color: accent.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(icon, color: accent, size: 14),
+                    child: Icon(icon, color: accent, size: 16),
                   ),
                   const Spacer(),
                   const Icon(
@@ -793,14 +722,14 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                   ),
                 ],
               ),
-              const SizedBox(height: 11),
+              const SizedBox(height: 15),
               Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
                   color: _Zal.ink,
-                  fontSize: 20,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.7,
                   height: 1,
@@ -823,7 +752,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
       child: Row(
         children: [
           tile(
@@ -833,7 +762,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
             _Zal.limeDark,
             onTap: () => _openWorkoutLog(provider),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           tile(
             '${stats['totalWorkouts'] ?? 0}',
             'Всего',
@@ -841,7 +770,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
             _Zal.sage,
             onTap: () => _openProgress(provider),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           tile(
             '${provider.activeTargets.length}',
             'Цели',
@@ -849,7 +778,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
             _Zal.peach,
             onTap: () => _openTargets(provider),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           tile(
             '${provider.photos.length}',
             'Фото',
@@ -1090,6 +1019,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       accent: _Zal.peach,
       action: 'Изменить',
       onAction: () => _openTargets(provider),
+      horizontalPadding: 0,
       children: [_buildTargetsPreview(provider)],
     );
   }
@@ -1156,7 +1086,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
 
   Widget _programsSection(FitnessProvider provider) {
     return _SectionBlock(
-      number: '05',
+      number: '04',
       title: 'Программы',
       subtitle: 'Твой тренировочный план',
       accent: _Zal.sage,
@@ -1171,7 +1101,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       Map<String, dynamic> stats,
       ) {
     return _SectionBlock(
-      number: '06',
+      number: '05',
       title: 'Ваш прогресс',
       subtitle: 'Каждый день — шаг вперёд',
       accent: _Zal.blue,
@@ -1230,7 +1160,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     ];
 
     return _SectionBlock(
-      number: '07',
+      number: '06',
       title: 'Больше возможностей',
       subtitle: 'Инструменты для роста',
       accent: _Zal.yellow,
@@ -1250,7 +1180,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
     );
 
     return SizedBox(
-      height: 156,
+      height: 174,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -1261,8 +1191,8 @@ class _FitnessDashboardState extends State<FitnessDashboard>
           final isLocked = !a.isUnlocked;
 
           return Container(
-            width: 148,
-            padding: const EdgeInsets.all(13),
+            width: 164,
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: isLocked
                   ? _Zal.forest2.withOpacity(0.55)
@@ -1342,17 +1272,29 @@ class _FitnessDashboardState extends State<FitnessDashboard>
 
     if (active.isEmpty) return _buildEmptyTarget(provider);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _Zal.line),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0),
       child: Column(
-        children: active.take(2).map((target) {
-          return _buildTargetRow(target, provider);
-        }).toList(),
+        children: [
+          ...active.take(_showAllTargets ? active.length : 3).map(
+                (target) => _buildTargetRow(target, provider),
+          ),
+          if (active.length > 3)
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _showAllTargets = !_showAllTargets),
+                icon: Icon(
+                  _showAllTargets ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  color: _Zal.limeDark,
+                ),
+                label: Text(
+                  _showAllTargets ? 'Свернуть' : 'Показать ещё ${active.length - 3}',
+                  style: GoogleFonts.inter(color: _Zal.limeDark, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1593,7 +1535,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         crossAxisCount: 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        mainAxisExtent: 128,
+        mainAxisExtent: 146,
       ),
       itemCount: items.length,
       itemBuilder: (context, index) => _buildQuickCard(items[index]),
@@ -1606,7 +1548,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         HapticFeedback.lightImpact();
         item.onTap();
       },
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1851,23 +1793,29 @@ class _FitnessDashboardState extends State<FitnessDashboard>
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildProgramsRow(FitnessProvider provider) {
-    return SizedBox(
-      height: 250,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: provider.programs.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 11),
-        itemBuilder: (context, index) {
-          if (index == provider.programs.length) {
-            return _buildAddProgramCard(provider);
-          }
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return Transform.translate(
+      offset: const Offset(-22, 0),
+      child: SizedBox(
+        width: screenWidth,
+        height: 180,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: provider.programs.length + 1,
+          separatorBuilder: (_, __) => const SizedBox(width: 11),
+          itemBuilder: (context, index) {
+            if (index == provider.programs.length) {
+              return _buildAddProgramCard(provider);
+            }
 
-          final p = provider.programs[index];
-          final isActive = provider.activeSession?.programId == p.id;
+            final p = provider.programs[index];
+            final isActive = provider.activeSession?.programId == p.id;
 
-          return _buildProgramCard(p, isActive, provider);
-        },
+            return _buildProgramCard(p, isActive, provider);
+          },
+        ),
       ),
     );
   }
@@ -1887,7 +1835,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
       },
       padding: EdgeInsets.zero,
       child: SizedBox(
-        width: 150,
+        width: (MediaQuery.sizeOf(context).width - 32) / 1.5,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1942,7 +1890,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
         );
       },
       child: Container(
-        width: 220,
+        width: (MediaQuery.sizeOf(context).width - 32) / 1.5,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: _Zal.line),
@@ -1972,15 +1920,15 @@ class _FitnessDashboardState extends State<FitnessDashboard>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 32,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: hasBg
                               ? Colors.white.withOpacity(0.2)
@@ -1990,7 +1938,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                         alignment: Alignment.center,
                         child: Text(
                           p.emoji,
-                          style: const TextStyle(fontSize: 20),
+                          style: const TextStyle(fontSize: 16),
                         ),
                       ),
                       const Spacer(),
@@ -2023,7 +1971,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
                       color: Colors.white,
-                      fontSize: 18,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -.4,
                     ),
@@ -2033,7 +1981,7 @@ class _FitnessDashboardState extends State<FitnessDashboard>
                     '${p.days.length} дней · ${p.sessionDurationMinutes} мин',
                     style: GoogleFonts.inter(
                       color: Colors.white70,
-                      fontSize: 11,
+                      fontSize: 9,
                     ),
                   ),
                 ],
@@ -3200,6 +3148,7 @@ class _SectionBlock extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
   final List<Widget> children;
+  final double horizontalPadding;
 
   const _SectionBlock({
     required this.number,
@@ -3209,6 +3158,7 @@ class _SectionBlock extends StatelessWidget {
     this.action,
     this.onAction,
     required this.children,
+    this.horizontalPadding = 22,
   });
 
   @override
@@ -3217,7 +3167,7 @@ class _SectionBlock extends StatelessWidget {
     final label = action;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 30, 18, 0),
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 38, horizontalPadding, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3226,7 +3176,7 @@ class _SectionBlock extends StatelessWidget {
             children: [
               Container(
                 width: 3,
-                height: 35,
+                height: 42,
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(4),
@@ -3257,8 +3207,8 @@ class _SectionBlock extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.manrope(
                               color: _Zal.ink,
-                              fontSize: 21,
-                              height: 1,
+                              fontSize: 23,
+                              height: 1.05,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -.7,
                             ),
@@ -3317,7 +3267,7 @@ class _SectionBlock extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 21),
           ...children,
         ],
       ),

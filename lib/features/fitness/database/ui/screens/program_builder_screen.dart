@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
@@ -117,6 +118,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   String _goal = 'general';
 
   String? _backgroundImage;
+  String? _avatarImagePath;
+  bool _anatomyShowBack = false;
+  int _focusedExerciseIndex = 0;
   final ImagePicker _imagePicker = ImagePicker();
 
   String? _expandedSection;
@@ -147,13 +151,35 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
     _initControllers();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final provider = context.read<FitnessProvider>();
-      setState(() {
-        _initControllers(provider);
-      });
+      _initControllers(provider);
+      if (_days.isNotEmpty && _days.first.exercises.isNotEmpty) {
+        final first = _days.first.exercises.first;
+        final exercise = provider.exercises.firstWhere(
+              (e) => e.id == first.exerciseId,
+          orElse: () => Exercise(id: '', name: ''),
+        );
+        _anatomyShowBack = _exercisePrefersBack(exercise);
+      }
+      await _loadProfileAvatar();
+      if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _loadProfileAvatar() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final path = prefs.getString('avatar_image_path');
+      if (path == null || path.isEmpty) return;
+      final file = File(path);
+      if (await file.exists() && await file.length() > 0) {
+        _avatarImagePath = path;
+      }
+    } catch (_) {
+      // Аватар необязателен: манекен должен работать и без него.
+    }
   }
 
   ExerciseFormat _resolveFormat(WorkoutExercise we, [FitnessProvider? provider]) {
@@ -967,7 +993,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             final label = _programType == ProgramType.weekly ? dayNames[index % 7] : 'Д${index + 1}';
 
             return GestureDetector(
-              onTap: () => setState(() => _editingDayIndex = index),
+              onTap: () => setState(() { _editingDayIndex = index; _focusedExerciseIndex = 0; _anatomyShowBack = false; }),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: 56, margin: const EdgeInsets.only(right: 8),
@@ -1173,6 +1199,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       final format = exercise.resolveFormat();
       final initialSet = ExerciseSet(setNumber: 1, reps: format == ExerciseFormat.setsReps ? 10 : 0, weight: 0, duration: (format == ExerciseFormat.timedSets || format == ExerciseFormat.freeform) ? 60 : null, roundDuration: format == ExerciseFormat.rounds ? 180 : null, rounds: format == ExerciseFormat.rounds ? 3 : null, holdSeconds: format == ExerciseFormat.hold ? 30 : null, restSeconds: format.usesRest ? FitnessHelpers.getRecommendedRestSeconds(format) : null);
       _days[_editingDayIndex] = day.copyWith(exercises: [...day.exercises, WorkoutExercise(id: 'temp_${DateTime.now().millisecondsSinceEpoch}', exerciseId: exercise.id, order: day.exercises.length, sets: [initialSet], format: format)]);
+      _focusedExerciseIndex = _days[_editingDayIndex].exercises.length - 1;
+      _anatomyShowBack = _exercisePrefersBack(exercise);
       _initControllers(context.read<FitnessProvider>());
     });
   }
@@ -1181,6 +1209,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     setState(() {
       final day = _days[_editingDayIndex];
       _days[_editingDayIndex] = day.copyWith(exercises: day.exercises.where((e) => e.exerciseId != exercise.id).toList());
+      _focusedExerciseIndex = _days[_editingDayIndex].exercises.isEmpty
+          ? 0
+          : _focusedExerciseIndex.clamp(0, _days[_editingDayIndex].exercises.length - 1).toInt();
       _initControllers(context.read<FitnessProvider>());
     });
   }
@@ -1188,6 +1219,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // STEP 2: SETS
   // =====================================================================
+
 
   Widget _buildStep2_Sets() {
     final provider = context.watch<FitnessProvider>();
@@ -1197,51 +1229,479 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       children: [
         _buildDaysRow(),
         if (day.isRestDay || day.exercises.isEmpty)
-          Expanded(child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(day.isRestDay ? 'ДЕНЬ ОТДЫХА' : 'НЕТ УПРАЖНЕНИЙ', style: _T.overline), const SizedBox(height: 8), Text(day.isRestDay ? 'Ничего не нужно' : 'Добавьте упражнения', style: _T.title2)])))
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: _Zal.paper,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _Zal.line),
+                      ),
+                      child: Icon(
+                        day.isRestDay
+                            ? Icons.self_improvement_rounded
+                            : Icons.fitness_center_rounded,
+                        color: _Zal.limeDark,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      day.isRestDay ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ' : 'ПОКА ПУСТО',
+                      style: _T.overline.copyWith(color: _Zal.limeDark),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      day.isRestDay
+                          ? 'Сегодня без нагрузки'
+                          : 'Добавьте упражнения на предыдущем шаге',
+                      textAlign: TextAlign.center,
+                      style: _T.title2,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      day.isRestDay
+                          ? 'Отдых — такая же часть программы.'
+                          : 'После добавления здесь появится настройка подходов.',
+                      textAlign: TextAlign.center,
+                      style: _T.body.copyWith(height: 1.45),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
         else
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 28),
               physics: const BouncingScrollPhysics(),
-              itemCount: day.exercises.length,
-              itemBuilder: (context, exIndex) {
-                final we = day.exercises[exIndex];
-                final exData = provider.exercises.firstWhere((e) => e.id == we.exerciseId, orElse: () => Exercise(id: '', name: '???'));
-                return _buildExerciseConfigCard(exIndex, we, exData, provider);
-              },
+              children: [
+                _buildAnatomyPanel(day, provider),
+                const SizedBox(height: 22),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(3, 0, 3, 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('ПАРАМЕТРЫ ТРЕНИРОВКИ', style: _T.overline.copyWith(color: _Zal.limeDark)),
+                            const SizedBox(height: 4),
+                            Text('Настройка упражнений', style: _T.title2.copyWith(fontSize: 19)),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '${day.exercises.length} ${_exerciseWord(day.exercises.length)}',
+                        style: _T.caption.copyWith(color: _Zal.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                ...day.exercises.asMap().entries.map((entry) {
+                  final exIndex = entry.key;
+                  final we = entry.value;
+                  final exData = provider.exercises.firstWhere(
+                        (e) => e.id == we.exerciseId,
+                    orElse: () => Exercise(id: '', name: 'Упражнение'),
+                  );
+                  return _buildExerciseConfigCard(exIndex, we, exData, provider);
+                }),
+              ],
             ),
           ),
       ],
     );
   }
 
+  String _exerciseWord(int count) {
+    if (count % 10 == 1 && count % 100 != 11) return 'упражнение';
+    if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) {
+      return 'упражнения';
+    }
+    return 'упражнений';
+  }
+
+  Set<int> _macroIndexesForExercise(Exercise? exercise) {
+    if (exercise == null) return <int>{};
+    final result = <int>{};
+    for (final group in exercise.muscleGroups) {
+      final key = group.name.toLowerCase();
+      if (key.contains('fullbody') || key.contains('full_body')) {
+        result.addAll(List<int>.generate(8, (i) => i));
+      } else if (key.contains('chest')) {
+        result.add(0);
+      } else if (key.contains('back') || key.contains('lat') || key.contains('trap') || key.contains('lower')) {
+        result.add(1);
+      } else if (key.contains('shoulder') || key.contains('delt')) {
+        result.add(2);
+      } else if (key.contains('bicep') || key.contains('tricep') || key.contains('arm') || key.contains('forearm')) {
+        result.add(3);
+      } else if (key.contains('ab') || key.contains('oblique') || key.contains('core')) {
+        result.add(4);
+      } else if (key.contains('glute')) {
+        result.add(5);
+      } else if (key.contains('quad') || key.contains('hamstring') || key.contains('thigh')) {
+        result.add(6);
+      } else if (key.contains('calf') || key.contains('calves')) {
+        result.add(7);
+      }
+    }
+    return result;
+  }
+
+  bool _exercisePrefersBack(Exercise? exercise) {
+    if (exercise == null) return false;
+    return exercise.muscleGroups.any((group) {
+      final key = group.name.toLowerCase();
+      return key.contains('back') ||
+          key.contains('lat') ||
+          key.contains('trap') ||
+          key.contains('lower') ||
+          key.contains('glute') ||
+          key.contains('hamstring') ||
+          key.contains('calf');
+    });
+  }
+
+  Widget _buildAnatomyPanel(WorkoutDay day, FitnessProvider provider) {
+    final safeIndex = _focusedExerciseIndex.clamp(0, day.exercises.length - 1).toInt();
+    final selectedWorkoutExercise = day.exercises[safeIndex];
+    final selectedExercise = provider.exercises.firstWhere(
+          (e) => e.id == selectedWorkoutExercise.exerciseId,
+      orElse: () => Exercise(id: '', name: 'Упражнение'),
+    );
+    final activeGroups = _macroIndexesForExercise(selectedExercise);
+    final hasGroups = activeGroups.isNotEmpty;
+
+    const labels = ['Грудь', 'Спина', 'Плечи', 'Руки', 'Пресс', 'Ягодицы', 'Бёдра', 'Икры'];
+    const colors = [
+      Color(0xFFFF766B),
+      Color(0xFF75B8FF),
+      Color(0xFFFFC078),
+      Color(0xFFD89BE8),
+      Color(0xFF79D6B0),
+      Color(0xFFFFA0B4),
+      Color(0xFFB7A2FF),
+      Color(0xFFE6D27D),
+    ];
+    final values = List<double>.generate(8, (i) => activeGroups.contains(i) ? 1.0 : 0.0);
+    final primaryIndex = activeGroups.isEmpty ? -1 : activeGroups.first;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1A251D), Color(0xFF101612), Color(0xFF111713)],
+        ),
+        border: Border.all(color: _Zal.lime.withOpacity(.13)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(.16),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('АНАТОМИЯ УПРАЖНЕНИЯ', style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9)),
+                    const SizedBox(height: 4),
+                    Text('Нагрузка на тело', style: _T.title2.copyWith(fontSize: 19)),
+                  ],
+                ),
+              ),
+              _anatomySideToggle('Спереди', !_anatomyShowBack, () {
+                HapticFeedback.selectionClick();
+                setState(() => _anatomyShowBack = false);
+              }),
+              const SizedBox(width: 5),
+              _anatomySideToggle('Сзади', _anatomyShowBack, () {
+                HapticFeedback.selectionClick();
+                setState(() => _anatomyShowBack = true);
+              }),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            selectedExercise.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _T.caption.copyWith(color: _Zal.ink.withOpacity(.68), fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 286,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Center(
+                    child: SizedBox(
+                      width: 124,
+                      height: 264,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            _anatomyShowBack
+                                ? 'assets/images/zal_anatomy_back.png'
+                                : 'assets/images/zal_anatomy_front.png',
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.high,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(Icons.accessibility_new_rounded, color: _Zal.muted, size: 96),
+                            ),
+                          ),
+                          IgnorePointer(
+                            child: CustomPaint(
+                              painter: _MuscleAnatomyPainter(
+                                values: values,
+                                selectedIndex: primaryIndex,
+                                showBack: _anatomyShowBack,
+                                hasData: hasGroups,
+                              ),
+                            ),
+                          ),
+                          if (!_anatomyShowBack && _avatarImagePath != null && _avatarImagePath!.isNotEmpty)
+                            Positioned(
+                              top: 5,
+                              left: 124 * .5 - 10.5,
+                              child: SizedBox(
+                                width: 21,
+                                height: 25,
+                                child: ClipOval(
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.file(
+                                        File(_avatarImagePath!),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                      ),
+                                      DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          border: Border.all(color: Colors.white.withOpacity(.62), width: .8),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(8, (index) {
+                      final active = activeGroups.contains(index);
+                      final color = colors[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: active ? color.withOpacity(.13) : Colors.white.withOpacity(.025),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: active ? color.withOpacity(.42) : Colors.white.withOpacity(.045)),
+                          ),
+                          child: Row(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                width: 5,
+                                height: active ? 17 : 13,
+                                decoration: BoxDecoration(color: active ? color : Colors.white.withOpacity(.15), borderRadius: BorderRadius.circular(4)),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  labels[index],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _T.caption.copyWith(
+                                    fontSize: 10,
+                                    color: active ? _Zal.ink : _Zal.muted.withOpacity(.72),
+                                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              if (active) Icon(Icons.check_rounded, color: color, size: 13),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.touch_app_rounded, size: 13, color: _Zal.muted.withOpacity(.7)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  hasGroups
+                      ? 'Подсвечены основные мышечные группы упражнения.'
+                      : 'Для этого упражнения группы мышц не указаны.',
+                  style: _T.caption.copyWith(fontSize: 9, color: _Zal.muted.withOpacity(.78)),
+                ),
+              ),
+              if (activeGroups.length > 1)
+                Text('${activeGroups.length} зоны', style: _T.caption.copyWith(fontSize: 9, color: _Zal.limeDark)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _anatomySideToggle(String label, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? _Zal.lime : Colors.white.withOpacity(.055),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          label,
+          style: _T.caption.copyWith(
+            color: active ? _Zal.forest : _Zal.muted,
+            fontSize: 9,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildExerciseConfigCard(int exIndex, WorkoutExercise we, Exercise exData, FitnessProvider provider) {
     final format = _resolveFormat(we, provider);
     final availableFormats = exData.exerciseType.availableFormats;
+    final isFocused = _focusedExerciseIndex == exIndex;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: _Zal.line)),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      margin: const EdgeInsets.only(bottom: 11),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isFocused ? _Zal.limeDark.withOpacity(.42) : _Zal.line.withOpacity(.72),
+          width: isFocused ? 1.2 : .8,
+        ),
+      ),
       child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Colors.transparent, highlightColor: Colors.transparent, colorScheme: ColorScheme.dark(primary: _Zal.limeDark, onSurface: _Zal.ink)),
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          colorScheme: const ColorScheme.dark(primary: _Zal.limeDark, onSurface: _Zal.ink),
+        ),
         child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          leading: _ExerciseThumb(exercise: exData, size: 44, radius: 14),
-          title: Text(exData.name, style: _T.headline),
-          subtitle: Text('${we.sets.length} ПОДХОДОВ · ${format.shortName}', style: _T.caption),
+          onExpansionChanged: (expanded) {
+            if (expanded && _focusedExerciseIndex != exIndex) {
+              setState(() {
+                _focusedExerciseIndex = exIndex;
+                _anatomyShowBack = _exercisePrefersBack(exData);
+              });
+            }
+          },
+          tilePadding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 15),
+          leading: _ExerciseThumb(exercise: exData, size: 52, radius: 16),
+          title: Text(
+            exData.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _T.headline.copyWith(fontSize: 15),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${we.sets.length} ${_setWord(we.sets.length)} · ${format.shortName}',
+              style: _T.caption.copyWith(fontSize: 10),
+            ),
+          ),
           children: [
-            if (availableFormats.length > 1) _buildFormatSelector(exIndex, format, availableFormats),
+            if (availableFormats.length > 1) ...[
+              _buildFormatSelector(exIndex, format, availableFormats),
+              const SizedBox(height: 10),
+            ],
             _buildPresetsRow(exIndex, format),
             const SizedBox(height: 12),
             ...we.sets.asMap().entries.map((e) => _buildSetConfigRow(exIndex, e.key, e.value, format)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: OutlinedButton(onPressed: () => _addSet(exIndex, format), style: OutlinedButton.styleFrom(foregroundColor: _Zal.limeDark, side: const BorderSide(color: _Zal.limeDark), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('+ ДОБАВИТЬ ПОДХОД'))),
+                Expanded(
+                  child: SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _addSet(exIndex, format),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: Text('ПОДХОД', style: _T.caption.copyWith(fontWeight: FontWeight.w800, color: _Zal.limeDark)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _Zal.limeDark,
+                        side: BorderSide(color: _Zal.limeDark.withOpacity(.48)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ),
                 if (we.sets.length > 1) ...[
-                  const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton(onPressed: () => _applyFirstToAll(exIndex), style: OutlinedButton.styleFrom(foregroundColor: _Zal.muted, side: const BorderSide(color: _Zal.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('КОПИРОВАТЬ'))),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _applyFirstToAll(exIndex),
+                        icon: const Icon(Icons.copy_rounded, size: 15),
+                        label: Text('КОПИРОВАТЬ', style: _T.caption.copyWith(fontWeight: FontWeight.w800)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _Zal.muted,
+                          side: const BorderSide(color: _Zal.line),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -1249,6 +1709,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         ),
       ),
     );
+  }
+
+  String _setWord(int count) {
+    if (count % 10 == 1 && count % 100 != 11) return 'подход';
+    if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) return 'подхода';
+    return 'подходов';
   }
 
   Widget _buildFormatSelector(int exIndex, ExerciseFormat current, List<ExerciseFormat> available) {
@@ -1289,21 +1755,49 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
   Widget _buildSetConfigRow(int exIndex, int setIndex, ExerciseSet set, ExerciseFormat format) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: _Zal.forest2, borderRadius: BorderRadius.circular(12), border: Border.all(color: _Zal.line)),
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF19211B),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.white.withOpacity(.045)),
+      ),
       child: Column(
         children: [
           Row(
             children: [
-              Text('ПОДХОД ${setIndex + 1}', style: _T.overline.copyWith(color: _Zal.muted)),
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _Zal.lime.withOpacity(.13),
+                  shape: BoxShape.circle,
+                ),
+                child: Text('${setIndex + 1}', style: _T.number.copyWith(fontSize: 11, color: _Zal.limeDark)),
+              ),
+              const SizedBox(width: 9),
+              Text('ПОДХОД', style: _T.overline.copyWith(color: _Zal.ink.withOpacity(.78), fontSize: 9)),
               const Spacer(),
               if (_days[_editingDayIndex].exercises[exIndex].sets.length > 1)
-                GestureDetector(onTap: () => _removeSet(exIndex, setIndex), child: const Icon(Icons.close_rounded, size: 16, color: _Zal.rose)),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _removeSet(exIndex, setIndex);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(Icons.close_rounded, size: 17, color: _Zal.rose.withOpacity(.85)),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 8),
-          if (format == ExerciseFormat.setsReps) _buildLegacySetsRepsRow(exIndex, setIndex, set) else _buildUniversalMetricRows(exIndex, setIndex, set, format),
+          const SizedBox(height: 10),
+          if (format == ExerciseFormat.setsReps)
+            _buildLegacySetsRepsRow(exIndex, setIndex, set)
+          else
+            _buildUniversalMetricRows(exIndex, setIndex, set, format),
         ],
       ),
     );
@@ -2156,6 +2650,166 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
       ),
     );
   }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+//  АНАТОМИЯ — те же координаты и визуальная система, что в HomeScreen
+// ═══════════════════════════════════════════════════════════════════
+class _MuscleAnatomyPainter extends CustomPainter {
+  final List<double> values;
+  final int selectedIndex;
+  final bool showBack;
+  final bool hasData;
+
+  _MuscleAnatomyPainter({
+    required this.values,
+    required this.selectedIndex,
+    required this.showBack,
+    required this.hasData,
+  });
+
+  static const List<Color> _colors = [
+    Color(0xFFFF766B), // грудь
+    Color(0xFF75B8FF), // спина
+    Color(0xFFFFC078), // плечи
+    Color(0xFFD89BE8), // руки
+    Color(0xFF79D6B0), // пресс
+    Color(0xFFFFA0B4), // ягодицы
+    Color(0xFFB7A2FF), // ноги
+    Color(0xFFE6D27D), // икры
+  ];
+
+  double _value(int i) => i < values.length
+      ? values[i].clamp(0.0, 1.0).toDouble()
+      : 0.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / (showBack ? 490 : 480), size.height / 1024);
+
+    Color fillColor(int index) {
+      final load = hasData ? _value(index) : 0.0;
+      final opacity = selectedIndex == index
+          ? (0.34 + load * 0.38).clamp(0.34, 0.72)
+          : hasData
+          ? (0.10 + load * 0.34).clamp(0.10, 0.44)
+          : 0.055;
+      return _colors[index].withOpacity(opacity.toDouble());
+    }
+
+    void zone(int index, Path path) {
+      final color = fillColor(index);
+      if (selectedIndex == index) {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = color.withOpacity(0.48)
+            ..style = PaintingStyle.fill
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        );
+      }
+      canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.fill);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = _colors[index].withOpacity(
+            selectedIndex == index ? 0.95 : (hasData ? 0.48 : 0.22),
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = selectedIndex == index ? 3.2 : 1.4,
+      );
+    }
+
+    Path poly(List<Offset> points) => Path()..addPolygon(points, true);
+
+    if (!showBack) {
+      zone(0, Path()
+        ..moveTo(125, 225)..cubicTo(145, 205, 194, 205, 226, 238)
+        ..cubicTo(222, 276, 199, 300, 169, 298)
+        ..cubicTo(145, 292, 126, 270, 125, 225)..close());
+      zone(0, Path()
+        ..moveTo(254, 238)..cubicTo(286, 205, 335, 205, 355, 225)
+        ..cubicTo(354, 270, 335, 292, 311, 298)
+        ..cubicTo(281, 300, 258, 276, 254, 238)..close());
+
+      zone(2, Path()..addOval(const Rect.fromLTRB(87, 181, 151, 252)));
+      zone(2, Path()..addOval(const Rect.fromLTRB(329, 181, 393, 252)));
+
+      zone(3, poly(const [Offset(91, 250), Offset(129, 250), Offset(144, 355), Offset(119, 420), Offset(88, 350)]));
+      zone(3, poly(const [Offset(351, 250), Offset(389, 250), Offset(392, 350), Offset(361, 420), Offset(336, 355)]));
+      zone(3, poly(const [Offset(73, 382), Offset(111, 394), Offset(91, 536), Offset(58, 608), Offset(48, 540)]));
+      zone(3, poly(const [Offset(369, 394), Offset(407, 382), Offset(432, 540), Offset(422, 608), Offset(389, 536)]));
+
+      zone(4, Path()
+        ..moveTo(190, 300)..quadraticBezierTo(240, 289, 290, 300)
+        ..lineTo(292, 467)..quadraticBezierTo(240, 495, 188, 467)..close());
+      zone(4, poly(const [Offset(159, 306), Offset(188, 316), Offset(188, 440), Offset(164, 466), Offset(143, 375)]));
+      zone(4, poly(const [Offset(292, 316), Offset(321, 306), Offset(337, 375), Offset(316, 466), Offset(292, 440)]));
+
+      zone(6, Path()
+        ..moveTo(146, 500)..quadraticBezierTo(190, 480, 226, 510)
+        ..lineTo(221, 690)..quadraticBezierTo(198, 735, 166, 704)
+        ..quadraticBezierTo(139, 650, 146, 500)..close());
+      zone(6, Path()
+        ..moveTo(254, 510)..quadraticBezierTo(290, 480, 334, 500)
+        ..quadraticBezierTo(341, 650, 314, 704)
+        ..quadraticBezierTo(282, 735, 259, 690)..close());
+    } else {
+      zone(1, Path()
+        ..moveTo(172, 190)..quadraticBezierTo(240, 225, 318, 190)
+        ..lineTo(343, 302)..quadraticBezierTo(306, 352, 260, 374)
+        ..lineTo(240, 344)..lineTo(220, 374)
+        ..quadraticBezierTo(174, 352, 147, 302)..close());
+      zone(1, Path()
+        ..moveTo(145, 295)..quadraticBezierTo(177, 315, 217, 360)
+        ..lineTo(199, 470)..quadraticBezierTo(156, 450, 133, 382)..close());
+      zone(1, Path()
+        ..moveTo(335, 295)..quadraticBezierTo(303, 315, 263, 360)
+        ..lineTo(281, 470)..quadraticBezierTo(324, 450, 347, 382)..close());
+
+      zone(2, Path()..addOval(const Rect.fromLTRB(91, 178, 153, 246)));
+      zone(2, Path()..addOval(const Rect.fromLTRB(337, 178, 399, 246)));
+
+      zone(3, poly(const [Offset(94, 245), Offset(139, 246), Offset(147, 364), Offset(119, 420), Offset(86, 350)]));
+      zone(3, poly(const [Offset(351, 246), Offset(396, 245), Offset(404, 350), Offset(371, 420), Offset(343, 364)]));
+      zone(3, poly(const [Offset(68, 380), Offset(108, 393), Offset(89, 540), Offset(55, 606), Offset(44, 535)]));
+      zone(3, poly(const [Offset(382, 393), Offset(422, 380), Offset(446, 535), Offset(435, 606), Offset(401, 540)]));
+
+      zone(5, Path()
+        ..moveTo(164, 440)..quadraticBezierTo(201, 418, 239, 448)
+        ..lineTo(239, 532)..quadraticBezierTo(194, 556, 159, 522)..close());
+      zone(5, Path()
+        ..moveTo(241, 448)..quadraticBezierTo(279, 418, 316, 440)
+        ..lineTo(321, 522)..quadraticBezierTo(286, 556, 241, 532)..close());
+
+      zone(6, Path()
+        ..moveTo(151, 535)..quadraticBezierTo(193, 550, 232, 536)
+        ..lineTo(222, 710)..quadraticBezierTo(190, 747, 163, 706)..close());
+      zone(6, Path()
+        ..moveTo(248, 536)..quadraticBezierTo(287, 550, 329, 535)
+        ..lineTo(317, 706)..quadraticBezierTo(290, 747, 258, 710)..close());
+    }
+
+    zone(7, Path()
+      ..moveTo(153, 718)..quadraticBezierTo(185, 727, 201, 770)
+      ..lineTo(190, 875)..quadraticBezierTo(170, 899, 151, 866)
+      ..quadraticBezierTo(136, 790, 153, 718)..close());
+    zone(7, Path()
+      ..moveTo(279, 770)..quadraticBezierTo(295, 727, 327, 718)
+      ..quadraticBezierTo(344, 790, 329, 866)
+      ..quadraticBezierTo(310, 899, 290, 875)..close());
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MuscleAnatomyPainter oldDelegate) =>
+      oldDelegate.values != values ||
+          oldDelegate.selectedIndex != selectedIndex ||
+          oldDelegate.showBack != showBack ||
+          oldDelegate.hasData != hasData;
 }
 
 // ═══════════════════════════════════════════════════════════════════

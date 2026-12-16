@@ -443,15 +443,33 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _profileName =
-          prefs.getString('profile_name') ?? 'Спортсмен';
-      _avatarImagePath = prefs.getString('avatar_image_path');
-      _heroBackground =
-          prefs.getString('hero_bg_image') ?? _heroBackgrounds[1];
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedAvatar = prefs.getString('avatar_image_path');
+      String? validAvatar = storedAvatar;
+
+      // Не передаём в Image.file устаревший путь после очистки/переноса файла.
+      if (storedAvatar != null && storedAvatar.isNotEmpty &&
+          !storedAvatar.startsWith('http://') &&
+          !storedAvatar.startsWith('https://') &&
+          !storedAvatar.startsWith('assets/')) {
+        final file = File(storedAvatar);
+        if (!await file.exists() || await file.length() == 0) {
+          validAvatar = null;
+          await prefs.remove('avatar_image_path');
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _profileName = prefs.getString('profile_name') ?? 'Спортсмен';
+        _avatarImagePath = validAvatar;
+        _heroBackground =
+            prefs.getString('hero_bg_image') ?? _heroBackgrounds[1];
+      });
+    } catch (_) {
+      // Ошибка чтения настроек не должна ломать главный экран.
+    }
   }
 
   @override
@@ -1211,7 +1229,7 @@ class _HomeScreenState extends State<HomeScreen>
       NutritionProvider nutrition,
       ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),
+      padding: const EdgeInsets.fromLTRB(2, 28, 2, 0),
       child: _TodayPair(
         fitness: fitness,
         nutrition: nutrition,
@@ -1255,17 +1273,17 @@ class _HomeScreenState extends State<HomeScreen>
         else
           Column(
             children: [
-              _goalStripe(targets.first, fitness, featured: true),
+              _goalStripe(targets.first, fitness, featured: true, imageIndex: 0),
               const SizedBox(height: 4),
               if (targets.length > 1)
                 ...(
                     _expandedGoals
                         ? targets.skip(1)
                         : targets.skip(1).take(2)
-                ).map(
-                      (t) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: _goalStripe(t, fitness),
+                ).toList().asMap().entries.map(
+                      (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _goalStripe(entry.value, fitness, imageIndex: entry.key + 1),
                   ),
                 ),
               if (targets.length > 3)
@@ -1404,6 +1422,7 @@ class _HomeScreenState extends State<HomeScreen>
       FitnessTarget target,
       FitnessProvider fitness, {
         bool featured = false,
+        int imageIndex = 0,
       }) {
     Exercise? exercise;
     final exerciseId = target.exerciseId;
@@ -1419,12 +1438,18 @@ class _HomeScreenState extends State<HomeScreen>
         ? _exerciseEmoji(exercise.exerciseType)
         : _targetEmoji(target.type);
     final done = progress >= .999;
+    // Для цели с упражнением берём именно его фото. Для остальных целей —
+    // индивидуальный визуальный фон из уже используемой в приложении галереи.
+    final imagePath = exercise != null && exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty
+        ? exercise.imageUrl!
+        : _heroBackgrounds[(imageIndex + 5) % _heroBackgrounds.length];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(horizontal: 5, vertical: featured ? 5 : 2),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          borderRadius: BorderRadius.circular(featured ? 32 : 28),
           onTap: () {
             HapticFeedback.selectionClick();
             Navigator.push(
@@ -1440,95 +1465,90 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             );
           },
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: featured ? 15 : 11),
+          child: Container(
+            height: featured ? 154 : 112,
+            decoration: BoxDecoration(
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(featured ? 32 : 28),
+              border: Border.all(color: accent.withOpacity(.22)),
+              boxShadow: [
+                BoxShadow(color: accent.withOpacity(.07), blurRadius: 18, offset: const Offset(0, 7)),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Row(
               children: [
-                Container(
-                  width: featured ? 46 : 38,
-                  height: featured ? 46 : 38,
-                  decoration: BoxDecoration(
-                    color: accent.withOpacity(.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      emoji,
-                      style: TextStyle(fontSize: featured ? 21 : 18),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                SizedBox(
+                  width: featured ? 148 : 112,
+                  height: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      if (featured)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: Text(
-                            done ? 'ЦЕЛЬ ДОСТИГНУТА' : 'ГЛАВНЫЙ ФОКУС',
-                            style: GoogleFonts.inter(
-                              color: accent,
-                              fontSize: 7,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.15,
-                            ),
-                          ),
-                        ),
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
-                          color: _Zal.ink,
-                          fontSize: featured ? 15 : 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.25,
-                        ),
+                      _AppImage(
+                        path: imagePath,
+                        fit: BoxFit.cover,
+                        fallback: ColoredBox(color: accent.withOpacity(.16)),
                       ),
-                      const SizedBox(height: 7),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: SizedBox(
-                          height: featured ? 5 : 3,
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: ColoredBox(
-                                  color: Colors.white.withOpacity(.08),
-                                ),
-                              ),
-                              FractionallySizedBox(
-                                widthFactor: progress,
-                                child: ColoredBox(color: accent),
-                              ),
-                            ],
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [Colors.black.withOpacity(.03), _Zal.paper.withOpacity(.72)],
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${(progress * 100).round()}%',
-                      style: GoogleFonts.manrope(
-                        color: accent,
-                        fontSize: featured ? 19 : 14,
-                        fontWeight: FontWeight.w900,
-                      ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(featured ? 3 : 1, 13, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                featured ? (done ? 'ВЫПОЛНЕНО' : 'ГЛАВНЫЙ ФОКУС') : (done ? 'ГОТОВО' : 'В РАБОТЕ'),
+                                style: GoogleFonts.inter(color: accent, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.15),
+                              ),
+                            ),
+                            Icon(done ? Icons.verified_rounded : Icons.north_east_rounded, color: accent, size: 14),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(color: _Zal.ink, fontSize: featured ? 15 : 12.5, fontWeight: FontWeight.w900, height: 1.08),
+                        ),
+                        const Spacer(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('${(progress * 100).round()}%', style: GoogleFonts.manrope(color: accent, fontSize: featured ? 23 : 18, fontWeight: FontWeight.w900, height: 1)),
+                            const Spacer(),
+                            Text(done ? 'Цель достигнута' : 'Твой прогресс', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: SizedBox(
+                            height: featured ? 6 : 5,
+                            child: Stack(children: [
+                              const Positioned.fill(child: ColoredBox(color: Color(0x1FFFFFFF))),
+                              FractionallySizedBox(widthFactor: progress, child: DecoratedBox(decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(20)))),
+                            ]),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Icon(
-                      done ? Icons.check_circle_rounded : Icons.arrow_outward,
-                      color: done ? accent : _Zal.muted,
-                      size: 12,
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -2100,50 +2120,75 @@ class _HomeScreenState extends State<HomeScreen>
   //  05 · ДОК ДЕЙСТВИЙ — пилюли
   // ═════════════════════════════════════════════════════════
   Widget _quickDocSection(FitnessProvider fitness) {
+    final actions = <_HomeQuickAction>[
+      _HomeQuickAction(Icons.bolt_rounded, 'Старт', 'Начать тренировку', _Zal.lime, () => _quickStartWorkout(fitness)),
+      _HomeQuickAction(Icons.history_rounded, 'История', 'Журнал тренировок', _Zal.peach, _openWorkoutLog),
+      _HomeQuickAction(Icons.fitness_center_rounded, 'Упражнения', 'Открыть базу', _Zal.sage, _openExerciseLibrary),
+      _HomeQuickAction(Icons.spa_rounded, 'Баланс', 'Самочувствие', _Zal.rose, _openWellbeing),
+      _HomeQuickAction(Icons.flag_rounded, 'Цели', 'Настроить ориентиры', _Zal.yellow, _openTargets),
+    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 30, 18, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        child: Row(
-          children: [
-            _pillAction(
-              Icons.bolt_rounded,
-              'Начать тренировку',
-              _Zal.lime,
-              filled: true,
-              onTap: () => _quickStartWorkout(fitness),
+      padding: const EdgeInsets.fromLTRB(2, 34, 0, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 14, right: 14, bottom: 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('ДЕЙСТВУЙ', style: GoogleFonts.inter(color: _Zal.peach, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  const SizedBox(height: 4),
+                  Text('Твои быстрые маршруты', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 20, fontWeight: FontWeight.w900)),
+                ])),
+                Text('ЛИСТАЙ  →', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              ],
             ),
-            const SizedBox(width: 8),
-            _pillAction(
-              Icons.history_rounded,
-              'Журнал',
-              _Zal.peach,
-              onTap: _openWorkoutLog,
+          ),
+          SizedBox(
+            height: 148,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: actions.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 11),
+              itemBuilder: (context, index) {
+                final action = actions[index];
+                final featured = index == 0;
+                return Material(
+                  color: featured ? action.color : _Zal.paper,
+                  borderRadius: BorderRadius.circular(30),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(30),
+                    onTap: () { HapticFeedback.selectionClick(); action.onTap(); },
+                    child: Container(
+                      width: featured ? 190 : 164,
+                      padding: const EdgeInsets.all(17),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: featured ? action.color : action.color.withOpacity(.28)),
+                        gradient: featured ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [action.color.withOpacity(.18), _Zal.paper]),
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(right: -9, top: -12, child: Icon(action.icon, size: 78, color: (featured ? Colors.black : action.color).withOpacity(.11))),
+                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Container(width: 40, height: 40, decoration: BoxDecoration(color: featured ? Colors.black.withOpacity(.11) : action.color.withOpacity(.16), shape: BoxShape.circle), child: Icon(action.icon, color: featured ? const Color(0xFF17200F) : action.color, size: 21)),
+                            const Spacer(),
+                            Text(action.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(color: featured ? const Color(0xFF17200F) : _Zal.ink, fontSize: 15, fontWeight: FontWeight.w900)),
+                            const SizedBox(height: 3),
+                            Text(action.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: featured ? const Color(0xFF27351C).withOpacity(.82) : _Zal.muted, fontSize: 8.5, fontWeight: FontWeight.w700)),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(width: 8),
-            _pillAction(
-              Icons.fitness_center_rounded,
-              'База',
-              _Zal.sage,
-              onTap: _openExerciseLibrary,
-            ),
-            const SizedBox(width: 8),
-            _pillAction(
-              Icons.spa_rounded,
-              'Настрой',
-              _Zal.rose,
-              onTap: _openWellbeing,
-            ),
-            const SizedBox(width: 8),
-            _pillAction(
-              Icons.flag_rounded,
-              'Цели',
-              _Zal.yellow,
-              onTap: _openTargets,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -2351,12 +2396,26 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
     if (!mounted || result == null) return;
+
+    String? validAvatar = result.imagePath;
+    if (validAvatar != null && validAvatar.isNotEmpty) {
+      final file = File(validAvatar);
+      if (!await file.exists() || await file.length() == 0) {
+        validAvatar = null;
+      }
+    }
+
     setState(() {
       _profileName = result.name;
-      _avatarImagePath = result.imagePath;
+      _avatarImagePath = validAvatar;
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('profile_name', result.name);
+    if (validAvatar == null) {
+      await prefs.remove('avatar_image_path');
+    } else {
+      await prefs.setString('avatar_image_path', validAvatar);
+    }
     HapticFeedback.lightImpact();
   }
 
@@ -2901,7 +2960,7 @@ class _HomeScreenState extends State<HomeScreen>
 // ═════════════════════════════════════════════════════════
 //  ФОКУС-ПАРA — изолированный стейт
 // ═════════════════════════════════════════════════════════
-const double _pairH = 226;
+const double _pairH = 238;
 const double _heroGap = 10;
 const double _heroIdleMinW = 104;
 
@@ -3005,7 +3064,7 @@ class _TodayPairState extends State<_TodayPair> {
       width: width,
       height: _pairH,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(38),
         gradient: active
             ? null
             : LinearGradient(
@@ -3036,7 +3095,9 @@ class _TodayPairState extends State<_TodayPair> {
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(38),
         child: InkWell(
+          borderRadius: BorderRadius.circular(38),
           onTap: onTap,
           child: Stack(
             children: [
@@ -3734,11 +3795,11 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                         Positioned(
                           // Овал совмещён с реальным лицом на исходном фронтальном рисунке.
                           // Фото сильно кадрируется внутри небольшой области головы.
-                          top: 20,
-                          left: figureWidth * .5 - 15.5,
+                          top: 21,
+                          left: figureWidth * .5 - 17,
                           child: SizedBox(
-                            width: 31,
-                            height: 36,
+                            width: 40,
+                            height: 46,
                             child: ClipOval(
                               child: Stack(
                                 fit: StackFit.expand,
@@ -3749,19 +3810,19 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                                     blendMode: BlendMode.dstIn,
                                     shaderCallback: (bounds) => const RadialGradient(
                                       center: Alignment(0, -.08),
-                                      radius: .94,
+                                      radius: 1.02,
                                       colors: [
                                         Colors.white,
                                         Colors.white,
-                                        Color(0xE6FFFFFF),
-                                        Color(0x99FFFFFF),
+                                        Color(0xD9FFFFFF),
+                                        Color(0x88FFFFFF),
                                         Color(0x00FFFFFF),
                                       ],
-                                      stops: [0, .48, .68, .84, 1],
+                                      stops: [0, .20, .34, .55, .82],
                                     ).createShader(bounds),
                                     child: Transform.scale(
                                       // Сильнее приближаем именно лицо, а не весь круг.
-                                      scale: 1.72,
+                                      scale: 2.12,
                                       child: Image.file(
                                         File(widget.avatarImagePath!),
                                         fit: BoxFit.cover,
@@ -3781,13 +3842,14 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                                       decoration: BoxDecoration(
                                         gradient: RadialGradient(
                                           center: const Alignment(0, -.04),
-                                          radius: .98,
+                                          radius: 1.02,
                                           colors: [
                                             Colors.transparent,
-                                            const Color(0xFFB98270).withOpacity(.10),
-                                            const Color(0xFF9D695A).withOpacity(.58),
+                                            const Color(0xFFCA9481).withOpacity(.18),
+                                            const Color(0xFFC18A78).withOpacity(.62),
+                                            const Color(0xFFB98270).withOpacity(.98),
                                           ],
-                                          stops: const [0, .68, 1],
+                                          stops: const [0, .30, .62, 1],
                                         ),
                                       ),
                                     ),
@@ -3826,6 +3888,24 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                   Text(hasData ? '${(selectedRatio * 100).round()}% от максимума' : 'НЕТ ДАННЫХ', style: GoogleFonts.inter(
                     color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .5,
                   )),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text('НАГРУЗКА', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: LinearGradient(colors: [selected.color.withOpacity(.10), selected.color.withOpacity(.42), selected.color]),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('МЕНЬШЕ  →  БОЛЬШЕ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .35)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -4020,11 +4100,88 @@ class _DetailedAnatomyPainter extends CustomPainter {
       size.width / (showBack ? 490 : 480),
       size.height / 1024,
     );
+    canvas.translate(3.0, -1.5);
+    canvas.translate(240, 512);
+    canvas.scale(.975, .982);
+    canvas.translate(-240, -512);
+
+    final zoneOccurrences = <int, int>{};
 
     void zone(int i, Path path) {
+      final occurrence = zoneOccurrences[i] ?? 0;
+      zoneOccurrences[i] = occurrence + 1;
+
+      var dx = 0.0;
+      var dy = 0.0;
+      var sx = 1.0;
+      var sy = 1.0;
+      var pivot = const Offset(240, 512);
+
+      // Микрокоррекция каждой области относительно исходного атласа 480×1024.
+      switch (i) {
+        case 0: // грудные — уже каждая половина, без сдвига к центру
+          sx = .91;
+          pivot = Offset(occurrence == 0 ? 165 : 315, 235);
+          break;
+        case 1: // передние дельты — чуть шире расставлены
+          dx = occurrence == 0 ? -5 : 5;
+          break;
+        case 2: // бицепс на левой стороне изображения — к внешнему краю
+          if (occurrence == 0) dx = -7;
+          break;
+        case 3: // предплечья компактнее по высоте, выше и шире расставлены
+          dx = occurrence == 0 ? -13 : 13;
+          dy = -15;
+          sx = 1.08;
+          sy = .72;
+          pivot = Offset(occurrence == 0 ? 78 : 402, 470);
+          break;
+        case 4: // пресс немного выше
+          dy = -6;
+          sy = .96;
+          pivot = const Offset(240, 380);
+          break;
+        case 5: // косые мышцы выше и компактнее
+          dy = -6;
+          sy = .94;
+          pivot = Offset(occurrence == 0 ? 160 : 320, 380);
+          break;
+        case 8: // трапеции ниже по высоте, не заходят на всю верхнюю спину
+          sy = .72;
+          pivot = const Offset(240, 160);
+          break;
+        case 11: // трицепсы короче и немного выше
+          dy = -6;
+          sy = .82;
+          pivot = Offset(occurrence == 0 ? 120 : 370, 320);
+          break;
+        case 13: // задний бицепс бедра справа по экрану — наружу
+          if (occurrence == 1) dx = 8;
+          dy = -2;
+          sy = .94;
+          pivot = Offset(occurrence == 0 ? 160 : 320, 620);
+          break;
+        case 14: // правая икра заметно правее
+          if (occurrence == 1) dx = 13;
+          dy = -2;
+          sy = .95;
+          pivot = Offset(occurrence == 0 ? 160 : 320, 800);
+          break;
+        case 15: // разгибатели спины уже и короче
+          sx = .66;
+          sy = .76;
+          pivot = const Offset(240, 360);
+          break;
+      }
+
       final intensity = hasData ? _v(i) : 0.0;
       final active = selectedIndex == i;
       final color = _detailedMuscles[i].color;
+      canvas.save();
+      canvas.translate(dx, dy);
+      canvas.translate(pivot.dx, pivot.dy);
+      canvas.scale(sx, sy);
+      canvas.translate(-pivot.dx, -pivot.dy);
       // Полупрозрачная заливка оставляет видимой исходную анатомическую фактуру.
       if (active) {
         canvas.drawPath(
@@ -4048,6 +4205,7 @@ class _DetailedAnatomyPainter extends CustomPainter {
             ..strokeJoin = StrokeJoin.round,
         );
       }
+      canvas.restore();
     }
 
     Path poly(List<Offset> pts) => Path()..addPolygon(pts, true);
@@ -4176,13 +4334,13 @@ class _DetailedAnatomyPainter extends CustomPainter {
     } else {
       // Трапеции: от основания шеи к верхним углам лопаток.
       zone(8, Path()
-        ..moveTo(205, 91)
-        ..cubicTo(218, 119, 226, 151, 240, 173)
-        ..cubicTo(254, 151, 262, 119, 275, 91)
-        ..cubicTo(302, 119, 333, 145, 354, 174)
-        ..cubicTo(322, 190, 287, 207, 240, 224)
-        ..cubicTo(193, 207, 158, 190, 126, 174)
-        ..cubicTo(147, 145, 178, 119, 205, 91)
+        ..moveTo(207, 105)
+        ..cubicTo(218, 123, 228, 145, 240, 160)
+        ..cubicTo(252, 145, 262, 123, 273, 105)
+        ..cubicTo(300, 123, 329, 145, 348, 168)
+        ..cubicTo(318, 181, 282, 195, 240, 207)
+        ..cubicTo(198, 195, 162, 181, 132, 168)
+        ..cubicTo(151, 145, 180, 123, 207, 105)
         ..close());
 
       // Задние дельты — поверхностные округлые участки плеч.
@@ -4201,18 +4359,18 @@ class _DetailedAnatomyPainter extends CustomPainter {
 
       // Широчайшие — широкие боковые пластины спины, не центральный позвоночник.
       zone(10, Path()
-        ..moveTo(150, 236)
-        ..cubicTo(174, 250, 203, 270, 226, 300)
-        ..cubicTo(222, 354, 211, 412, 199, 460)
-        ..cubicTo(170, 448, 145, 414, 129, 369)
-        ..cubicTo(124, 322, 133, 270, 150, 236)
+        ..moveTo(157, 241)
+        ..cubicTo(177, 255, 202, 276, 222, 304)
+        ..cubicTo(218, 351, 207, 407, 195, 451)
+        ..cubicTo(171, 440, 150, 410, 137, 369)
+        ..cubicTo(133, 324, 141, 278, 157, 241)
         ..close());
       zone(10, Path()
-        ..moveTo(340, 236)
-        ..cubicTo(357, 270, 366, 322, 361, 369)
-        ..cubicTo(345, 414, 320, 448, 291, 460)
-        ..cubicTo(279, 412, 268, 354, 264, 300)
-        ..cubicTo(287, 270, 316, 250, 340, 236)
+        ..moveTo(323, 241)
+        ..cubicTo(339, 278, 347, 324, 343, 369)
+        ..cubicTo(330, 410, 309, 440, 285, 451)
+        ..cubicTo(273, 407, 262, 351, 258, 304)
+        ..cubicTo(278, 276, 303, 255, 323, 241)
         ..close());
 
       // Трицепсы — задняя поверхность плеча от дельты до локтя.
@@ -4675,6 +4833,15 @@ class _NextPendingBadge {
   final String title;
   final double progress;
   const _NextPendingBadge(this.emoji, this.title, this.progress);
+}
+
+class _HomeQuickAction {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+  const _HomeQuickAction(this.icon, this.title, this.subtitle, this.color, this.onTap);
 }
 
 class _ConfettiParticle {

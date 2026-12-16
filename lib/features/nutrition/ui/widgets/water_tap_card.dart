@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
@@ -272,13 +271,19 @@ class _WaterTapCardState extends State<WaterTapCard>
     return buffer.toString();
   }
 
+  // ================================================================
+  // BUILD — компактная горизонтальная раскладка:
+  //   [ круг слева ]  [ статистика справа ]
+  //   [ ряд быстрых кнопок на всю ширину ]
+  // ================================================================
+
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: _background,
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(28),
         border: Border.all(color: _cyan.withValues(alpha: 0.16)),
         boxShadow: [
           BoxShadow(
@@ -294,28 +299,22 @@ class _WaterTapCardState extends State<WaterTapCard>
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(28),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 17),
+          padding: const EdgeInsets.all(14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildHeader(),
-              const SizedBox(height: 10),
-              LayoutBuilder(
-                builder: (context, constraints) =>
-                    _buildWaterOrb(_progress, diameter: constraints.maxWidth),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _buildWaterOrb(_progress, diameter: 140),
+                  const SizedBox(width: 12),
+                  Expanded(child: _buildSidePanel()),
+                ],
               ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: _buildCompactStatistics(_progress),
-              ),
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: _buildQuickActions(),
-              ),
+              const SizedBox(height: 12),
+              _buildQuickActions(),
             ],
           ),
         ),
@@ -323,107 +322,157 @@ class _WaterTapCardState extends State<WaterTapCard>
     );
   }
 
+  // ================================================================
+  // КРУГЛЫЙ «АКВАРИУМ» СЛЕВА (сохранена вся анимация воды)
+  // ================================================================
+
   Widget _buildWaterOrb(double progress, {required double diameter}) {
     return GestureDetector(
       onTap: _pouring ? null : () => _addWater(250),
       child: SizedBox(
         width: diameter,
         height: diameter,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_ambient, _pour]),
-          builder: (context, child) {
-            final sceneProgress = _pouring && widget.goalMl > 0
-                ? ((_pourStartMl + _pourAmount * _pourCurve.value) /
-                widget.goalMl)
-                .clamp(0.0, 1.0)
-                .toDouble()
-                : progress;
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ClipOval(
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_ambient, _pour]),
+                  builder: (context, child) {
+                    final sceneProgress = _pouring && widget.goalMl > 0
+                        ? ((_pourStartMl +
+                        _pourAmount * _pourCurve.value) /
+                        widget.goalMl)
+                        .clamp(0.0, 1.0)
+                        .toDouble()
+                        : progress;
 
-            return Stack(
-              fit: StackFit.expand,
-              alignment: Alignment.center,
-              children: [
-                ClipOval(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            colors: [
-                              Color(0xFF17414A),
-                              Color(0xFF0A2028),
-                              Color(0xFF07151B),
-                            ],
-                            stops: [0.0, 0.66, 1.0],
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                Color(0xFF17414A),
+                                Color(0xFF0A2028),
+                                Color(0xFF07151B),
+                              ],
+                              stops: [0.0, 0.66, 1.0],
+                            ),
                           ),
                         ),
-                      ),
-                      // Contain keeps the complete faucet + glass illustration
-                      // visible inside the circular viewport.
-                      Image.asset(
-                        'assets/images/water_scene.webp',
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Icon(
-                            Icons.water_drop_rounded,
-                            color: _cyanBright.withValues(alpha: .75),
-                            size: 48,
+                        Image.asset(
+                          'assets/images/water_scene.webp',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.center,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Icon(
+                              Icons.water_drop_rounded,
+                              color: _cyanBright.withValues(alpha: .75),
+                              size: 40,
+                            ),
                           ),
                         ),
-                      ),
-                      IgnorePointer(
-                        child: CustomPaint(
-                          painter: _WaterScenePainter(
-                            ambient: _ambient.value,
-                            pour: _pourCurve.value,
-                            progress: sceneProgress,
-                            pouring: _pouring,
-                            pourAmount: _pourAmount,
-                            goalMl: widget.goalMl,
-                            cyan: _cyan,
-                            cyanBright: _cyanBright,
-                            blue: _blue,
+                        IgnorePointer(
+                          child: CustomPaint(
+                            painter: _WaterScenePainter(
+                              ambient: _ambient.value,
+                              pour: _pourCurve.value,
+                              progress: sceneProgress,
+                              pouring: _pouring,
+                              pourAmount: _pourAmount,
+                              goalMl: widget.goalMl,
+                              cyan: _cyan,
+                              cyanBright: _cyanBright,
+                              blue: _blue,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+            if (_pouring)
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: IgnorePointer(child: _buildCompactPourBadge()),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildCompactStatistics(double progress) {
+  Widget _buildCompactPourBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xE6102A32),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _cyan.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.water_drop_rounded,
+            size: 11,
+            color: _cyanBright,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '+$_pourAmount',
+            style: GoogleFonts.inter(
+              color: _white,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // ПРАВАЯ ПАНЕЛЬ СТАТИСТИКИ
+  // ================================================================
+
+  Widget _buildSidePanel() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'ВЫПИТО СЕГОДНЯ',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            color: _muted,
-            fontSize: 8,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w700,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                'ВЫПИТО СЕГОДНЯ',
+                style: GoogleFonts.inter(
+                  color: _muted,
+                  fontSize: 8,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _buildStatusBadge(),
+          ],
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
             '${_formatNumber(_displayMl)} мл',
-            textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               color: _white,
-              fontSize: 29,
+              fontSize: 30,
               height: 1,
               fontWeight: FontWeight.w800,
               letterSpacing: -1.3,
@@ -431,10 +480,9 @@ class _WaterTapCardState extends State<WaterTapCard>
             ),
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         Text(
           'ЦЕЛЬ  ${_formatNumber(widget.goalMl)} МЛ',
-          textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             color: _cyanBright,
             fontSize: 9,
@@ -442,8 +490,8 @@ class _WaterTapCardState extends State<WaterTapCard>
             letterSpacing: .4,
           ),
         ),
-        const SizedBox(height: 9),
-        _buildProgressTrack(progress),
+        const SizedBox(height: 10),
+        _buildProgressTrack(_progress),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -465,7 +513,8 @@ class _WaterTapCardState extends State<WaterTapCard>
               onTap: _pouring ? null : _openCustomAmount,
               borderRadius: BorderRadius.circular(20),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 7, vertical: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -490,367 +539,41 @@ class _WaterTapCardState extends State<WaterTapCard>
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: _cyan.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: _cyan.withValues(alpha: 0.18),
-              ),
-            ),
-            child: const Icon(
-              Icons.water_drop_rounded,
-              color: _cyan,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'HYDRATION',
-                  style: GoogleFonts.inter(
-                    color: _cyan,
-                    fontSize: 9,
-                    letterSpacing: 2.4,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Водный баланс',
-                  style: GoogleFonts.inter(
-                    color: _white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 8,
-            ),
-            decoration: BoxDecoration(
-              color: _goalReached
-                  ? const Color(0xFF173E39)
-                  : _cyan.withValues(alpha: 0.075),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: _cyan.withValues(alpha: 0.18),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _cyanBright,
-                    boxShadow: [
-                      BoxShadow(
-                        color: _cyan.withValues(alpha: 0.65),
-                        blurRadius: 7,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  _goalReached ? 'ЦЕЛЬ' : 'LIVE',
-                  style: GoogleFonts.inter(
-                    color: _cyanBright,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ================================================================
-  // WATER SCENE
-  // ================================================================
-
-  Widget _buildScene(double progress) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: SizedBox(
-        // 360 px — высота только сцены, не всей карточки.
-        height: 360,
-        width: double.infinity,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_ambient, _pour]),
-          builder: (context, child) {
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(25),
-                      gradient: RadialGradient(
-                        center: const Alignment(0.05, 0.1),
-                        radius: 0.9,
-                        colors: [
-                          _cyan.withValues(
-                            alpha: 0.055 + progress * 0.055,
-                          ),
-                          const Color(0xFF0A2028),
-                          _background,
-                        ],
-                        stops: const [0, 0.55, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _pouring ? null : () => _addWater(250),
-                    child: Image.asset(
-                      'assets/images/water_scene.webp',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.center,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _buildImageFallback();
-                      },
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _WaterScenePainter(
-                        ambient: _ambient.value,
-                        pour: _pourCurve.value,
-                        progress: progress,
-                        pouring: _pouring,
-                        pourAmount: _pourAmount,
-                        goalMl: widget.goalMl,
-                        cyan: _cyan,
-                        cyanBright: _cyanBright,
-                        blue: _blue,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  top: 45,
-                  bottom: 45,
-                  child: _buildVerticalGauge(progress),
-                ),
-                Positioned(
-                  top: 15,
-                  right: 12,
-                  child: IgnorePointer(
-                    child: _buildSceneLabel(),
-                  ),
-                ),
-                Positioned(
-                  bottom: 12,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        child: Text(
-                          _pouring
-                              ? 'ВОДА ДОБАВЛЯЕТСЯ'
-                              : _goalReached
-                              ? 'ДНЕВНАЯ ЦЕЛЬ ДОСТИГНУТА'
-                              : 'КОСНИСЬ ИЗОБРАЖЕНИЯ · +250 МЛ',
-                          key: ValueKey(
-                            'hint_$_pouring$_goalReached',
-                          ),
-                          style: GoogleFonts.inter(
-                            color: _cyanBright.withValues(alpha: 0.8),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.4,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (_pouring)
-                  Positioned(
-                    right: 12,
-                    bottom: 42,
-                    child: IgnorePointer(
-                      child: _buildPourIndicator(),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImageFallback() {
-    return Center(
-      child: Container(
-        width: 190,
-        height: 260,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(100),
-          gradient: RadialGradient(
-            colors: [
-              _cyan.withValues(alpha: 0.18),
-              _blue.withValues(alpha: 0.04),
-              Colors.transparent,
-            ],
-          ),
-        ),
-        child: Icon(
-          Icons.water_drop_rounded,
-          size: 70,
-          color: _cyan.withValues(alpha: 0.55),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSceneLabel() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          'YOUR DAILY',
-          style: GoogleFonts.inter(
-            color: _muted.withValues(alpha: 0.8),
-            fontSize: 8,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'WATER LEVEL',
-          style: GoogleFonts.inter(
-            color: _cyanBright,
-            fontSize: 9,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVerticalGauge(double progress) {
-    return SizedBox(
-      width: 25,
-      child: Column(
-        children: [
-          Text(
-            '${(progress * 100).round()}%',
-            style: GoogleFonts.inter(
-              color: _cyanBright,
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 9),
-          Expanded(
-            child: Container(
-              width: 5,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: progress.clamp(0.0, 1.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: const LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Color(0xFF268BA8),
-                        Color(0xFF64E7E4),
-                        Color(0xFFB4FFF4),
-                      ],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _cyan.withValues(alpha: 0.6),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 9),
-          Icon(
-            Icons.water_drop_rounded,
-            color: _cyan.withValues(alpha: 0.65),
-            size: 13,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPourIndicator() {
+  Widget _buildStatusBadge() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 9,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xDD102A32),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: _cyan.withValues(alpha: 0.25),
-        ),
+        color: _goalReached
+            ? const Color(0xFF173E39)
+            : _cyan.withValues(alpha: 0.075),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: _cyan.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.water_drop_rounded,
-            size: 14,
-            color: _cyanBright,
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _cyanBright,
+              boxShadow: [
+                BoxShadow(
+                  color: _cyan.withValues(alpha: 0.65),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Text(
-            '+$_pourAmount мл',
+            _goalReached ? 'ЦЕЛЬ' : 'LIVE',
             style: GoogleFonts.inter(
-              color: _white,
-              fontSize: 12,
+              color: _cyanBright,
+              fontSize: 8,
               fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              letterSpacing: 1.2,
             ),
           ),
         ],
@@ -859,108 +582,8 @@ class _WaterTapCardState extends State<WaterTapCard>
   }
 
   // ================================================================
-  // STATISTICS
+  // PROGRESS TRACK
   // ================================================================
-
-  Widget _buildStatistics(double progress) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(23, 4, 23, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ВЫПИТО СЕГОДНЯ',
-                      style: GoogleFonts.inter(
-                        color: _muted,
-                        fontSize: 9,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _formatNumber(_displayMl),
-                      style: GoogleFonts.inter(
-                        color: _white,
-                        fontSize: 39,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -2,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'ДНЕВНАЯ ЦЕЛЬ',
-                      style: GoogleFonts.inter(
-                        color: _muted,
-                        fontSize: 9,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${_formatNumber(widget.goalMl)} мл',
-                      style: GoogleFonts.inter(
-                        color: _cyanBright,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 17),
-          _buildProgressTrack(progress),
-          const SizedBox(height: 9),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${(progress * 100).round()}% выполнено',
-                style: GoogleFonts.inter(
-                  color: _cyan.withValues(alpha: 0.85),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                widget.goalMl > 0
-                    ? 'Осталось ${_formatNumber(_remaining)} мл'
-                    : 'Цель не задана',
-                style: GoogleFonts.inter(
-                  color: _muted,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildProgressTrack(double progress) {
     return AnimatedBuilder(
@@ -1034,128 +657,20 @@ class _WaterTapCardState extends State<WaterTapCard>
   Widget _buildQuickActions() {
     const amounts = [200, 250, 330, 500];
 
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          for (int i = 0; i < amounts.length; i++) ...[
-            Expanded(
-              child: _QuickWaterButton(
-                amount: amounts[i],
-                enabled: !_pouring,
-                primary: i == 2,
-                onTap: () => _addWater(amounts[i]),
-              ),
-            ),
-            if (i != amounts.length - 1) const SizedBox(width: 8),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // ================================================================
-  // FOOTER
-  // ================================================================
-
-  Widget _buildFooter() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 19, 22, 22),
-      child: Row(
-        children: [
+    return Row(
+      children: [
+        for (int i = 0; i < amounts.length; i++) ...[
           Expanded(
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: _goalReached
-                        ? _cyan.withValues(alpha: 0.13)
-                        : Colors.white.withValues(alpha: 0.055),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(
-                    _goalReached
-                        ? Icons.check_rounded
-                        : Icons.flag_rounded,
-                    color: _cyan,
-                    size: 16,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _goalReached ? 'Отличный результат!' : 'Твоя цель',
-                        style: GoogleFonts.inter(
-                          color: _white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _goalReached
-                            ? 'Норма воды выполнена'
-                            : 'Продолжай поддерживать баланс',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: _muted,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            child: _QuickWaterButton(
+              amount: amounts[i],
+              enabled: !_pouring,
+              primary: i == 2,
+              onTap: () => _addWater(amounts[i]),
             ),
           ),
-          const SizedBox(width: 10),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _pouring ? null : _openCustomAmount,
-              borderRadius: BorderRadius.circular(15),
-              child: Ink(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: _cyan.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: _cyan.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.add_rounded,
-                      color: _cyanBright,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Своё',
-                      style: GoogleFonts.inter(
-                        color: _cyanBright,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          if (i != amounts.length - 1) const SizedBox(width: 8),
         ],
-      ),
+      ],
     );
   }
 }
