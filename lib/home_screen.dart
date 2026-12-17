@@ -12,6 +12,7 @@
 //   · 05 · Док действий — пилюли
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -3692,6 +3693,99 @@ const List<_DetailedMuscle> _detailedMuscles = [
   _DetailedMuscle('Разгибатели спины', 'ПОЯСНИЦА', ['lowerback', 'erector'], true, Color(0xFF79D6B0)),
 ];
 
+class _AnatomyCalibration {
+  static const String prefsKey = 'zal_life_anatomy_calibration_v1';
+
+  double faceX;
+  double faceY;
+  double faceWidth;
+  double faceHeight;
+  double faceZoom;
+  double facePhotoX;
+  double facePhotoY;
+  final Map<String, Map<String, double>> muscles;
+
+  _AnatomyCalibration({
+    this.faceX = .5,
+    this.faceY = .086,
+    this.faceWidth = .168,
+    this.faceHeight = .090,
+    this.faceZoom = 2.12,
+    this.facePhotoX = 0,
+    this.facePhotoY = 0,
+    Map<String, Map<String, double>>? muscles,
+  }) : muscles = muscles ?? {};
+
+  Map<String, double> muscle(int index) => muscles.putIfAbsent(
+    '$index',
+        () => {'x': 0, 'y': 0, 'sx': 1, 'sy': 1, 'rotation': 0},
+  );
+
+  Map<String, dynamic> toJson() => {
+    'version': 1,
+    'face': {
+      'x': faceX, 'y': faceY, 'width': faceWidth, 'height': faceHeight,
+      'zoom': faceZoom, 'photoX': facePhotoX, 'photoY': facePhotoY,
+    },
+    'muscles': muscles.map((key, value) => MapEntry(key, value)),
+  };
+
+  String exportJson() => const JsonEncoder.withIndent('  ').convert(toJson());
+
+  /// Заводская калибровка анатомической модели.
+  /// Эти значения получены из ручной настройки и используются на чистой установке.
+  static _AnatomyCalibration calibratedDefaults() => _AnatomyCalibration(
+    faceX: 0.5133211490939029,
+    faceY: 0.06060878294892909,
+    faceWidth: 0.20871190280065904,
+    faceHeight: 0.12707295098846763,
+    faceZoom: 1.8441747322899522,
+    facePhotoX: -0.14067648270181254,
+    facePhotoY: 0.1917730642504103,
+    muscles: {
+      '0': {'x': 7.413509060955505, 'y': -15.65846375617798, 'sx': 1.0050227810955519, 'sy': 1.0159692905683706, 'rotation': -2.5722044892916074},
+      '1': {'x': 4.077429983525462, 'y': 2.944810543657354, 'sx': 0.8924301122322885, 'sy': 1.0, 'rotation': 0.0},
+      '2': {'x': 7.413509060955988, 'y': -14.639106260296785, 'sx': 0.8376975648682033, 'sy': 0.9393437242586484, 'rotation': 1.6036861614498292},
+      '3': {'x': 3.24341021416825, 'y': -87.26832784184583, 'sx': 0.9979857392915972, 'sy': 0.9190144923805582, 'rotation': -1.4370109143327028},
+      '4': {'x': 5.328459637561593, 'y': -5.464888797363443, 'sx': 0.8885206445634253, 'sy': 1.062101009060955, 'rotation': -0.42344522240524185},
+      '5': {'x': 2.2008855024711806, 'y': -13.874588138385661, 'sx': 0.6039113982701789, 'sy': 0.8838292833607904, 'rotation': 0.0},
+      '6': {'x': 4.4944398682046085, 'y': -29.929468698517212, 'sx': 1.1074508340197686, 'sy': 0.9463807660626021, 'rotation': -0.1801894563426245},
+      '7': {'x': 2.8264003294895303, 'y': -11.071355024711806, 'sx': 0.5280677254942332, 'sy': 1.0097141422981861, 'rotation': -0.34235996705105265},
+      '8': {'x': 0.0, 'y': 0.0, 'sx': 1.0, 'sy': 0.9033766217051056, 'rotation': -1.8829798187808889},
+      '9': {'x': 0.0, 'y': 0.0, 'sx': 1.0, 'sy': 1.0, 'rotation': 0.0},
+      '10': {'x': 1.5753706754532857, 'y': -50.06177924217462, 'sx': 0.6891377934513983, 'sy': 0.8462983937397016, 'rotation': 1.238802512355761},
+      '11': {'x': 0.0, 'y': -22.539126853377212, 'sx': 0.9268334277182864, 'sy': 0.954199701400329, 'rotation': 0.0},
+      '12': {'x': 4.077429983525718, 'y': -14.893945634266828, 'sx': 1.0, 'sy': 1.0, 'rotation': 0.0},
+      '13': {'x': 0.0, 'y': -35.02625617792424, 'sx': 0.871318986820427, 'sy': 1.0, 'rotation': 0.0},
+      '14': {'x': 0.0, 'y': 0.0, 'sx': 1.0, 'sy': 1.0, 'rotation': 0.0},
+      '15': {'x': 6.996499176276814, 'y': 30.722302306424922, 'sx': 1.0, 'sy': 1.0, 'rotation': 0.0},
+    },
+  );
+
+  static _AnatomyCalibration fromJson(String? source) {
+    if (source == null || source.isEmpty) return calibratedDefaults();
+    try {
+      final root = jsonDecode(source) as Map<String, dynamic>;
+      final face = Map<String, dynamic>.from(root['face'] as Map? ?? {});
+      final rawMuscles = Map<String, dynamic>.from(root['muscles'] as Map? ?? {});
+      final parsed = <String, Map<String, double>>{};
+      for (final entry in rawMuscles.entries) {
+        final values = Map<String, dynamic>.from(entry.value as Map);
+        parsed[entry.key] = values.map((k, v) => MapEntry(k, (v as num).toDouble()));
+      }
+      double read(String key, double fallback) => face[key] is num ? (face[key] as num).toDouble() : fallback;
+      return _AnatomyCalibration(
+        faceX: read('x', .5), faceY: read('y', .086),
+        faceWidth: read('width', .168), faceHeight: read('height', .090),
+        faceZoom: read('zoom', 2.12), facePhotoX: read('photoX', 0),
+        facePhotoY: read('photoY', 0), muscles: parsed,
+      );
+    } catch (_) {
+      return calibratedDefaults();
+    }
+  }
+}
+
 class _BodyReportCard extends StatefulWidget {
   final List<_WeekDay> week;
   final List<double> muscleVolumes;
@@ -3718,6 +3812,36 @@ class _BodyReportCard extends StatefulWidget {
 class _BodyReportCardState extends State<_BodyReportCard> {
   bool _showBack = false;
   int _selectedMuscleIndex = 0;
+  _AnatomyCalibration _calibration = _AnatomyCalibration.calibratedDefaults();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCalibration();
+  }
+
+  Future<void> _loadCalibration() async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = _AnatomyCalibration.fromJson(
+      prefs.getString(_AnatomyCalibration.prefsKey),
+    );
+    if (mounted) setState(() => _calibration = value);
+  }
+
+  Future<void> _openEditor() async {
+    final result = await Navigator.of(context).push<_AnatomyCalibration>(
+      MaterialPageRoute(
+        builder: (_) => _AnatomyEditorScreen(
+          initial: _AnatomyCalibration.fromJson(_calibration.exportJson()),
+          avatarImagePath: widget.avatarImagePath,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_AnatomyCalibration.prefsKey, result.exportJson());
+    if (mounted) setState(() => _calibration = result);
+  }
 
   List<int> get _visibleIndices => List.generate(_detailedMuscles.length, (i) => i)
       .where((i) => _detailedMuscles[i].back == _showBack)
@@ -3744,15 +3868,39 @@ class _BodyReportCardState extends State<_BodyReportCard> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('МЫШЕЧНЫЕ ГРУППЫ', style: GoogleFonts.inter(
-                color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.5,
-              )),
-              const Spacer(),
-              _sideToggle('СПЕРЕДИ', !_showBack, () => _changeSide(false)),
-              const SizedBox(width: 6),
-              _sideToggle('СЗАДИ', _showBack, () => _changeSide(true)),
+              Row(children: [
+                Text('МЫШЕЧНЫЕ ГРУППЫ', style: GoogleFonts.inter(
+                  color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.5,
+                )),
+                const Spacer(),
+                GestureDetector(
+                  onTap: _openEditor,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _Zal.lime.withOpacity(.10),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: _Zal.lime.withOpacity(.35)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.tune_rounded, color: _Zal.lime, size: 12),
+                      const SizedBox(width: 5),
+                      Text('РЕДАКТИРОВАТЬ', style: GoogleFonts.inter(
+                        color: _Zal.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .5,
+                      )),
+                    ]),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                _sideToggle('СПЕРЕДИ', !_showBack, () => _changeSide(false)),
+                const SizedBox(width: 6),
+                _sideToggle('СЗАДИ', _showBack, () => _changeSide(true)),
+              ]),
             ],
           ),
         ),
@@ -3788,44 +3936,36 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                             selectedIndex: _selectedMuscleIndex,
                             showBack: _showBack,
                             hasData: hasData,
+                            calibration: _calibration,
                           ),
                         ),
                       ),
                       if (!_showBack && widget.avatarImagePath != null && widget.avatarImagePath!.isNotEmpty)
                         Positioned(
-                          // Овал совмещён с реальным лицом на исходном фронтальном рисунке.
-                          // Фото сильно кадрируется внутри небольшой области головы.
-                          top: 21,
-                          left: figureWidth * .5 - 17,
+                          left: figureWidth * _calibration.faceX - figureWidth * _calibration.faceWidth / 2,
+                          top: renderHeight * _calibration.faceY - renderHeight * _calibration.faceHeight / 2,
                           child: SizedBox(
-                            width: 40,
-                            height: 46,
+                            width: figureWidth * _calibration.faceWidth,
+                            height: renderHeight * _calibration.faceHeight,
                             child: ClipOval(
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  // Тёплая подложка и цветовой переход под оттенок кожи манекена.
-                                  const ColoredBox(color: Color(0xFFB98270)),
-                                  ShaderMask(
-                                    blendMode: BlendMode.dstIn,
-                                    shaderCallback: (bounds) => const RadialGradient(
-                                      center: Alignment(0, -.08),
-                                      radius: 1.02,
-                                      colors: [
-                                        Colors.white,
-                                        Colors.white,
-                                        Color(0xD9FFFFFF),
-                                        Color(0x88FFFFFF),
-                                        Color(0x00FFFFFF),
-                                      ],
-                                      stops: [0, .20, .34, .55, .82],
-                                    ).createShader(bounds),
+                              child: Stack(fit: StackFit.expand, children: [
+                                const ColoredBox(color: Color(0xFFB98270)),
+                                ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (bounds) => const RadialGradient(
+                                    center: Alignment(0, -.08), radius: 1.02,
+                                    colors: [Colors.white, Colors.white, Color(0xD9FFFFFF), Color(0x88FFFFFF), Color(0x00FFFFFF)],
+                                    stops: [0, .20, .34, .55, .82],
+                                  ).createShader(bounds),
+                                  child: Transform.translate(
+                                    offset: Offset(
+                                      figureWidth * _calibration.facePhotoX * .12,
+                                      renderHeight * _calibration.facePhotoY * .12,
+                                    ),
                                     child: Transform.scale(
-                                      // Сильнее приближаем именно лицо, а не весь круг.
-                                      scale: 2.12,
+                                      scale: _calibration.faceZoom,
                                       child: Image.file(
-                                        File(widget.avatarImagePath!),
-                                        fit: BoxFit.cover,
+                                        File(widget.avatarImagePath!), fit: BoxFit.cover,
                                         alignment: const Alignment(0, -.20),
                                         filterQuality: FilterQuality.high,
                                         errorBuilder: (_, __, ___) => const ColoredBox(
@@ -3835,27 +3975,15 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                                       ),
                                     ),
                                   ),
-                                  // Мягкая тёплая вуаль: края фото переходят в тон кожи,
-                                  // а не образуют заметную рамку или границу наклейки.
-                                  IgnorePointer(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: RadialGradient(
-                                          center: const Alignment(0, -.04),
-                                          radius: 1.02,
-                                          colors: [
-                                            Colors.transparent,
-                                            const Color(0xFFCA9481).withOpacity(.18),
-                                            const Color(0xFFC18A78).withOpacity(.62),
-                                            const Color(0xFFB98270).withOpacity(.98),
-                                          ],
-                                          stops: const [0, .30, .62, 1],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                IgnorePointer(child: DecoratedBox(
+                                  decoration: BoxDecoration(gradient: RadialGradient(
+                                    center: const Alignment(0, -.04), radius: 1.02,
+                                    colors: [Colors.transparent, const Color(0xFFCA9481).withOpacity(.18), const Color(0xFFC18A78).withOpacity(.62), const Color(0xFFB98270).withOpacity(.98)],
+                                    stops: const [0, .30, .62, 1],
+                                  )),
+                                )),
+                              ]),
                             ),
                           ),
                         ),
@@ -4077,17 +4205,223 @@ class _BodyReportCardState extends State<_BodyReportCard> {
   }
 }
 
+class _AnatomyEditorScreen extends StatefulWidget {
+  final _AnatomyCalibration initial;
+  final String? avatarImagePath;
+  const _AnatomyEditorScreen({required this.initial, required this.avatarImagePath});
+
+  @override
+  State<_AnatomyEditorScreen> createState() => _AnatomyEditorScreenState();
+}
+
+class _AnatomyEditorScreenState extends State<_AnatomyEditorScreen> {
+  late _AnatomyCalibration _value;
+  bool _showBack = false;
+  bool _faceMode = true;
+  int _selected = 0;
+  Offset? _dragStart;
+  double? _startX;
+  double? _startY;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _AnatomyCalibration.fromJson(widget.initial.exportJson());
+  }
+
+  List<int> get _visible => List.generate(_detailedMuscles.length, (i) => i)
+      .where((i) => _detailedMuscles[i].back == _showBack).toList();
+
+  Map<String, double> get _selectedValues => _value.muscle(_selected);
+
+  void _updateFace(String key, double v) {
+    setState(() {
+      switch (key) {
+        case 'x': _value.faceX = v; break;
+        case 'y': _value.faceY = v; break;
+        case 'width': _value.faceWidth = v; break;
+        case 'height': _value.faceHeight = v; break;
+        case 'zoom': _value.faceZoom = v; break;
+        case 'photoX': _value.facePhotoX = v; break;
+        case 'photoY': _value.facePhotoY = v; break;
+      }
+    });
+  }
+
+  void _updateMuscle(String key, double v) => setState(() => _selectedValues[key] = v);
+
+  void _resetCurrent() {
+    setState(() {
+      if (_faceMode) {
+        _value.faceX = .5; _value.faceY = .086; _value.faceWidth = .168;
+        _value.faceHeight = .090; _value.faceZoom = 2.12;
+        _value.facePhotoX = 0; _value.facePhotoY = 0;
+      } else {
+        _value.muscles.remove('$_selected');
+      }
+    });
+  }
+
+  Future<void> _export() async {
+    await Clipboard.setData(ClipboardData(text: _value.exportJson()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('JSON скопирован. Отправь его в чат.')));
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    _dragStart = details.localPosition;
+    if (_faceMode) {
+      _startX = _value.faceX;
+      _startY = _value.faceY;
+    } else {
+      _startX = _selectedValues['x'];
+      _startY = _selectedValues['y'];
+    }
+  }
+
+  void _onDragUpdate(DragUpdateDetails details, double width, double height) {
+    if (_dragStart == null || _startX == null || _startY == null) return;
+    final dx = details.localPosition.dx - _dragStart!.dx;
+    final dy = details.localPosition.dy - _dragStart!.dy;
+    setState(() {
+      if (_faceMode) {
+        _value.faceX = (_startX! + dx / width).clamp(.05, .95).toDouble();
+        _value.faceY = (_startY! + dy / height).clamp(.02, .25).toDouble();
+      } else {
+        _selectedValues['x'] = (_startX! + dx * 480 / width).clamp(-180, 180).toDouble();
+        _selectedValues['y'] = (_startY! + dy * 1024 / height).clamp(-220, 220).toDouble();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    final selected = _detailedMuscles[_selected];
+    return Scaffold(
+      backgroundColor: _Zal.canvas,
+      appBar: AppBar(
+        backgroundColor: _Zal.canvas, foregroundColor: _Zal.ink, elevation: 0,
+        title: Text('Редактор манекена', style: GoogleFonts.manrope(fontWeight: FontWeight.w800, fontSize: 18)),
+        actions: [IconButton(tooltip: 'Экспорт JSON', onPressed: _export, icon: const Icon(Icons.data_object_rounded, color: _Zal.lime))],
+      ),
+      body: SafeArea(child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 10), child: Row(children: [
+          Expanded(child: _modeButton('ЛИЦО', _faceMode, () => setState(() => _faceMode = true))),
+          const SizedBox(width: 8),
+          Expanded(child: _modeButton('МЫШЦЫ', !_faceMode, () => setState(() => _faceMode = false))),
+        ])),
+        if (!_faceMode) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Row(children: [
+          _modeButton('СПЕРЕДИ', !_showBack, () => setState(() { _showBack = false; if (!_visible.contains(_selected)) _selected = _visible.first; })),
+          const SizedBox(width: 7),
+          _modeButton('СЗАДИ', _showBack, () => setState(() { _showBack = true; if (!_visible.contains(_selected)) _selected = _visible.first; })),
+        ])),
+        Expanded(child: LayoutBuilder(builder: (context, constraints) {
+          final w = math.min(constraints.maxWidth - 24, 330.0).toDouble();
+          final h = w * 1024 / (_showBack ? 490 : 480);
+          final renderH = math.min(h, constraints.maxHeight).toDouble();
+          return Center(child: SizedBox(width: w, height: renderH, child: GestureDetector(
+            onPanStart: _onDragStart,
+            onPanUpdate: (d) => _onDragUpdate(d, w, renderH),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(_showBack ? 'assets/images/zal_anatomy_back.png' : 'assets/images/zal_anatomy_front.png', fit: BoxFit.fill,
+                  errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.accessibility_new_rounded, color: _Zal.muted, size: 150))),
+              if (!_faceMode) CustomPaint(painter: _DetailedAnatomyPainter(
+                values: const [], selectedIndex: _selected, showBack: _showBack,
+                hasData: false, calibration: _value,
+              )),
+              if (_faceMode && !_showBack && widget.avatarImagePath != null && widget.avatarImagePath!.isNotEmpty)
+                Positioned(
+                  left: w * _value.faceX - w * _value.faceWidth / 2,
+                  top: renderH * _value.faceY - renderH * _value.faceHeight / 2,
+                  child: IgnorePointer(child: SizedBox(width: w * _value.faceWidth, height: renderH * _value.faceHeight,
+                      child: ClipOval(child: Stack(fit: StackFit.expand, children: [
+                        const ColoredBox(color: Color(0xFFB98270)),
+                        Transform.translate(
+                          offset: Offset(w * _value.facePhotoX * .12, renderH * _value.facePhotoY * .12),
+                          child: Transform.scale(scale: _value.faceZoom, child: Image.file(
+                            File(widget.avatarImagePath!), fit: BoxFit.cover,
+                            alignment: const Alignment(0, -.20),
+                            errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFB98270)),
+                          )),
+                        ),
+                      ])))),
+                ),
+              if (_faceMode) Positioned(left: w * _value.faceX - w * _value.faceWidth / 2, top: renderH * _value.faceY - renderH * _value.faceHeight / 2,
+                  child: IgnorePointer(child: Container(width: w * _value.faceWidth, height: renderH * _value.faceHeight,
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _Zal.lime, width: 1.5))))),
+              if (!_faceMode) Positioned(left: 0, right: 0, bottom: 4, child: Center(child: Text('Перетаскивай выбранную зону пальцем', style: GoogleFonts.inter(color: _Zal.lime, fontSize: 10, fontWeight: FontWeight.w700)))),
+              if (_faceMode) Positioned(left: 0, right: 0, bottom: 4, child: Center(child: Text('Перетаскивай рамку лица пальцем', style: GoogleFonts.inter(color: _Zal.lime, fontSize: 10, fontWeight: FontWeight.w700)))),
+            ]),
+          )));
+        })),
+        if (!_faceMode) SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+          for (final index in visible) Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(
+            label: Text(_detailedMuscles[index].shortName, style: const TextStyle(fontSize: 9)), selected: index == _selected,
+            selectedColor: _detailedMuscles[index].color.withOpacity(.25), backgroundColor: _Zal.paper,
+            labelStyle: TextStyle(color: index == _selected ? _detailedMuscles[index].color : _Zal.muted),
+            onSelected: (_) => setState(() => _selected = index),
+          )),
+        ])),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .48),
+          child: SingleChildScrollView(
+            child: Container(color: _Zal.paper, padding: const EdgeInsets.fromLTRB(18, 12, 18, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [Expanded(child: Text(_faceMode ? 'ПАРАМЕТРЫ ЛИЦА' : selected.name.toUpperCase(), style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+                TextButton(onPressed: _resetCurrent, child: const Text('Сбросить', style: TextStyle(color: _Zal.peach, fontSize: 11))) ]),
+              if (_faceMode) ...[
+                _editorSlider('Положение X', _value.faceX, .05, .95, (v) => _updateFace('x', v)),
+                _editorSlider('Положение Y', _value.faceY, .02, .25, (v) => _updateFace('y', v)),
+                _editorSlider('Ширина', _value.faceWidth, .06, .30, (v) => _updateFace('width', v)),
+                _editorSlider('Высота', _value.faceHeight, .04, .18, (v) => _updateFace('height', v)),
+                _editorSlider('Приближение фото', _value.faceZoom, 1, 4, (v) => _updateFace('zoom', v)),
+                _editorSlider('Кадр фото X', _value.facePhotoX, -1, 1, (v) => _updateFace('photoX', v)),
+                _editorSlider('Кадр фото Y', _value.facePhotoY, -1, 1, (v) => _updateFace('photoY', v)),
+              ] else ...[
+                _editorSlider('Смещение X', _selectedValues['x']!, -180, 180, (v) => _updateMuscle('x', v)),
+                _editorSlider('Смещение Y', _selectedValues['y']!, -220, 220, (v) => _updateMuscle('y', v)),
+                _editorSlider('Ширина', _selectedValues['sx']!, .45, 1.8, (v) => _updateMuscle('sx', v)),
+                _editorSlider('Высота', _selectedValues['sy']!, .45, 1.8, (v) => _updateMuscle('sy', v)),
+                _editorSlider('Поворот', _selectedValues['rotation']!, -35, 35, (v) => _updateMuscle('rotation', v)),
+              ],
+              const SizedBox(height: 5),
+              Row(children: [Expanded(child: OutlinedButton(onPressed: _export, style: OutlinedButton.styleFrom(foregroundColor: _Zal.lime, side: const BorderSide(color: _Zal.lime)), child: const Text('ЭКСПОРТ JSON'))),
+                const SizedBox(width: 10), Expanded(child: FilledButton(onPressed: () => Navigator.pop(context, _value), style: FilledButton.styleFrom(backgroundColor: _Zal.lime, foregroundColor: _Zal.canvas), child: const Text('СОХРАНИТЬ')))],
+              ),
+            ])),
+          ),
+        ),
+      ])),
+    );
+  }
+
+  Widget _modeButton(String text, bool active, VoidCallback onTap) => Expanded(child: GestureDetector(onTap: onTap, child: Container(
+    padding: const EdgeInsets.symmetric(vertical: 10), alignment: Alignment.center,
+    decoration: BoxDecoration(color: active ? _Zal.lime.withOpacity(.13) : _Zal.paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: active ? _Zal.lime.withOpacity(.5) : _Zal.line)),
+    child: Text(text, style: GoogleFonts.inter(color: active ? _Zal.lime : _Zal.muted, fontSize: 9, fontWeight: FontWeight.w900)),
+  )));
+
+  Widget _editorSlider(String label, double value, double min, double max, ValueChanged<double> onChanged) => Padding(
+    padding: const EdgeInsets.only(bottom: 2), child: Row(children: [SizedBox(width: 112, child: Text(label, style: GoogleFonts.inter(color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w600))),
+    Expanded(child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged, activeColor: _Zal.lime, inactiveColor: _Zal.line)),
+    SizedBox(width: 42, child: Text(value.toStringAsFixed(2), textAlign: TextAlign.end, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontFeatures: const []))),
+  ]),
+  );
+}
+
 class _DetailedAnatomyPainter extends CustomPainter {
   final List<double> values;
   final int selectedIndex;
   final bool showBack;
   final bool hasData;
+  final _AnatomyCalibration calibration;
 
   _DetailedAnatomyPainter({
     required this.values,
     required this.selectedIndex,
     required this.showBack,
     required this.hasData,
+    required this.calibration,
   });
 
   double _v(int i) =>
@@ -4182,6 +4516,12 @@ class _DetailedAnatomyPainter extends CustomPainter {
       canvas.translate(pivot.dx, pivot.dy);
       canvas.scale(sx, sy);
       canvas.translate(-pivot.dx, -pivot.dy);
+      final adjustment = calibration.muscle(i);
+      final center = path.getBounds().center;
+      canvas.translate(center.dx + adjustment['x']!, center.dy + adjustment['y']!);
+      canvas.rotate(adjustment['rotation']! * math.pi / 180);
+      canvas.scale(adjustment['sx']!, adjustment['sy']!);
+      canvas.translate(-center.dx, -center.dy);
       // Полупрозрачная заливка оставляет видимой исходную анатомическую фактуру.
       if (active) {
         canvas.drawPath(
@@ -4460,7 +4800,8 @@ class _DetailedAnatomyPainter extends CustomPainter {
       old.values != values ||
           old.selectedIndex != selectedIndex ||
           old.showBack != showBack ||
-          old.hasData != hasData;
+          old.hasData != hasData ||
+          old.calibration.exportJson() != calibration.exportJson();
 }
 
 // ═════════════════════════════════════════════════════════

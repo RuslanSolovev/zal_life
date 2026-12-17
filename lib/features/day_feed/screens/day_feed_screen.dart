@@ -19,6 +19,7 @@ import '../../nutrition/providers/nutrition_provider.dart';
 import '../../nutrition/ui/screens/profile_screen.dart';
 import '../../onboarding/onboarding_flow.dart';
 import '../../onboarding/services/onboarding_commit.dart';
+import '../../reminders/ui/reminder_burst.dart';
 import '../models/day_feed_models.dart';
 import '../providers/day_feed_provider.dart';
 import '../services/day_coach.dart';
@@ -42,6 +43,7 @@ import '../ui/widgets/meal_anchors_sheet.dart';
 // ============================================================
 // ZAL LIFE — LIGHT EDITORIAL (RIVER & SEMICIRCLE SOCKET)
 // ============================================================
+
 class _Zal {
   static const canvas = Color(0xFFF5F5F0);
   static const paper = Color(0xFFFFFFFF);
@@ -98,11 +100,13 @@ const _collapsedBarH = 92.0;
 //  _zoneHeaderH ← высота шапки. Логотип, надпись и кнопка
 //  масштабируются от неё, крутить нужно только это число.
 // ══════════════════════════════════════════════════════════════
+
 const double _zoneHeaderH = 76.0;
 const double _zoneTopPad = 6.0;
 const double _menuLift = 4.0;
 const double _zoneBreathPhoto = 162.0;
 const double _zoneBreathPlain = 30.0;
+
 const double _logoRatio = 0.78;
 const double _menuRatio = 0.55;
 const double _wordmarkRatio = 0.42;
@@ -116,6 +120,7 @@ double get _taglineSize => _zoneHeaderH * _taglineRatio;
 const double _zoneWeekH = 62.0;
 const double _zoneWeekCaptionH = 28.0;
 const double _zoneBottomPad = 20.0;
+
 // ══════════════════════════════════════════════════════════════
 
 String _fmtDur(int min) {
@@ -181,6 +186,7 @@ Color _toneColor(InsightTone t) {
 // ============================================================
 // ФОНОВЫЕ ИЗОБРАЖЕНИЯ
 // ============================================================
+
 const List<String> _heroBackgrounds = [
   'assets/images/doroga.jpg',
   'assets/images/doroga2.jpg',
@@ -213,6 +219,7 @@ const List<String> _backgroundNames = [
 // ============================================================
 // TIMELINE MODEL
 // ============================================================
+
 class _TItem {
   final int start;
   final int end;
@@ -251,6 +258,7 @@ class _SheetRow {
   final String hint;
   final Color color;
   final VoidCallback onTap;
+
   const _SheetRow({
     required this.icon,
     required this.label,
@@ -263,6 +271,7 @@ class _SheetRow {
 // ============================================================
 // АНАЛИТИКА ВРЕМЕНИ
 // ============================================================
+
 enum _TimePeriod { day, week, month }
 
 enum _TimeCat {
@@ -540,10 +549,10 @@ List<_DonutArc> _arcsOf(List<_TimeSlice> chart) {
 // ============================================================
 // ДИАГРАММА
 // ============================================================
+
 class _TimeAnalyticsCard extends StatefulWidget {
   final DayFeedProvider feed;
   const _TimeAnalyticsCard({required this.feed});
-
   @override
   State<_TimeAnalyticsCard> createState() => _TimeAnalyticsCardState();
 }
@@ -1336,10 +1345,10 @@ class _TimeAnalyticsCardState extends State<_TimeAnalyticsCard>
 // ============================================================
 // HERO PAIR — стекло
 // ============================================================
+
 class _HeroCards extends StatefulWidget {
   final DayFeedProvider feed;
   const _HeroCards({required this.feed});
-
   @override
   State<_HeroCards> createState() => _HeroCardsState();
 }
@@ -1766,10 +1775,10 @@ class _HeroCardsState extends State<_HeroCards> {
 // ============================================================
 // ЭКРАН
 // ============================================================
+
 class DayFeedScreen extends StatefulWidget {
   final bool isDark;
   const DayFeedScreen({super.key, this.isDark = false});
-
   @override
   State<DayFeedScreen> createState() => _DayFeedScreenState();
 }
@@ -1819,6 +1828,11 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     _initAlarm();
     DaySettings.instance.load();
     DaySettings.instance.addListener(_onDaySettingsChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ReminderBurst.attach(() => context);
+      ReminderBurst.maybeAutoShow(context);
+    });
   }
 
   Future<void> _loadTrackerExclusions() async {
@@ -1962,6 +1976,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 
   @override
   void dispose() {
+    ReminderBurst.detach();
     DaySettings.instance.removeListener(_onDaySettingsChanged);
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
@@ -2098,6 +2113,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ФОТО / ЗАМЕТКИ
   // ============================================================
+
   Widget _photoImage(String path, {double height = _photoH}) {
     return Image.file(
       File(path),
@@ -2374,6 +2390,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ПРИЁМЫ ПИЩИ
   // ============================================================
+
   Future<void> _toggleMeal(DayFeedProvider feed, PlanMeal meal) async {
     NutritionProvider? nutrition;
     try {
@@ -2416,6 +2433,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // КНОПКИ
   // ============================================================
+
   Widget _quickIcon({
     required IconData icon,
     required Color accent,
@@ -2659,6 +2677,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ОБЪЕДИНЁННАЯ ШТОРКА: ИНСТРУМЕНТЫ + МОДУЛИ ДНЯ
   // ============================================================
+
   Future<void> _actionsSheet(DayFeedProvider feed) async {
     HapticFeedback.selectionClick();
     final tools = <_SheetRow>[
@@ -3091,6 +3110,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // НАСТРОЙКИ (меню)
   // ============================================================
+
   Future<void> _openSettings() async {
     HapticFeedback.mediumImpact();
     final bgLabel = _background == null
@@ -3209,6 +3229,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ВЕРХНЯЯ ЗОНА — шапка выше, верхняя полоса без затемнения
   // ============================================================
+
   Widget _topZone({
     required DayFeedProvider feed,
     required double topInset,
@@ -3228,6 +3249,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     final fadeEnd = (weekStart / zoneH).clamp(0.05, 0.99);
     final fadeStart = math.min(0.46, fadeEnd - 0.04);
     final d = math.max(0.001, fadeEnd - fadeStart);
+
     return Stack(
       children: [
         if (onPhoto)
@@ -3284,7 +3306,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: _brandLockup(onPhoto: onPhoto)),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
+                    ReminderBurstIcon(
+                      size: _menuBtn,
+                      onPhoto: onPhoto,
+                      anchorPriority: 0,
+                    ),
+                    const SizedBox(width: 8),
                     Transform.translate(
                       offset: const Offset(0, -_menuLift),
                       child: _quickIcon(
@@ -3470,6 +3498,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ЛИПКАЯ ПАНЕЛЬ
   // ============================================================
+
   Widget _stickyBar(DayFeedProvider feed) {
     final cur = feed.currentSegment;
     final next = feed.nextSegment;
@@ -3481,6 +3510,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ? 'Дальше планов нет'
         : '${next.type.emoji} '
         '${(next.title?.trim().isNotEmpty ?? false) ? next.title! : next.type.displayName}';
+
     return ValueListenableBuilder<bool>(
       valueListenable: _sticky,
       builder: (_, visible, __) => IgnorePointer(
@@ -3572,6 +3602,11 @@ class _DayFeedScreenState extends State<DayFeedScreen>
                                 size: 36,
                                 onTap: _openSettings),
                             const SizedBox(width: 6),
+                            const ReminderBurstIcon(
+                              size: 36,
+                              anchorPriority: 1,
+                            ),
+                            const SizedBox(width: 6),
                             _quickIcon(
                                 icon: Icons.dashboard_customize_rounded,
                                 accent: _Zal.sage,
@@ -3604,6 +3639,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ПОДЪЁМ / ОТБОЙ
   // ============================================================
+
   Widget _anchorChip(String label, int? value, VoidCallback onTap) {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
@@ -3715,6 +3751,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ШАГИ + ЧЕК ДНЯ
   // ============================================================
+
   Widget _hourSpark(Map<int, int> hourly) {
     final hours = List.generate(24, (h) => hourly[h] ?? 0);
     final maxV = hours.fold<int>(0, math.max);
@@ -3845,6 +3882,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // КАРТОЧКИ СОБЫТИЙ
   // ============================================================
+
   BoxDecoration _insertFrame(Color color, double h,
       {bool faded = false, bool isCurrent = false}) {
     final c = color.withOpacity(faded ? .30 : (isCurrent ? .95 : .62));
@@ -4023,7 +4061,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       child: content,
     )
         : content;
-
     final card = profile == null
         ? framed
         : _scoopShape(
@@ -4034,7 +4071,6 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       faded: faded,
       child: framed,
     );
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openSegmentChooser(feed, s),
@@ -4233,12 +4269,14 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 
   double _stickerHeight(_TItem it) =>
       it.hasPhoto ? _stickerPhotoH : _stickerNoteSize;
+
   double _stickerWidth(_TItem it) =>
       it.hasPhoto ? _stickerPhotoW : _stickerNoteSize;
 
   // ============================================================
   // КОЛОНКИ + КАСКАД
   // ============================================================
+
   void _assignColumns(List<_TItem> items) {
     final list = [...items]..sort((a, b) => a.start.compareTo(b.start));
     int i = 0;
@@ -4295,6 +4333,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // ТАЙМЛАЙН
   // ============================================================
+
   Widget _timelineCanvas(DayFeedProvider feed, PedometerProvider? pedo) {
     final items = <_TItem>[];
     final metaById = <String, SegmentMeta?>{};
@@ -4344,6 +4383,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     }
     if (items.isEmpty) return const SizedBox.shrink();
     items.sort((a, b) => a.start.compareTo(b.start));
+
     final wake = feed.plan?.wakeActualMin ?? feed.plan?.wakePlannedMin;
     final sleep = feed.plan?.sleepActualMin ?? feed.plan?.sleepPlannedMin;
     final firstStart = items.first.start;
@@ -4354,11 +4394,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     final nowMin = feed.nowMinutes;
     final showNow =
         feed.isTodaySelected && nowMin >= dayStart && nowMin <= dayEnd;
+
     double y(int min) => (min - dayStart) * _scale;
     for (final it in items) {
       it.vTop = y(it.start);
       it.vH = math.max((it.end - it.start) * _scale, _minCardH);
     }
+
     final journals = items.where((e) => e.isJournal).toList()
       ..sort((a, b) => a.vTop.compareTo(b.vTop));
     items.removeWhere((e) => e.isJournal);
@@ -4373,6 +4415,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       stickerBottom = top + hgt;
       stickerBands.add(Offset(top, top + hgt));
     }
+
     bool contains(_TItem a, _TItem b) =>
         a.start <= b.start &&
             a.end >= b.end &&
@@ -4401,6 +4444,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         if (x.start < z.end && z.start < x.end) z.parent = x;
       }
     }
+
     _TItem? rootOf(_TItem it) {
       var p = it.parent;
       while (p != null && p.parent != null) p = p.parent;
@@ -4424,6 +4468,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       _assignColumns(childrenOf[r]!);
       _cascadeVisual(childrenOf[r]!);
     }
+
     final riverRealH = <_TItem, double>{};
     for (final r in rivers) {
       riverRealH[r] = r.vH;
@@ -4436,6 +4481,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     for (final r in rivers) {
       riverDrawH[r] = math.min(riverRealH[r]!, r.vH);
     }
+
     final profiles = <_TItem, _RiverProfile>{};
     for (final r in rivers) {
       final dh = riverDrawH[r]!;
@@ -4456,6 +4502,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       }
       profiles[r] = _RiverProfile.build(height: dh, scoops: merged);
     }
+
     _TItem? riverAt(double gy) {
       for (final r in rivers) {
         if (gy >= r.vTop && gy <= r.vTop + r.vH) return r;
@@ -4464,6 +4511,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     }
 
     final maxCols = items.fold<int>(1, (m, e) => math.max(m, e.maxCols));
+
     return LayoutBuilder(builder: (context, cons) {
       final W = cons.maxWidth;
       const nestedLeft = _trackX + _branchNestedX;
@@ -4475,10 +4523,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       final contentW =
       math.max(W - nestedLeft, laneShift + maxCols * stride + 16);
       final totalW = nestedLeft + contentW;
+
       final fixed = <Widget>[];
       final scroll = <Widget>[];
       final axis = <Widget>[];
       double maxBottom = 0;
+
       for (final r in rivers) {
         final s = r.seg!;
         final color = segmentTypeColor(s.type);
@@ -4511,6 +4561,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
               meta: metaById[s.id]),
         ));
       }
+
       for (final j in journals) {
         final top = stickerTops[j]!;
         final w = _stickerWidth(j);
@@ -4521,6 +4572,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ));
         maxBottom = math.max(maxBottom, top + _stickerHeight(j));
       }
+
       void checkAction(_TItem it) {
         final s = it.seg!;
         final meal = metaById[s.id]?.meal;
@@ -4566,6 +4618,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           maxBottom = math.max(maxBottom, top + h);
         }
       }
+
       for (final it in topLevel) {
         if (rivers.contains(it)) continue;
         final color = segmentTypeColor(it.seg!.type);
@@ -4608,8 +4661,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
         ));
         maxBottom = math.max(maxBottom, top + h);
       }
+
       final flow = [...rivers, ...topLevel.where((e) => !rivers.contains(e))]
         ..sort((a, b) => a.vTop.compareTo(b.vTop));
+
       if (flow.isNotEmpty) {
         final firstTop = flow.first.vTop;
         if (firstTop > 8) {
@@ -4683,6 +4738,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           }
         }
       }
+
       for (var k = 0; k + 1 < flow.length; k++) {
         final a = flow[k];
         final b = flow[k + 1];
@@ -4728,6 +4784,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           ));
         }
       }
+
       final hourly = feed.hourlySteps;
       double lastMark = -100;
       for (var m = dayStart; m <= dayEnd; m += 60) {
@@ -4779,6 +4836,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           ),
         ));
       }
+
       if (showNow) {
         final ny = y(nowMin);
         final river = riverAt(ny);
@@ -4816,6 +4874,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           ),
         ));
       }
+
       final height = math.max(span * _scale, maxBottom) + 40;
       return SizedBox(
         height: height,
@@ -4904,6 +4963,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // НЕДЕЛЯ
   // ============================================================
+
   Widget _weekSelector(DayFeedProvider feed, DateTime monday, String todayKey) {
     return _pad(Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -4998,6 +5058,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
   // ============================================================
   // СБОРКА ЭКРАНА
   // ============================================================
+
   @override
   Widget build(BuildContext context) {
     final feed = context.watch<DayFeedProvider>();
@@ -5019,8 +5080,10 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       });
     }
     final todayKey = dayKeyOf(DateTime.now());
+
     final untimed =
     feed.segments.where((s) => s.effectiveStartMin == null).toList();
+
     var pendingSources = false;
     try {
       final n = context.read<NutritionProvider>();
@@ -5032,6 +5095,7 @@ class _DayFeedScreenState extends State<DayFeedScreen>
       final f = context.read<FitnessProvider>();
       if (f.getLogsForDate(feed.selectedDate).isNotEmpty) pendingSources = true;
     } catch (_) {}
+
     final hasTimed = feed.segments.any((s) => s.effectiveStartMin != null) ||
         feed.notes.isNotEmpty ||
         pendingSources;
@@ -5278,10 +5342,12 @@ class _DayFeedScreenState extends State<DayFeedScreen>
 // ============================================================
 // ШТОРКА НАСТРОЕК
 // ============================================================
+
 class _SettingsSheet extends StatelessWidget {
   final String profileName;
   final String backgroundName;
   final bool hasBackground;
+
   const _SettingsSheet({
     required this.profileName,
     required this.backgroundName,
@@ -5422,10 +5488,12 @@ class _SheetHandle extends StatelessWidget {
 // ============================================================
 // ПИКЕР ФОНА
 // ============================================================
+
 class _BackgroundPickerSheet extends StatelessWidget {
   final String? selected;
   final List<String> backgrounds;
   final List<String> labels;
+
   const _BackgroundPickerSheet({
     required this.selected,
     required this.backgrounds,
@@ -5551,12 +5619,14 @@ class _BackgroundPickerSheet extends StatelessWidget {
 // ============================================================
 // ПОНЧИК + ВЫНОСКИ
 // ============================================================
+
 class _DonutPainter extends CustomPainter {
   final List<_DonutArc> arcs;
   final double progress;
   final double ringW;
   final _TimeCat? selected;
   final bool overlap;
+
   _DonutPainter({
     required this.arcs,
     required this.progress,
@@ -5631,6 +5701,7 @@ class _DonutLeadersPainter extends CustomPainter {
   final double edgeR;
   final double edgeL;
   final _TimeCat? selected;
+
   _DonutLeadersPainter({
     required this.labels,
     required this.cx,
@@ -5684,6 +5755,7 @@ class _DonutLeadersPainter extends CustomPainter {
 // ============================================================
 // ПУНКТИРЫ
 // ============================================================
+
 class _VerticalDashedPainter extends CustomPainter {
   final Color color;
   _VerticalDashedPainter({required this.color});
@@ -5712,6 +5784,7 @@ class _DashedBorderPainter extends CustomPainter {
   final double radius;
   final double dash;
   final double gap;
+
   _DashedBorderPainter({
     required this.color,
     required this.radius,
@@ -5747,11 +5820,13 @@ class _DashedBorderPainter extends CustomPainter {
 // ============================================================
 // ПРОФИЛЬ РЕКИ
 // ============================================================
+
 class _RiverProfile {
   final double height;
   final double baseW;
   final double neckW;
   final List<Offset> _scoops;
+
   _RiverProfile._(this.height, this.baseW, this.neckW, this._scoops);
 
   factory _RiverProfile.build({
@@ -5858,6 +5933,7 @@ class _ScoopBorderPainter extends CustomPainter {
   final double top;
   final Color color;
   final double width;
+
   _ScoopBorderPainter({
     required this.profile,
     required this.top,
@@ -5890,6 +5966,7 @@ class _ScoopBorderPainter extends CustomPainter {
 // Аватар во всю высоту карточки, счётчик и точки показывают,
 // что блюд несколько.
 // ============================================================
+
 class _MealCardCarousel extends StatefulWidget {
   final MealMeta meal;
   final double height;
@@ -6034,7 +6111,6 @@ class _MealCardCarouselState extends State<_MealCardCarousel> {
     final multi = dishes.length > 1;
     final d = _avatarSize;
     final compact = widget.height < 62;
-
     return SizedBox(
       width: widget.width,
       height: widget.height,
@@ -6117,6 +6193,7 @@ class _MealCardCarouselState extends State<_MealCardCarousel> {
 // ТРЕНИРОВКА В ЛЕНТЕ — круглая обложка ×2, метрики, план/факт
 // Тап по обложке → активная программа.
 // ============================================================
+
 class _WorkoutCardFace extends StatelessWidget {
   final WorkoutMeta meta;
   final double height;
@@ -6142,7 +6219,6 @@ class _WorkoutCardFace extends StatelessWidget {
     final avatar = math.min(56.0, math.max(30.0, height - 8));
     final showChips = height >= 76;
     final metric = primaryMetricLabel(meta.metrics);
-
     return Padding(
       padding: EdgeInsets.fromLTRB(leftPad, 4, 6, 4),
       child: Row(

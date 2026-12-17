@@ -7,15 +7,12 @@
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:ui' show FontFeature;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
 import '../../../models/helpers.dart';
@@ -61,7 +58,6 @@ class _Pressable extends StatefulWidget {
   final VoidCallback onTap;
   final double scale;
   final bool haptic;
-
   @override
   State<_Pressable> createState() => _PressableState();
 }
@@ -90,12 +86,10 @@ class _PressableState extends State<_Pressable> {
 }
 
 // ==================== PROGRAM BUILDER ====================
-
 class ProgramBuilderScreen extends StatefulWidget {
   final WorkoutProgram? existingProgram;
   final bool isDark;
   const ProgramBuilderScreen({super.key, this.existingProgram, this.isDark = true});
-
   @override
   State<ProgramBuilderScreen> createState() => _ProgramBuilderScreenState();
 }
@@ -104,11 +98,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   int _currentStep = 0;
   late AnimationController _stepController;
   late Animation<double> _stepAnimation;
-
   ProgramType _programType = ProgramType.weekly;
   List<WorkoutDay> _days = [];
   int _editingDayIndex = 0;
-
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _durationController = TextEditingController(text: '60');
@@ -116,21 +108,22 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   Color _accentColor = _Zal.limeDark;
   String _difficulty = 'medium';
   String _goal = 'general';
-
   String? _backgroundImage;
-  String? _avatarImagePath;
   bool _anatomyShowBack = false;
   int _focusedExerciseIndex = 0;
+  int _exercisePickerMode = 0; // 0 — анатомия, 1 — поиск/категории
+  int _searchPanelMode = 0; // 0 — поле поиска, 1 — категории
+  int? _pickerMuscleZone;
+  int? _pickerCategoryZone;
+  String _pickerSearchQuery = '';
+  final TextEditingController _pickerSearchController = TextEditingController();
+  final Map<String, Set<MuscleGroup>> _exerciseMuscleSelections = {};
   final ImagePicker _imagePicker = ImagePicker();
-
   String? _expandedSection;
-
   final Map<String, TextEditingController> _repsControllers = {};
   final Map<String, TextEditingController> _weightControllers = {};
   final Map<String, TextEditingController> _metricControllers = {};
-
   final List<String> _steps = ['ОСНОВЫ', 'ДНИ', 'ПОДХОДЫ', 'ИТОГ'];
-
   final List<String> _presetBackgrounds = List.generate(
     45,
         (i) => 'assets/exercise_presets/${i + 1}.jpg',
@@ -142,16 +135,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     _stepController = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
     _stepAnimation = CurvedAnimation(parent: _stepController, curve: Curves.easeOutCubic);
     _stepController.forward();
-
     if (widget.existingProgram != null) {
       _loadExistingProgram();
     } else {
       _initDays(_programType);
     }
-
     _initControllers();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final provider = context.read<FitnessProvider>();
       _initControllers(provider);
@@ -163,59 +153,61 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         );
         _anatomyShowBack = _exercisePrefersBack(exercise);
       }
-      await _loadProfileAvatar();
       if (mounted) setState(() {});
     });
   }
 
-  Future<void> _loadProfileAvatar() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final path = prefs.getString('avatar_image_path');
-      if (path == null || path.isEmpty) return;
-      final file = File(path);
-      if (await file.exists() && await file.length() > 0) {
-        _avatarImagePath = path;
-      }
-    } catch (_) {
-      // Аватар необязателен: манекен должен работать и без него.
-    }
-  }
-
   ExerciseFormat _resolveFormat(WorkoutExercise we, [FitnessProvider? provider]) {
+    Exercise? exercise;
     if (provider != null) {
-      final ex = provider.exercises.firstWhere((e) => e.id == we.exerciseId, orElse: () => Exercise(id: '', name: ''));
-      return FitnessHelpers.resolveFormat(we, ex.id.isEmpty ? null : ex);
+      exercise = provider.exercises.firstWhere(
+            (e) => e.id == we.exerciseId,
+        orElse: () => Exercise(id: '', name: ''),
+      );
     }
-    return we.format ?? ExerciseFormat.setsReps;
+    final resolved = FitnessHelpers.resolveFormat(
+      we,
+      exercise == null || exercise.id.isEmpty ? null : exercise,
+    );
+    if (resolved != ExerciseFormat.timedSets) return resolved;
+    final supported = exercise?.exerciseType.availableFormats
+        .where((f) => f != ExerciseFormat.timedSets)
+        .toList() ??
+        <ExerciseFormat>[];
+    return supported.isNotEmpty ? supported.first : ExerciseFormat.setsReps;
   }
 
   void _loadExistingProgram() {
     final p = widget.existingProgram!;
     _programType = p.type;
-    _days = p.days.map((d) => WorkoutDay(
+    _days = p.days
+        .map((d) => WorkoutDay(
       id: d.id,
       programId: d.programId,
       dayNumber: d.dayNumber,
       isRestDay: d.isRestDay,
       notes: d.notes,
-      exercises: d.exercises.map((e) => WorkoutExercise(
+      exercises: d.exercises
+          .map((e) => WorkoutExercise(
         id: e.id,
         exerciseId: e.exerciseId,
         order: e.order,
-        sets: e.sets.map((s) => ExerciseSet(
+        sets: e.sets
+            .map((s) => ExerciseSet(
           setNumber: s.setNumber, reps: s.reps, weight: s.weight, isWarmup: s.isWarmup, status: s.status,
           rpe: s.rpe, restSeconds: s.restSeconds, duration: s.duration, distance: s.distance, pace: s.pace,
           heartRate: s.heartRate, calories: s.calories, incline: s.incline, resistance: s.resistance,
           rounds: s.rounds, roundDuration: s.roundDuration, restBetweenRounds: s.restBetweenRounds,
           punches: s.punches, holdSeconds: s.holdSeconds, tempo: s.tempo, intensity: s.intensity,
-        )).toList(),
+        ))
+            .toList(),
         groupType: e.groupType,
         restBetweenSeconds: e.restBetweenSeconds,
         format: e.format,
-      )).toList(),
-    )).toList();
-
+      ))
+          .toList(),
+    ))
+        .toList();
     _nameController.text = p.name;
     _descriptionController.text = p.description ?? '';
     _durationController.text = (p.sessionDurationMinutes ?? 60).toString();
@@ -236,6 +228,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     _nameController.dispose();
     _descriptionController.dispose();
     _durationController.dispose();
+    _pickerSearchController.dispose();
     _disposeControllers();
     super.dispose();
   }
@@ -298,17 +291,28 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _Zal.canvas,
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Column(
           children: [
             _buildStepHeader(),
             Expanded(
-              child: FadeTransition(
-                opacity: _stepAnimation,
-                child: _buildStepContent(),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FadeTransition(
+                      opacity: _stepAnimation,
+                      child: _buildStepContent(),
+                    ),
+                  ),
+                  Positioned(
+                    right: 20,
+                    bottom: 14,
+                    child: _buildFloatingContinue(),
+                  ),
+                ],
               ),
             ),
-            _buildBottomNavButtons(),
           ],
         ),
       ),
@@ -318,130 +322,133 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // HEADER & NAV
   // =====================================================================
-
   Widget _buildStepHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-      decoration: BoxDecoration(
-        color: _Zal.canvas,
-        border: Border(bottom: BorderSide(color: _Zal.line, width: 1)),
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Row(
         children: [
-          Row(
-            children: [
-              GestureDetector(
-                onTap: () {
-                  if (_currentStep > 0) {
-                    _stepController.forward(from: 0.0);
-                    setState(() => _currentStep--);
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
-                child: Container(
-                  width: 40, height: 40,
-                  decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle, border: Border.all(color: _Zal.line)),
-                  child: Icon(_currentStep > 0 ? Icons.chevron_left_rounded : Icons.close_rounded, color: _Zal.ink, size: 20),
-                ),
+          _Pressable(
+            scale: .92,
+            onTap: () {
+              if (_currentStep > 0) {
+                _stepController.forward(from: 0.0);
+                setState(() => _currentStep--);
+              } else {
+                Navigator.pop(context);
+              }
+            },
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: _Zal.paper,
+                shape: BoxShape.circle,
+                border: Border.all(color: _Zal.line.withOpacity(.7)),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.existingProgram != null ? 'РЕДАКТИРОВАТЬ' : 'СОЗДАТЬ ПРОГРАММУ', style: _T.overline.copyWith(color: _Zal.limeDark)),
-                    const SizedBox(height: 2),
-                    Text(_steps[_currentStep], style: _T.title2),
-                  ],
-                ),
+              child: Icon(
+                _currentStep > 0 ? Icons.chevron_left_rounded : Icons.close_rounded,
+                color: _Zal.ink,
+                size: 20,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: _Zal.lime.withOpacity(0.15), borderRadius: BorderRadius.circular(10), border: Border.all(color: _Zal.lime.withOpacity(0.3))),
-                child: Text('${_currentStep + 1}/${_steps.length}', style: _T.number.copyWith(fontSize: 12, color: _Zal.limeDark)),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: List.generate(_steps.length, (i) {
-              final isActive = i == _currentStep;
-              final isPast = i < _currentStep;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i < _steps.length - 1 ? 6 : 0),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isActive ? _Zal.lime : (isPast ? _Zal.limeDark.withOpacity(0.4) : _Zal.line),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  ['ПЕРВЫЙ ШАГ', 'ВТОРОЙ ШАГ', 'ТРЕТИЙ ШАГ', 'ЧЕТВЁРТЫЙ ШАГ'][_currentStep],
+                  style: _T.overline.copyWith(
+                    color: _Zal.muted,
+                    fontSize: 9,
+                    letterSpacing: 1.35,
                   ),
                 ),
-              );
-            }),
+                const SizedBox(height: 7),
+                Row(
+                  children: List.generate(_steps.length, (i) {
+                    final active = i <= _currentStep;
+                    return Expanded(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        height: 3,
+                        margin: EdgeInsets.only(right: i == _steps.length - 1 ? 0 : 5),
+                        decoration: BoxDecoration(
+                          color: active ? _Zal.lime : _Zal.line,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            '${_currentStep + 1} / ${_steps.length}',
+            style: _T.number.copyWith(fontSize: 11, color: _Zal.muted),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomNavButtons() {
+  Widget _buildFloatingContinue() {
     final canProceed = _canProceed();
-    return Container(
-      padding: EdgeInsets.fromLTRB(24, 16, 24, 16 + MediaQuery.of(context).padding.bottom),
-      decoration: const BoxDecoration(color: _Zal.canvas, border: Border(top: BorderSide(color: _Zal.line, width: 1))),
-      child: Row(
-        children: [
-          if (_currentStep > 0) ...[
-            Expanded(
-              child: SizedBox(
-                height: 56,
-                child: OutlinedButton(
-                  onPressed: () {
-                    _stepController.forward(from: 0.0);
-                    setState(() => _currentStep--);
-                  },
-                  style: OutlinedButton.styleFrom(foregroundColor: _Zal.ink, side: const BorderSide(color: _Zal.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                  child: Text('Назад', style: _T.headline),
-                ),
+    final isLast = _currentStep == 3;
+    final label = isLast ? 'Сохранить' : 'Продолжить';
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 160),
+      opacity: canProceed || isLast ? 1 : .48,
+      child: _Pressable(
+        haptic: false,
+        onTap: () {
+          if (isLast) {
+            _saveProgram();
+            return;
+          }
+          if (!canProceed) return;
+          HapticFeedback.mediumImpact();
+          _stepController.forward(from: 0.0);
+          setState(() => _currentStep++);
+        },
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 17),
+          decoration: BoxDecoration(
+            color: canProceed || isLast ? _Zal.lime : _Zal.paper,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(.28),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
               ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            flex: _currentStep == 3 ? 1 : 2,
-            child: SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                onPressed: _currentStep == 3 ? _saveProgram : (canProceed ? () {
-                  HapticFeedback.mediumImpact();
-                  _stepController.forward(from: 0.0);
-                  setState(() => _currentStep++);
-                } : null),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _currentStep == 3 ? _Zal.lime : (canProceed ? _Zal.lime : _Zal.line),
-                  foregroundColor: _Zal.forest,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(_currentStep == 3 ? Icons.check_rounded : Icons.arrow_forward_rounded, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      _currentStep == 3 ? 'СОХРАНИТЬ' : (_currentStep == 2 ? 'ПРОПУСТИТЬ' : 'ДАЛЕЕ'),
-                      style: _T.headline.copyWith(color: _Zal.forest, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            ],
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: _T.caption.copyWith(
+                  color: _Zal.forest,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Icon(
+                isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                size: 17,
+                color: _Zal.forest,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -459,18 +466,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // STEP 0: BASICS
   // =====================================================================
-
   Widget _buildStep0_Basics() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 92),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSectionLabel('НАЗВАНИЕ'),
           const SizedBox(height: 8),
           _buildTextField(controller: _nameController, hint: 'Например: Силовая 3 дня', onChanged: (_) => setState(() {})),
-
           const SizedBox(height: 20),
           Row(
             children: [
@@ -489,22 +494,18 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             alignment: Alignment.topCenter,
             child: _buildExpandedBasicSection(),
           ),
-
           const SizedBox(height: 24),
           _buildSectionLabel('ФОН ПРОГРАММЫ'),
           const SizedBox(height: 8),
           _buildBackgroundPicker(),
-
           const SizedBox(height: 24),
           _buildSectionLabel('ТИП ПРОГРАММЫ'),
           const SizedBox(height: 8),
           _buildTypeSelector(),
-
           const SizedBox(height: 24),
           _buildSectionLabel('ДЛИТЕЛЬНОСТЬ (МИН)'),
           const SizedBox(height: 8),
           _buildTextField(controller: _durationController, hint: '60', keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], onChanged: (_) => setState(() {})),
-
           const SizedBox(height: 24),
           _buildSectionLabel('ОПИСАНИЕ'),
           const SizedBox(height: 8),
@@ -912,29 +913,57 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // STEP 1: DAYS
   // =====================================================================
-
   Widget _buildStep1_Days() {
     final provider = context.watch<FitnessProvider>();
     final day = _days[_editingDayIndex];
-
     return Column(
       children: [
         _buildDaysRow(),
-        _buildDayControlBar(day),
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: 100),
             child: Column(
               children: [
-                if (!day.isRestDay) _buildAddExerciseButton(),
-                if (!day.isRestDay && day.exercises.isNotEmpty) _buildExercisesList(day, provider),
-                if (day.isRestDay) _buildRestDayMessage(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+                  child: _buildExercisePickerPanel(day, provider),
+                ),
+                if (!day.isRestDay && day.exercises.isNotEmpty) ...[
+                  _buildAddedExercisesHeading(day),
+                  _buildExercisesList(day, provider),
+                ],
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildEmptyExercisePrompt() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+      child: _Pressable(
+        onTap: () => _showExerciseList(context),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 23, horizontal: 18),
+          decoration: BoxDecoration(
+            color: _Zal.paper.withOpacity(.55),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _Zal.line.withOpacity(.8)),
+          ),
+          child: Row(
+            children: [
+              Container(width: 42, height: 42, decoration: const BoxDecoration(color: _Zal.lime, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, color: _Zal.forest, size: 22)),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Добавить упражнения', style: _T.headline.copyWith(fontSize: 14)), const SizedBox(height: 3), Text('Собери тренировку из библиотеки', style: _T.caption.copyWith(fontSize: 10))])),
+              const Icon(Icons.arrow_forward_rounded, color: _Zal.limeDark, size: 18),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -962,16 +991,26 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
   Widget _buildRestDayMessage() {
     return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
+      child: Row(
         children: [
-          const Icon(Icons.bedtime_rounded, size: 48, color: _Zal.blue),
-          const SizedBox(height: 16),
-          Text('ДЕНЬ ОТДЫХА', style: _T.overline.copyWith(color: _Zal.blue)),
-          const SizedBox(height: 4),
-          Text('Восстановление', style: _T.title2),
-          const SizedBox(height: 8),
-          Text('Мышцы растут, пока вы отдыхаете', style: _T.body),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: _Zal.blue.withOpacity(.12), shape: BoxShape.circle),
+            child: const Icon(Icons.bedtime_rounded, size: 20, color: _Zal.blue),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Восстановление', style: _T.headline.copyWith(fontSize: 14)),
+                const SizedBox(height: 3),
+                Text('Мышцы растут, пока вы отдыхаете', style: _T.caption.copyWith(fontSize: 10)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -980,9 +1019,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   Widget _buildDaysRow() {
     final dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: SizedBox(
-        height: 70,
+        height: 44,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           itemCount: _days.length,
@@ -991,26 +1030,25 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             final isSelected = index == _editingDayIndex;
             final hasExercises = day.exercises.isNotEmpty;
             final label = _programType == ProgramType.weekly ? dayNames[index % 7] : 'Д${index + 1}';
-
             return GestureDetector(
               onTap: () => setState(() { _editingDayIndex = index; _focusedExerciseIndex = 0; _anatomyShowBack = false; }),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                width: 56, margin: const EdgeInsets.only(right: 8),
+                width: 36, margin: const EdgeInsets.only(right: 6),
                 decoration: BoxDecoration(
-                  color: isSelected ? _Zal.limeDark : _Zal.paper,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line),
+                  color: isSelected ? _Zal.limeDark : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: isSelected ? _Zal.limeDark : _Zal.line.withOpacity(.7)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(label, style: _T.caption.copyWith(color: isSelected ? _Zal.forest : _Zal.ink)),
-                    const SizedBox(height: 4),
+                    Text(label, style: _T.caption.copyWith(fontSize: 9, color: isSelected ? _Zal.forest : _Zal.ink, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600)),
+                    const SizedBox(height: 2),
                     if (day.isRestDay)
-                      Icon(Icons.bedtime_rounded, size: 14, color: isSelected ? _Zal.forest : _Zal.muted)
+                      Icon(Icons.bedtime_rounded, size: 12, color: isSelected ? _Zal.forest : _Zal.muted)
                     else
-                      Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 14, color: hasExercises ? (isSelected ? _Zal.forest : _Zal.limeDark) : _Zal.muted)),
+                      Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 10, color: hasExercises ? (isSelected ? _Zal.forest : _Zal.limeDark) : _Zal.muted)),
                   ],
                 ),
               ),
@@ -1021,29 +1059,55 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
-  Widget _buildDayControlBar(WorkoutDay day) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      child: Row(
-        children: [
-          Text('День ${day.dayNumber}', style: _T.headline),
-          if (!day.isRestDay && day.exercises.isNotEmpty) ...[
+  Widget _restDayToggle(WorkoutDay day) {
+    final active = day.isRestDay;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _days[_editingDayIndex] = day.copyWith(isRestDay: !active);
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.fromLTRB(9, 6, 7, 6),
+        decoration: BoxDecoration(
+          color: active ? _Zal.blue.withOpacity(.14) : _Zal.forest2.withOpacity(.8),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: active ? _Zal.blue.withOpacity(.55) : _Zal.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bedtime_rounded, size: 13, color: active ? _Zal.blue : _Zal.muted),
+            const SizedBox(width: 6),
+            Text(
+              'Выходной',
+              style: _T.caption.copyWith(fontSize: 10, fontWeight: FontWeight.w700, color: active ? _Zal.blue : _Zal.muted),
+            ),
             const SizedBox(width: 8),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: _Zal.lime.withOpacity(0.15), borderRadius: BorderRadius.circular(8)), child: Text('${day.exercises.length} УПР.', style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9))),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 28,
+              height: 16,
+              decoration: BoxDecoration(
+                color: active ? _Zal.blue : _Zal.line,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment: active ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(color: active ? Colors.white : _Zal.muted, shape: BoxShape.circle),
+                ),
+              ),
+            ),
           ],
-          const Spacer(),
-          Text('ОТДЫХ', style: _T.caption),
-          Switch(
-            value: day.isRestDay,
-            onChanged: (v) => setState(() => _days[_editingDayIndex] = day.copyWith(isRestDay: v)),
-            activeColor: _Zal.lime, activeTrackColor: _Zal.limeDark, inactiveTrackColor: _Zal.line,
-          ),
-          if (!day.isRestDay) ...[
-            const SizedBox(width: 8),
-            IconButton(icon: const Icon(Icons.search_rounded, size: 20, color: _Zal.ink), onPressed: () => _showExerciseSearch(context)),
-            IconButton(icon: const Icon(Icons.list_alt_rounded, size: 20, color: _Zal.ink), onPressed: () => _showExerciseList(context)),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -1052,7 +1116,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: SizedBox(
-        height: 165,
+        height: 140,
         child: ReorderableListView.builder(
           scrollDirection: Axis.horizontal,
           onReorder: (oldIndex, newIndex) {
@@ -1076,101 +1140,114 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               orElse: () => Exercise(id: '', name: '???'),
             );
             final hasImage = exData.imageUrl != null && exData.imageUrl!.isNotEmpty;
-
-            return Container(
+            final isFocused = _focusedExerciseIndex == index;
+            return GestureDetector(
               key: ValueKey(we.id),
-              width: 145,
-              margin: const EdgeInsets.only(right: 12),
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: _Zal.line),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 90,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          _AppImage(
-                            path: exData.imageUrl,
-                            fit: BoxFit.cover,
-                            fallback: Container(
-                              color: _Zal.forest2,
-                              alignment: Alignment.center,
-                              child: Text(
-                                exData.exerciseType.emoji,
-                                style: const TextStyle(fontSize: 32),
-                              ),
-                            ),
-                          ),
-                          if (hasImage)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withOpacity(0.6),
-                                  ],
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _focusedExerciseIndex = index;
+                  _anatomyShowBack = _exercisePrefersBack(exData);
+                });
+              },
+              child: Container(
+                width: 124,
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                  color: _Zal.paper,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isFocused ? _Zal.limeDark.withOpacity(.8) : _Zal.line,
+                    width: isFocused ? 1.4 : 1,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: 76,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _AppImage(
+                              path: exData.imageUrl,
+                              fit: BoxFit.cover,
+                              fallback: Container(
+                                color: _Zal.forest2,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  exData.exerciseType.emoji,
+                                  style: const TextStyle(fontSize: 26),
                                 ),
                               ),
                             ),
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: GestureDetector(
-                              onTap: () => _removeExerciseFromDay(exData),
-                              child: Container(
-                                width: 24,
-                                height: 24,
+                            if (hasImage)
+                              DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: _Zal.roseSoft,
-                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.black.withOpacity(0.6),
+                                    ],
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  size: 14,
-                                  color: _Zal.rose,
+                              ),
+                            Positioned(
+                              top: 5,
+                              right: 5,
+                              child: GestureDetector(
+                                onTap: () => _removeExerciseFromDay(exData),
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: const BoxDecoration(
+                                    color: _Zal.roseSoft,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 13,
+                                    color: _Zal.rose,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            exData.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: _T.caption.copyWith(
-                              color: _Zal.ink,
-                              fontWeight: FontWeight.w600,
-                              height: 1.2,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              exData.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: _T.caption.copyWith(
+                                fontSize: 11,
+                                color: _Zal.ink,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${we.sets.length} ПОДХ',
-                            style: _T.overline.copyWith(
-                              fontSize: 8,
-                              color: _Zal.limeDark,
+                            const SizedBox(height: 4),
+                            Text(
+                              '${we.sets.length} ПОДХ',
+                              style: _T.overline.copyWith(
+                                fontSize: 8,
+                                color: _Zal.limeDark,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -1183,7 +1260,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // EXERCISE ACTIONS
   // =====================================================================
-
   void _showExerciseSearch(BuildContext context) {
     showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (ctx) => _ExerciseSearchSheet(onAdd: _addExerciseToDay, onRemove: _removeExerciseFromDay, addedIds: _days[_editingDayIndex].exercises.map((e) => e.exerciseId).toList()));
   }
@@ -1219,12 +1295,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // STEP 2: SETS
   // =====================================================================
-
-
   Widget _buildStep2_Sets() {
     final provider = context.watch<FitnessProvider>();
     final day = _days[_editingDayIndex];
-
     return Column(
       children: [
         _buildDaysRow(),
@@ -1281,11 +1354,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         else
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 2, 18, 28),
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 100),
               physics: const BouncingScrollPhysics(),
               children: [
-                _buildAnatomyPanel(day, provider),
-                const SizedBox(height: 22),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(3, 0, 3, 10),
                   child: Row(
@@ -1295,9 +1366,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('ПАРАМЕТРЫ ТРЕНИРОВКИ', style: _T.overline.copyWith(color: _Zal.limeDark)),
-                            const SizedBox(height: 4),
-                            Text('Настройка упражнений', style: _T.title2.copyWith(fontSize: 19)),
+                            Text('ШАГ 03 · НАСТРОЙКА', style: _T.overline.copyWith(color: _Zal.limeDark)),
+                            const SizedBox(height: 3),
+                            Text('Подходы и нагрузка', style: _T.title2.copyWith(fontSize: 18)),
                           ],
                         ),
                       ),
@@ -1360,6 +1431,19 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return result;
   }
 
+  Color _colorForMuscleGroup(MuscleGroup group) {
+    final key = group.name.toLowerCase();
+    if (key.contains('chest')) return const Color(0xFFFF766B);
+    if (key.contains('back') || key.contains('lat') || key.contains('trap') || key.contains('lower')) return const Color(0xFF75B8FF);
+    if (key.contains('shoulder') || key.contains('delt')) return const Color(0xFFFFC078);
+    if (key.contains('bicep') || key.contains('tricep') || key.contains('arm') || key.contains('forearm')) return const Color(0xFFD89BE8);
+    if (key.contains('ab') || key.contains('oblique') || key.contains('core')) return const Color(0xFF79D6B0);
+    if (key.contains('glute')) return const Color(0xFFFFA0B4);
+    if (key.contains('quad') || key.contains('hamstring') || key.contains('thigh')) return const Color(0xFFB7A2FF);
+    if (key.contains('calf') || key.contains('calves')) return const Color(0xFFE6D27D);
+    return _Zal.limeDark;
+  }
+
   bool _exercisePrefersBack(Exercise? exercise) {
     if (exercise == null) return false;
     return exercise.muscleGroups.any((group) {
@@ -1370,224 +1454,427 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           key.contains('lower') ||
           key.contains('glute') ||
           key.contains('hamstring') ||
-          key.contains('calf');
+          key.contains('calf') ||
+          key.contains('calves');
     });
   }
 
-  Widget _buildAnatomyPanel(WorkoutDay day, FitnessProvider provider) {
-    final safeIndex = _focusedExerciseIndex.clamp(0, day.exercises.length - 1).toInt();
-    final selectedWorkoutExercise = day.exercises[safeIndex];
-    final selectedExercise = provider.exercises.firstWhere(
-          (e) => e.id == selectedWorkoutExercise.exerciseId,
-      orElse: () => Exercise(id: '', name: 'Упражнение'),
+  static const List<List<String>> _anatomyMuscleKeys = [
+    ['chest'],
+    ['back', 'lat', 'trap', 'lower'],
+    ['shoulder', 'delt'],
+    ['bicep', 'tricep', 'arm', 'forearm'],
+    ['ab', 'oblique', 'core'],
+    ['glute'],
+    ['quad', 'hamstring', 'thigh'],
+    ['calf', 'calves', 'икр'],
+  ];
+
+  Set<MuscleGroup> _groupsForAnatomyZone(int index) {
+    final keys = _anatomyMuscleKeys[index];
+    return MuscleGroup.values.where((group) {
+      final name = group.name.toLowerCase();
+      final display = group.displayName.toLowerCase();
+      if (name.contains('fullbody') || name.contains('full_body')) return false;
+      return keys.any((k) => name.contains(k) || display.contains(k));
+    }).toSet();
+  }
+
+  Set<MuscleGroup> _selectedGroupsFor(WorkoutExercise workoutExercise, Exercise exercise) {
+    return _exerciseMuscleSelections.putIfAbsent(
+      workoutExercise.id,
+          () => Set<MuscleGroup>.from(exercise.muscleGroups),
     );
-    final activeGroups = _macroIndexesForExercise(selectedExercise);
-    final hasGroups = activeGroups.isNotEmpty;
+  }
 
-    const labels = ['Грудь', 'Спина', 'Плечи', 'Руки', 'Пресс', 'Ягодицы', 'Бёдра', 'Икры'];
-    const colors = [
-      Color(0xFFFF766B),
-      Color(0xFF75B8FF),
-      Color(0xFFFFC078),
-      Color(0xFFD89BE8),
-      Color(0xFF79D6B0),
-      Color(0xFFFFA0B4),
-      Color(0xFFB7A2FF),
-      Color(0xFFE6D27D),
-    ];
-    final values = List<double>.generate(8, (i) => activeGroups.contains(i) ? 1.0 : 0.0);
-    final primaryIndex = activeGroups.isEmpty ? -1 : activeGroups.first;
+  void _toggleAnatomyZone(WorkoutExercise workoutExercise, int zone) {
+    final exercise = context.read<FitnessProvider>().exercises.firstWhere(
+          (e) => e.id == workoutExercise.exerciseId,
+      orElse: () => Exercise(id: '', name: ''),
+    );
+    final selected = _selectedGroupsFor(workoutExercise, exercise);
+    final groups = _groupsForAnatomyZone(zone);
+    if (groups.isEmpty) return;
+    setState(() {
+      final alreadySelected = groups.every(selected.contains);
+      if (alreadySelected) {
+        selected.removeAll(groups);
+      } else {
+        selected.addAll(groups);
+      }
+    });
+    HapticFeedback.selectionClick();
+  }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A251D), Color(0xFF101612), Color(0xFF111713)],
-        ),
-        border: Border.all(color: _Zal.lime.withOpacity(.13)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(.16),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
+  Widget _buildAddedExercisesHeading(WorkoutDay day) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+      child: Row(
+        children: [
+          Text('В ТРЕНИРОВКЕ', style: _T.overline.copyWith(color: _Zal.muted)),
+          const SizedBox(width: 8),
+          Text('${day.exercises.length}', style: _T.caption.copyWith(color: _Zal.limeDark, fontWeight: FontWeight.w800)),
+          const Spacer(),
+          Text('Удерживай, чтобы менять порядок', style: _T.caption.copyWith(fontSize: 9, color: _Zal.muted.withOpacity(.7))),
         ],
+      ),
+    );
+  }
+
+  Widget _buildExercisePickerPanel(WorkoutDay day, FitnessProvider provider) {
+    final selectedGroups = _pickerMuscleZone == null
+        ? <MuscleGroup>{}
+        : _groupsForAnatomyZone(_pickerMuscleZone!);
+    final categoryGroups = _pickerCategoryZone == null
+        ? <MuscleGroup>{}
+        : _groupsForAnatomyZone(_pickerCategoryZone!);
+    final available = provider.exercises.where((exercise) {
+      if (day.exercises.any((item) => item.exerciseId == exercise.id)) return false;
+      if (_exercisePickerMode == 0) {
+        return selectedGroups.isNotEmpty &&
+            exercise.muscleGroups.any(selectedGroups.contains);
+      }
+      if (_searchPanelMode == 1) {
+        if (_pickerCategoryZone == null) return true;
+        return exercise.muscleGroups.any(categoryGroups.contains);
+      }
+      final q = _pickerSearchQuery.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return exercise.name.toLowerCase().contains(q) ||
+          exercise.description.toLowerCase().contains(q) ||
+          exercise.muscleGroups.any((m) => m.displayName.toLowerCase().contains(q));
+    }).toList();
+    final activeZone = _pickerMuscleZone;
+    final activeZones = activeZone == null ? <int>{} : <int>{activeZone};
+    final values = List<double>.generate(8, (i) => activeZones.contains(i) ? 1 : 0);
+    return Container(
+      decoration: BoxDecoration(
+        color: _Zal.paper.withOpacity(.72),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _Zal.line.withOpacity(.75)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('АНАТОМИЯ УПРАЖНЕНИЯ', style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9)),
-                    const SizedBox(height: 4),
-                    Text('Нагрузка на тело', style: _T.title2.copyWith(fontSize: 19)),
-                  ],
-                ),
-              ),
-              _anatomySideToggle('Спереди', !_anatomyShowBack, () {
-                HapticFeedback.selectionClick();
-                setState(() => _anatomyShowBack = false);
-              }),
-              const SizedBox(width: 5),
-              _anatomySideToggle('Сзади', _anatomyShowBack, () {
-                HapticFeedback.selectionClick();
-                setState(() => _anatomyShowBack = true);
-              }),
-            ],
-          ),
-          const SizedBox(height: 7),
-          Text(
-            selectedExercise.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _T.caption.copyWith(color: _Zal.ink.withOpacity(.68), fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 286,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 12, 15, 11),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  flex: 5,
-                  child: Center(
-                    child: SizedBox(
-                      width: 124,
-                      height: 264,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            _anatomyShowBack
-                                ? 'assets/images/zal_anatomy_back.png'
-                                : 'assets/images/zal_anatomy_front.png',
-                            fit: BoxFit.fill,
-                            filterQuality: FilterQuality.high,
-                            errorBuilder: (_, __, ___) => const Center(
-                              child: Icon(Icons.accessibility_new_rounded, color: _Zal.muted, size: 96),
-                            ),
-                          ),
-                          IgnorePointer(
-                            child: CustomPaint(
-                              painter: _MuscleAnatomyPainter(
-                                values: values,
-                                selectedIndex: primaryIndex,
-                                showBack: _anatomyShowBack,
-                                hasData: hasGroups,
-                              ),
-                            ),
-                          ),
-                          if (!_anatomyShowBack && _avatarImagePath != null && _avatarImagePath!.isNotEmpty)
-                            Positioned(
-                              top: 5,
-                              left: 124 * .5 - 10.5,
-                              child: SizedBox(
-                                width: 21,
-                                height: 25,
-                                child: ClipOval(
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      Image.file(
-                                        File(_avatarImagePath!),
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                                      ),
-                                      DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          border: Border.all(color: Colors.white.withOpacity(.62), width: .8),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 6,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(8, (index) {
-                      final active = activeGroups.contains(index);
-                      final color = colors[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: active ? color.withOpacity(.13) : Colors.white.withOpacity(.025),
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(color: active ? color.withOpacity(.42) : Colors.white.withOpacity(.045)),
-                          ),
-                          child: Row(
-                            children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                width: 5,
-                                height: active ? 17 : 13,
-                                decoration: BoxDecoration(color: active ? color : Colors.white.withOpacity(.15), borderRadius: BorderRadius.circular(4)),
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: Text(
-                                  labels[index],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _T.caption.copyWith(
-                                    fontSize: 10,
-                                    color: active ? _Zal.ink : _Zal.muted.withOpacity(.72),
-                                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              if (active) Icon(Icons.check_rounded, color: color, size: 13),
-                            ],
-                          ),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        day.isRestDay ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ' : 'ДОБАВИТЬ УПРАЖНЕНИЕ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _T.overline.copyWith(
+                          color: day.isRestDay ? _Zal.blue : _Zal.limeDark,
+                          fontSize: 9,
+                          letterSpacing: 1.2,
                         ),
-                      );
-                    }),
+                      ),
+                      const SizedBox(height: 7),
+                      _restDayToggle(day),
+                    ],
                   ),
                 ),
+                if (!day.isRestDay) ...[
+                  const SizedBox(width: 8),
+                  _pickerModeTab('ТЕЛО', Icons.accessibility_new_rounded, _exercisePickerMode == 0, () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _exercisePickerMode = 0);
+                  }),
+                  const SizedBox(width: 6),
+                  _pickerModeTab('ПОИСК', Icons.search_rounded, _exercisePickerMode == 1, () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _exercisePickerMode = 1);
+                  }),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(Icons.touch_app_rounded, size: 13, color: _Zal.muted.withOpacity(.7)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  hasGroups
-                      ? 'Подсвечены основные мышечные группы упражнения.'
-                      : 'Для этого упражнения группы мышц не указаны.',
-                  style: _T.caption.copyWith(fontSize: 9, color: _Zal.muted.withOpacity(.78)),
-                ),
+          const Divider(height: 1, color: _Zal.line),
+          if (day.isRestDay)
+            _buildRestDayMessage()
+          else if (_exercisePickerMode == 0)
+            SizedBox(
+              height: 452,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 196,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+                          child: Row(children: [
+                            Expanded(child: _anatomySideToggle('Спереди', !_anatomyShowBack, () => setState(() { _anatomyShowBack = false; _pickerMuscleZone = null; }))),
+                            const SizedBox(width: 5),
+                            Expanded(child: _anatomySideToggle('Сзади', _anatomyShowBack, () => setState(() { _anatomyShowBack = true; _pickerMuscleZone = null; }))),
+                          ]),
+                        ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4, top: 2),
+                              child: SizedBox(
+                                width: 186,
+                                height: 396,
+                                child: LayoutBuilder(builder: (context, constraints) {
+                                  final w = constraints.maxWidth;
+                                  final h = constraints.maxHeight;
+                                  Widget hit(int zone, double x, double y, double width, double height) =>
+                                      Positioned(left: w * x, top: h * y, width: w * width, height: h * height,
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.translucent,
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              setState(() {
+                                                _pickerMuscleZone = _pickerMuscleZone == zone ? null : zone;
+                                              });
+                                            },
+                                            child: const SizedBox.expand(),
+                                          ));
+                                  return Stack(fit: StackFit.expand, children: [
+                                    Image.asset(
+                                      _anatomyShowBack ? 'assets/images/zal_anatomy_back.png' : 'assets/images/zal_anatomy_front.png',
+                                      fit: BoxFit.fill,
+                                      filterQuality: FilterQuality.high,
+                                      errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.accessibility_new_rounded, color: _Zal.muted, size: 96)),
+                                    ),
+                                    IgnorePointer(child: CustomPaint(painter: _MuscleAnatomyPainter(
+                                      values: values,
+                                      selectedIndices: activeZones,
+                                      showBack: _anatomyShowBack,
+                                      hasData: activeZone != null,
+                                    ))),
+                                    if (!_anatomyShowBack) ...[
+                                      hit(2, .15, .16, .70, .12),
+                                      hit(0, .30, .23, .40, .12),
+                                      hit(3, .04, .27, .22, .43), hit(3, .74, .27, .22, .43),
+                                      hit(4, .30, .36, .40, .23),
+                                      hit(6, .22, .49, .56, .27),
+                                    ] else ...[
+                                      hit(2, .15, .16, .70, .12),
+                                      hit(1, .27, .22, .46, .28),
+                                      hit(3, .04, .27, .22, .43), hit(3, .74, .27, .22, .43),
+                                      hit(5, .28, .43, .44, .14),
+                                      hit(6, .22, .52, .56, .22),
+                                    ],
+                                    hit(7, .27, .72, .46, .25),
+                                  ]);
+                                }),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: _Zal.line.withOpacity(.8)),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(activeZone == null ? 'МЫШЦЫ' : _anatomyZoneName(activeZone),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9)),
+                        const SizedBox(height: 5),
+                        Text(activeZone == null ? 'Нажми на область тела' : 'Подходящие упражнения',
+                            style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted)),
+                        const SizedBox(height: 9),
+                        Expanded(child: activeZone == null
+                            ? Center(child: Text('Выбери мышечную\nгруппу на манекене', textAlign: TextAlign.center,
+                            style: _T.caption.copyWith(height: 1.5, fontSize: 10)))
+                            : _buildPickerExerciseList(available)),
+                      ]),
+                    ),
+                  ),
+                ],
               ),
-              if (activeGroups.length > 1)
-                Text('${activeGroups.length} зоны', style: _T.caption.copyWith(fontSize: 9, color: _Zal.limeDark)),
-            ],
-          ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(children: [
+                Row(children: [
+                  Expanded(child: _searchPanelTab('ПОИСК', Icons.search_rounded, _searchPanelMode == 0, () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _searchPanelMode = 0);
+                  })),
+                  const SizedBox(width: 8),
+                  Expanded(child: _searchPanelTab('КАТЕГОРИИ', Icons.category_rounded, _searchPanelMode == 1, () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _searchPanelMode = 1);
+                  })),
+                ]),
+                const SizedBox(height: 11),
+                if (_searchPanelMode == 0) ...[
+                  TextField(
+                    controller: _pickerSearchController,
+                    onChanged: (value) => setState(() => _pickerSearchQuery = value),
+                    style: _T.body.copyWith(color: _Zal.ink),
+                    cursorColor: _Zal.limeDark,
+                    decoration: InputDecoration(
+                      hintText: 'Название упражнения или мышца…',
+                      hintStyle: _T.caption.copyWith(fontSize: 11),
+                      prefixIcon: const Icon(Icons.search_rounded, color: _Zal.limeDark, size: 19),
+                      filled: true,
+                      fillColor: _Zal.canvas.withOpacity(.75),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  _buildCategoryChips(),
+                  const SizedBox(height: 10),
+                ],
+                Row(children: [
+                  Text(
+                    _searchPanelMode == 1
+                        ? (_pickerCategoryZone == null ? 'ВСЕ УПРАЖНЕНИЯ' : _anatomyZoneName(_pickerCategoryZone!).toUpperCase())
+                        : 'РЕЗУЛЬТАТЫ',
+                    style: _T.overline.copyWith(fontSize: 8, color: _Zal.limeDark, letterSpacing: 1.1),
+                  ),
+                  const Spacer(),
+                  Text('${available.length}', style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted, fontWeight: FontWeight.w800)),
+                ]),
+                const SizedBox(height: 6),
+                SizedBox(height: 252, child: _buildPickerExerciseList(available)),
+              ]),
+            ),
         ],
       ),
     );
   }
+
+  Widget _pickerModeTab(String label, IconData icon, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+        decoration: BoxDecoration(
+          color: active ? _Zal.lime : _Zal.forest2.withOpacity(.8),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: active ? _Zal.lime : _Zal.line),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: active ? _Zal.forest : _Zal.muted),
+          const SizedBox(width: 5),
+          Text(label, style: _T.overline.copyWith(fontSize: 8, letterSpacing: .7,
+              color: active ? _Zal.forest : _Zal.muted)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _searchPanelTab(String label, IconData icon, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? _Zal.lime : _Zal.forest2.withOpacity(.8),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: active ? _Zal.lime : _Zal.line),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 14, color: active ? _Zal.forest : _Zal.muted),
+          const SizedBox(width: 6),
+          Text(label, style: _T.overline.copyWith(fontSize: 8, letterSpacing: .8,
+              color: active ? _Zal.forest : _Zal.muted)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChips() {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: List.generate(8, (zone) {
+        final active = _pickerCategoryZone == zone;
+        final zoneColor = _MuscleAnatomyPainter._colors[zone];
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _pickerCategoryZone = _pickerCategoryZone == zone ? null : zone);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(
+              color: active ? _Zal.lime : _Zal.forest2,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: active ? _Zal.lime : _Zal.line),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 6, height: 6,
+                decoration: BoxDecoration(color: active ? _Zal.forest : zoneColor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _anatomyZoneName(zone),
+                style: _T.caption.copyWith(fontSize: 10, fontWeight: FontWeight.w700, color: active ? _Zal.forest : _Zal.ink),
+              ),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildPickerExerciseList(List<Exercise> exercises) {
+    if (exercises.isEmpty) {
+      return Center(child: Text('Упражнений не найдено', textAlign: TextAlign.center,
+          style: _T.caption.copyWith(fontSize: 10)));
+    }
+    return ListView.separated(
+      padding: EdgeInsets.zero,
+      physics: const BouncingScrollPhysics(),
+      itemCount: exercises.length,
+      separatorBuilder: (_, __) => Divider(height: 1, color: _Zal.line.withOpacity(.55)),
+      itemBuilder: (context, index) {
+        final exercise = exercises[index];
+        return InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            _addExerciseToDay(exercise);
+          },
+          borderRadius: BorderRadius.circular(11),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+            child: Row(children: [
+              _ExerciseThumb(exercise: exercise, size: 34, radius: 10),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(exercise.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: _T.caption.copyWith(fontSize: 10, color: _Zal.ink, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(exercise.muscleGroups.map((m) => m.displayName).take(2).join(' · '),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: _T.caption.copyWith(fontSize: 8, color: _Zal.muted)),
+              ])),
+              const SizedBox(width: 4),
+              const Icon(Icons.add_circle_outline_rounded, size: 17, color: _Zal.limeDark),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  String _anatomyZoneName(int zone) => const [
+    'Грудь', 'Спина', 'Плечи', 'Руки', 'Пресс', 'Ягодицы', 'Бёдра', 'Икры',
+  ][zone];
 
   Widget _anatomySideToggle(String label, bool active, VoidCallback onTap) {
     return GestureDetector(
@@ -1612,10 +1899,17 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   }
 
   Widget _buildExerciseConfigCard(int exIndex, WorkoutExercise we, Exercise exData, FitnessProvider provider) {
-    final format = _resolveFormat(we, provider);
-    final availableFormats = exData.exerciseType.availableFormats;
+    final rawFormat = _resolveFormat(we, provider);
+    // Формат «тайм-сеты» исключён из пользовательской настройки:
+    // длительность остаётся только там, где она действительно нужна
+    // (удержания, раунды и непрерывные/кардио-форматы).
+    final availableFormats = exData.exerciseType.availableFormats
+        .where((f) => f != ExerciseFormat.timedSets)
+        .toList();
+    final format = rawFormat == ExerciseFormat.timedSets
+        ? (availableFormats.isNotEmpty ? availableFormats.first : ExerciseFormat.setsReps)
+        : rawFormat;
     final isFocused = _focusedExerciseIndex == exIndex;
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       margin: const EdgeInsets.only(bottom: 11),
@@ -1635,6 +1929,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           colorScheme: const ColorScheme.dark(primary: _Zal.limeDark, onSurface: _Zal.ink),
         ),
         child: ExpansionTile(
+          initiallyExpanded: isFocused,
           onExpansionChanged: (expanded) {
             if (expanded && _focusedExerciseIndex != exIndex) {
               setState(() {
@@ -1805,13 +2100,32 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
   Widget _buildLegacySetsRepsRow(int exIndex, int setIndex, ExerciseSet set) {
     final key = '${_editingDayIndex}_${exIndex}_$setIndex';
-    final repsController = _repsControllers[key];
-    final weightController = _weightControllers[key];
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: _FigmaStepper(label: 'ВЕС', value: set.weight, step: 2.5, isDecimal: true, controller: weightController, onChanged: (v) => _updateSet(exIndex, setIndex, weight: v))),
-        const SizedBox(width: 12),
-        Expanded(child: _FigmaStepper(label: 'ПОВТ', value: set.reps.toDouble(), step: 1, isDecimal: false, controller: repsController, onChanged: (v) => _updateSet(exIndex, setIndex, reps: v.toInt()))),
+        Expanded(
+          child: _QuickField(
+            label: 'ВЕС',
+            unit: 'КГ',
+            value: set.weight,
+            isDecimal: true,
+            controller: _weightControllers[key],
+            quickValues: const [20, 40, 60],
+            onChanged: (v) => _updateSet(exIndex, setIndex, weight: v),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _QuickField(
+            label: 'ПОВТОРЫ',
+            unit: 'РАЗ',
+            value: set.reps.toDouble(),
+            isDecimal: false,
+            controller: _repsControllers[key],
+            quickValues: const [8, 10, 12],
+            onChanged: (v) => _updateSet(exIndex, setIndex, reps: v.toInt()),
+          ),
+        ),
       ],
     );
   }
@@ -1821,30 +2135,105 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
       children: format.metrics.map((m) {
         if (m == ExerciseMetric.intensity) {
           final v = (set.intensity ?? 5).clamp(1, 10).toDouble();
-          return Row(
-            children: [
-              Text(m.shortLabel, style: _T.caption),
-              Expanded(child: Slider(value: v, min: 1, max: 10, divisions: 9, activeColor: _Zal.limeDark, onChanged: (nv) => _updateSetMetric(exIndex, setIndex, m, nv))),
-              Text('${v.toInt()}', style: _T.number.copyWith(color: _Zal.ink)),
-            ],
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+            decoration: BoxDecoration(
+              color: _Zal.canvas.withOpacity(.55),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: _Zal.line.withOpacity(.85)),
+            ),
+            child: Column(children: [
+              Row(children: [
+                Text('ИНТЕНСИВНОСТЬ', style: _T.overline.copyWith(fontSize: 8, letterSpacing: 1.1, color: _Zal.muted)),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: _Zal.lime.withOpacity(.13), borderRadius: BorderRadius.circular(8)),
+                  child: Text('${v.toInt()} / 10', style: _T.number.copyWith(fontSize: 11, color: _Zal.limeDark)),
+                ),
+              ]),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 4,
+                  activeTrackColor: _Zal.limeDark,
+                  inactiveTrackColor: _Zal.line,
+                  thumbColor: _Zal.lime,
+                  overlayColor: _Zal.lime.withOpacity(.12),
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                ),
+                child: Slider(value: v, min: 1, max: 10, divisions: 9, onChanged: (nv) => _updateSetMetric(exIndex, setIndex, m, nv)),
+              ),
+            ]),
           );
         }
         if (m == ExerciseMetric.tempo) return const SizedBox.shrink();
         final mKey = '${_editingDayIndex}_${exIndex}_${setIndex}_${m.name}';
-        final controller = _metricControllers[mKey];
         final value = FitnessHelpers.metricValue(set, m) ?? 0;
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: _FigmaStepper(label: m.shortLabel, value: value, step: _stepForMetric(m), isDecimal: m.isDecimal, controller: controller, onChanged: (v) => _updateSetMetric(exIndex, setIndex, m, v)),
+          child: _QuickField(
+            label: m.shortLabel.toUpperCase(),
+            unit: _unitForMetric(m),
+            value: value,
+            isDecimal: m.isDecimal,
+            controller: _metricControllers[mKey],
+            quickValues: _quickValuesForMetric(m),
+            onChanged: (v) => _updateSetMetric(exIndex, setIndex, m, v),
+          ),
         );
       }).toList(),
     );
   }
 
+  List<double> _quickValuesForMetric(ExerciseMetric m) {
+    switch (m) {
+      case ExerciseMetric.weight: return const [20, 40, 60];
+      case ExerciseMetric.reps: return const [8, 10, 12];
+      case ExerciseMetric.duration: return const [30, 60, 90];
+      case ExerciseMetric.distance: return const [1, 3, 5];
+      case ExerciseMetric.pace: return const [4, 5, 6];
+      case ExerciseMetric.heartRate: return const [120, 140, 160];
+      case ExerciseMetric.calories: return const [100, 200, 300];
+      case ExerciseMetric.incline: return const [1, 5, 10];
+      case ExerciseMetric.resistance: return const [3, 6, 9];
+      case ExerciseMetric.rounds: return const [3, 4, 5];
+      case ExerciseMetric.roundDuration: return const [120, 180, 300];
+      case ExerciseMetric.restBetweenRounds: return const [45, 60, 90];
+      case ExerciseMetric.punches: return const [50, 100, 200];
+      case ExerciseMetric.holdSeconds: return const [30, 60, 90];
+      case ExerciseMetric.restSeconds: return const [60, 90, 120];
+      case ExerciseMetric.rpe: return const [6, 7, 8];
+      default: return const [5, 10, 15];
+    }
+  }
+
+  String? _unitForMetric(ExerciseMetric m) {
+    switch (m) {
+      case ExerciseMetric.weight: return 'КГ';
+      case ExerciseMetric.reps: return 'ПОВТ';
+      case ExerciseMetric.distance: return 'КМ';
+      case ExerciseMetric.pace: return 'МИН/КМ';
+      case ExerciseMetric.duration: return 'СЕК';
+      case ExerciseMetric.restSeconds: return 'СЕК';
+      case ExerciseMetric.holdSeconds: return 'СЕК';
+      case ExerciseMetric.roundDuration: return 'СЕК';
+      case ExerciseMetric.restBetweenRounds: return 'СЕК';
+      case ExerciseMetric.rounds: return 'РАУНД';
+      case ExerciseMetric.calories: return 'ККАЛ';
+      case ExerciseMetric.heartRate: return 'УД/М';
+      case ExerciseMetric.incline: return '%';
+      case ExerciseMetric.resistance: return 'УР';
+      case ExerciseMetric.punches: return 'УД';
+      case ExerciseMetric.rpe: return 'RPE';
+      default: return null;
+    }
+  }
+
   // =====================================================================
   // STEP 3: SUMMARY
   // =====================================================================
-
   Widget _buildStep3_Summary() {
     final totalExercises = _days.fold<int>(
       0,
@@ -1860,181 +2249,158 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
               ? 0
               : d.exercises.fold<int>(0, (s, e) => s + e.sets.length)),
     );
-
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      padding: const EdgeInsets.only(bottom: 92),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSummaryHero(
-            totalExercises: totalExercises,
-            totalSets: totalSets,
-            trainingDays: trainingDays,
-            restDays: restDays,
+          _buildSummaryHero(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+            child: Row(
+              children: [
+                _buildHeroStat('${_days.length}', 'ДНЕЙ'),
+                _buildHeroDivider(),
+                _buildHeroStat('$totalExercises', 'УПР'),
+                _buildHeroDivider(),
+                _buildHeroStat('$totalSets', 'ПОДХ'),
+                _buildHeroDivider(),
+                _buildHeroStat('$restDays', 'ОТДЫХ'),
+              ],
+            ),
           ),
-          const SizedBox(height: 28),
-          _buildSectionLabel('ДНИ'),
-          const SizedBox(height: 12),
-          ..._days.map((day) => _buildDaySummaryRow(day)),
+          const SizedBox(height: 26),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: _buildSectionLabel('ДНИ'),
+          ),
+          const SizedBox(height: 4),
+          ..._days.map((day) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: _buildDaySummaryRow(day),
+          )),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryHero({
-    required int totalExercises,
-    required int totalSets,
-    required int trainingDays,
-    required int restDays,
-  }) {
+  Widget _buildSummaryHero() {
     final hasCover = _backgroundImage != null && _backgroundImage!.isNotEmpty;
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: _accentColor.withOpacity(hasCover ? 0.10 : 0.18),
-            blurRadius: 32,
-            spreadRadius: -4,
-            offset: const Offset(0, 14),
+    return SizedBox(
+      height: 346,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasCover)
+            _AppImage(
+              path: _backgroundImage,
+              fit: BoxFit.cover,
+              fallback: Container(color: _Zal.forest),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    _accentColor.withOpacity(0.26),
+                    _Zal.forest2,
+                    _Zal.canvas,
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: hasCover
+                    ? [
+                  Colors.black.withOpacity(0.30),
+                  Colors.black.withOpacity(0.42),
+                  Colors.black.withOpacity(0.92),
+                ]
+                    : [
+                  Colors.transparent,
+                  _Zal.canvas.withOpacity(0.10),
+                  _Zal.canvas.withOpacity(0.88),
+                ],
+                stops: const [0.0, 0.45, 1.0],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 22,
+            right: 22,
+            bottom: 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: hasCover ? Colors.white.withOpacity(0.18) : _Zal.forest2,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: hasCover ? Colors.white.withOpacity(0.45) : _Zal.line,
+                          width: 1.6,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(_selectedEmoji, style: const TextStyle(fontSize: 27)),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _programType.displayName.toUpperCase(),
+                            style: _T.overline.copyWith(
+                              color: hasCover ? Colors.white.withOpacity(0.72) : _Zal.limeDark,
+                              fontSize: 9,
+                              letterSpacing: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            _nameController.text.isEmpty ? 'Без названия' : _nameController.text,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: _T.title1.copyWith(
+                              fontSize: 25,
+                              color: hasCover ? Colors.white : _Zal.ink,
+                              height: 1.12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildHeroChip('$_difficultyEmoji $_difficultyLabel', hasCover),
+                    _buildHeroChip('$_goalEmoji $_goalLabel', hasCover),
+                    _buildHeroChip('⏱ ${_durationController.text} мин', hasCover),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          children: [
-            if (hasCover)
-              Positioned.fill(
-                child: _AppImage(
-                  path: _backgroundImage,
-                  fit: BoxFit.cover,
-                  fallback: Container(color: _Zal.forest),
-                ),
-              ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: hasCover
-                        ? [
-                      Colors.black.withOpacity(0.25),
-                      Colors.black.withOpacity(0.65),
-                      Colors.black.withOpacity(0.95),
-                    ]
-                        : [
-                      _accentColor.withOpacity(0.15),
-                      _Zal.paper,
-                      _Zal.canvas,
-                    ],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 62,
-                        height: 62,
-                        decoration: BoxDecoration(
-                          color: hasCover
-                              ? Colors.white.withOpacity(0.2)
-                              : _Zal.forest2,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: hasCover ? Colors.white.withOpacity(0.5) : _Zal.line,
-                            width: 2,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          _selectedEmoji,
-                          style: const TextStyle(fontSize: 30),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _programType.displayName.toUpperCase(),
-                              style: _T.overline.copyWith(
-                                color: hasCover
-                                    ? Colors.white.withOpacity(0.75)
-                                    : _Zal.limeDark,
-                                fontSize: 9,
-                                letterSpacing: 1.6,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _nameController.text.isEmpty
-                                  ? 'Без названия'
-                                  : _nameController.text,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: _T.title1.copyWith(
-                                fontSize: 24,
-                                color: hasCover ? Colors.white : _Zal.ink,
-                                height: 1.15,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildHeroChip('$_difficultyEmoji $_difficultyLabel', hasCover),
-                      _buildHeroChip('$_goalEmoji $_goalLabel', hasCover),
-                      _buildHeroChip('⏱ ${_durationController.text} мин', hasCover),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: hasCover
-                          ? Colors.white.withOpacity(0.14)
-                          : _Zal.forest2,
-                      borderRadius: BorderRadius.circular(18),
-                      border: hasCover
-                          ? Border.all(color: Colors.white.withOpacity(0.15))
-                          : Border.all(color: _Zal.line),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildHeroStat('${_days.length}', 'ДНЕЙ', hasCover),
-                        _buildHeroDivider(hasCover),
-                        _buildHeroStat('$totalExercises', 'УПР', hasCover),
-                        _buildHeroDivider(hasCover),
-                        _buildHeroStat('$totalSets', 'ПОДХ', hasCover),
-                        _buildHeroDivider(hasCover),
-                        _buildHeroStat('$restDays', 'ОТДЫХ', hasCover),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -2058,25 +2424,25 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
-  Widget _buildHeroStat(String value, String label, bool onDark) {
+  Widget _buildHeroStat(String value, String label) {
     return Expanded(
       child: Column(
         children: [
           Text(
             value,
             style: _T.number.copyWith(
-              fontSize: 22,
-              color: onDark ? Colors.white : _Zal.ink,
+              fontSize: 24,
+              color: _Zal.ink,
               letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             label,
             style: _T.overline.copyWith(
               fontSize: 8,
-              color: onDark ? Colors.white.withOpacity(0.6) : _Zal.muted,
-              letterSpacing: 1.2,
+              color: _Zal.muted,
+              letterSpacing: 1.3,
             ),
           ),
         ],
@@ -2084,11 +2450,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
-  Widget _buildHeroDivider(bool onDark) {
+  Widget _buildHeroDivider() {
     return Container(
       width: 1,
-      height: 28,
-      color: onDark ? Colors.white.withOpacity(0.15) : _Zal.line,
+      height: 30,
+      color: _Zal.line.withOpacity(.7),
     );
   }
 
@@ -2098,24 +2464,23 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         ? dayNames[(day.dayNumber - 1) % 7]
         : 'День ${day.dayNumber}';
     final provider = context.read<FitnessProvider>();
-
     final previews = day.exercises.take(3).toList();
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _Zal.line),
-      ),
+    final setsCount = day.exercises.fold<int>(0, (s, e) => s + e.sets.length);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           SizedBox(
-            width: 54,
-            child: Text(label, style: _T.headline.copyWith(fontSize: 14)),
+            width: 52,
+            child: Text(
+              label,
+              style: _T.headline.copyWith(
+                fontSize: 14,
+                color: day.isRestDay ? _Zal.muted : _Zal.ink,
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           if (!day.isRestDay && previews.isNotEmpty)
             Expanded(
               child: Row(
@@ -2126,25 +2491,17 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
                       orElse: () => Exercise(id: '', name: '???'),
                     );
                     return Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _ExerciseThumb(exercise: exData, size: 28, radius: 8),
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _ExerciseThumb(exercise: exData, size: 30, radius: 9),
                     );
                   }),
                   if (day.exercises.length > 3)
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: _Zal.forest2,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '+${day.exercises.length - 3}',
-                        style: _T.overline.copyWith(
-                          fontSize: 8,
-                          color: _Zal.muted,
-                        ),
+                    Text(
+                      '+${day.exercises.length - 3}',
+                      style: _T.caption.copyWith(
+                        fontSize: 10,
+                        color: _Zal.muted,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                 ],
@@ -2152,27 +2509,25 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             )
           else
             Expanded(
-              child: Text(
-                day.isRestDay ? 'Отдых' : 'Пусто',
-                style: _T.caption,
+              child: Row(
+                children: [
+                  if (day.isRestDay) ...[
+                    const Icon(Icons.bedtime_rounded, size: 14, color: _Zal.blue),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    day.isRestDay ? 'Восстановление' : 'Пусто',
+                    style: _T.caption.copyWith(color: _Zal.muted),
+                  ),
+                ],
               ),
             ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-            decoration: BoxDecoration(
-              color: day.isRestDay ? _Zal.blue.withOpacity(0.15) : _Zal.lime.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: day.isRestDay ? _Zal.blue.withOpacity(0.3) : _Zal.limeDark.withOpacity(0.3)),
-            ),
-            child: Text(
-              day.isRestDay
-                  ? '—'
-                  : '${day.exercises.fold<int>(0, (s, e) => s + e.sets.length)} ПОДХ',
-              style: _T.overline.copyWith(
-                fontSize: 9,
-                color: day.isRestDay ? _Zal.blue : _Zal.limeDark,
-                letterSpacing: 0.4,
-              ),
+          Text(
+            day.isRestDay ? '—' : '$setsCount ПОДХ',
+            style: _T.overline.copyWith(
+              fontSize: 9,
+              letterSpacing: 0.6,
+              color: day.isRestDay ? _Zal.blue : _Zal.limeDark,
             ),
           ),
         ],
@@ -2183,7 +2538,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   // =====================================================================
   // LOGIC & HELPERS
   // =====================================================================
-
   double _stepForMetric(ExerciseMetric m) {
     switch (m) {
       case ExerciseMetric.weight: return 2.5;
@@ -2206,7 +2560,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   List<Map<String, String>> _presetsForFormat(ExerciseFormat format) {
     switch (format) {
       case ExerciseFormat.setsReps: return const [{'id': '3x10', 'label': '3×10'}, {'id': '4x8', 'label': '4×8'}, {'id': '5x5', 'label': '5×5'}];
-      case ExerciseFormat.timedSets: return const [{'id': '3x45s', 'label': '3×45с'}, {'id': '3x60s', 'label': '3×60с'}, {'id': '3x90s', 'label': '3×90с'}];
+      case ExerciseFormat.timedSets: return const [];
       case ExerciseFormat.intervals: return const [{'id': '8x400m', 'label': '8×400м'}, {'id': '6x800m', 'label': '6×800м'}, {'id': '4x1000m', 'label': '4×1км'}];
       case ExerciseFormat.rounds: return const [{'id': '3x3m', 'label': '3×3м'}, {'id': '5x2m', 'label': '5×2м'}, {'id': '3x5m', 'label': '3×5м'}];
       case ExerciseFormat.continuous: return const [{'id': '5km', 'label': '5 км'}, {'id': '10km', 'label': '10 км'}, {'id': '30m', 'label': '30 мин'}];
@@ -2219,7 +2573,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     final day = _days[_editingDayIndex];
     final we = day.exercises[exIndex];
     final hasData = _hasAnySetData(we.sets);
-
     void apply() {
       setState(() {
         final exercises = List<WorkoutExercise>.from(day.exercises);
@@ -2229,9 +2582,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
         _initControllers(context.read<FitnessProvider>());
       });
     }
-
     if (!hasData) { apply(); return; }
-
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -2400,13 +2751,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     if (name.isEmpty) { _showSnack('Введите название программы', _Zal.rose); return; }
     final activeDays = _days.where((d) => !d.isRestDay).toList();
     if (activeDays.isNotEmpty && activeDays.every((d) => d.exercises.isEmpty)) { _showSnack('Добавьте хотя бы одно упражнение', _Zal.rose); return; }
-
     final provider = context.read<FitnessProvider>();
     final daysData = _days.map((d) => {
       'dayNumber': d.dayNumber, 'isRestDay': d.isRestDay, 'notes': d.notes,
       'exercises': d.exercises.map((e) => WorkoutExercise(id: 'ex_${DateTime.now().microsecondsSinceEpoch}_${e.order}', exerciseId: e.exerciseId, order: e.order, sets: e.sets.map((s) => ExerciseSet(setNumber: s.setNumber, reps: s.reps, weight: s.weight, isWarmup: s.isWarmup, status: SetStatus.pending, rpe: s.rpe, restSeconds: s.restSeconds, duration: s.duration, distance: s.distance, pace: s.pace, heartRate: s.heartRate, calories: s.calories, incline: s.incline, resistance: s.resistance, rounds: s.rounds, roundDuration: s.roundDuration, restBetweenRounds: s.restBetweenRounds, punches: s.punches, holdSeconds: s.holdSeconds, tempo: s.tempo, intensity: s.intensity)).toList(), groupType: e.groupType, restBetweenSeconds: e.restBetweenSeconds, notes: e.notes, format: e.format)).toList(),
     }).toList();
-
     try {
       if (widget.existingProgram != null) {
         await provider.updateProgram(widget.existingProgram!.copyWith(name: name, type: _programType, days: _days, description: _descriptionController.text, emoji: _selectedEmoji, accentColorValue: _accentColor.value, difficulty: _difficulty, goal: _goal, sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60, backgroundImage: _backgroundImage));
@@ -2426,53 +2775,124 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 }
 
 // =====================================================================
-// FIGMA STEPPER
+// QUICK FIELD — крупное поле ввода + капсулы быстрого ввода
 // =====================================================================
-class _FigmaStepper extends StatelessWidget {
+class _QuickField extends StatelessWidget {
   final String label;
+  final String? unit;
   final double value;
-  final double step;
   final bool isDecimal;
-  final String Function(double)? formatValue;
   final TextEditingController? controller;
   final ValueChanged<double> onChanged;
+  final List<double> quickValues;
 
-  const _FigmaStepper({required this.label, required this.value, required this.step, required this.isDecimal, this.formatValue, this.controller, required this.onChanged});
+  const _QuickField({
+    required this.label,
+    this.unit,
+    required this.value,
+    required this.isDecimal,
+    this.controller,
+    required this.onChanged,
+    this.quickValues = const [],
+  });
 
-  String _fmt(double v) {
-    if (formatValue != null) return formatValue!(v);
-    return isDecimal ? v.toStringAsFixed(1) : v.toStringAsFixed(0);
+  String _fmt(double v) => isDecimal ? v.toStringAsFixed(1) : v.toStringAsFixed(0);
+
+  String _capsuleLabel(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+  void _applyQuick(double v) {
+    HapticFeedback.selectionClick();
+    onChanged(v);
+    final c = controller;
+    if (c != null) {
+      c.text = _fmt(v);
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(10), border: Border.all(color: _Zal.line)),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+      decoration: BoxDecoration(
+        color: _Zal.canvas.withOpacity(.55),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _Zal.line.withOpacity(.85)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () { final nv = (value - step).clamp(0.0, 9999.0); onChanged(nv); if(controller != null) controller!.text = _fmt(nv); },
-            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.remove, size: 14, color: _Zal.muted)),
-          ),
-          Expanded(
-            child: TextField(
-              controller: controller, textAlign: TextAlign.center, keyboardType: TextInputType.numberWithOptions(decimal: isDecimal),
-              style: _T.number.copyWith(fontSize: 14, color: _Zal.ink),
-              cursorColor: _Zal.limeDark,
-              decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero, hintText: _fmt(value), hintStyle: _T.number.copyWith(fontSize: 14, color: _Zal.muted)),
-              onChanged: (v) {
-                if (v.isEmpty) { onChanged(0); return; }
-                final p = isDecimal ? double.tryParse(v.replaceAll(',', '.')) : int.tryParse(v)?.toDouble();
-                if (p != null) onChanged(p);
-              },
+          Row(children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _T.overline.copyWith(fontSize: 8, letterSpacing: 1.1, color: _Zal.muted),
+              ),
             ),
+            if (unit != null)
+              Text(
+                unit!,
+                style: _T.overline.copyWith(fontSize: 8, letterSpacing: .8, color: _Zal.limeDark.withOpacity(.85)),
+              ),
+          ]),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.numberWithOptions(decimal: isDecimal),
+            style: _T.number.copyWith(fontSize: 22, color: _Zal.ink, letterSpacing: -0.5),
+            cursorColor: _Zal.limeDark,
+            decoration: InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 7),
+              hintText: _fmt(value),
+              hintStyle: _T.number.copyWith(fontSize: 22, color: _Zal.muted.withOpacity(.45), letterSpacing: -0.5),
+            ),
+            onChanged: (v) {
+              if (v.isEmpty) { onChanged(0); return; }
+              final p = isDecimal ? double.tryParse(v.replaceAll(',', '.')) : int.tryParse(v)?.toDouble();
+              if (p != null) onChanged(p);
+            },
           ),
-          GestureDetector(
-            onTap: () { final nv = (value + step).clamp(0.0, 9999.0); onChanged(nv); if(controller != null) controller!.text = _fmt(nv); },
-            child: Container(width: 36, height: 44, alignment: Alignment.center, child: const Icon(Icons.add, size: 14, color: _Zal.limeDark)),
-          ),
+          if (quickValues.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                for (int i = 0; i < quickValues.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(child: _quickCapsule(quickValues[i])),
+                ],
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _quickCapsule(double q) {
+    final active = (value - q).abs() < 0.01;
+    return GestureDetector(
+      onTap: () => _applyQuick(q),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 27,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? _Zal.lime : _Zal.forest2,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: active ? _Zal.lime : _Zal.line),
+        ),
+        child: Text(
+          _capsuleLabel(q),
+          style: _T.caption.copyWith(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: active ? _Zal.forest : _Zal.muted,
+          ),
+        ),
       ),
     );
   }
@@ -2486,7 +2906,6 @@ class _ExerciseSearchSheet extends StatefulWidget {
   final Function(Exercise) onRemove;
   final List<String> addedIds;
   const _ExerciseSearchSheet({required this.onAdd, required this.onRemove, required this.addedIds});
-
   @override
   State<_ExerciseSearchSheet> createState() => _ExerciseSearchSheetState();
 }
@@ -2495,15 +2914,12 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   late Set<String> _addedIdsSet;
-
   @override
   void initState() { super.initState(); _addedIdsSet = widget.addedIds.toSet(); }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
     final exercises = _query.isEmpty ? provider.exercises : provider.searchExercises(_query);
-
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: const BoxDecoration(color: _Zal.canvas, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
@@ -2570,7 +2986,6 @@ class _ExerciseListSheet extends StatefulWidget {
   final List<String> addedIds;
   final MuscleGroup? filterMuscle;
   const _ExerciseListSheet({required this.onAdd, required this.onRemove, required this.addedIds, this.filterMuscle});
-
   @override
   State<_ExerciseListSheet> createState() => _ExerciseListSheetState();
 }
@@ -2578,17 +2993,14 @@ class _ExerciseListSheet extends StatefulWidget {
 class _ExerciseListSheetState extends State<_ExerciseListSheet> {
   MuscleGroup? _selectedGroup;
   late Set<String> _addedIdsSet;
-
   @override
   void initState() { super.initState(); _selectedGroup = widget.filterMuscle; _addedIdsSet = widget.addedIds.toSet(); }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
     var exercises = provider.exercises.toList();
     if (_selectedGroup != null) exercises = exercises.where((e) => e.muscleGroups.contains(_selectedGroup)).toList();
     final groups = MuscleGroup.values.where((g) => g != MuscleGroup.fullBody).toList();
-
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
       decoration: const BoxDecoration(color: _Zal.canvas, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
@@ -2652,19 +3064,18 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
   }
 }
 
-
 // ═══════════════════════════════════════════════════════════════════
 //  АНАТОМИЯ — те же координаты и визуальная система, что в HomeScreen
 // ═══════════════════════════════════════════════════════════════════
 class _MuscleAnatomyPainter extends CustomPainter {
   final List<double> values;
-  final int selectedIndex;
+  final Set<int> selectedIndices;
   final bool showBack;
   final bool hasData;
 
   _MuscleAnatomyPainter({
     required this.values,
-    required this.selectedIndex,
+    required this.selectedIndices,
     required this.showBack,
     required this.hasData,
   });
@@ -2691,7 +3102,7 @@ class _MuscleAnatomyPainter extends CustomPainter {
 
     Color fillColor(int index) {
       final load = hasData ? _value(index) : 0.0;
-      final opacity = selectedIndex == index
+      final opacity = selectedIndices.contains(index)
           ? (0.34 + load * 0.38).clamp(0.34, 0.72)
           : hasData
           ? (0.10 + load * 0.34).clamp(0.10, 0.44)
@@ -2701,7 +3112,7 @@ class _MuscleAnatomyPainter extends CustomPainter {
 
     void zone(int index, Path path) {
       final color = fillColor(index);
-      if (selectedIndex == index) {
+      if (selectedIndices.contains(index)) {
         canvas.drawPath(
           path,
           Paint()
@@ -2715,10 +3126,10 @@ class _MuscleAnatomyPainter extends CustomPainter {
         path,
         Paint()
           ..color = _colors[index].withOpacity(
-            selectedIndex == index ? 0.95 : (hasData ? 0.48 : 0.22),
+            selectedIndices.contains(index) ? 0.95 : (hasData ? 0.48 : 0.22),
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = selectedIndex == index ? 3.2 : 1.4,
+          ..strokeWidth = selectedIndices.contains(index) ? 3.2 : 1.4,
       );
     }
 
@@ -2733,21 +3144,17 @@ class _MuscleAnatomyPainter extends CustomPainter {
         ..moveTo(254, 238)..cubicTo(286, 205, 335, 205, 355, 225)
         ..cubicTo(354, 270, 335, 292, 311, 298)
         ..cubicTo(281, 300, 258, 276, 254, 238)..close());
-
       zone(2, Path()..addOval(const Rect.fromLTRB(87, 181, 151, 252)));
       zone(2, Path()..addOval(const Rect.fromLTRB(329, 181, 393, 252)));
-
       zone(3, poly(const [Offset(91, 250), Offset(129, 250), Offset(144, 355), Offset(119, 420), Offset(88, 350)]));
       zone(3, poly(const [Offset(351, 250), Offset(389, 250), Offset(392, 350), Offset(361, 420), Offset(336, 355)]));
       zone(3, poly(const [Offset(73, 382), Offset(111, 394), Offset(91, 536), Offset(58, 608), Offset(48, 540)]));
       zone(3, poly(const [Offset(369, 394), Offset(407, 382), Offset(432, 540), Offset(422, 608), Offset(389, 536)]));
-
       zone(4, Path()
         ..moveTo(190, 300)..quadraticBezierTo(240, 289, 290, 300)
         ..lineTo(292, 467)..quadraticBezierTo(240, 495, 188, 467)..close());
       zone(4, poly(const [Offset(159, 306), Offset(188, 316), Offset(188, 440), Offset(164, 466), Offset(143, 375)]));
       zone(4, poly(const [Offset(292, 316), Offset(321, 306), Offset(337, 375), Offset(316, 466), Offset(292, 440)]));
-
       zone(6, Path()
         ..moveTo(146, 500)..quadraticBezierTo(190, 480, 226, 510)
         ..lineTo(221, 690)..quadraticBezierTo(198, 735, 166, 704)
@@ -2768,22 +3175,18 @@ class _MuscleAnatomyPainter extends CustomPainter {
       zone(1, Path()
         ..moveTo(335, 295)..quadraticBezierTo(303, 315, 263, 360)
         ..lineTo(281, 470)..quadraticBezierTo(324, 450, 347, 382)..close());
-
       zone(2, Path()..addOval(const Rect.fromLTRB(91, 178, 153, 246)));
       zone(2, Path()..addOval(const Rect.fromLTRB(337, 178, 399, 246)));
-
       zone(3, poly(const [Offset(94, 245), Offset(139, 246), Offset(147, 364), Offset(119, 420), Offset(86, 350)]));
       zone(3, poly(const [Offset(351, 246), Offset(396, 245), Offset(404, 350), Offset(371, 420), Offset(343, 364)]));
       zone(3, poly(const [Offset(68, 380), Offset(108, 393), Offset(89, 540), Offset(55, 606), Offset(44, 535)]));
       zone(3, poly(const [Offset(382, 393), Offset(422, 380), Offset(446, 535), Offset(435, 606), Offset(401, 540)]));
-
       zone(5, Path()
         ..moveTo(164, 440)..quadraticBezierTo(201, 418, 239, 448)
         ..lineTo(239, 532)..quadraticBezierTo(194, 556, 159, 522)..close());
       zone(5, Path()
         ..moveTo(241, 448)..quadraticBezierTo(279, 418, 316, 440)
         ..lineTo(321, 522)..quadraticBezierTo(286, 556, 241, 532)..close());
-
       zone(6, Path()
         ..moveTo(151, 535)..quadraticBezierTo(193, 550, 232, 536)
         ..lineTo(222, 710)..quadraticBezierTo(190, 747, 163, 706)..close());
@@ -2791,7 +3194,6 @@ class _MuscleAnatomyPainter extends CustomPainter {
         ..moveTo(248, 536)..quadraticBezierTo(287, 550, 329, 535)
         ..lineTo(317, 706)..quadraticBezierTo(290, 747, 258, 710)..close());
     }
-
     zone(7, Path()
       ..moveTo(153, 718)..quadraticBezierTo(185, 727, 201, 770)
       ..lineTo(190, 875)..quadraticBezierTo(170, 899, 151, 866)
@@ -2800,14 +3202,14 @@ class _MuscleAnatomyPainter extends CustomPainter {
       ..moveTo(279, 770)..quadraticBezierTo(295, 727, 327, 718)
       ..quadraticBezierTo(344, 790, 329, 866)
       ..quadraticBezierTo(310, 899, 290, 875)..close());
-
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _MuscleAnatomyPainter oldDelegate) =>
       oldDelegate.values != values ||
-          oldDelegate.selectedIndex != selectedIndex ||
+          oldDelegate.selectedIndices.length != selectedIndices.length ||
+          !oldDelegate.selectedIndices.containsAll(selectedIndices) ||
           oldDelegate.showBack != showBack ||
           oldDelegate.hasData != hasData;
 }
@@ -2837,7 +3239,6 @@ class _AppImage extends StatelessWidget {
     final p = path;
     final fb = fallback ?? const SizedBox.shrink();
     Widget child;
-
     if (p == null || p.isEmpty) {
       child = fb;
     } else if (p.startsWith('assets/')) {
@@ -2857,7 +3258,6 @@ class _AppImage extends StatelessWidget {
         errorBuilder: (_, __, ___) => fb,
       );
     }
-
     if (borderRadius != null) {
       return ClipRRect(borderRadius: borderRadius!, child: child);
     }
