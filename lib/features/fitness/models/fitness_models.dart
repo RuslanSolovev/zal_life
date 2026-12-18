@@ -637,6 +637,10 @@ class WorkoutProgram {
   // 🆕 Поле для фона
   final String? backgroundImage;
 
+  // 🆕 Дата старта программы. Нормализованная (без времени).
+  // null = плавающий режим (день недели вычисляется от "сегодня").
+  final DateTime? startDate;
+
   WorkoutProgram({
     required this.id,
     required this.name,
@@ -652,6 +656,7 @@ class WorkoutProgram {
     this.goal = 'general',
     this.sessionDurationMinutes = 60,
     this.backgroundImage, // 🆕
+    this.startDate, // 🆕
   })  : createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
 
@@ -673,6 +678,7 @@ class WorkoutProgram {
       'goal': goal,
       'sessionDurationMinutes': sessionDurationMinutes,
       'backgroundImage': backgroundImage, // 🆕
+      'startDate': startDate?.toIso8601String(), // 🆕
     };
   }
 
@@ -720,6 +726,7 @@ class WorkoutProgram {
       goal: map['goal'] as String? ?? 'general',
       sessionDurationMinutes: (map['sessionDurationMinutes'] as num?)?.toInt() ?? 60,
       backgroundImage: map['backgroundImage'] as String?, // 🆕
+      startDate: map['startDate'] != null ? DateTime.tryParse(map['startDate']) : null, // 🆕
     );
   }
 
@@ -737,6 +744,8 @@ class WorkoutProgram {
     int? sessionDurationMinutes,
     String? backgroundImage, // 🆕
     bool clearBackgroundImage = false, // 🆕
+    DateTime? startDate, // 🆕
+    bool clearStartDate = false, // 🆕
   }) {
     return WorkoutProgram(
       id: id,
@@ -755,6 +764,7 @@ class WorkoutProgram {
       backgroundImage: clearBackgroundImage
           ? null
           : (backgroundImage ?? this.backgroundImage), // 🆕
+      startDate: clearStartDate ? null : (startDate ?? this.startDate), // 🆕
     );
   }
 }
@@ -2066,8 +2076,16 @@ class FitnessTarget {
   }
 
   double get progressPercent {
-    if (targetValue <= 0) return 0;
-    return (currentValue / targetValue).clamp(0.0, 1.0);
+    final span = (targetValue - startValue).abs();
+    if (span <= 0) {
+      if (targetValue <= 0) return 0;
+      return (currentValue / targetValue).clamp(0.0, 1.0);
+    }
+    if (!isAscending && currentValue <= 0) return 0;
+    final done = isAscending
+        ? currentValue - startValue
+        : startValue - currentValue;
+    return (done / span).clamp(0.0, 1.0);
   }
 
   double get remaining {

@@ -12,8 +12,6 @@ import '../screens/reminders_screen.dart';
 
 // ============================================================
 // ZAL LIFE — «ВЗРЫВ» ИКОНКИ НАПОМИНАЛКИ
-// Иконка раздувается в купол с ближайшими датами и схлопывается
-// обратно. Частота автопоказа настраивается на любое число дней.
 // ============================================================
 
 class _Z {
@@ -58,8 +56,7 @@ int _calDays(DateTime a, DateTime b) => DateTime.utc(a.year, a.month, a.day)
     .difference(DateTime.utc(b.year, b.month, b.day))
     .inDays;
 
-String _dateLabel(DateTime d) =>
-    '${d.day} ${_monthsGen[d.month - 1]} ${d.year}';
+String _dateLabel(DateTime d) => '${d.day} ${_monthsGen[d.month - 1]} ${d.year}';
 
 String _daysLabel(int n) {
   if (n == 0) return 'сегодня';
@@ -114,21 +111,14 @@ class _BurstPrefs {
     final l = await last();
     if (l == 0) return true;
     final iv = await interval();
-    return _calDays(
-      DateTime.now(),
-      DateTime.fromMillisecondsSinceEpoch(l),
-    ) >=
-        iv;
+    return _calDays(DateTime.now(), DateTime.fromMillisecondsSinceEpoch(l)) >= iv;
   }
 
   static Future<int> nextIn() async {
     final l = await last();
     if (l == 0) return 0;
     final iv = await interval();
-    final passed = _calDays(
-      DateTime.now(),
-      DateTime.fromMillisecondsSinceEpoch(l),
-    );
+    final passed = _calDays(DateTime.now(), DateTime.fromMillisecondsSinceEpoch(l));
     return math.max(0, iv - passed);
   }
 }
@@ -148,10 +138,7 @@ class _Watcher with WidgetsBindingObserver {
 class ReminderBurst {
   ReminderBurst._();
 
-  /// Меняется при любом показе / изменении настроек — иконки
-  /// перерисовываются и обновляют бейдж.
   static final revision = ValueNotifier<int>(0);
-
   static final _anchors = <int, GlobalKey>{};
   static BuildContext Function()? _host;
   static _Watcher? _watcher;
@@ -159,7 +146,6 @@ class ReminderBurst {
 
   static bool get isShowing => _showing;
 
-  /// Вызывается один раз из главного экрана.
   static void attach(BuildContext Function() provider) {
     _host = provider;
     _watcher ??= _Watcher();
@@ -204,7 +190,6 @@ class ReminderBurst {
     return null;
   }
 
-  /// Автопоказ при входе / возврате в приложение.
   static Future<void> maybeAutoShow(BuildContext context) async {
     if (_showing || !context.mounted) return;
     if (!await _BurstPrefs.due()) return;
@@ -212,18 +197,16 @@ class ReminderBurst {
     await show(context);
   }
 
-  /// Ручной показ — тап по иконке.
   static Future<void> show(BuildContext context, {GlobalKey? anchor}) async {
     if (_showing || !context.mounted) return;
     final overlay = Overlay.of(context);
-
     final mq = MediaQuery.of(context);
     final screen = mq.size;
     final insets = mq.padding;
 
     List<ReminderUpcoming> items = const [];
     try {
-      items = await RemindersApi.upcoming(limit: 8);
+      items = await RemindersApi.upcoming(limit: 12); // Увеличили лимит
     } catch (_) {}
     if (!context.mounted) return;
 
@@ -275,13 +258,8 @@ class ReminderBurst {
           if (lastMs == 0) {
             lastLabel = 'ещё не показывалось';
           } else {
-            final d = _calDays(
-              DateTime.now(),
-              DateTime.fromMillisecondsSinceEpoch(lastMs),
-            );
-            lastLabel = d == 0
-                ? 'сегодня'
-                : '$d ${_plural(d, 'день', 'дня', 'дней')} назад';
+            final d = _calDays(DateTime.now(), DateTime.fromMillisecondsSinceEpoch(lastMs));
+            lastLabel = d == 0 ? 'сегодня' : '$d ${_plural(d, 'день', 'дня', 'дней')} назад';
           }
 
           return Padding(
@@ -289,8 +267,7 @@ class ReminderBurst {
             child: Container(
               decoration: const BoxDecoration(
                 color: _Z.canvas,
-                borderRadius:
-                BorderRadius.vertical(top: Radius.circular(30)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: SafeArea(
@@ -310,23 +287,12 @@ class ReminderBurst {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Автопоказ напоминаний',
-                      style: GoogleFonts.manrope(
-                        color: _Z.ink,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -.5,
-                      ),
-                    ),
+                    Text('Автопоказ напоминаний',
+                        style: GoogleFonts.manrope(
+                            color: _Z.ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5)),
                     const SizedBox(height: 4),
-                    Text(
-                      'Купол с ближайшими датами при входе в приложение',
-                      style: GoogleFonts.inter(
-                        color: _Z.muted,
-                        fontSize: 11,
-                      ),
-                    ),
+                    Text('Панель с ближайшими датами при входе в приложение',
+                        style: GoogleFonts.inter(color: _Z.muted, fontSize: 11)),
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.fromLTRB(13, 6, 8, 6),
@@ -337,21 +303,12 @@ class ReminderBurst {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.rocket_launch_rounded,
-                            size: 18,
-                            color: _Z.sage,
-                          ),
+                          const Icon(Icons.rocket_launch_rounded, size: 18, color: _Z.sage),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              'Показывать при входе',
-                              style: GoogleFonts.inter(
-                                color: _Z.ink,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            child: Text('Показывать при входе',
+                                style: GoogleFonts.inter(
+                                    color: _Z.ink, fontSize: 13, fontWeight: FontWeight.w700)),
                           ),
                           Switch(
                             value: enabled,
@@ -378,25 +335,13 @@ class ReminderBurst {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                'ЧАСТОТА',
-                                style: GoogleFonts.inter(
-                                  color: _Z.muted,
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.3,
-                                ),
-                              ),
+                              Text('ЧАСТОТА',
+                                  style: GoogleFonts.inter(
+                                      color: _Z.muted, fontSize: 8.5, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
                               const Spacer(),
-                              Text(
-                                'раз в $interval '
-                                    '${_plural(interval, 'день', 'дня', 'дней')}',
-                                style: GoogleFonts.manrope(
-                                  color: _Z.forest,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
+                              Text('раз в $interval ${_plural(interval, 'день', 'дня', 'дней')}',
+                                  style: GoogleFonts.manrope(
+                                      color: _Z.forest, fontSize: 13, fontWeight: FontWeight.w900)),
                             ],
                           ),
                           Slider(
@@ -431,29 +376,17 @@ class ReminderBurst {
                                     await _BurstPrefs.setInterval(n);
                                   },
                                   child: AnimatedContainer(
-                                    duration:
-                                    const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     decoration: BoxDecoration(
-                                      color: interval == n
-                                          ? _Z.forest
-                                          : _Z.paperAlt,
-                                      borderRadius:
-                                      BorderRadius.circular(10),
+                                      color: interval == n ? _Z.forest : _Z.paperAlt,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: Text(
-                                      '$n дн',
-                                      style: GoogleFonts.inter(
-                                        color: interval == n
-                                            ? _Z.lime
-                                            : _Z.ink,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                                    child: Text('$n дн',
+                                        style: GoogleFonts.inter(
+                                            color: interval == n ? _Z.lime : _Z.ink,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800)),
                                   ),
                                 ),
                             ],
@@ -465,24 +398,16 @@ class ReminderBurst {
                                 child: TextField(
                                   controller: customCtrl,
                                   keyboardType: TextInputType.number,
-                                  style: GoogleFonts.inter(
-                                    color: _Z.ink,
-                                    fontSize: 13,
-                                  ),
+                                  style: GoogleFonts.inter(color: _Z.ink, fontSize: 13),
                                   decoration: InputDecoration(
                                     hintText: 'Своё число дней (1–365)',
-                                    hintStyle: GoogleFonts.inter(
-                                      color: _Z.muted,
-                                      fontSize: 12,
-                                    ),
+                                    hintStyle: GoogleFonts.inter(color: _Z.muted, fontSize: 12),
                                     isDense: true,
                                     filled: true,
                                     fillColor: _Z.paperAlt,
-                                    contentPadding:
-                                    const EdgeInsets.all(13),
+                                    contentPadding: const EdgeInsets.all(13),
                                     border: OutlineInputBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(13),
+                                      borderRadius: BorderRadius.circular(13),
                                       borderSide: BorderSide.none,
                                     ),
                                   ),
@@ -493,9 +418,7 @@ class ReminderBurst {
                                 height: 44,
                                 child: FilledButton(
                                   onPressed: () async {
-                                    final n = int.tryParse(
-                                      customCtrl.text.trim(),
-                                    );
+                                    final n = int.tryParse(customCtrl.text.trim());
                                     if (n == null || n < 1) return;
                                     HapticFeedback.lightImpact();
                                     final v = n.clamp(1, 365);
@@ -509,18 +432,12 @@ class ReminderBurst {
                                     backgroundColor: _Z.forest,
                                     foregroundColor: _Z.lime,
                                     elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(13),
-                                    ),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                                   ),
                                   child: Text(
                                     'ОК',
                                     style: GoogleFonts.inter(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 11,
-                                      letterSpacing: 1,
-                                    ),
+                                        fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1),
                                   ),
                                 ),
                               ),
@@ -535,29 +452,17 @@ class ReminderBurst {
                       decoration: BoxDecoration(
                         color: _Z.sageSoft,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: _Z.sage.withOpacity(.25),
-                        ),
+                        border: Border.all(color: _Z.sage.withOpacity(.25)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.schedule_rounded,
-                            size: 16,
-                            color: _Z.sage,
-                          ),
+                          const Icon(Icons.schedule_rounded, size: 16, color: _Z.sage),
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              'Последний показ: $lastLabel · '
-                                  'следующий: '
-                                  '${nextIn == 0 ? 'при ближайшем входе' : 'через $nextIn ${_plural(nextIn, 'день', 'дня', 'дней')}'}',
-                              style: GoogleFonts.inter(
-                                color: _Z.ink,
-                                fontSize: 10.5,
-                                height: 1.35,
-                              ),
-                            ),
+                                'Последний показ: $lastLabel · следующий: '
+                                    '${nextIn == 0 ? 'при ближайшем входе' : 'через $nextIn ${_plural(nextIn, 'день', 'дня', 'дней')}'}',
+                                style: GoogleFonts.inter(color: _Z.ink, fontSize: 10.5, height: 1.35)),
                           ),
                         ],
                       ),
@@ -566,32 +471,18 @@ class ReminderBurst {
                     Row(
                       children: [
                         Expanded(
-                          child: _sheetBtn(
-                            Icons.play_circle_fill_rounded,
-                            'Показать сейчас',
-                            _Z.forest,
-                                () async {
-                              Navigator.pop(ctx);
-                              await Future<void>.delayed(
-                                const Duration(milliseconds: 260),
-                              );
-                              if (context.mounted) {
-                                await show(context);
-                              }
-                            },
-                          ),
+                          child: _sheetBtn(Icons.play_circle_fill_rounded, 'Показать сейчас', _Z.forest, () async {
+                            Navigator.pop(ctx);
+                            await Future<void>.delayed(const Duration(milliseconds: 260));
+                            if (context.mounted) await show(context);
+                          }),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: _sheetBtn(
-                            Icons.restart_alt_rounded,
-                            'Сбросить таймер',
-                            _Z.gold,
-                                () async {
-                              await _BurstPrefs.resetTimer();
-                              if (ctx.mounted) Navigator.pop(ctx);
-                            },
-                          ),
+                          child: _sheetBtn(Icons.restart_alt_rounded, 'Сбросить таймер', _Z.gold, () async {
+                            await _BurstPrefs.resetTimer();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          }),
                         ),
                       ],
                     ),
@@ -606,45 +497,32 @@ class ReminderBurst {
     customCtrl.dispose();
   }
 
-  static Widget _sheetBtn(
-      IconData icon,
-      String label,
-      Color color,
-      VoidCallback onTap,
-      ) =>
-      Material(
-        color: _Z.paper,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+  static Widget _sheetBtn(IconData icon, String label, Color color, VoidCallback onTap) => Material(
+    color: _Z.paper,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _Z.line),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: GoogleFonts.inter(
-                    color: _Z.ink,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          border: Border.all(color: _Z.line),
         ),
-      );
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 7),
+            Text(label, style: GoogleFonts.inter(color: _Z.ink, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 // ── ИКОНКА ─────────────────────────────────────────────────
@@ -665,8 +543,7 @@ class ReminderBurstIcon extends StatefulWidget {
   State<ReminderBurstIcon> createState() => _ReminderBurstIconState();
 }
 
-class _ReminderBurstIconState extends State<ReminderBurstIcon>
-    with TickerProviderStateMixin {
+class _ReminderBurstIconState extends State<ReminderBurstIcon> with TickerProviderStateMixin {
   final _key = GlobalKey();
   late final AnimationController _pulse;
   late final AnimationController _spin;
@@ -677,14 +554,8 @@ class _ReminderBurstIconState extends State<ReminderBurstIcon>
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1700),
-    )..repeat(reverse: true);
-    _spin = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 11),
-    )..repeat();
+    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat(reverse: true);
+    _spin = AnimationController(vsync: this, duration: const Duration(seconds: 11))..repeat();
     ReminderBurst.registerAnchor(widget.anchorPriority, _key);
     ReminderBurst.revision.addListener(_load);
     _load();
@@ -743,10 +614,7 @@ class _ReminderBurstIconState extends State<ReminderBurstIcon>
         },
         onLongPress: () {
           HapticFeedback.mediumImpact();
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const RemindersScreen()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const RemindersScreen()));
         },
         child: SizedBox(
           key: _key,
@@ -772,9 +640,7 @@ class _ReminderBurstIconState extends State<ReminderBurstIcon>
                         stops: [0.0, 0.55, 1.0],
                       ),
                       border: Border.all(
-                        color: widget.onPhoto
-                            ? Colors.white.withOpacity(.82)
-                            : _Z.lime.withOpacity(.45),
+                        color: widget.onPhoto ? Colors.white.withOpacity(.82) : _Z.lime.withOpacity(.45),
                         width: 1.5,
                       ),
                       boxShadow: [
@@ -800,20 +666,14 @@ class _ReminderBurstIconState extends State<ReminderBurstIcon>
                       top: -2,
                       child: IgnorePointer(
                         child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 18,
-                            minHeight: 18,
-                          ),
-                          padding:
-                          const EdgeInsets.symmetric(horizontal: 4),
+                          constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _due ? _Z.lime : _Z.yellow,
                             borderRadius: BorderRadius.circular(9),
                             border: Border.all(
-                              color: widget.onPhoto
-                                  ? Colors.white
-                                  : _Z.canvas,
+                              color: widget.onPhoto ? Colors.white : _Z.canvas,
                               width: 1.6,
                             ),
                           ),
@@ -843,11 +703,7 @@ class _OrbGlyph extends CustomPainter {
   final double spin;
   final Color color;
   final double glow;
-  _OrbGlyph({
-    required this.spin,
-    required this.color,
-    required this.glow,
-  });
+  _OrbGlyph({required this.spin, required this.color, required this.glow});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -880,8 +736,7 @@ class _OrbGlyph extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OrbGlyph old) =>
-      old.spin != spin || old.glow != glow || old.color != color;
+  bool shouldRepaint(_OrbGlyph old) => old.spin != spin || old.glow != glow || old.color != color;
 }
 
 // ── КУПОЛ ──────────────────────────────────────────────────
@@ -907,8 +762,7 @@ class _BurstLayer extends StatefulWidget {
   State<_BurstLayer> createState() => _BurstLayerState();
 }
 
-class _BurstLayerState extends State<_BurstLayer>
-    with TickerProviderStateMixin {
+class _BurstLayerState extends State<_BurstLayer> with TickerProviderStateMixin {
   late final AnimationController _c;
   late final AnimationController _conf;
   bool _closing = false;
@@ -923,7 +777,7 @@ class _BurstLayerState extends State<_BurstLayer>
   ModalRoute<dynamic>? _route;
   LocalHistoryEntry? _historyEntry;
 
-  static const _pad = 18.0;
+  static const _pad = 20.0; // Увеличили отступы
   static const _headerH = 40.0;
   static const _heroH = 104.0;
   static const _rowH = 54.0;
@@ -948,10 +802,7 @@ class _BurstLayerState extends State<_BurstLayer>
         widget.onFinished();
       }
     });
-    _conf = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    );
+    _conf = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
     _layout();
     _loadPrefs();
     _c.forward();
@@ -981,40 +832,34 @@ class _BurstLayerState extends State<_BurstLayer>
   }
 
   void _layout() {
-    final maxH = widget.screen.height -
-        widget.insets.top -
-        widget.insets.bottom -
-        28;
-    final w = math.min(widget.screen.width - 24, 460.0);
+    // Делаем панель значительно просторнее
+    final maxH = widget.screen.height - widget.insets.top - widget.insets.bottom - 40;
+    final w = math.min(widget.screen.width - 32, 520.0); // Ширина до 520
     final hasItems = _items.isNotEmpty;
 
     double base = _pad * 2 + _headerH + 14 + 12 + _freqH + 10 + _btnH;
     base += hasItems ? (_heroH + 12 + 1 + 10) : 130;
 
-    var rows = math.max(0, math.min(_items.length - 1, 6));
+    // Разрешаем до 10 строк перед сворачиванием
+    var rows = math.max(0, math.min(_items.length - 1, 10));
     int hidden = math.max(0, _items.length - 1 - rows);
-    double hFor(int n, int extra) =>
-        base + n * _rowH + (extra > 0 ? _moreH : 0);
+    double hFor(int n, int extra) => base + n * _rowH + (extra > 0 ? _moreH : 0);
 
-    while (rows > 0 &&
-        hFor(rows, math.max(0, _items.length - 1 - rows)) > maxH) {
+    while (rows > 0 && hFor(rows, math.max(0, _items.length - 1 - rows)) > maxH) {
       rows--;
     }
     hidden = math.max(0, _items.length - 1 - rows);
-    final h = math.min(hFor(rows, hidden), maxH);
+
+    // Минимальная высота 550, чтобы контент не был сплюснут
+    double h = math.max(550.0, math.min(hFor(rows, hidden), maxH));
 
     _rows = rows;
     _hidden = hidden;
     final top = math.max(
-      widget.insets.top + 12,
+      widget.insets.top + 20,
       (widget.screen.height - h) / 2,
     );
-    _target = Rect.fromLTWH(
-      (widget.screen.width - w) / 2,
-      top,
-      w,
-      h,
-    );
+    _target = Rect.fromLTWH((widget.screen.width - w) / 2, top, w, h);
   }
 
   Future<void> _loadPrefs() async {
@@ -1046,18 +891,14 @@ class _BurstLayerState extends State<_BurstLayer>
   Future<void> _openScreen() async {
     final nav = Navigator.of(widget.host, rootNavigator: true);
     _close();
-    await Future<void>.delayed(
-      Duration(milliseconds: _reduce ? 0 : 500),
-    );
+    await Future<void>.delayed(Duration(milliseconds: _reduce ? 0 : 500));
     nav.push(MaterialPageRoute(builder: (_) => const RemindersScreen()));
   }
 
   Future<void> _openSettings() async {
     final host = widget.host;
     _close();
-    await Future<void>.delayed(
-      Duration(milliseconds: _reduce ? 0 : 500),
-    );
+    await Future<void>.delayed(Duration(milliseconds: _reduce ? 0 : 500));
     if (host.mounted) await ReminderBurst.openSettings(host);
   }
 
@@ -1084,9 +925,7 @@ class _BurstLayerState extends State<_BurstLayer>
       animation: Listenable.merge([_c, _conf]),
       builder: (_, __) {
         final raw = _c.value;
-        final t = _closing
-            ? Curves.easeInCubic.transform(raw)
-            : Curves.easeOutQuart.transform(raw);
+        final t = _closing ? Curves.easeInCubic.transform(raw) : Curves.easeOutQuart.transform(raw);
         final rect = Rect.lerp(widget.anchor, _target, t)!;
         final radius = ui.lerpDouble(widget.anchor.width / 2, 30, t)!;
         final contentT = ((t - .40) / .60).clamp(0.0, 1.0);
@@ -1100,13 +939,8 @@ class _BurstLayerState extends State<_BurstLayer>
                 onTap: _close,
                 child: ClipRect(
                   child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(
-                      sigmaX: 18 * t,
-                      sigmaY: 18 * t,
-                    ),
-                    child: ColoredBox(
-                      color: _Z.deep.withOpacity(.62 * t),
-                    ),
+                    filter: ui.ImageFilter.blur(sigmaX: 18 * t, sigmaY: 18 * t),
+                    child: ColoredBox(color: _Z.deep.withOpacity(.62 * t)),
                   ),
                 ),
               ),
@@ -1141,10 +975,7 @@ class _BurstLayerState extends State<_BurstLayer>
                       ],
                       stops: const [0.0, .55, 1.0],
                     ),
-                    border: Border.all(
-                      color: _Z.lime.withOpacity(.18 + .20 * t),
-                      width: 1.2,
-                    ),
+                    border: Border.all(color: _Z.lime.withOpacity(.18 + .20 * t), width: 1.2),
                     boxShadow: [
                       BoxShadow(
                         color: _Z.deep.withOpacity(.45 * t),
@@ -1153,21 +984,17 @@ class _BurstLayerState extends State<_BurstLayer>
                       ),
                     ],
                   ),
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    minWidth: 0,
-                    maxWidth: _target.width,
-                    minHeight: 0,
-                    maxHeight: _target.height,
-                    child: Opacity(
-                      opacity: contentT,
-                      child: Transform.scale(
-                        scale: .94 + .06 * contentT,
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(
-                          width: _target.width,
-                          height: _target.height,
-                          child: _content(t),
+                  child: Opacity(
+                    opacity: contentT,
+                    child: Transform.scale(
+                      scale: .94 + .06 * contentT,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: _target.width,
+                        height: _target.height,
+                        child: SingleChildScrollView( // Добавлена прокрутка на всякий случай
+                          padding: EdgeInsets.all(_pad),
+                          child: _contentBody(t),
                         ),
                       ),
                     ),
@@ -1178,9 +1005,7 @@ class _BurstLayerState extends State<_BurstLayer>
             if (_conf.value > 0 && _conf.value < 1)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _ConfettiFx(_conf.value, rect),
-                  ),
+                  child: CustomPaint(painter: _ConfettiFx(_conf.value, rect)),
                 ),
               ),
           ],
@@ -1189,234 +1014,167 @@ class _BurstLayerState extends State<_BurstLayer>
     );
   }
 
-  Widget _content(double t) {
+  Widget _contentBody(double t) {
     final hasItems = _items.isNotEmpty;
     final hero = hasItems ? _items.first : null;
-    return Padding(
-      padding: const EdgeInsets.all(_pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: _headerH,
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _Z.lime.withOpacity(.14),
-                    border:
-                    Border.all(color: _Z.lime.withOpacity(.35)),
-                  ),
-                  child: CustomPaint(
-                    painter: _OrbGlyph(
-                      spin: _reduce ? 0 : _c.value * 3,
-                      color: _Z.lime,
-                      glow: 1,
-                    ),
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: _headerH,
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _Z.lime.withOpacity(.14),
+                  border: Border.all(color: _Z.lime.withOpacity(.35)),
                 ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ZAL LIFE · НАПОМИНАЛКА',
+                child: CustomPaint(
+                  painter: _OrbGlyph(spin: _reduce ? 0 : _c.value * 3, color: _Z.lime, glow: 1),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ZAL LIFE · НАПОМИНАЛКА',
                         style: GoogleFonts.inter(
-                          color: _Z.lime.withOpacity(.75),
-                          fontSize: 7.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        hasItems ? 'Что ждёт впереди' : 'Орбита пока пуста',
+                            color: _Z.lime.withOpacity(.75), fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.6)),
+                    const SizedBox(height: 2),
+                    Text(hasItems ? 'Что ждёт впереди' : 'Орбита пока пуста',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: _close,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(.10),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(.22),
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (!hasItems)
-            SizedBox(
-              height: 130,
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('🌙', style: TextStyle(fontSize: 30)),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Ни одной даты впереди',
-                      style: GoogleFonts.manrope(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Добавь день рождения или годовщину —\n'
-                          'и она встанет на орбиту года',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        color: Colors.white.withOpacity(.6),
-                        fontSize: 10.5,
-                        height: 1.4,
-                      ),
-                    ),
+                            color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.4)),
                   ],
                 ),
               ),
-            )
-          else ...[
-            SizedBox(height: _heroH, child: _heroBlock(hero!)),
-            const SizedBox(height: 12),
-            Container(height: 1, color: Colors.white.withOpacity(.12)),
-            const SizedBox(height: 10),
-            for (var i = 0; i < _rows; i++)
-              SizedBox(
-                height: _rowH,
-                child: _row(
-                  _items[i + 1],
-                  ((t - (.52 + i * .045)) / .28).clamp(0.0, 1.0),
-                ),
-              ),
-            if (_hidden > 0)
-              SizedBox(
-                height: _moreH,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(.08),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      'ещё $_hidden '
-                          '${_plural(_hidden, 'дата', 'даты', 'дат')} в орбите',
-                      style: GoogleFonts.inter(
-                        color: Colors.white.withOpacity(.7),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              GestureDetector(
+                onTap: _close,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(.10),
+                    border: Border.all(color: Colors.white.withOpacity(.22)),
                   ),
+                  child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
                 ),
               ),
-          ],
-          const SizedBox(height: 12),
-          SizedBox(height: _freqH, child: _freqRow()),
-          const SizedBox(height: 10),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (!hasItems)
           SizedBox(
-            height: _btnH,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Material(
-                    color: _Z.lime,
-                    borderRadius: BorderRadius.circular(15),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(15),
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        _openScreen();
-                      },
-                      child: Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.public_rounded,
-                              size: 17,
-                              color: _Z.forest,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'ОТКРЫТЬ ОРБИТУ ГОДА',
-                              style: GoogleFonts.inter(
-                                color: _Z.forest,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            height: 130,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('🌙', style: TextStyle(fontSize: 30)),
+                  const SizedBox(height: 8),
+                  Text('Ни одной даты впереди',
+                      style: GoogleFonts.manrope(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('Добавь день рождения или годовщину —\nи она встанет на орбиту года',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(color: Colors.white.withOpacity(.6), fontSize: 10.5, height: 1.4)),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          SizedBox(height: _heroH, child: _heroBlock(hero!)),
+          const SizedBox(height: 12),
+          Container(height: 1, color: Colors.white.withOpacity(.12)),
+          const SizedBox(height: 10),
+          for (var i = 0; i < _rows; i++)
+            SizedBox(
+              height: _rowH,
+              child: _row(_items[i + 1], ((t - (.52 + i * .045)) / .28).clamp(0.0, 1.0)),
+            ),
+          if (_hidden > 0)
+            SizedBox(
+              height: _moreH,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.08),
+                    borderRadius: BorderRadius.circular(9),
                   ),
+                  child: Text('ещё $_hidden ${_plural(_hidden, 'дата', 'даты', 'дат')} в орбите',
+                      style: GoogleFonts.inter(
+                          color: Colors.white.withOpacity(.7), fontSize: 9.5, fontWeight: FontWeight.w700)),
                 ),
-                const SizedBox(width: 8),
-                Material(
-                  color: Colors.white.withOpacity(.10),
+              ),
+            ),
+        ],
+        const SizedBox(height: 16),
+        SizedBox(height: _freqH, child: _freqRow()),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: _btnH,
+          child: Row(
+            children: [
+              Expanded(
+                child: Material(
+                  color: _Z.lime,
                   borderRadius: BorderRadius.circular(15),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(15),
                     onTap: () {
-                      HapticFeedback.selectionClick();
-                      _openSettings();
+                      HapticFeedback.mediumImpact();
+                      _openScreen();
                     },
-                    child: Container(
-                      width: _btnH,
-                      height: _btnH,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(.20),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.tune_rounded,
-                        size: 18,
-                        color: Colors.white,
+                    child: Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.public_rounded, size: 17, color: _Z.forest),
+                          const SizedBox(width: 8),
+                          Text('ОТКРЫТЬ ОРБИТУ ГОДА',
+                              style: GoogleFonts.inter(
+                                  color: _Z.forest, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.white.withOpacity(.10),
+                borderRadius: BorderRadius.circular(15),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _openSettings();
+                  },
+                  child: Container(
+                    width: _btnH,
+                    height: _btnH,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.white.withOpacity(.20)),
+                    ),
+                    child: const Icon(Icons.tune_rounded, size: 18, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1436,12 +1194,9 @@ class _BurstLayerState extends State<_BurstLayer>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: e.color.withOpacity(.22),
-              border:
-              Border.all(color: e.color.withOpacity(.65), width: 1.4),
+              border: Border.all(color: e.color.withOpacity(.65), width: 1.4),
             ),
-            child: Center(
-              child: Text(e.emoji, style: const TextStyle(fontSize: 26)),
-            ),
+            child: Center(child: Text(e.emoji, style: const TextStyle(fontSize: 26))),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1449,36 +1204,17 @@ class _BurstLayerState extends State<_BurstLayer>
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  e.categoryLabel.toUpperCase(),
-                  style: GoogleFonts.inter(
-                    color: _Z.lime.withOpacity(.7),
-                    fontSize: 7,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.3,
-                  ),
-                ),
+                Text(e.categoryLabel.toUpperCase(),
+                    style: GoogleFonts.inter(
+                        color: _Z.lime.withOpacity(.7), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
                 const SizedBox(height: 3),
-                Text(
-                  e.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    color: Colors.white,
-                    fontSize: 16,
-                    height: 1.1,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.4,
-                  ),
-                ),
+                Text(e.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                        color: Colors.white, fontSize: 16, height: 1.1, fontWeight: FontWeight.w900, letterSpacing: -.4)),
                 const SizedBox(height: 4),
-                Text(
-                  _dateLabel(e.date),
-                  style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(.6),
-                    fontSize: 10,
-                  ),
-                ),
+                Text(_dateLabel(e.date), style: GoogleFonts.inter(color: Colors.white.withOpacity(.6), fontSize: 10)),
               ],
             ),
           ),
@@ -1487,28 +1223,13 @@ class _BurstLayerState extends State<_BurstLayer>
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                e.isToday ? '🎉' : '${e.days}',
-                style: GoogleFonts.manrope(
-                  color: _Z.lime,
-                  fontSize: e.isToday ? 30 : 38,
-                  fontWeight: FontWeight.w900,
-                  height: 1,
-                  letterSpacing: -1.6,
-                ),
-              ),
+              Text(e.isToday ? '🎉' : '${e.days}',
+                  style: GoogleFonts.manrope(
+                      color: _Z.lime, fontSize: e.isToday ? 30 : 38, fontWeight: FontWeight.w900, height: 1, letterSpacing: -1.6)),
               const SizedBox(height: 3),
-              Text(
-                e.isToday
-                    ? 'СЕГОДНЯ'
-                    : _plural(e.days, 'ДЕНЬ', 'ДНЯ', 'ДНЕЙ'),
-                style: GoogleFonts.inter(
-                  color: Colors.white.withOpacity(.65),
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                ),
-              ),
+              Text(e.isToday ? 'СЕГОДНЯ' : _plural(e.days, 'ДЕНЬ', 'ДНЯ', 'ДНЕЙ'),
+                  style: GoogleFonts.inter(
+                      color: Colors.white.withOpacity(.65), fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
             ],
           ),
         ],
@@ -1531,9 +1252,7 @@ class _BurstLayerState extends State<_BurstLayer>
                 color: e.color.withOpacity(.20),
                 border: Border.all(color: e.color.withOpacity(.5)),
               ),
-              child: Center(
-                child: Text(e.emoji, style: const TextStyle(fontSize: 16)),
-              ),
+              child: Center(child: Text(e.emoji, style: const TextStyle(fontSize: 16))),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1541,46 +1260,24 @@ class _BurstLayerState extends State<_BurstLayer>
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    e.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  Text(e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.manrope(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(
-                    _dateLabel(e.date),
-                    style: GoogleFonts.inter(
-                      color: Colors.white.withOpacity(.5),
-                      fontSize: 9.5,
-                    ),
-                  ),
+                  Text(_dateLabel(e.date), style: GoogleFonts.inter(color: Colors.white.withOpacity(.5), fontSize: 9.5)),
                 ],
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: e.days <= 1
-                    ? _Z.lime
-                    : Colors.white.withOpacity(.10),
+                color: e.days <= 1 ? _Z.lime : Colors.white.withOpacity(.10),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                _daysLabel(e.days),
-                style: GoogleFonts.inter(
-                  color: e.days <= 1 ? _Z.forest : Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+              child: Text(_daysLabel(e.days),
+                  style: GoogleFonts.inter(
+                      color: e.days <= 1 ? _Z.forest : Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
             ),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -1589,13 +1286,9 @@ class _BurstLayerState extends State<_BurstLayer>
                 width: 32,
                 height: 32,
                 child: Icon(
-                  e.important
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
+                  e.important ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: 18,
-                  color: e.important
-                      ? _Z.lime
-                      : Colors.white.withOpacity(.45),
+                  color: e.important ? _Z.lime : Colors.white.withOpacity(.45),
                 ),
               ),
             ),
@@ -1620,25 +1313,12 @@ class _BurstLayerState extends State<_BurstLayer>
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'АВТОПОКАЗ',
-                  style: GoogleFonts.inter(
-                    color: _Z.lime.withOpacity(.7),
-                    fontSize: 7,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                ),
+                Text('АВТОПОКАЗ',
+                    style: GoogleFonts.inter(
+                        color: _Z.lime.withOpacity(.7), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                 const SizedBox(height: 2),
-                Text(
-                  'раз в $_interval '
-                      '${_plural(_interval, 'день', 'дня', 'дней')}',
-                  style: GoogleFonts.manrope(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text('раз в $_interval ${_plural(_interval, 'день', 'дня', 'дней')}',
+                    style: GoogleFonts.manrope(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
               ],
             ),
           ),
@@ -1695,13 +1375,7 @@ class _BurstFx extends CustomPainter {
   final Rect panel;
   final Size screen;
 
-  _BurstFx({
-    required this.t,
-    required this.energy,
-    required this.origin,
-    required this.panel,
-    required this.screen,
-  });
+  _BurstFx({required this.t, required this.energy, required this.origin, required this.panel, required this.screen});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1715,11 +1389,7 @@ class _BurstFx extends CustomPainter {
         ..shader = ui.Gradient.radial(
           panel.center,
           panel.width * .85,
-          [
-            _Z.lime.withOpacity(.14 * energy),
-            _Z.sage.withOpacity(.06 * energy),
-            Colors.transparent,
-          ],
+          [_Z.lime.withOpacity(.14 * energy), _Z.sage.withOpacity(.06 * energy), Colors.transparent],
           const [0.0, .55, 1.0],
         ),
     );
@@ -1744,9 +1414,7 @@ class _BurstFx extends CustomPainter {
       canvas.drawLine(
         origin + dir * 26,
         origin + dir * (60 + maxR * .45 * t),
-        Paint()
-          ..color = _Z.lime.withOpacity(.10 * energy)
-          ..strokeWidth = 1,
+        Paint()..color = _Z.lime.withOpacity(.10 * energy)..strokeWidth = 1,
       );
     }
 
@@ -1758,18 +1426,12 @@ class _BurstFx extends CustomPainter {
       final dist = 40 + rnd.nextDouble() * maxR * .8;
       final sz = (1.3 + rnd.nextDouble() * 2.6) * (1 - t * .55);
       final pos = origin + Offset(math.cos(a), math.sin(a)) * dist * ease;
-      canvas.drawCircle(
-        pos,
-        sz,
-        Paint()
-          ..color = palette[i % palette.length].withOpacity(.6 * energy),
-      );
+      canvas.drawCircle(pos, sz, Paint()..color = palette[i % palette.length].withOpacity(.6 * energy));
     }
   }
 
   @override
-  bool shouldRepaint(_BurstFx old) =>
-      old.t != t || old.panel != panel || old.origin != origin;
+  bool shouldRepaint(_BurstFx old) => old.t != t || old.panel != panel || old.origin != origin;
 }
 
 class _ConfettiFx extends CustomPainter {
@@ -1777,15 +1439,11 @@ class _ConfettiFx extends CustomPainter {
   final Rect panel;
   _ConfettiFx(this.t, this.panel);
 
-  static const _colors = [
-    _Z.lime, _Z.rose, _Z.blue, _Z.yellow, _Z.sage, _Z.gold, Colors.white,
-  ];
+  static const _colors = [_Z.lime, _Z.rose, _Z.blue, _Z.yellow, _Z.sage, _Z.gold, Colors.white];
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.clipRRect(
-      RRect.fromRectAndRadius(panel, const Radius.circular(30)),
-    );
+    canvas.clipRRect(RRect.fromRectAndRadius(panel, const Radius.circular(30)));
     final rnd = math.Random(21);
     for (var i = 0; i < 60; i++) {
       final x0 = rnd.nextDouble();
@@ -1793,18 +1451,12 @@ class _ConfettiFx extends CustomPainter {
       final ph = rnd.nextDouble() * 2 * math.pi;
       final sz = 3 + rnd.nextDouble() * 4;
       final y = panel.top - 20 + (panel.height + 60) * t * sp;
-      final x = panel.left +
-          x0 * panel.width +
-          math.sin(t * 2 * math.pi * 1.5 + ph) * 22;
-      final col = _colors[i % _colors.length]
-          .withOpacity(((1 - t) * .9).clamp(0.0, 1.0));
+      final x = panel.left + x0 * panel.width + math.sin(t * 2 * math.pi * 1.5 + ph) * 22;
+      final col = _colors[i % _colors.length].withOpacity(((1 - t) * .9).clamp(0.0, 1.0));
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(t * (rnd.nextDouble() * 6 - 3) * math.pi + ph);
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset.zero, width: sz, height: sz * 1.6),
-        Paint()..color = col,
-      );
+      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: sz, height: sz * 1.6), Paint()..color = col);
       canvas.restore();
     }
   }

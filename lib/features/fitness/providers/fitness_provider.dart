@@ -1,5 +1,7 @@
 // features/fitness/providers/fitness_provider.dart
-// 🆕 v17: format-aware агрегация + format-aware addExerciseToDay
+// 🆕 v17: format-aware агрегация + format-aware addExerciseToDay + startDate support
+// 🆕 v18: ПЛАНЫ ДОСТИЖЕНИЯ ЦЕЛЕЙ — темп, прогноз 2.0 (МНК), офлайн-коуч,
+//         replan с историей, автопрогресс кардио + автозаписи в журнал целей.
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -8,6 +10,7 @@ import '../database/fitness_database.dart';
 import '../models/fitness_models.dart';
 import '../models/enums.dart';
 import '../models/helpers.dart';
+import '../models/fitness_plan.dart'; // 🆕 v18
 
 class FitnessProvider extends ChangeNotifier {
   final FitnessDatabase _db = FitnessDatabase();
@@ -528,6 +531,7 @@ class FitnessProvider extends ChangeNotifier {
     String goal = 'general',
     int sessionDurationMinutes = 60,
     String? backgroundImage, // 🆕 Добавлен параметр
+    DateTime? startDate, // 🆕 Добавлен параметр даты старта
   }) async {
     final program = WorkoutProgram(
       id: _uuid.v4(),
@@ -540,6 +544,7 @@ class FitnessProvider extends ChangeNotifier {
       goal: goal,
       sessionDurationMinutes: sessionDurationMinutes,
       backgroundImage: backgroundImage, // 🆕 Передаем в модель
+      startDate: startDate, // 🆕 Передаем в модель
     );
     await _db.insert('workout_programs', program.toMap());
 
@@ -1250,8 +1255,9 @@ class FitnessProvider extends ChangeNotifier {
         bestDistance = (bestDistance ?? 0) + r.bestDistance!;
       }
       if (r.bestPace != null) {
-        bestPace =
-        bestPace == null ? r.bestPace : (r.bestPace! < bestPace! ? r.bestPace : bestPace);
+        bestPace = bestPace == null
+            ? r.bestPace
+            : (r.bestPace! < bestPace! ? r.bestPace : bestPace);
       }
       if (r.bestDuration != null) {
         bestDuration = (bestDuration ?? 0) + r.bestDuration!;
@@ -1828,7 +1834,7 @@ class FitnessProvider extends ChangeNotifier {
     await _db.update('program_sessions', updated.toMap(),
         where: 'id = ?', whereArgs: [session.id]);
 
-    final index = _sessions.indexWhere((s) => s.id == session.id);
+    final index = _sessions.indexWhere((s) => s.id == sessionId);
     if (index != -1) _sessions[index] = updated;
 
     debugPrint('▶️ Программа возобновлена');
@@ -1845,7 +1851,7 @@ class FitnessProvider extends ChangeNotifier {
     await _db.update('program_sessions', updated.toMap(),
         where: 'id = ?', whereArgs: [session.id]);
 
-    final index = _sessions.indexWhere((s) => s.id == session.id);
+    final index = _sessions.indexWhere((s) => s.id == sessionId);
     if (index != -1) _sessions[index] = updated;
 
     debugPrint(
@@ -1892,14 +1898,13 @@ class FitnessProvider extends ChangeNotifier {
 
         if (stats['workouts'] == 1) {
           final firstSet = exLog.sets
-              .firstWhere((s) => !s.isWarmup,
-              orElse: () => exLog.sets.first);
+              .firstWhere((s) => !s.isWarmup, orElse: () => exLog.sets.first);
           stats['firstWeight'] = firstSet.weight;
           stats['firstReps'] = firstSet.reps;
         }
 
-        final lastSet = exLog.sets.lastWhere((s) => !s.isWarmup,
-            orElse: () => exLog.sets.last);
+        final lastSet = exLog.sets
+            .lastWhere((s) => !s.isWarmup, orElse: () => exLog.sets.last);
         stats['lastWeight'] = lastSet.weight;
         stats['lastReps'] = lastSet.reps;
       }
@@ -1945,6 +1950,7 @@ class FitnessProvider extends ChangeNotifier {
 
   // ============================================================
   // 🎯 v8: СИСТЕМА ФИТНЕС-ЦЕЛЕЙ
+  // 🆕 v18: ПЛАНЫ ДОСТИЖЕНИЯ (темп, прогноз 2.0, коуч, replan)
   // ============================================================
 
   Future<FitnessTarget> addTarget(FitnessTarget target) async {
@@ -2082,87 +2088,145 @@ class FitnessProvider extends ChangeNotifier {
     debugPrint('🗑️ Удалена запись из журнала цели: ${target.name}');
   }
 
-  Map<String, dynamic> calculateForecast(FitnessTarget target) {
-    if (target.entries.length < 2) {
-      return {
-        'days': null,
-        'date': null,
-        'speed': 0.0,
-        'isRealistic': false,
-        'reason': 'Недостаточно данных (нужно минимум 2 записи)',
-        'entriesCount': target.entries.length,
-        'trendDays': 0,
-      };
+  /// 🆕 v18: прогноз 2.0 — делегируем чистой математике
+  /// (МНК-регрессия, плато, два ETA, достоверность).
+  /// Ключи старого Map сохранены — старый UI не ломается.
+  Map<String, dynamic> calculateForecast(FitnessTarget target) =>
+      FitnessPlan.forecast(target);
+
+  /// 🆕 v18: советы офлайн-коуча (rule-based, без сети).
+  List<TargetAdvice> getTargetAdvice(String targetId) {
+    try {
+      final t = _targets.firstWhere((x) => x.id == targetId);
+      return FitnessPlan.advice(t, profile: _profile);
+    } catch (_) {
+      return const [];
     }
+  }
 
-    final sorted = List<FitnessTargetEntry>.from(target.entries)
-      ..sort((a, b) => a.date.compareTo(b.date));
-
-    final recentCount = sorted.length.clamp(2, 10);
-    final recent = sorted.sublist(sorted.length - recentCount);
-
-    final first = recent.first;
-    final last = recent.last;
-    final daysDiff = last.date.difference(first.date).inDays;
-
-    if (daysDiff == 0) {
-      return {
-        'days': null,
-        'date': null,
-        'speed': 0.0,
-        'isRealistic': false,
-        'reason': 'Все записи за один день',
-        'entriesCount': sorted.length,
-        'trendDays': 0,
-      };
+  /// 🆕 v18: итоги недели по плану («+1.5 из +2 кг»).
+  WeeklyTargetSummary? getWeeklyTargetSummary(String targetId) {
+    try {
+      return FitnessPlan.weeklySummary(
+          _targets.firstWhere((x) => x.id == targetId));
+    } catch (_) {
+      return null;
     }
+  }
 
-    final valueDiff = last.value - first.value;
-    final speedPerDay = valueDiff / daysDiff;
-
-    if (target.isAscending && speedPerDay <= 0) {
-      return {
-        'days': null,
-        'date': null,
-        'speed': speedPerDay,
-        'isRealistic': false,
-        'reason': 'Прогресс остановился или идёт в обратную сторону',
-        'entriesCount': sorted.length,
-        'trendDays': daysDiff,
-      };
+  /// 🆕 v18: варианты пересмотра плана (поднажать / сдвинуть / смягчить).
+  List<ReplanOption> getPlanReplanOptions(String targetId) {
+    try {
+      final t = _targets.firstWhere((x) => x.id == targetId);
+      return FitnessPlan.replanOptions(t, profile: _profile);
+    } catch (_) {
+      return const [];
     }
-    if (!target.isAscending && speedPerDay >= 0) {
-      return {
-        'days': null,
-        'date': null,
-        'speed': speedPerDay,
-        'isRealistic': false,
-        'reason': 'Прогресс остановился или идёт в обратную сторону',
-        'entriesCount': sorted.length,
-        'trendDays': daysDiff,
-      };
+  }
+
+  /// 🆕 v18: задать/обновить план темпа.
+  /// Якорь плана — сейчас + текущий результат.
+  /// Режим deadline: темп вычисляется из дедлайна автоматически.
+  Future<void> setTargetPlan(
+      String id, {
+        required double pace,
+        TargetPlanPeriod period = TargetPlanPeriod.week,
+        required TargetPlanMode mode,
+        DateTime? deadline,
+      }) async {
+    final idx = _targets.indexWhere((t) => t.id == id);
+    if (idx == -1) return;
+    final t = _targets[idx];
+    final anchor = t.currentValue > 0 ? t.currentValue : t.startValue;
+    final dl = deadline ?? t.deadline;
+    double p = pace;
+    if (mode == TargetPlanMode.deadline) {
+      if (dl == null) return;
+      p = FitnessPlan.paceForDeadline(
+        fromValue: anchor,
+        targetValue: t.targetValue,
+        deadline: dl,
+        period: period,
+      );
     }
+    if (p <= 0) return;
+    final extra = Map<String, dynamic>.from(t.extra);
+    extra['plan'] = FitnessPlan.planExtra(
+      pace: p,
+      period: period,
+      mode: mode,
+      startValue: anchor,
+      startDate: DateTime.now(),
+    );
+    await updateTarget(t.copyWith(extra: extra, deadline: dl));
+    debugPrint(
+        '🧭 План цели "${t.name}": ${FitnessPlan.f(p)} ${t.unit}/${period.short} (${mode.name})');
+  }
 
-    final remaining = target.isAscending
-        ? target.targetValue - target.currentValue
-        : target.currentValue - target.targetValue;
+  /// 🆕 v18: пересмотр плана. Старый план → extra['planHistory'] (макс 20).
+  Future<void> applyReplan(String id, ReplanOption option) async {
+    final idx = _targets.indexWhere((t) => t.id == id);
+    if (idx == -1) return;
+    final t = _targets[idx];
+    final now = DateTime.now();
+    final extra = Map<String, dynamic>.from(t.extra);
 
-    final daysToGoal = (remaining / speedPerDay.abs()).ceil();
-    final estimatedDate = DateTime.now().add(Duration(days: daysToGoal));
+    final history = List<Map<String, dynamic>>.from(t.planHistory);
+    history.add(<String, dynamic>{
+      'pace': t.planPace,
+      'period': t.planPeriod.name,
+      'mode': t.planMode?.name,
+      'startDate': t.planStartDate.toIso8601String(),
+      'startValue': t.planStartValue,
+      'deadline': t.deadline?.toIso8601String(),
+      'changedAt': now.toIso8601String(),
+      'reason': option.title,
+    });
+    extra['planHistory'] =
+    history.length > 20 ? history.sublist(history.length - 20) : history;
 
-    final isRealistic = daysToGoal > 0 && daysToGoal < 1095;
+    // option.pace задан в пересчёте на неделю → конвертируем в период цели
+    final newPace = option.pace != null
+        ? option.pace! / 7 * t.planPeriod.days
+        : t.planPace ?? 0;
+    extra['plan'] = FitnessPlan.planExtra(
+      pace: newPace,
+      period: t.planPeriod,
+      mode: option.pace != null
+          ? TargetPlanMode.custom
+          : (t.planMode ?? TargetPlanMode.custom),
+      startValue: t.currentValue,
+      startDate: now,
+    );
+    await updateTarget(t.copyWith(extra: extra, deadline: option.deadline));
+    debugPrint('🔄 Replan "${t.name}": ${option.title}');
+  }
 
-    return {
-      'days': daysToGoal,
-      'date': estimatedDate,
-      'speed': speedPerDay.abs(),
-      'isRealistic': isRealistic,
-      'reason': isRealistic
-          ? 'На основе последних $recentCount записей'
-          : 'Прогноз слишком далёкий',
-      'entriesCount': sorted.length,
-      'trendDays': daysDiff,
-    };
+  /// 🆕 v18: убрать план (история изменений сохраняется).
+  Future<void> removeTargetPlan(String id) async {
+    final idx = _targets.indexWhere((t) => t.id == id);
+    if (idx == -1) return;
+    final t = _targets[idx];
+    final extra = Map<String, dynamic>.from(t.extra)..remove('plan');
+    await updateTarget(t.copyWith(extra: extra));
+    debugPrint('🧭 План удалён у цели "${t.name}"');
+  }
+
+  /// 🆕 v18: подсказка на экране тренировки для упражнения
+  /// с активной целью и планом («По плану сегодня: ≥ 82.5 кг»).
+  String? getWorkoutPlanHint(String exerciseId) {
+    for (final t in activeTargets) {
+      if (t.exerciseId != exerciseId || !t.hasPlan) continue;
+      if (t.type != FitnessTargetType.strengthMax &&
+          t.type != FitnessTargetType.strengthReps &&
+          t.type != FitnessTargetType.bodyweightReps &&
+          t.type != FitnessTargetType.holdTime) continue;
+      var v = t.plannedValueAt(DateTime.now());
+      if (t.unit == 'кг') v = (v / 2.5).round() * 2.5;
+      if (v <= 0) v = t.planPacePerWeek;
+      return 'По плану сегодня: ≥ ${FitnessPlan.f(v)} ${t.unit} · ${t.name}';
+    }
+    return null;
   }
 
   List<FitnessTargetEntry> getTargetEntries(String targetId) {
@@ -2176,6 +2240,8 @@ class FitnessProvider extends ChangeNotifier {
     }
   }
 
+  /// 🆕 v18: автопрогресс теперь пишет запись в журнал (иначе прогнозу
+  /// не на чем считать) + корректное завершение для убывающих целей.
   Future<void> _updateTargetsProgress() async {
     bool changed = false;
 
@@ -2184,34 +2250,99 @@ class FitnessProvider extends ChangeNotifier {
         .toList()) {
       try {
         final newValue = _calculateTargetProgress(target);
-        if ((newValue - target.currentValue).abs() > 0.001) {
-          final isNowCompleted =
-              newValue >= target.targetValue && !target.isCompleted;
-          final updated = target.copyWith(
-            currentValue: newValue,
-            status:
-            isNowCompleted ? FitnessTargetStatus.completed : target.status,
-            completedAt: isNowCompleted ? DateTime.now() : target.completedAt,
-          );
-          await _db.update('fitness_targets', updated.toMap(),
-              where: 'id = ?', whereArgs: [updated.id]);
-          final idx = _targets.indexWhere((t) => t.id == updated.id);
-          if (idx != -1) _targets[idx] = updated;
-          changed = true;
+        final asc = target.isAscending;
+        final improved = asc
+            ? newValue > target.currentValue + 0.001
+            : newValue > 0 && newValue < target.currentValue - 0.001;
+        final reached = asc
+            ? newValue >= target.targetValue
+            : newValue > 0 && newValue <= target.targetValue;
 
-          if (isNowCompleted) {
+        if (!improved) {
+          // Краевой случай: цель уже выполнена, но статус ещё active
+          if (reached && !target.isCompleted) {
+            final done = target.copyWith(
+              status: FitnessTargetStatus.completed,
+              completedAt: DateTime.now(),
+            );
+            await _db.update('fitness_targets', done.toMap(),
+                where: 'id = ?', whereArgs: [done.id]);
+            final i = _targets.indexWhere((t) => t.id == done.id);
+            if (i != -1) _targets[i] = done;
+            changed = true;
             debugPrint('🏆🎯 Цель автоматически достигнута: ${target.name}');
-          } else {
-            debugPrint(
-                '📈 Обновлён прогресс цели "${target.name}": $newValue/${target.targetValue}');
           }
+          continue;
         }
+
+        // 🆕 v18: запись в журнал (дедупликация «тот же день + то же значение»)
+        var entries = target.entries;
+        final last = target.latestEntry;
+        final now = DateTime.now();
+        final sameDayDuplicate = last != null &&
+            last.date.year == now.year &&
+            last.date.month == now.month &&
+            last.date.day == now.day &&
+            (last.value - newValue).abs() < 0.001;
+        if (!sameDayDuplicate) {
+          entries = List<FitnessTargetEntry>.from(entries)
+            ..add(FitnessTargetEntry(
+              date: now,
+              value: newValue,
+              note: 'Авто из тренировки',
+              bodyWeight: _profile?.currentWeight,
+            ));
+        }
+
+        final updated = target.copyWith(
+          currentValue: newValue,
+          entries: entries,
+          status: reached ? FitnessTargetStatus.completed : target.status,
+          completedAt:
+          reached && !target.isCompleted ? now : target.completedAt,
+        );
+        await _db.update('fitness_targets', updated.toMap(),
+            where: 'id = ?', whereArgs: [updated.id]);
+        final i = _targets.indexWhere((t) => t.id == updated.id);
+        if (i != -1) _targets[i] = updated;
+        changed = true;
+
+        debugPrint(reached
+            ? '🏆🎯 Цель автоматически достигнута: ${target.name}'
+            : '📈 Автопрогресс "${target.name}": $newValue/${target.targetValue}');
       } catch (e) {
         debugPrint('⚠️ Ошибка обновления цели ${target.name}: $e');
       }
     }
 
     if (changed) notifyListeners();
+  }
+
+  /// 🆕 v18: лучшая сессия по метрике ('km' / 'sec').
+  /// Для убывающих целей (например, время на дистанции) берём минимум.
+  double? _bestSessionTargetValue(FitnessTarget t, String metric) {
+    final values = <double>[];
+    for (final log in _logs) {
+      double v = 0;
+      if (t.exerciseId == null) {
+        v = log.metricValue(metric);
+      } else {
+        for (final ex in log.exercisesLog) {
+          if (ex.exerciseId != t.exerciseId) continue;
+          for (final s in ex.sets) {
+            if (s.status != SetStatus.completed || s.isWarmup) continue;
+            v += metric == 'km'
+                ? (s.distance ?? 0)
+                : (s.effectiveDuration ?? 0).toDouble();
+          }
+        }
+      }
+      if (v > 0) values.add(v);
+    }
+    if (values.isEmpty) return null;
+    return t.isAscending
+        ? values.reduce((a, b) => a > b ? a : b)
+        : values.reduce((a, b) => a < b ? a : b);
   }
 
   double _calculateTargetProgress(FitnessTarget target) {
@@ -2276,8 +2407,13 @@ class FitnessProvider extends ChangeNotifier {
         }
         return maxVolume;
 
+    // 🆕 v18: кардио и выносливость подключены к логам
+      case FitnessTargetType.cardioDistance:
+        return _bestSessionTargetValue(target, 'km') ?? target.currentValue;
+
+      case FitnessTargetType.cardioTime:
       case FitnessTargetType.endurance:
-        return target.currentValue;
+        return _bestSessionTargetValue(target, 'sec') ?? target.currentValue;
 
       case FitnessTargetType.bodyWeight:
         final weight = _profile?.currentWeight;
@@ -2303,8 +2439,6 @@ class FitnessProvider extends ChangeNotifier {
         };
         return values[measurementKey] ?? target.currentValue;
 
-      case FitnessTargetType.cardioDistance:
-      case FitnessTargetType.cardioTime:
       case FitnessTargetType.custom:
         return target.currentValue;
 

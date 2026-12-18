@@ -1,9 +1,10 @@
 // features/fitness/database/ui/screens/workout_log_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK REDESIGN
-// — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+// ZAL LIFE — EDITORIAL DARK · CALENDAR v7 «SOFT ROUTE»
+// — Маршрут программы рисуется мягкой светящейся дорожкой, а не линией
+// — Дни программы — деликатные капсулы под числом
+// — Одна аккуратная система: подложка маршрута, заливка тренировки, кольцо
+// — Убраны лишние линии и жёсткие разделители
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:ui' show FontFeature;
@@ -22,9 +23,10 @@ import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
+import 'active_program_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+//  DESIGN SYSTEM
 // ═══════════════════════════════════════════════════════════════════
 class _Zal {
   static const canvas = Color(0xFF090C0B);
@@ -43,35 +45,19 @@ class _Zal {
   static const peach = Color(0xFFFFB17A);
   static const peachSoft = Color(0xFF251D17);
   static const blue = Color(0xFF8EB8FF);
+  static const blueSoft = Color(0xFF1A2233);
   static const yellow = Color(0xFFF0D477);
   static const dark = Color(0xFF202923);
 }
 
 class _T {
-  static TextStyle title1 = GoogleFonts.manrope(
-      fontSize: 24,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.8,
-      color: _Zal.ink);
-  static TextStyle title2 = GoogleFonts.manrope(
-      fontSize: 20,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.6,
-      color: _Zal.ink);
-  static TextStyle headline = GoogleFonts.manrope(
-      fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
-  static TextStyle body = GoogleFonts.inter(
-      fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle caption = GoogleFonts.inter(
-      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle overline = GoogleFonts.inter(
-      fontSize: 10,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.4,
-      color: _Zal.muted);
-  static TextStyle number = GoogleFonts.manrope(
-      fontWeight: FontWeight.w800,
-      fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle title1 = GoogleFonts.manrope(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: _Zal.ink);
+  static TextStyle title2 = GoogleFonts.manrope(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: _Zal.ink);
+  static TextStyle headline = GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle body = GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle caption = GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle overline = GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: _Zal.muted);
+  static TextStyle number = GoogleFonts.manrope(fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 class _AppImg extends StatelessWidget {
@@ -89,14 +75,86 @@ class _AppImg extends StatelessWidget {
       return Image.asset(p, fit: fit, errorBuilder: (_, __, ___) => fb);
     }
     if (p.startsWith('http')) {
-      return CachedNetworkImage(
-        imageUrl: p,
-        fit: fit,
-        placeholder: (_, __) => fb,
-        errorWidget: (_, __, ___) => fb,
-      );
+      return CachedNetworkImage(imageUrl: p, fit: fit, placeholder: (_, __) => fb, errorWidget: (_, __, ___) => fb);
     }
     return Image.file(File(p), fit: fit, errorBuilder: (_, __, ___) => fb);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  METRICS
+// ═══════════════════════════════════════════════════════════════════
+({String label, String value, IconData icon, Color color, String emoji}) _dominantDayMetricGlobal(List<WorkoutLog> logs) {
+  final totalKg = logs.fold<double>(0, (s, l) => s + l.metricValue('kg'));
+  final totalKm = logs.fold<double>(0, (s, l) => s + l.metricValue('km'));
+  final totalSec = logs.fold<double>(0, (s, l) => s + l.metricValue('sec'));
+  final totalRounds = logs.fold<double>(0, (s, l) => s + l.metricValue('rounds'));
+
+  if (totalKm > 0) return (label: 'км', value: totalKm.toStringAsFixed(totalKm >= 10 ? 0 : 2), icon: Icons.directions_run_rounded, color: _Zal.blue, emoji: '🏃');
+  if (totalRounds > 0) return (label: 'раунд', value: totalRounds.toStringAsFixed(0), icon: Icons.sports_mma_rounded, color: _Zal.peach, emoji: '🥊');
+  if (totalKg > 0) return (label: 'кг', value: totalKg.toStringAsFixed(0), icon: Icons.fitness_center_rounded, color: _Zal.rose, emoji: '🏋️');
+  if (totalSec > 0) return (label: 'сек', value: totalSec.toStringAsFixed(0), icon: Icons.timer_rounded, color: _Zal.limeDark, emoji: '⏱️');
+  return (label: 'активность', value: '0', icon: Icons.bolt_rounded, color: _Zal.sage, emoji: '🧘');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ROUTE
+// ═══════════════════════════════════════════════════════════════════
+enum _RouteStatus { planned, current, done, skipped }
+
+class _RouteDay {
+  final int index;
+  final int number;
+  final bool isRest;
+  final _RouteStatus status;
+
+  const _RouteDay({
+    required this.index,
+    required this.number,
+    required this.isRest,
+    required this.status,
+  });
+}
+
+class _Route {
+  final WorkoutProgram program;
+  final ProgramSession? session;
+  final DateTime start;
+  final DateTime end;
+  final bool anchorFallback;
+
+  const _Route({
+    required this.program,
+    required this.session,
+    required this.start,
+    required this.end,
+    required this.anchorFallback,
+  });
+
+  int get total => program.days.length;
+  int get trainingDays => program.days.where((d) => !d.isRestDay).length;
+  int get restDays => total - trainingDays;
+  int get doneCount => session?.daySessions.where((d) => d.status == DaySessionStatus.completed).length ?? 0;
+
+  String get statusLabel {
+    final s = session?.status;
+    if (s == ProgramSessionStatus.active) return 'активна';
+    if (s == ProgramSessionStatus.paused) return 'пауза';
+    if (s == ProgramSessionStatus.completed) return 'завершена';
+    return anchorFallback ? 'черновик' : 'запланирована';
+  }
+
+  Color get statusColor {
+    final s = session?.status;
+    if (s == ProgramSessionStatus.active) return _Zal.limeDark;
+    if (s == ProgramSessionStatus.paused) return _Zal.peach;
+    if (s == ProgramSessionStatus.completed) return _Zal.sage;
+    return _Zal.blue;
+  }
+
+  bool get canOpen {
+    final s = session?.status;
+    return s == ProgramSessionStatus.active || s == ProgramSessionStatus.paused;
   }
 }
 
@@ -111,17 +169,14 @@ class WorkoutLogScreen extends StatefulWidget {
   State<WorkoutLogScreen> createState() => _WorkoutLogScreenState();
 }
 
-class _WorkoutLogScreenState extends State<WorkoutLogScreen>
-    with TickerProviderStateMixin {
-  DateTime _selectedMonth = DateTime.now();
+class _WorkoutLogScreenState extends State<WorkoutLogScreen> with TickerProviderStateMixin {
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime? _selectedDate;
+  String? _routeProgramId;
 
   NutritionProvider? _nutritionProvider;
   Future<NutritionProvider>? _nutritionFuture;
 
-  final List<String> _moodEmojis = [
-    '😫', '😩', '😐', '🙂', '😊', '😁', '🤩', '🔥', '💪', '🚀'
-  ];
   final List<String> _emptyStateQuotes = [
     'Каждый день — новая возможность',
     'Сегодня ты можешь всё',
@@ -132,17 +187,21 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
 
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
-  final Map<String, bool> _expandedCards = {};
 
   @override
   void initState() {
     super.initState();
     _selectedDate = DateTime.now();
-    _fadeController = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 500))
-      ..forward();
-    _fadeAnimation =
-        CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic);
+    _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 460))..forward();
+    _fadeAnimation = CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final provider = context.read<FitnessProvider>();
+      final ordered = _orderedPrograms(provider);
+      if (ordered.isNotEmpty && _routeProgramId == null) {
+        setState(() => _routeProgramId = ordered.first.id);
+      }
+    });
   }
 
   @override
@@ -163,176 +222,153 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
     return _nutritionProvider!;
   }
 
-  // ============================================================
-  //  EXERCISE THUMBNAIL
-  // ============================================================
-  Widget _buildExThumb(String? url,
-      {required double size,
-        required double radius,
-        required Color accent,
-        required String fallbackEmoji}) {
-    final hasImage = url != null && url.isNotEmpty;
-    final Widget fallback =
-    Text(fallbackEmoji, style: TextStyle(fontSize: size * 0.46));
-
-    Widget imageWidget() {
-      if (!hasImage) return fallback;
-      if (url!.startsWith('assets/')) {
-        return Image.asset(url,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallback);
+  // ── route resolution ───────────────────────────────────────────
+  ProgramSession? _sessionFor(FitnessProvider provider, String programId) {
+    final all = provider.sessions
+        .where((s) => s.programId == programId && s.status != ProgramSessionStatus.abandoned)
+        .toList();
+    if (all.isEmpty) return null;
+    int rank(ProgramSession s) {
+      switch (s.status) {
+        case ProgramSessionStatus.active:
+          return 0;
+        case ProgramSessionStatus.paused:
+          return 1;
+        case ProgramSessionStatus.completed:
+          return 2;
+        case ProgramSessionStatus.abandoned:
+          return 3;
       }
-      if (url.startsWith('http')) {
-        return CachedNetworkImage(
-            imageUrl: url,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => Container(color: _Zal.forest2),
-            errorWidget: (_, __, ___) => fallback);
-      }
-      return Image.file(File(url),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback);
     }
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: _Zal.forest2,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: _Zal.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: imageWidget(),
+    all.sort((a, b) {
+      final c = rank(a).compareTo(rank(b));
+      if (c != 0) return c;
+      return b.startDate.compareTo(a.startDate);
+    });
+    return all.first;
+  }
+
+  List<WorkoutProgram> _orderedPrograms(FitnessProvider provider) {
+    final activeId = provider.activeSession?.programId;
+    final list = List<WorkoutProgram>.from(provider.programs);
+    int score(WorkoutProgram p) {
+      if (p.id == activeId) return 0;
+      final s = _sessionFor(provider, p.id);
+      if (s != null && s.status == ProgramSessionStatus.active) return 0;
+      if (s != null && s.status == ProgramSessionStatus.paused) return 1;
+      if (p.startDate != null) return 2;
+      return 3;
+    }
+
+    list.sort((a, b) {
+      final c = score(a).compareTo(score(b));
+      if (c != 0) return c;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return list;
+  }
+
+  _Route? _resolveRoute(FitnessProvider provider) {
+    final ordered = _orderedPrograms(provider);
+    if (ordered.isEmpty) return null;
+
+    final program = ordered.firstWhere(
+          (p) => p.id == _routeProgramId,
+      orElse: () => ordered.first,
+    );
+    if (program.days.isEmpty) return null;
+
+    final session = _sessionFor(provider, program.id);
+    final planned = program.startDate;
+    final raw = session?.startDate ?? planned ?? program.createdAt;
+    final anchor = DateTime(raw.year, raw.month, raw.day);
+
+    return _Route(
+      program: program,
+      session: session,
+      start: anchor,
+      end: anchor.add(Duration(days: program.days.length - 1)),
+      anchorFallback: session == null && planned == null,
     );
   }
 
-  // ============================================================
-  //  METRIC HELPERS
-  // ============================================================
-  ({String label, String value, IconData icon, Color color}) _metricPrimaryBadge(
-      WorkoutLog log) {
-    final kg = log.metricValue('kg');
-    final km = log.metricValue('km');
-    final rounds = log.metricValue('rounds');
-    final sec = log.metricValue('sec');
+  Map<int, _RouteDay> _routeDaysInMonth(_Route route) {
+    final map = <int, _RouteDay>{};
+    for (int i = 0; i < route.total; i++) {
+      final date = route.start.add(Duration(days: i));
+      if (date.year != _selectedMonth.year || date.month != _selectedMonth.month) continue;
 
-    if (km > 0)
-      return (
-      label: 'км',
-      value: km.toStringAsFixed(km >= 10 ? 0 : 2),
-      icon: Icons.directions_run_rounded,
-      color: _Zal.blue
+      _RouteStatus status = _RouteStatus.planned;
+      final session = route.session;
+      if (session != null && i < session.daySessions.length) {
+        switch (session.daySessions[i].status) {
+          case DaySessionStatus.completed:
+            status = _RouteStatus.done;
+            break;
+          case DaySessionStatus.skipped:
+            status = _RouteStatus.skipped;
+            break;
+          case DaySessionStatus.current:
+            status = _RouteStatus.current;
+            break;
+          default:
+            status = _RouteStatus.planned;
+        }
+      }
+
+      map[date.day] = _RouteDay(
+        index: i,
+        number: i + 1,
+        isRest: route.program.days[i].isRestDay,
+        status: status,
       );
-    if (rounds > 0)
-      return (
-      label: 'раунд',
-      value: rounds.toStringAsFixed(0),
-      icon: Icons.sports_mma_rounded,
-      color: _Zal.peach
-      );
-    if (kg > 0)
-      return (
-      label: 'кг',
-      value: kg.toStringAsFixed(0),
-      icon: Icons.fitness_center_rounded,
-      color: _Zal.rose
-      );
-    if (sec > 0)
-      return (
-      label: 'сек',
-      value: sec.toStringAsFixed(0),
-      icon: Icons.timer_rounded,
-      color: _Zal.limeDark
-      );
-    return (
-    label: '—',
-    value: '0',
-    icon: Icons.remove_rounded,
-    color: _Zal.muted
-    );
+    }
+    return map;
   }
 
-  List<({String label, String value, IconData icon, Color color})>
-  _metricBadges(WorkoutLog log) {
-    final result = <({String label, String value, IconData icon, Color color})>[];
-    final kg = log.metricValue('kg');
-    final km = log.metricValue('km');
-    final sec = log.metricValue('sec');
-    final rounds = log.metricValue('rounds');
-    final punches = log.metricValue('punches');
-    final kcal = log.metricValue('kcal');
-    final reps = log.metricValue('reps');
-
-    if (kg > 0)
-      result.add((
-      label: 'кг',
-      value: kg.toStringAsFixed(0),
-      icon: Icons.fitness_center_rounded,
-      color: _Zal.rose
-      ));
-    if (km > 0)
-      result.add((
-      label: 'км',
-      value: km.toStringAsFixed(km >= 10 ? 1 : 2),
-      icon: Icons.directions_run_rounded,
-      color: _Zal.blue
-      ));
-    if (rounds > 0)
-      result.add((
-      label: 'раунд',
-      value: rounds.toStringAsFixed(0),
-      icon: Icons.sports_mma_rounded,
-      color: _Zal.peach
-      ));
-    if (sec > 0)
-      result.add((
-      label: 'сек',
-      value: sec.toStringAsFixed(0),
-      icon: Icons.timer_rounded,
-      color: _Zal.limeDark
-      ));
-    if (punches > 0)
-      result.add((
-      label: 'удар',
-      value: punches.toStringAsFixed(0),
-      icon: Icons.sports_mma_rounded,
-      color: _Zal.rose
-      ));
-    if (kcal > 0)
-      result.add((
-      label: 'ккал',
-      value: kcal.toStringAsFixed(0),
-      icon: Icons.local_fire_department_rounded,
-      color: _Zal.peach
-      ));
-    if (reps > 0 && kg == 0)
-      result.add((
-      label: 'повт',
-      value: reps.toStringAsFixed(0),
-      icon: Icons.repeat_rounded,
-      color: _Zal.yellow
-      ));
-    return result;
+  int _routeDaysBefore(_Route route) {
+    final monthStart = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
+    if (!route.start.isBefore(monthStart)) return 0;
+    return monthStart.difference(route.start).inDays.clamp(0, route.total);
   }
 
-  ExerciseFormat _resolveFormat(WorkoutExercise we, FitnessProvider provider) {
-    final ex = provider.exercises.firstWhere((e) => e.id == we.exerciseId,
-        orElse: () => Exercise(id: '', name: ''));
-    return FitnessHelpers.resolveFormat(we, ex.id.isEmpty ? null : ex);
+  int _routeDaysAfter(_Route route) {
+    final monthEnd = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0);
+    if (!route.end.isAfter(monthEnd)) return 0;
+    return route.end.difference(monthEnd).inDays.clamp(0, route.total);
+  }
+
+  int _dayLoad(List<WorkoutLog> logs) {
+    var sets = 0;
+    var exercises = 0;
+    for (final l in logs) {
+      if (l.status != WorkoutDayStatus.completed) continue;
+      exercises += l.exercisesLog.length;
+      for (final e in l.exercisesLog) {
+        sets += e.sets.where((s) => s.status == SetStatus.completed).length;
+      }
+    }
+    return sets > 0 ? sets : exercises;
+  }
+
+  String _dayWord(int n) {
+    if (n % 10 == 1 && n % 100 != 11) return 'день';
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return 'дня';
+    return 'дней';
+  }
+
+  String _exerciseWord(int n) {
+    if (n % 10 == 1 && n % 100 != 11) return 'упражнение';
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return 'упражнения';
+    return 'упражнений';
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
     final logs = _getLogsForMonth(provider);
+    final route = _resolveRoute(provider);
 
     return Scaffold(
       backgroundColor: _Zal.canvas,
@@ -343,7 +379,20 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
             children: [
               _buildHeader(provider),
               _buildMonthNavigator(),
-              Expanded(child: _buildCalendarGrid(logs)),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 30),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (provider.programs.length > 1) _buildProgramSwitcher(provider, route),
+                      if (route != null) _buildRouteMetaLine(route),
+                      _buildQuietCalendar(provider, logs, route),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -356,75 +405,56 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   // =====================================================================
   Widget _buildHeader(FitnessProvider provider) {
     final monthLogs = _getLogsForMonth(provider);
-    final completedCount =
-        monthLogs.where((l) => l.status == WorkoutDayStatus.completed).length;
-    final totalWorkouts = monthLogs.length;
+    final completed = monthLogs.where((l) => l.status == WorkoutDayStatus.completed).length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.chevron_left_rounded,
-                  color: _Zal.ink, size: 22),
-            ),
-          ),
+          _circleButton(Icons.chevron_left_rounded, () => Navigator.pop(context)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ЖУРНАЛ',
-                    style: _T.overline.copyWith(color: _Zal.limeDark)),
-                const SizedBox(height: 2),
+                Text('ЖУРНАЛ', style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 9)),
+                const SizedBox(height: 3),
                 Text('Тренировки', style: _T.title2),
               ],
             ),
           ),
-          if (totalWorkouts > 0)
-            Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                  color: _Zal.limeDark.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _Zal.limeDark.withOpacity(0.3))),
-              child: Text('$completedCount/$totalWorkouts',
-                  style: _T.number.copyWith(
-                      fontSize: 12, color: _Zal.limeDark)),
+          if (completed > 0)
+            Text(
+              '$completed',
+              style: _T.number.copyWith(fontSize: 22, color: _Zal.limeDark, letterSpacing: -0.6),
             ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () async {
-              final nutrition = await _getNutritionProvider();
-              if (!mounted) return;
-              Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => ChangeNotifierProvider.value(
-                          value: nutrition,
-                          child: const FuelDashboardScreen(isDark: true))));
-            },
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.restaurant_rounded,
-                  color: _Zal.sage, size: 20),
-            ),
-          ),
+          if (completed > 0) const SizedBox(width: 10),
+          _circleButton(Icons.restaurant_rounded, () async {
+            final nutrition = await _getNutritionProvider();
+            if (!mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ChangeNotifierProvider.value(
+                  value: nutrition,
+                  child: const FuelDashboardScreen(isDark: true),
+                ),
+              ),
+            );
+          }, iconColor: _Zal.sage, size: 19),
         ],
+      ),
+    );
+  }
+
+  Widget _circleButton(IconData icon, VoidCallback onTap, {Color iconColor = _Zal.ink, double size = 22}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle, border: Border.all(color: _Zal.line)),
+        child: Icon(icon, color: iconColor, size: size),
       ),
     );
   }
@@ -439,61 +469,32 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => setState(() => _selectedMonth =
-                DateTime(_selectedMonth.year, _selectedMonth.month - 1)),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.chevron_left_rounded,
-                  color: _Zal.muted, size: 22),
-            ),
+            onTap: () => setState(() => _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1)),
+            child: const SizedBox(width: 32, height: 32, child: Icon(Icons.chevron_left_rounded, color: _Zal.muted, size: 22)),
           ),
           Expanded(
             child: GestureDetector(
               onTap: () => _showMonthPicker(context),
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                    color: _Zal.paper,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _Zal.line)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                        '${monthNames[_selectedMonth.month - 1]} ${_selectedMonth.year}',
-                        style: _T.headline.copyWith(fontSize: 14)),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.keyboard_arrow_down_rounded,
-                        color: _Zal.muted, size: 20),
-                  ],
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${monthNames[_selectedMonth.month - 1]} ${_selectedMonth.year}',
+                    style: _T.headline.copyWith(fontSize: 15),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.keyboard_arrow_down_rounded, color: _Zal.muted, size: 18),
+                ],
               ),
             ),
           ),
           GestureDetector(
-            onTap: () => setState(() => _selectedMonth =
-                DateTime(_selectedMonth.year, _selectedMonth.month + 1)),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _Zal.line)),
-              child: const Icon(Icons.chevron_right_rounded,
-                  color: _Zal.muted, size: 22),
-            ),
+            onTap: () => setState(() => _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1)),
+            child: const SizedBox(width: 32, height: 32, child: Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 22)),
           ),
         ],
       ),
@@ -501,174 +502,619 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   }
 
   // =====================================================================
-  // CALENDAR GRID
+  // PROGRAM SWITCHER
   // =====================================================================
-  Widget _buildCalendarGrid(List<WorkoutLog> monthLogs) {
-    final daysInMonth =
-        DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0).day;
-    final firstWeekday =
-        DateTime(_selectedMonth.year, _selectedMonth.month, 1).weekday;
+  Widget _buildProgramSwitcher(FitnessProvider provider, _Route? route) {
+    final programs = _orderedPrograms(provider);
+
+    return SizedBox(
+      height: 32,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        physics: const BouncingScrollPhysics(),
+        itemCount: programs.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 7),
+        itemBuilder: (context, i) {
+          final p = programs[i];
+          final active = p.id == route?.program.id;
+          final isActiveSession = _sessionFor(provider, p.id)?.status == ProgramSessionStatus.active;
+
+          return GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _routeProgramId = p.id);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 11),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? _Zal.lime.withOpacity(.12) : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: active ? _Zal.limeDark.withOpacity(.5) : _Zal.line),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isActiveSession) ...[
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(color: active ? _Zal.lime : _Zal.limeDark, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _T.caption.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: active ? _Zal.ink : _Zal.muted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${p.days.length}',
+                    style: _T.number.copyWith(fontSize: 10, color: active ? _Zal.limeDark : _Zal.muted.withOpacity(.7)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // =====================================================================
+  // ROUTE META — тихая строка вместо карточки
+  // =====================================================================
+  Widget _buildRouteMetaLine(_Route route) {
+    const m = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    String fmt(DateTime d) => '${d.day} ${m[d.month - 1]}';
+    final inMonth = _routeDaysInMonth(route).length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: route.canOpen
+            ? () {
+          HapticFeedback.selectionClick();
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChangeNotifierProvider.value(
+                value: context.read<FitnessProvider>(),
+                child: ActiveProgramScreen(program: route.program, isDark: true),
+              ),
+            ),
+          );
+        }
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(route.program.emoji, style: const TextStyle(fontSize: 13)),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    route.program.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _T.headline.copyWith(fontSize: 13.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(width: 3, height: 3, decoration: BoxDecoration(color: _Zal.muted.withOpacity(.6), shape: BoxShape.circle)),
+                const SizedBox(width: 8),
+                Text(
+                  route.statusLabel,
+                  style: _T.caption.copyWith(fontSize: 10, color: route.statusColor, fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                Text(
+                  route.session != null ? '${route.doneCount}/${route.total}' : '$inMonth/${route.total}',
+                  style: _T.number.copyWith(fontSize: 12, color: _Zal.ink.withOpacity(.85)),
+                ),
+                if (route.canOpen) ...[
+                  const SizedBox(width: 2),
+                  const Icon(Icons.chevron_right_rounded, size: 16, color: _Zal.muted),
+                ],
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              '${fmt(route.start)} → ${fmt(route.end)}  ·  ${route.trainingDays} трен.  ·  ${route.restDays} отдых'
+                  '${route.anchorFallback ? '  ·  дата старта не задана' : ''}',
+              style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted.withOpacity(.75)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // =====================================================================
+  // QUIET CALENDAR
+  // =====================================================================
+  Widget _buildQuietCalendar(FitnessProvider provider, List<WorkoutLog> monthLogs, _Route? route) {
+    final daysInMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0).day;
+    final firstWeekday = DateTime(_selectedMonth.year, _selectedMonth.month, 1).weekday;
 
     final Map<int, List<WorkoutLog>> logsByDay = {};
     for (final log in monthLogs) {
       logsByDay[log.date.day] = [...logsByDay[log.date.day] ?? [], log];
     }
 
-    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final routeDays = route == null ? <int, _RouteDay>{} : _routeDaysInMonth(route);
+    final before = route == null ? 0 : _routeDaysBefore(route);
+    final after = route == null ? 0 : _routeDaysAfter(route);
+
+    int maxLoad = 1;
+    for (final e in logsByDay.entries) {
+      final l = _dayLoad(e.value);
+      if (l > maxLoad) maxLoad = l;
+    }
+
+    const dayNames = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
     final today = DateTime.now();
-    final isCurrentMonth = _selectedMonth.year == today.year &&
-        _selectedMonth.month == today.month;
+    final isCurrentMonth = _selectedMonth.year == today.year && _selectedMonth.month == today.month;
+    final totalCells = firstWeekday - 1 + daysInMonth;
+    final rows = (totalCells / 7).ceil();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: dayNames
-                .map((day) => Expanded(
+            children: List.generate(7, (i) {
+              final weekend = i >= 5;
+              return Expanded(
                 child: Center(
-                    child: Text(day,
-                        style: _T.overline.copyWith(
-                            fontSize: 10, color: _Zal.muted)))))
-                .toList(),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 320,
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
-                  childAspectRatio: 1.0),
-              itemCount: firstWeekday - 1 + daysInMonth,
-              itemBuilder: (context, index) {
-                if (index < firstWeekday - 1) return const SizedBox();
-                final day = index - (firstWeekday - 2);
-                final dayLogs = logsByDay[day] ?? [];
-                final isToday = isCurrentMonth && day == today.day;
-                final isSelected = _selectedDate != null &&
-                    _selectedDate!.year == _selectedMonth.year &&
-                    _selectedDate!.month == _selectedMonth.month &&
-                    _selectedDate!.day == day;
-
-                final hasCompleted =
-                dayLogs.any((l) => l.status == WorkoutDayStatus.completed);
-                final hasSkipped =
-                dayLogs.any((l) => l.status == WorkoutDayStatus.skipped);
-                final hasLogs = dayLogs.isNotEmpty;
-
-                Color statusColor;
-                if (hasCompleted && hasSkipped)
-                  statusColor = _Zal.peach;
-                else if (hasCompleted)
-                  statusColor = _Zal.limeDark;
-                else if (hasSkipped)
-                  statusColor = _Zal.rose;
-                else
-                  statusColor = _Zal.muted;
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedDate =
-                          DateTime(_selectedMonth.year, _selectedMonth.month, day);
-                      _openSheet();
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? _Zal.peachSoft
-                          : (hasLogs
-                          ? statusColor.withOpacity(0.08)
-                          : _Zal.paper),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: isSelected
-                              ? _Zal.peach
-                              : (isToday
-                              ? _Zal.peach.withOpacity(0.55)
-                              : (hasLogs
-                              ? statusColor.withOpacity(0.25)
-                              : _Zal.line)),
-                          width: isToday && !isSelected ? 1.2 : 1),
+                  child: Text(
+                    dayNames[i],
+                    style: _T.overline.copyWith(
+                      fontSize: 8.5,
+                      letterSpacing: 1.1,
+                      color: weekend ? _Zal.muted.withOpacity(.45) : _Zal.muted.withOpacity(.8),
                     ),
-                    child: Stack(
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cellW = (constraints.maxWidth - 6 * 6) / 7;
+              final cellH = cellW / 0.78;
+              final gridH = rows * cellH + (rows - 1) * 5;
+              return SizedBox(
+                height: gridH,
+                child: GridView.builder(
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 7,
+                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 5,
+                    childAspectRatio: 0.78,
+                  ),
+                  itemCount: totalCells,
+                  itemBuilder: (context, index) {
+                    if (index < firstWeekday - 1) return const SizedBox.shrink();
+                    final day = index - (firstWeekday - 2);
+                    final column = index % 7;
+                    final dayLogs = logsByDay[day] ?? [];
+
+                    final hasCompleted = dayLogs.any((l) => l.status == WorkoutDayStatus.completed);
+                    final hasSkipped = dayLogs.any((l) => l.status == WorkoutDayStatus.skipped);
+                    final dominant = dayLogs.isNotEmpty ? _dominantDayMetricGlobal(dayLogs) : null;
+
+                    final isToday = isCurrentMonth && day == today.day;
+                    final isSelected = _selectedDate != null &&
+                        _selectedDate!.year == _selectedMonth.year &&
+                        _selectedDate!.month == _selectedMonth.month &&
+                        _selectedDate!.day == day;
+
+                    final load = _dayLoad(dayLogs);
+                    final t = maxLoad == 0 ? 0.0 : (load / maxLoad).clamp(0.0, 1.0);
+                    final rd = routeDays[day];
+
+                    return _buildDayCell(
+                      day: day,
+                      dominant: dominant,
+                      hasCompleted: hasCompleted,
+                      hasSkipped: hasSkipped,
+                      route: rd,
+                      isToday: isToday,
+                      isSelected: isSelected,
+                      isWeekend: column >= 5,
+                      intensity: t,
+                      logsCount: dayLogs.length,
+                      railLeft: rd != null && column != 0 && routeDays[day - 1] != null,
+                      railRight: rd != null && column != 6 && routeDays[day + 1] != null,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _selectedDate = DateTime(_selectedMonth.year, _selectedMonth.month, day);
+                        });
+                        _openSheet();
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+          if (before > 0 || after > 0) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                if (before > 0)
+                  Expanded(
+                    child: _quietLink(
+                      icon: Icons.arrow_back_rounded,
+                      text: 'ещё $before ${_dayWord(before)} раньше',
+                      alignLeft: true,
+                      onTap: () => setState(() => _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1)),
+                    ),
+                  ),
+                if (before > 0 && after > 0) const SizedBox(width: 12),
+                if (after > 0)
+                  Expanded(
+                    child: _quietLink(
+                      icon: Icons.arrow_forward_rounded,
+                      text: 'ещё $after ${_dayWord(after)} дальше',
+                      alignLeft: false,
+                      onTap: () => setState(() => _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 20),
+          _buildQuietLegend(route != null),
+        ],
+      ),
+    );
+  }
+
+  Widget _quietLink({
+    required IconData icon,
+    required String text,
+    required bool alignLeft,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Row(
+        mainAxisAlignment: alignLeft ? MainAxisAlignment.start : MainAxisAlignment.end,
+        children: [
+          if (alignLeft) ...[
+            Icon(icon, size: 13, color: _Zal.muted),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted),
+            ),
+          ),
+          if (!alignLeft) ...[
+            const SizedBox(width: 6),
+            Icon(icon, size: 13, color: _Zal.muted),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // =====================================================================
+  // DAY CELL — мягкая светящаяся дорожка вместо линии
+  // =====================================================================
+  Widget _buildDayCell({
+    required int day,
+    required ({String label, String value, IconData icon, Color color, String emoji})? dominant,
+    required bool hasCompleted,
+    required bool hasSkipped,
+    required _RouteDay? route,
+    required bool isToday,
+    required bool isSelected,
+    required bool isWeekend,
+    required double intensity,
+    required int logsCount,
+    required bool railLeft,
+    required bool railRight,
+    required VoidCallback onTap,
+  }) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final h = c.maxHeight;
+        final double d = (w - 10).clamp(24.0, 34.0).toDouble();
+
+        final hue = dominant?.color ?? _Zal.sage;
+        final isRouteCurrent = route?.status == _RouteStatus.current;
+        final isRouteDone = route?.status == _RouteStatus.done;
+        final isRouteSkipped = route?.status == _RouteStatus.skipped;
+
+        // ── мягкая дорожка маршрута (подложка, не линия)
+        BoxDecoration? track;
+        if (route != null) {
+          Color trackColor;
+          switch (route.status) {
+            case _RouteStatus.done:
+              trackColor = _Zal.muted.withOpacity(.13);
+              break;
+            case _RouteStatus.current:
+              trackColor = _Zal.limeDark.withOpacity(.16);
+              break;
+            case _RouteStatus.skipped:
+              trackColor = _Zal.rose.withOpacity(.10);
+              break;
+            case _RouteStatus.planned:
+              trackColor = route.isRest ? _Zal.blue.withOpacity(.08) : _Zal.muted.withOpacity(.07);
+              break;
+          }
+          track = BoxDecoration(
+            color: trackColor,
+            borderRadius: BorderRadius.horizontal(
+              left: Radius.circular(railLeft ? 0 : 12),
+              right: Radius.circular(railRight ? 0 : 12),
+            ),
+            boxShadow: isRouteCurrent
+                ? [BoxShadow(color: _Zal.limeDark.withOpacity(.10), blurRadius: 8)]
+                : null,
+          );
+        }
+
+        // ── заливка кружка
+        BoxDecoration? fill;
+        if (hasCompleted) {
+          fill = BoxDecoration(
+            shape: BoxShape.circle,
+            color: hue.withOpacity(0.14 + 0.11 * intensity),
+            border: Border.all(color: hue.withOpacity(.26)),
+          );
+        } else if (hasSkipped || isRouteSkipped) {
+          fill = BoxDecoration(
+            shape: BoxShape.circle,
+            color: _Zal.roseSoft,
+            border: Border.all(color: _Zal.rose.withOpacity(.28)),
+          );
+        } else if (isRouteDone) {
+          fill = BoxDecoration(
+            shape: BoxShape.circle,
+            color: _Zal.muted.withOpacity(.08),
+            border: Border.all(color: _Zal.muted.withOpacity(.2)),
+          );
+        } else if (isSelected) {
+          fill = BoxDecoration(
+            shape: BoxShape.circle,
+            color: _Zal.paper,
+            border: Border.all(color: _Zal.line),
+          );
+        }
+
+        // ── цвет числа
+        Color numberColor;
+        if (hasCompleted) {
+          numberColor = hue;
+        } else if (hasSkipped || isRouteSkipped) {
+          numberColor = _Zal.rose.withOpacity(.92);
+        } else if (isRouteDone) {
+          numberColor = _Zal.ink.withOpacity(.72);
+        } else if (isSelected || isToday || isRouteCurrent) {
+          numberColor = _Zal.ink;
+        } else if (route != null) {
+          numberColor = _Zal.ink.withOpacity(.78);
+        } else {
+          numberColor = _Zal.muted.withOpacity(isWeekend ? .55 : .78);
+        }
+
+        // ── одно кольцо
+        Color? ringColor;
+        double ringWidth = 0;
+        if (isSelected) {
+          ringColor = _Zal.ink.withOpacity(.9);
+          ringWidth = 1.5;
+        } else if (isToday) {
+          ringColor = _Zal.peach.withOpacity(.6);
+          ringWidth = 1;
+        } else if (isRouteCurrent) {
+          ringColor = _Zal.limeDark.withOpacity(.38);
+          ringWidth = 1;
+        }
+
+        // ── капсула дня программы
+        Widget? routeBadge;
+        if (route != null) {
+          if (route.isRest) {
+            routeBadge = Icon(Icons.bedtime_rounded, size: 10, color: _Zal.blue.withOpacity(.62));
+          } else {
+            final badgeColor = isRouteCurrent
+                ? _Zal.limeDark
+                : isRouteDone
+                ? _Zal.muted
+                : isRouteSkipped
+                ? _Zal.rose
+                : _Zal.muted.withOpacity(.7);
+            routeBadge = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: badgeColor.withOpacity(isRouteCurrent ? .20 : .10),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'Д${route.number}',
+                style: _T.number.copyWith(fontSize: 7.5, height: 1, color: badgeColor),
+              ),
+            );
+          }
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // мягкая дорожка позади контента
+              if (track != null)
+                Positioned(
+                  left: railLeft ? -4 : 0,
+                  right: railRight ? -4 : 0,
+                  top: 4,
+                  bottom: 4,
+                  child: Container(decoration: track),
+                ),
+              Positioned.fill(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
                       children: [
-                        Center(
-                            child: Text('$day',
-                                style: _T.number.copyWith(
-                                    fontSize: 14,
-                                    color: isSelected
-                                        ? _Zal.peach
-                                        : (hasLogs ? statusColor : _Zal.ink)))),
-                        if (hasLogs)
+                        if (ringColor != null)
+                          Container(
+                            width: d + 7,
+                            height: d + 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: ringColor, width: ringWidth),
+                            ),
+                          ),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: d,
+                          height: d,
+                          decoration: fill,
+                          alignment: Alignment.center,
+                          child: Text(
+                            '$day',
+                            style: _T.number.copyWith(
+                              fontSize: 14,
+                              height: 1,
+                              fontWeight: hasCompleted ? FontWeight.w800 : FontWeight.w600,
+                              color: numberColor,
+                            ),
+                          ),
+                        ),
+                        if (isRouteCurrent)
                           Positioned(
-                            bottom: 6,
-                            left: 0,
-                            right: 0,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _dot(isSelected
-                                    ? _Zal.peach
-                                    : (hasCompleted
-                                    ? _Zal.limeDark
-                                    : (hasSkipped ? _Zal.rose : _Zal.muted))),
-                                if (dayLogs.length > 1) ...[
-                                  const SizedBox(width: 3),
-                                  _dot(isSelected
-                                      ? _Zal.peach.withOpacity(0.6)
-                                      : _Zal.muted)
-                                ],
-                              ],
+                            top: -1,
+                            right: -1,
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: _Zal.limeDark,
+                                shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: _Zal.limeDark.withOpacity(.5), blurRadius: 5)],
+                              ),
+                            ),
+                          ),
+                        if (logsCount > 1)
+                          Positioned(
+                            top: 1,
+                            right: 1,
+                            child: Container(
+                              width: 4,
+                              height: 4,
+                              decoration: BoxDecoration(color: hue, shape: BoxShape.circle),
                             ),
                           ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildLegendItem(_Zal.limeDark, 'Выполнено'),
-              const SizedBox(width: 16),
-              _buildLegendItem(_Zal.rose, 'Пропущено'),
-              const SizedBox(width: 16),
-              _buildLegendItem(_Zal.peach, 'Смешанный'),
+                    const SizedBox(height: 4),
+                    SizedBox(height: 11, child: routeBadge ?? const SizedBox.shrink()),
+                  ],
+                ),
+              ),
             ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildQuietLegend(bool hasRoute) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _Zal.paper.withOpacity(.5), borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            children: [
+              _legendDot(_Zal.rose, 'Сила'),
+              _legendDot(_Zal.blue, 'Кардио'),
+              _legendDot(_Zal.peach, 'Бокс'),
+              _legendDot(_Zal.limeDark, 'Время'),
+              _legendDot(_Zal.rose.withOpacity(.5), 'Пропуск'),
+              if (hasRoute) _legendSwatch('Дорожка — маршрут'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasRoute
+                ? 'Мягкая дорожка объединяет дни программы · точка-пульсар — текущий день · кольцо — сегодня'
+                : 'Залитый круг — тренировка · ярче цвет, больше объём · кольцо — сегодня',
+            style: _T.caption.copyWith(fontSize: 9.5, color: _Zal.muted.withOpacity(.6), height: 1.4),
           ),
         ],
       ),
     );
   }
 
-  Widget _dot(Color color) => Container(
-      width: 5,
-      height: 5,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle));
-
-  Widget _buildLegendItem(Color color, String label) => Row(
+  Widget _legendSwatch(String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        width: 20,
+        height: 10,
+        decoration: BoxDecoration(
+          color: _Zal.limeDark.withOpacity(.16),
+          borderRadius: BorderRadius.circular(5),
+        ),
+      ),
       const SizedBox(width: 6),
-      Text(label, style: _T.caption.copyWith(color: _Zal.muted)),
+      Text(label, style: _T.caption.copyWith(fontSize: 9.5, color: _Zal.muted)),
+    ],
+  );
+
+  Widget _legendDot(Color color, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: color.withOpacity(.22), shape: BoxShape.circle, border: Border.all(color: color.withOpacity(.6))),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: _T.caption.copyWith(fontSize: 9.5, color: _Zal.muted)),
     ],
   );
 
   // =====================================================================
-  // 🚀 ULTRA-RESPONSIVE BOTTOM SHEET
+  // BOTTOM SHEET
   // =====================================================================
   void _openSheet() {
     showModalBottomSheet(
@@ -678,17 +1124,16 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
       isDismissible: true,
       backgroundColor: Colors.transparent,
       builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.50,
-        minChildSize: 0.50,
-        maxChildSize: 0.85,
+        initialChildSize: 0.60,
+        minChildSize: 0.40,
+        maxChildSize: 0.90,
         snap: true,
-        snapSizes: const [0.50, 0.85],
+        snapSizes: const [0.40, 0.60, 0.90],
         builder: (context, scrollController) {
           return Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: _Zal.canvas,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border.all(color: _Zal.line, width: 1),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               children: [
@@ -698,62 +1143,11 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     width: double.infinity,
-                    child: Column(
-                      children: [
-                        Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                                color: _Zal.line,
-                                borderRadius: BorderRadius.circular(2))),
-                        const SizedBox(height: 6),
-                        Text('Потяните вверх',
-                            style: _T.caption.copyWith(color: _Zal.muted)),
-                      ],
+                    child: Center(
+                      child: Container(width: 38, height: 4, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(2))),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                            color: _Zal.peachSoft,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _Zal.peach.withOpacity(0.3))),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.calendar_today_rounded,
-                            color: _Zal.peach, size: 20),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          _selectedDate != null
-                              ? _formatDateFull(_selectedDate!)
-                              : 'Выберите день',
-                          style: _T.headline.copyWith(fontSize: 16),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                              color: _Zal.paper,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: _Zal.line)),
-                          child: const Icon(Icons.close_rounded,
-                              color: _Zal.ink, size: 16),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: _Zal.line),
                 Expanded(child: _buildSheetContent(scrollController)),
               ],
             ),
@@ -765,80 +1159,112 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
 
   Widget _buildSheetContent(ScrollController scrollController) {
     if (_selectedDate == null) {
-      return Center(
-          child: Text('Нажмите на день',
-              style: _T.body.copyWith(color: _Zal.muted)));
+      return Center(child: Text('Нажмите на день', style: _T.body));
     }
 
     return FutureBuilder<List<dynamic>>(
       future: Future.wait([
-        _getDaySteps(
-            'stats_${_selectedDate!.year}_${_selectedDate!.month}_${_selectedDate!.day}'),
-        _getNutritionProvider()
+        _getDaySteps('stats_${_selectedDate!.year}_${_selectedDate!.month}_${_selectedDate!.day}'),
+        _getNutritionProvider(),
       ]),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return const Center(
-              child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(_Zal.limeDark)));
+          return const Center(child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(_Zal.limeDark)));
         }
         final stepsData = snapshot.data![0] as Map<String, int>;
         final nutrition = snapshot.data![1] as NutritionProvider;
         final provider = context.read<FitnessProvider>();
 
         final steps = stepsData['steps'] ?? 0;
-        final distanceKm = (steps * 0.75) / 1000.0;
         final stepsCalories = (steps * 0.04).round();
         final nutritionSummary = nutrition.getSummaryForDate(_selectedDate!);
-        final nutritionGoals = nutrition.getGoalsForDate(_selectedDate!);
         final logs = provider.getLogsForDate(_selectedDate!);
+        final dominant = logs.isNotEmpty ? _dominantDayMetricGlobal(logs) : null;
+
+        final route = _resolveRoute(provider);
+        _RouteDay? routeDay;
+        if (route != null) {
+          final diff = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day).difference(route.start).inDays;
+          if (diff >= 0 && diff < route.total) {
+            routeDay = _RouteDay(
+              index: diff,
+              number: diff + 1,
+              isRest: route.program.days[diff].isRestDay,
+              status: _RouteStatus.planned,
+            );
+          }
+        }
 
         final dayWellbeing = provider.wellbeingNotes
-            .where((n) =>
-        n.date.year == _selectedDate!.year &&
-            n.date.month == _selectedDate!.month &&
-            n.date.day == _selectedDate!.day)
+            .where((n) => n.date.year == _selectedDate!.year && n.date.month == _selectedDate!.month && n.date.day == _selectedDate!.day)
             .toList();
         final dayPhotos = provider.photos
-            .where((p) =>
-        p.date.year == _selectedDate!.year &&
-            p.date.month == _selectedDate!.month &&
-            p.date.day == _selectedDate!.day)
+            .where((p) => p.date.year == _selectedDate!.year && p.date.month == _selectedDate!.month && p.date.day == _selectedDate!.day)
             .toList();
 
         final hasAnyData = logs.isNotEmpty ||
             steps > 0 ||
             nutritionSummary.entriesCount > 0 ||
             dayWellbeing.isNotEmpty ||
-            dayPhotos.isNotEmpty;
-        if (!hasAnyData) return _buildEmptyDayState(_selectedDate!);
-
-        final totalExercises =
-        logs.fold(0, (sum, l) => sum + l.exercisesLog.length);
-        final completedCount =
-            logs.where((l) => l.status == WorkoutDayStatus.completed).length;
+            dayPhotos.isNotEmpty ||
+            routeDay != null;
 
         return ListView(
           controller: scrollController,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           physics: const BouncingScrollPhysics(),
           children: [
-            _buildDaySummary(logs, completedCount, totalExercises, steps,
-                distanceKm, stepsCalories, nutritionSummary, nutritionGoals, nutrition),
-            if (dayWellbeing.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _buildDayWellbeingCard(dayWellbeing.first)
+            _buildSheetDateHeader(),
+            const SizedBox(height: 18),
+            if (routeDay != null && route != null) ...[
+              _buildSheetRouteLine(route, routeDay),
+              const SizedBox(height: 16),
             ],
-            if (dayPhotos.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _buildDayPhotosGrid(dayPhotos)
-            ],
-            if (logs.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _buildSectionLabel('Тренировки', logs.length),
-              const SizedBox(height: 8),
-              ...logs.map((log) => _buildLogCard(log, provider)),
+            if (!hasAnyData)
+              _buildEmptyDayState(_selectedDate!)
+            else ...[
+              if (dominant != null) ...[
+                _buildSheetMetricHero(dominant),
+                const SizedBox(height: 14),
+              ],
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _buildStatTile(Icons.directions_walk_rounded, '$steps', 'шагов', _Zal.blue),
+                  _buildStatTile(Icons.local_fire_department_rounded, '$stepsCalories', 'ккал', _Zal.peach),
+                  if (logs.isNotEmpty)
+                    _buildStatTile(
+                      Icons.check_circle_rounded,
+                      '${logs.where((l) => l.status == WorkoutDayStatus.completed).length}/${logs.length}',
+                      'трен.',
+                      _Zal.rose,
+                    ),
+                  if (logs.isNotEmpty)
+                    _buildStatTile(
+                      Icons.repeat_rounded,
+                      '${logs.fold(0, (s, l) => s + l.exercisesLog.length)}',
+                      'упр.',
+                      _Zal.limeDark,
+                    ),
+                ],
+              ),
+              if (nutritionSummary.entriesCount > 0) ...[
+                const SizedBox(height: 14),
+                _buildCompactNutrition(nutritionSummary, nutrition.getGoalsForDate(_selectedDate!)),
+              ],
+              if (dayWellbeing.isNotEmpty) ...[const SizedBox(height: 14), _buildDayWellbeingCard(dayWellbeing.first)],
+              if (dayPhotos.isNotEmpty) ...[const SizedBox(height: 14), _buildDayPhotosGrid(dayPhotos)],
+              if (logs.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Row(children: [
+                  Text('Тренировки', style: _T.headline),
+                  const SizedBox(width: 8),
+                  Text('${logs.length}', style: _T.number.copyWith(fontSize: 12, color: _Zal.muted)),
+                ]),
+                const SizedBox(height: 12),
+                ...logs.map((log) => _buildLogCard(log, provider)),
+              ],
             ],
             const SizedBox(height: 40),
           ],
@@ -847,132 +1273,176 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
     );
   }
 
-  // =====================================================================
-  // DAY CONTENT WIDGETS
-  // =====================================================================
-  Widget _buildSectionLabel(String label, int count) {
+  Widget _buildSheetDateHeader() {
+    const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const weekdays = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    final d = _selectedDate!;
     return Row(
       children: [
-        Text(label, style: _T.headline.copyWith(fontSize: 16)),
-        const SizedBox(width: 8),
-        Container(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-                color: _Zal.forest2,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: _Zal.line)),
-            child: Text('$count',
-                style: _T.number.copyWith(
-                    fontSize: 11, color: _Zal.muted))),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(weekdays[d.weekday - 1].toUpperCase(), style: _T.overline.copyWith(color: _Zal.limeDark, fontSize: 8)),
+              const SizedBox(height: 4),
+              Text('${d.day} ${months[d.month - 1]}', style: _T.title2),
+            ],
+          ),
+        ),
+        GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle, border: Border.all(color: _Zal.line)),
+            child: const Icon(Icons.close_rounded, color: _Zal.ink, size: 17),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildEmptyDayState(DateTime date) {
-    final quote = _emptyStateQuotes[date.day % _emptyStateQuotes.length];
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+  Widget _buildSheetRouteLine(_Route route, _RouteDay rd) {
+    final day = route.program.days[rd.index];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 30,
+            decoration: BoxDecoration(color: route.statusColor.withOpacity(.8), borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${route.program.name.toUpperCase()} · ДЕНЬ ${rd.number}/${route.total}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _T.overline.copyWith(color: _Zal.muted, fontSize: 8),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rd.isRest ? 'Запланирован отдых' : '${day.exercises.length} ${_exerciseWord(day.exercises.length)} по плану',
+                  style: _T.headline.copyWith(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          Icon(rd.isRest ? Icons.bedtime_rounded : Icons.fitness_center_rounded, size: 16, color: route.statusColor),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSheetMetricHero(({String label, String value, IconData icon, Color color, String emoji}) dominant) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: dominant.color.withOpacity(.22)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: dominant.color.withOpacity(.14), shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Icon(dominant.icon, color: dominant.color, size: 22),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ГЛАВНАЯ МЕТРИКА ДНЯ', style: _T.overline.copyWith(color: _Zal.muted, fontSize: 8)),
+                const SizedBox(height: 5),
+                Text(
+                  '${dominant.value} ${dominant.label}',
+                  style: _T.title1.copyWith(fontSize: 26, height: 1, color: _Zal.ink),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatTile(IconData icon, String value, String label, Color color) {
+    return SizedBox(
+      width: (MediaQuery.of(context).size.width - 50) / 2,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                    color: _Zal.paper,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _Zal.line)),
-                child: const Icon(Icons.self_improvement_rounded,
-                    size: 28, color: _Zal.muted)),
-            const SizedBox(height: 16),
-            Text('Пустой день', style: _T.title2.copyWith(fontSize: 18)),
-            const SizedBox(height: 6),
-            Text(quote,
-                textAlign: TextAlign.center,
-                style: _T.body.copyWith(color: _Zal.muted, height: 1.4)),
+            Icon(icon, color: color, size: 17),
+            const SizedBox(height: 12),
+            Text(value, style: _T.number.copyWith(fontSize: 19, color: _Zal.ink)),
+            const SizedBox(height: 3),
+            Text(label.toUpperCase(), style: _T.overline.copyWith(fontSize: 8.5, color: _Zal.muted, letterSpacing: 1)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDayWellbeingCard(WellbeingNote note) {
-    final energyEmoji = note.energyLevel >= 1 && note.energyLevel <= 10
-        ? _moodEmojis[note.energyLevel - 1]
-        : '🙂';
-    final sleepEmoji = note.sleepQuality >= 1 && note.sleepQuality <= 10
-        ? _moodEmojis[note.sleepQuality - 1]
-        : '🙂';
-    final motivationEmoji =
-    note.motivationLevel >= 1 && note.motivationLevel <= 10
-        ? _moodEmojis[note.motivationLevel - 1]
-        : '🙂';
+  Widget _buildEmptyDayState(DateTime date) {
+    final quote = _emptyStateQuotes[date.day % _emptyStateQuotes.length];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle, border: Border.all(color: _Zal.line)),
+            alignment: Alignment.center,
+            child: const Icon(Icons.self_improvement_rounded, size: 30, color: _Zal.muted),
+          ),
+          const SizedBox(height: 18),
+          Text('Пустой день', style: _T.title2.copyWith(fontSize: 18)),
+          const SizedBox(height: 8),
+          Text(quote, textAlign: TextAlign.center, style: _T.body.copyWith(height: 1.4)),
+        ],
+      ),
+    );
+  }
 
+  Widget _buildDayWellbeingCard(WellbeingNote note) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.line)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                      color: _Zal.sageSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _Zal.sage.withOpacity(0.3))),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.favorite_rounded,
-                      color: _Zal.sage, size: 14)),
-              const SizedBox(width: 10),
-              Text('Самочувствие', style: _T.headline.copyWith(fontSize: 14)),
-              const Spacer(),
-              Text(
-                  '${note.date.hour}:${note.date.minute.toString().padLeft(2, '0')}',
-                  style: _T.caption.copyWith(color: _Zal.muted)),
-            ],
-          ),
+          Row(children: [
+            const Icon(Icons.favorite_rounded, color: _Zal.sage, size: 14),
+            const SizedBox(width: 8),
+            Text('Самочувствие', style: _T.headline.copyWith(fontSize: 13)),
+          ]),
           const SizedBox(height: 14),
           Row(children: [
-            _buildMoodStat(energyEmoji, 'Энергия', note.energyLevel),
-            _buildMoodStat(sleepEmoji, 'Сон', note.sleepQuality),
-            _buildMoodStat(motivationEmoji, 'Мотив', note.motivationLevel)
+            _buildMoodStat('⚡', 'Энергия', note.energyLevel),
+            _buildMoodStat('😴', 'Сон', note.sleepQuality),
+            _buildMoodStat('🎯', 'Мотив', note.motivationLevel),
           ]),
-          if (note.painAreas.isNotEmpty &&
-              !note.painAreas.contains('Нет болей')) ...[
-            const SizedBox(height: 14),
-            Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                    color: _Zal.peachSoft,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _Zal.peach.withOpacity(0.3))),
-                child: Row(children: [
-                  const Icon(Icons.healing_rounded,
-                      color: _Zal.peach, size: 14),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Text('Боли: ${note.painAreas.join(" · ")}',
-                          style: _T.caption.copyWith(
-                              color: _Zal.peach,
-                              fontWeight: FontWeight.w600))),
-                ])),
-          ],
           if (note.notes != null && note.notes!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(note.notes!,
-                style: _T.body.copyWith(
-                    fontStyle: FontStyle.italic, color: _Zal.muted, height: 1.4),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 12),
+            Text(note.notes!, style: _T.body.copyWith(fontStyle: FontStyle.italic, height: 1.4)),
           ],
         ],
       ),
@@ -980,28 +1450,21 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   }
 
   Widget _buildMoodStat(String emoji, String label, int value) {
-    final color = value <= 3
-        ? _Zal.rose
-        : (value <= 5
-        ? _Zal.peach
-        : (value <= 7 ? _Zal.sage : _Zal.limeDark));
+    final color = value <= 3 ? _Zal.rose : (value <= 5 ? _Zal.peach : (value <= 7 ? _Zal.sage : _Zal.limeDark));
     return Expanded(
       child: Column(
         children: [
           Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: color.withOpacity(0.25))),
-              alignment: Alignment.center,
-              child: Text(emoji, style: const TextStyle(fontSize: 20))),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: color.withOpacity(.11), shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text(emoji, style: const TextStyle(fontSize: 17)),
+          ),
           const SizedBox(height: 6),
-          Text('$value/10',
-              style: _T.number.copyWith(fontSize: 13, color: color)),
+          Text('$value/10', style: _T.number.copyWith(fontSize: 12, color: color)),
           const SizedBox(height: 2),
-          Text(label, style: _T.caption.copyWith(color: _Zal.muted)),
+          Text(label, style: _T.caption.copyWith(fontSize: 10)),
         ],
       ),
     );
@@ -1009,899 +1472,167 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
 
   Widget _buildDayPhotosGrid(List<FitnessPhoto> photos) {
     final display = photos.take(4).toList();
-    final remaining = photos.length - display.length;
-
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.line)),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                      color: _Zal.roseSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _Zal.rose.withOpacity(0.3))),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.photo_camera_rounded,
-                      color: _Zal.rose, size: 14)),
-              const SizedBox(width: 10),
-              Text('Фото дня', style: _T.headline.copyWith(fontSize: 14)),
-              const Spacer(),
-              Text('${photos.length}',
-                  style: _T.number.copyWith(
-                      fontSize: 12, color: _Zal.muted)),
-            ],
-          ),
+          Row(children: [
+            const Icon(Icons.photo_camera_rounded, color: _Zal.rose, size: 14),
+            const SizedBox(width: 8),
+            Text('Фото дня', style: _T.headline.copyWith(fontSize: 13)),
+            const Spacer(),
+            Text('${photos.length}', style: _T.number.copyWith(fontSize: 11, color: _Zal.muted)),
+          ]),
           const SizedBox(height: 14),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: display.length == 1 ? 1 : 2,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: display.length == 1 ? 1.8 : 1.0),
+              crossAxisCount: display.length == 1 ? 1 : 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: display.length == 1 ? 1.8 : 1.0,
+            ),
             itemCount: display.length,
-            itemBuilder: (context, index) =>
-                _buildSmallPhotoTile(display[index]),
+            itemBuilder: (context, index) => ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: _AppImg(path: display[index].imageUrl, fit: BoxFit.cover, fallback: Container(color: _Zal.forest2)),
+            ),
           ),
-          if (remaining > 0)
-            Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Center(
-                    child: Text('+ ещё $remaining',
-                        style: _T.caption.copyWith(color: _Zal.muted)))),
         ],
       ),
     );
   }
 
-  Widget _buildSmallPhotoTile(FitnessPhoto photo) {
-    final file = File(photo.imageUrl);
-    final hasFile = file.existsSync();
-    return GestureDetector(
-      onTap: () {
-        if (hasFile) _showFullScreenPhoto(context, file);
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            hasFile
-                ? Image.file(file, fit: BoxFit.cover)
-                : Container(
-                color: _Zal.forest2,
-                child: const Icon(Icons.broken_image_rounded,
-                    color: _Zal.muted, size: 24)),
-            if (photo.label != null && photo.label!.isNotEmpty)
-              Positioned(
-                bottom: 6,
-                left: 6,
-                right: 6,
-                child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.55),
-                        borderRadius: BorderRadius.circular(6)),
-                    child: Text(photo.label!,
-                        style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDaySummary(
-      List<WorkoutLog> logs,
-      int completed,
-      int totalExercises,
-      int steps,
-      double distanceKm,
-      int calories,
-      DailyNutritionSummary nutrition,
-      NutritionGoals goals,
-      NutritionProvider nutritionProvider) {
-    final hasNutrition = nutrition.entriesCount > 0;
-    final hasWorkouts = logs.isNotEmpty;
-    final totalKg = logs.fold<double>(0, (s, l) => s + l.metricValue('kg'));
-    final totalKm = logs.fold<double>(0, (s, l) => s + l.metricValue('km'));
-    final totalSec = logs.fold<double>(0, (s, l) => s + l.metricValue('sec'));
-    final totalRounds =
-    logs.fold<double>(0, (s, l) => s + l.metricValue('rounds'));
-    final dominant = _dominantDayMetric(
-        kg: totalKg, km: totalKm, sec: totalSec, rounds: totalRounds);
-
+  Widget _buildCompactNutrition(DailyNutritionSummary summary, NutritionGoals goals) {
+    final calPercent = summary.percentOf(goals);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.line)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
+      child: Row(
         children: [
-          Row(children: [
-            Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                    color: _Zal.peachSoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _Zal.peach.withOpacity(0.3))),
-                alignment: Alignment.center,
-                child: const Icon(Icons.insights_rounded,
-                    color: _Zal.peach, size: 14)),
-            const SizedBox(width: 10),
-            Text('Сводка дня', style: _T.headline.copyWith(fontSize: 14))
-          ]),
-          const SizedBox(height: 14),
-          Row(children: [
-            _buildSummaryItem(Icons.directions_walk_rounded, '$steps',
-                'шагов', _Zal.blue),
-            _divider(),
-            _buildSummaryItem(Icons.straighten_rounded,
-                distanceKm.toStringAsFixed(1), 'км', _Zal.sage),
-            _divider(),
-            _buildSummaryItem(Icons.local_fire_department_rounded,
-                '$calories', 'ккал', _Zal.peach)
-          ]),
-          if (hasWorkouts) ...[
-            const SizedBox(height: 14),
-            Container(height: 1, color: _Zal.line),
-            const SizedBox(height: 14),
-            Row(children: [
-              _buildSummaryItem(Icons.fitness_center_rounded, '${logs.length}',
-                  'трен.', _Zal.rose),
-              _divider(),
-              _buildSummaryItem(Icons.check_circle_rounded, '$completed',
-                  'готово', _Zal.limeDark),
-              _divider(),
-              _buildSummaryItem(
-                  dominant.icon, dominant.value, dominant.label, dominant.color),
-              _divider(),
-              _buildSummaryItem(
-                  Icons.repeat_rounded, '$totalExercises', 'упр', _Zal.peach)
+          SizedBox(
+            width: 62,
+            height: 62,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox(
+                width: 62,
+                height: 62,
+                child: CircularProgressIndicator(
+                  value: calPercent.clamp(0, 1),
+                  strokeWidth: 5,
+                  backgroundColor: _Zal.line,
+                  valueColor: AlwaysStoppedAnimation(calPercent > 1 ? _Zal.peach : _Zal.sage),
+                ),
+              ),
+              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('${summary.calories.round()}', style: _T.number.copyWith(fontSize: 15, color: _Zal.ink)),
+                Text('ккал', style: _T.caption.copyWith(fontSize: 9)),
+              ]),
             ]),
-          ],
-          if (hasNutrition) ...[
-            const SizedBox(height: 14),
-            Container(height: 1, color: _Zal.line),
-            const SizedBox(height: 14),
-            _buildCompactNutrition(nutrition, goals),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider.value(
-                            value: nutritionProvider,
-                            child: const FuelDashboardScreen(isDark: true))));
-              },
-              child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                      color: _Zal.sage.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: _Zal.sage.withOpacity(0.3))),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Подробнее о питании',
-                            style: _T.caption.copyWith(
-                                color: _Zal.sage,
-                                fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_rounded,
-                            size: 14, color: _Zal.sage)
-                      ])),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              children: [
+                _buildSmallMacro('Б', summary.protein, goals.protein, summary.proteinPercentOf(goals), _Zal.limeDark),
+                const SizedBox(height: 8),
+                _buildSmallMacro('Ж', summary.fat, goals.fat, summary.fatPercentOf(goals), _Zal.rose),
+                const SizedBox(height: 8),
+                _buildSmallMacro('У', summary.carbs, goals.carbs, summary.carbsPercentOf(goals), _Zal.peach),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 
-  ({IconData icon, String value, String label, Color color})
-  _dominantDayMetric(
-      {required double kg,
-        required double km,
-        required double sec,
-        required double rounds}) {
-    if (km > 0)
-      return (
-      icon: Icons.directions_run_rounded,
-      value: km.toStringAsFixed(km >= 10 ? 0 : 2),
-      label: 'км',
-      color: _Zal.blue
-      );
-    if (rounds > 0)
-      return (
-      icon: Icons.sports_mma_rounded,
-      value: rounds.toStringAsFixed(0),
-      label: 'раунд',
-      color: _Zal.peach
-      );
-    if (kg > 0)
-      return (
-      icon: Icons.fitness_center_rounded,
-      value: kg.toStringAsFixed(0),
-      label: 'кг',
-      color: _Zal.rose
-      );
-    if (sec > 0)
-      return (
-      icon: Icons.timer_rounded,
-      value: sec.toStringAsFixed(0),
-      label: 'сек',
-      color: _Zal.limeDark
-      );
-    return (
-    icon: Icons.fitness_center_rounded,
-    value: '0',
-    label: 'кг',
-    color: _Zal.muted
-    );
-  }
-
-  Widget _divider() => Container(width: 1, height: 36, color: _Zal.line);
-
-  Widget _buildSummaryItem(
-      IconData icon, String value, String label, Color color) {
-    return Expanded(
-        child: Column(children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(height: 6),
-          Text(value,
-              style: _T.number.copyWith(fontSize: 15, color: _Zal.ink)),
-          const SizedBox(height: 2),
-          Text(label, style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted))
-        ]));
-  }
-
-  Widget _buildCompactNutrition(
-      DailyNutritionSummary summary, NutritionGoals goals) {
-    final calPercent = summary.percentOf(goals);
-    final pPercent = summary.proteinPercentOf(goals);
-    final fPercent = summary.fatPercentOf(goals);
-    final cPercent = summary.carbsPercentOf(goals);
-
+  Widget _buildSmallMacro(String label, double current, double goal, double percent, Color color) {
     return Row(
       children: [
-        SizedBox(
-          width: 60,
-          height: 60,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox(
-                width: 60,
-                height: 60,
-                child: CircularProgressIndicator(
-                    value: calPercent.clamp(0, 1),
-                    strokeWidth: 6,
-                    backgroundColor: _Zal.line,
-                    valueColor: AlwaysStoppedAnimation(
-                        calPercent > 1 ? _Zal.peach : _Zal.sage))),
-            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('${summary.calories.round()}',
-                  style: _T.number.copyWith(fontSize: 14, color: _Zal.ink)),
-              Text('ккал',
-                  style: _T.caption.copyWith(fontSize: 9, color: _Zal.muted))
-            ]),
+        SizedBox(width: 18, child: Text(label, style: _T.caption.copyWith(color: color, fontWeight: FontWeight.w700))),
+        Expanded(
+          child: Stack(alignment: Alignment.centerLeft, children: [
+            Container(height: 5, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(3))),
+            FractionallySizedBox(
+              widthFactor: percent.clamp(0.0, 1.0),
+              alignment: Alignment.centerLeft,
+              child: Container(height: 5, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+            ),
           ]),
         ),
-        const SizedBox(width: 14),
-        Expanded(
-            child: Column(children: [
-              _buildSmallMacro('Б', summary.protein, goals.protein, pPercent, _Zal.limeDark),
-              const SizedBox(height: 6),
-              _buildSmallMacro('Ж', summary.fat, goals.fat, fPercent, _Zal.rose),
-              const SizedBox(height: 6),
-              _buildSmallMacro('У', summary.carbs, goals.carbs, cPercent, _Zal.peach)
-            ])),
-      ],
-    );
-  }
-
-  Widget _buildSmallMacro(String label, double current, double goal,
-      double percent, Color color) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 16,
-          child: Text(label,
-              style: _T.caption.copyWith(
-                  color: color, fontWeight: FontWeight.w700)),
-        ),
-        Expanded(
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                height: 4,
-                decoration: BoxDecoration(
-                  color: _Zal.line,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              FractionallySizedBox(
-                widthFactor: percent.clamp(0.0, 1.0),
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text('${current.round()}/${goal.round()}',
-            style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted)),
+        const SizedBox(width: 8),
+        Text('${current.round()}/${goal.round()}', style: _T.caption.copyWith(fontSize: 10)),
       ],
     );
   }
 
   // =====================================================================
-  // LOG CARD
+  // LOG CARD → DETAIL
   // =====================================================================
   Widget _buildLogCard(WorkoutLog log, FitnessProvider provider) {
     final isCompleted = log.status == WorkoutDayStatus.completed;
-    final cardKey = log.id;
-    final accent = isCompleted ? _Zal.limeDark : _Zal.rose;
-    _expandedCards.putIfAbsent(cardKey, () => false);
-    final primary = _metricPrimaryBadge(log);
+    final dominant = isCompleted ? _dominantDayMetricGlobal([log]) : null;
+    final accent = dominant?.color ?? (isCompleted ? _Zal.limeDark : _Zal.rose);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.line)),
-      child: Column(
-        children: [
-          GestureDetector(
-            onTap: () =>
-                setState(() => _expandedCards[cardKey] = !(_expandedCards[cardKey] ?? false)),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: provider,
+              child: WorkoutLogDetailScreen(log: log),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: _Zal.line)),
+        child: Row(
+          children: [
+            Container(width: 3, height: 36, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLogCardLeading(log, provider, accent, isCompleted),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(isCompleted ? 'Тренировка' : 'Пропущено',
-                            style: _T.headline.copyWith(fontSize: 14)),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Text(
-                                '${log.date.hour}:${log.date.minute.toString().padLeft(2, '0')}',
-                                style: _T.caption.copyWith(color: _Zal.muted)),
-                            if (isCompleted) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                      color: primary.color.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(color: primary.color.withOpacity(0.3))),
-                                  child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(primary.icon,
-                                            size: 10, color: primary.color),
-                                        const SizedBox(width: 3),
-                                        Text('${primary.value} ${primary.label}',
-                                            style: _T.caption.copyWith(
-                                                color: primary.color,
-                                                fontWeight: FontWeight.w700))
-                                      ])),
-                            ],
-                            if (log.exercisesLog.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                      color: _Zal.sage.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(color: _Zal.sage.withOpacity(0.3))),
-                                  child: Text('${log.exercisesLog.length} упр',
-                                      style: _T.caption.copyWith(
-                                          color: _Zal.sage,
-                                          fontWeight: FontWeight.w700))),
-                            ],
-                          ],
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          isCompleted ? 'Тренировка' : 'Пропущено',
+                          style: _T.headline.copyWith(fontSize: 14),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        if (log.comment != null && log.comment!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(log.comment!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _T.caption.copyWith(
-                                  fontStyle: FontStyle.italic,
-                                  color: _Zal.muted))
-                        ],
+                      ),
+                      if (isCompleted && dominant != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          '${dominant.value} ${dominant.label}',
+                          style: _T.number.copyWith(fontSize: 11, color: accent),
+                        ),
                       ],
-                    ),
+                    ],
                   ),
-                  AnimatedRotation(
-                      duration: const Duration(milliseconds: 300),
-                      turns: (_expandedCards[cardKey] ?? false) ? 0.5 : 0,
-                      child: const Icon(Icons.keyboard_arrow_down_rounded,
-                          color: _Zal.muted, size: 20)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${log.date.hour}:${log.date.minute.toString().padLeft(2, '0')} · ${log.exercisesLog.length} упр.',
+                    style: _T.caption.copyWith(fontSize: 11),
+                  ),
                 ],
               ),
             ),
-          ),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 300),
-            firstChild: const SizedBox.shrink(),
-            secondChild: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: _buildExpandedContent(log, provider)),
-            crossFadeState: (_expandedCards[cardKey] ?? false)
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLogCardLeading(
-      WorkoutLog log, FitnessProvider provider, Color accent, bool isCompleted) {
-    if (isCompleted && log.exercisesLog.isNotEmpty) {
-      final first = log.exercisesLog.first;
-      final exData = provider.exercises.firstWhere((e) => e.id == first.exerciseId,
-          orElse: () => Exercise(id: '', name: ''));
-      if (exData.id.isNotEmpty) {
-        return _buildExThumb(exData.imageUrl,
-            size: 40,
-            radius: 11,
-            accent: accent,
-            fallbackEmoji: exData.exerciseType.emoji);
-      }
-    }
-    return Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-            color: accent.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: accent.withOpacity(0.3))),
-        alignment: Alignment.center,
-        child: Icon(
-            isCompleted ? Icons.fitness_center_rounded : Icons.cancel_rounded,
-            color: accent,
-            size: 18));
-  }
-
-  Widget _buildExpandedContent(WorkoutLog log, FitnessProvider provider) {
-    if (log.status != WorkoutDayStatus.completed) {
-      return _buildSkippedContent(log, provider);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildDetailedStats(log),
-        const SizedBox(height: 10),
-        _buildLogMetricsRow(log),
-        const SizedBox(height: 14),
-        if (log.moodEnergy != null || log.moodNotes != null) ...[
-          _buildMoodSection(log),
-          const SizedBox(height: 14)
-        ],
-        if (log.workoutPhotoPath != null &&
-            File(log.workoutPhotoPath!).existsSync()) ...[
-          _buildWorkoutPhoto(log),
-          const SizedBox(height: 14)
-        ],
-        if (log.exercisesLog.isNotEmpty) ...[
-          Text('Упражнения', style: _T.headline.copyWith(fontSize: 13)),
-          const SizedBox(height: 10),
-          ...log.exercisesLog.asMap().entries.map((entry) {
-            final exercise = entry.value;
-            final exerciseData = provider.exercises.firstWhere(
-                    (e) => e.id == exercise.exerciseId,
-                orElse: () => Exercise(id: '', name: 'Удалено'));
-            return _buildExerciseTile(exercise, exerciseData, provider);
-          }),
-        ],
-        const SizedBox(height: 10),
-        _buildCommentField(log, provider),
-      ],
-    );
-  }
-
-  Widget _buildSkippedContent(WorkoutLog log, FitnessProvider provider) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-                color: _Zal.forest2,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _Zal.line)),
-            child: Row(children: [
-              const Icon(Icons.info_outline_rounded,
-                  color: _Zal.muted, size: 16),
-              const SizedBox(width: 10),
-              Text('Тренировка была пропущена',
-                  style: _T.body.copyWith(color: _Zal.ink))
-            ])),
-        const SizedBox(height: 10),
-        _buildCommentField(log, provider),
-      ],
-    );
-  }
-
-  Widget _buildDetailedStats(WorkoutLog log) {
-    final duration = log.duration;
-    final hours = duration?.inHours ?? 0;
-    final minutes = duration?.inMinutes.remainder(60) ?? 0;
-    final primary = _metricPrimaryBadge(log);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-          color: _Zal.forest2,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _Zal.line)),
-      child: Row(children: [
-        _buildDetailStat(
-            Icons.timer_rounded,
-            hours > 0 ? '${hours}ч ${minutes}м' : '${minutes}м',
-            'время',
-            _Zal.sage),
-        _statDivider(),
-        _buildDetailStat(
-            Icons.speed_rounded,
-            log.avgRpe != null ? log.avgRpe!.toStringAsFixed(1) : '--',
-            'RPE',
-            _Zal.rose),
-        _statDivider(),
-        _buildDetailStat(Icons.fitness_center_rounded,
-            '${log.exercisesLog.length}', 'упр', _Zal.limeDark),
-        _statDivider(),
-        _buildDetailStat(
-            primary.icon, primary.value, primary.label, primary.color)
-      ]),
-    );
-  }
-
-  Widget _statDivider() => Container(width: 1, height: 34, color: _Zal.line);
-
-  Widget _buildDetailStat(
-      IconData icon, String value, String label, Color color) {
-    return Expanded(
-        child: Column(children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(height: 6),
-          Text(value,
-              style: _T.number.copyWith(fontSize: 13, color: _Zal.ink)),
-          const SizedBox(height: 2),
-          Text(label, style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted))
-        ]));
-  }
-
-  Widget _buildLogMetricsRow(WorkoutLog log) {
-    final badges = _metricBadges(log);
-    if (badges.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: badges
-            .map((b) => Container(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-                color: b.color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: b.color.withOpacity(0.3))),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(b.icon, size: 12, color: b.color),
-              const SizedBox(width: 5),
-              Text(b.value,
-                  style: _T.number.copyWith(
-                      fontSize: 12, color: b.color)),
-              const SizedBox(width: 3),
-              Text(b.label,
-                  style: _T.caption.copyWith(
-                      fontSize: 10, color: b.color.withOpacity(0.8)))
-            ])))
-            .toList());
-  }
-
-  Widget _buildExerciseTile(
-      WorkoutExercise exercise, Exercise exerciseData, FitnessProvider provider) {
-    final completedSets =
-    exercise.sets.where((s) => s.status == SetStatus.completed).toList();
-    final accent = exerciseData.muscleGroups.isNotEmpty
-        ? exerciseData.muscleGroups.first.color
-        : _Zal.peach;
-    final format = _resolveFormat(exercise, provider);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: _Zal.forest2,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _Zal.line)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _buildExThumb(exerciseData.imageUrl,
-                  size: 32,
-                  radius: 9,
-                  accent: accent,
-                  fallbackEmoji: exerciseData.exerciseType.emoji),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(exerciseData.name,
-                            style: _T.headline.copyWith(fontSize: 13),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: 3),
-                        Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                                color: _Zal.paper,
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(color: _Zal.line)),
-                            child: Text('${format.emoji} ${format.shortName}',
-                                style: _T.caption.copyWith(color: _Zal.muted)))
-                      ])),
-              Text('${completedSets.length} подх',
-                  style: _T.caption.copyWith(color: _Zal.muted)),
-            ],
-          ),
-          if (completedSets.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: completedSets.map((set) {
-                  final displayText =
-                  FitnessHelpers.formatSetForDisplay(set, format);
-                  return Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                          color: _Zal.paper,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: _Zal.line)),
-                      child: Text(displayText,
-                          style: _T.number.copyWith(
-                              fontSize: 11, color: _Zal.ink)));
-                }).toList()),
+            const Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 19),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMoodSection(WorkoutLog log) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: _Zal.roseSoft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _Zal.rose.withOpacity(0.3))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            const Icon(Icons.mood_rounded, color: _Zal.rose, size: 14),
-            const SizedBox(width: 6),
-            Text('Настроение',
-                style: _T.caption.copyWith(
-                    color: _Zal.rose, fontWeight: FontWeight.w700))
-          ]),
-          const SizedBox(height: 14),
-          Row(children: [
-            if (log.moodEnergy != null)
-              _buildMoodChip('⚡', 'энергия', log.moodEnergy!),
-            if (log.moodSleep != null)
-              _buildMoodChip('😴', 'сон', log.moodSleep!),
-            if (log.moodMotivation != null)
-              _buildMoodChip('🎯', 'мотив', log.moodMotivation!)
-          ]),
-          if (log.moodNotes != null && log.moodNotes!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(log.moodNotes!,
-                style: _T.body.copyWith(
-                    fontStyle: FontStyle.italic,
-                    color: _Zal.muted,
-                    height: 1.4))
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMoodChip(String emoji, String label, int value) {
-    final color = value <= 3
-        ? _Zal.rose
-        : (value <= 5
-        ? _Zal.peach
-        : (value <= 7 ? _Zal.sage : _Zal.limeDark));
-    return Expanded(
-        child: Column(children: [
-          Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: color.withOpacity(0.3))),
-              alignment: Alignment.center,
-              child: Text(emoji, style: const TextStyle(fontSize: 16))),
-          const SizedBox(height: 5),
-          Text('$value/10',
-              style: _T.number.copyWith(fontSize: 12, color: color)),
-          const SizedBox(height: 2),
-          Text(label, style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted))
-        ]));
-  }
-
-  Widget _buildWorkoutPhoto(WorkoutLog log) {
-    final file = File(log.workoutPhotoPath!);
-    return GestureDetector(
-      onTap: () {
-        if (file.existsSync()) _showFullScreenPhoto(context, file);
-      },
-      child: Container(
-        height: 170,
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _Zal.line)),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              file.existsSync()
-                  ? Image.file(file, fit: BoxFit.cover)
-                  : Container(
-                  color: _Zal.forest2,
-                  child: const Center(
-                      child: Icon(Icons.broken_image_rounded,
-                          color: _Zal.muted, size: 32))),
-              Positioned(
-                  bottom: 10,
-                  right: 10,
-                  child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(8)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.fullscreen_rounded,
-                            color: Colors.white, size: 14),
-                        const SizedBox(width: 4),
-                        Text('Открыть',
-                            style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500))
-                      ]))),
-            ],
-          ),
         ),
       ),
-    );
-  }
-
-  void _showFullScreenPhoto(BuildContext context, File file) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (ctx) => Scaffold(
-          backgroundColor: Colors.black,
-          body: SafeArea(
-            child: Stack(
-              children: [
-                Center(
-                  child: InteractiveViewer(
-                    minScale: 0.5,
-                    maxScale: 4.0,
-                    child: Image.file(file, fit: BoxFit.contain),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 16,
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ), // Закрывает Stack
-          ),   // Закрывает SafeArea
-        ),     // Закрывает Scaffold
-      ),       // Закрывает MaterialPageRoute
-    );         // Закрывает Navigator.push
-  }
-
-  Widget _buildCommentField(WorkoutLog log, FitnessProvider provider) {
-    final isCompleted = log.status == WorkoutDayStatus.completed;
-    return TextField(
-      style: _T.body.copyWith(color: _Zal.ink),
-      maxLines: 2,
-      cursorColor: _Zal.limeDark,
-      decoration: InputDecoration(
-        hintText:
-        isCompleted ? 'Добавить комментарий…' : 'Почему пропустили?',
-        hintStyle: _T.caption.copyWith(color: _Zal.muted),
-        filled: true,
-        fillColor: _Zal.forest2,
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: _Zal.limeDark, width: 1.2)),
-        contentPadding: const EdgeInsets.all(14),
-        prefixIcon:
-        Icon(Icons.comment_rounded, size: 16, color: _Zal.muted),
-      ),
-      onSubmitted: (value) {
-        if (value.isNotEmpty) {
-          provider.updateLogComment(log.id, value);
-          HapticFeedback.mediumImpact();
-          _showSnack('Комментарий сохранён', success: true);
-        }
-      },
     );
   }
 
@@ -1917,119 +1648,74 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
         builder: (ctx, setSheetState) => Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           decoration: const BoxDecoration(
-              color: _Zal.canvas,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border(top: BorderSide(color: _Zal.line, width: 1))),
+            color: _Zal.canvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
           child: SafeArea(
             top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Center(
-                    child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                            color: _Zal.line,
-                            borderRadius: BorderRadius.circular(2)))),
+                Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(2)))),
                 const SizedBox(height: 20),
-                Row(children: [
-                  Text('Месяц и год', style: _T.title2)
-                ]),
+                Row(children: [Text('Месяц и год', style: _T.title2)]),
                 const SizedBox(height: 18),
                 Row(
                   children: [
                     GestureDetector(
-                        onTap: () {
-                          setState(() => _selectedMonth = DateTime(
-                              _selectedMonth.year - 1, _selectedMonth.month));
-                          setSheetState(() {});
-                        },
-                        child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                                color: _Zal.paper,
-                                borderRadius: BorderRadius.circular(11),
-                                border: Border.all(color: _Zal.line)),
-                            child: const Icon(Icons.chevron_left_rounded,
-                                color: _Zal.muted, size: 20))),
+                      onTap: () {
+                        setState(() => _selectedMonth = DateTime(_selectedMonth.year - 1, _selectedMonth.month));
+                        setSheetState(() {});
+                      },
+                      child: const SizedBox(width: 36, height: 36, child: Icon(Icons.chevron_left_rounded, color: _Zal.muted, size: 22)),
+                    ),
                     Expanded(
-                        child: Container(
-                            margin:
-                            const EdgeInsets.symmetric(horizontal: 14),
-                            padding:
-                            const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                                color: _Zal.peachSoft,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color: _Zal.peach.withOpacity(0.3))),
-                            child: Center(
-                                child: Text('${_selectedMonth.year}',
-                                    style: _T.number.copyWith(
-                                        fontSize: 22, color: _Zal.peach))))),
+                      child: Center(
+                        child: Text('${_selectedMonth.year}', style: _T.number.copyWith(fontSize: 22, color: _Zal.peach)),
+                      ),
+                    ),
                     GestureDetector(
-                        onTap: () {
-                          setState(() => _selectedMonth = DateTime(
-                              _selectedMonth.year + 1, _selectedMonth.month));
-                          setSheetState(() {});
-                        },
-                        child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                                color: _Zal.paper,
-                                borderRadius: BorderRadius.circular(11),
-                                border: Border.all(color: _Zal.line)),
-                            child: const Icon(Icons.chevron_right_rounded,
-                                color: _Zal.muted, size: 20))),
+                      onTap: () {
+                        setState(() => _selectedMonth = DateTime(_selectedMonth.year + 1, _selectedMonth.month));
+                        setSheetState(() {});
+                      },
+                      child: const SizedBox(width: 36, height: 36, child: Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 22)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 18),
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 1.4),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1.4,
+                  ),
                   itemCount: 12,
                   itemBuilder: (context, index) {
                     final month = index + 1;
-                    const monthNames = [
-                      'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн',
-                      'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'
-                    ];
+                    const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
                     final isSelected = _selectedMonth.month == month;
-                    final isCurrent = DateTime.now().month == month &&
-                        DateTime.now().year == _selectedMonth.year;
+                    final isCurrent = DateTime.now().month == month && DateTime.now().year == _selectedMonth.year;
                     return GestureDetector(
                       onTap: () {
-                        setState(() => _selectedMonth =
-                            DateTime(_selectedMonth.year, month));
+                        setState(() => _selectedMonth = DateTime(_selectedMonth.year, month));
                         Navigator.pop(ctx);
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 180),
                         decoration: BoxDecoration(
-                            color: isSelected
-                                ? _Zal.peach
-                                : (isCurrent ? _Zal.peachSoft : _Zal.paper),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: isSelected
-                                    ? _Zal.peach
-                                    : (isCurrent
-                                    ? _Zal.peach.withOpacity(0.3)
-                                    : _Zal.line))),
+                          color: isSelected ? _Zal.peach : (isCurrent ? _Zal.peachSoft : _Zal.paper),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: isSelected ? _Zal.peach : (isCurrent ? _Zal.peach.withOpacity(.3) : _Zal.line)),
+                        ),
                         alignment: Alignment.center,
-                        child: Text(monthNames[index],
-                            style: _T.headline.copyWith(
-                                fontSize: 12,
-                                color: isSelected ? _Zal.forest : _Zal.ink)),
+                        child: Text(
+                          monthNames[index],
+                          style: _T.headline.copyWith(fontSize: 12, color: isSelected ? _Zal.forest : _Zal.ink),
+                        ),
                       ),
                     );
                   },
@@ -2040,18 +1726,17 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                   height: 48,
                   child: ElevatedButton(
                     onPressed: () {
-                      setState(() => _selectedMonth = DateTime.now());
+                      final now = DateTime.now();
+                      setState(() => _selectedMonth = DateTime(now.year, now.month));
                       Navigator.pop(ctx);
                     },
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: _Zal.lime,
-                        foregroundColor: _Zal.forest,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12))),
-                    child: Text('Сегодня',
-                        style: _T.headline.copyWith(
-                            fontSize: 13, color: _Zal.forest)),
+                      backgroundColor: _Zal.lime,
+                      foregroundColor: _Zal.forest,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text('Сегодня', style: _T.headline.copyWith(fontSize: 13, color: _Zal.forest)),
                   ),
                 ),
               ],
@@ -2065,33 +1750,10 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   // =====================================================================
   // HELPERS
   // =====================================================================
-  void _showSnack(String text, {bool success = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(children: [
-          if (success) ...[
-            const Icon(Icons.check_circle_rounded,
-                color: Colors.white, size: 18),
-            const SizedBox(width: 8)
-          ],
-          Expanded(child: Text(text, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w600)))
-        ]),
-        backgroundColor: success ? _Zal.limeDark : _Zal.rose,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   Future<Map<String, int>> _getDaySteps(String dayKey) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return {
-        'steps': prefs.getInt(dayKey) ?? 0,
-        'minutes': prefs.getInt('${dayKey}_minutes') ?? 0
-      };
+      return {'steps': prefs.getInt(dayKey) ?? 0, 'minutes': prefs.getInt('${dayKey}_minutes') ?? 0};
     } catch (_) {
       return {'steps': 0, 'minutes': 0};
     }
@@ -2099,27 +1761,296 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
 
   List<WorkoutLog> _getLogsForMonth(FitnessProvider provider) {
     final start = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
-    final end = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0);
-    return provider.logs
-        .where((log) =>
-    log.date.isAfter(start.subtract(const Duration(days: 1))) &&
-        log.date.isBefore(end.add(const Duration(days: 1))))
-        .toList();
+    final end = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 1);
+    return provider.logs.where((log) => !log.date.isBefore(start) && log.date.isBefore(end)).toList();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  WORKOUT LOG DETAIL
+// ═══════════════════════════════════════════════════════════════════
+class WorkoutLogDetailScreen extends StatelessWidget {
+  final WorkoutLog log;
+  const WorkoutLogDetailScreen({super.key, required this.log});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<FitnessProvider>();
+    final isCompleted = log.status == WorkoutDayStatus.completed;
+    final dominant = isCompleted ? _dominantDayMetricGlobal([log]) : null;
+    final accent = dominant?.color ?? (isCompleted ? _Zal.limeDark : _Zal.rose);
+    const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+    return Scaffold(
+      backgroundColor: _Zal.canvas,
+      appBar: AppBar(
+        backgroundColor: _Zal.canvas,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: _Zal.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text('${log.date.day} ${months[log.date.month - 1]}', style: _T.headline),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        physics: const BouncingScrollPhysics(),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: accent.withOpacity(.22)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(color: accent.withOpacity(.14), shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: Icon(dominant?.icon ?? Icons.cancel_rounded, color: accent, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isCompleted ? 'ТРЕНИРОВКА' : 'ПРОПУЩЕНО', style: _T.overline.copyWith(color: _Zal.muted, fontSize: 8)),
+                      const SizedBox(height: 4),
+                      Text(
+                        isCompleted && dominant != null ? '${dominant.value} ${dominant.label}' : 'Без нагрузки',
+                        style: _T.title2.copyWith(fontSize: 20),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${log.date.hour}:${log.date.minute.toString().padLeft(2, '0')} · ${log.exercisesLog.length} упр.',
+                        style: _T.caption.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (!isCompleted)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: _Zal.line)),
+              child: Row(children: [
+                const Icon(Icons.info_outline_rounded, color: _Zal.muted, size: 16),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Тренировка была пропущена', style: _T.body.copyWith(color: _Zal.ink))),
+              ]),
+            )
+          else ...[
+            if (log.moodEnergy != null || log.moodNotes != null) ...[
+              _LogMoodSection(log: log),
+              const SizedBox(height: 20),
+            ],
+            Row(children: [
+              Expanded(child: Container(height: 1, color: _Zal.line.withOpacity(.5))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text('УПРАЖНЕНИЯ', style: _T.overline.copyWith(fontSize: 8.5, color: _Zal.muted)),
+              ),
+              Expanded(child: Container(height: 1, color: _Zal.line.withOpacity(.5))),
+            ]),
+            const SizedBox(height: 16),
+            ...log.exercisesLog.map((exercise) {
+              final exerciseData = provider.exercises.firstWhere(
+                    (e) => e.id == exercise.exerciseId,
+                orElse: () => Exercise(id: '', name: 'Удалено'),
+              );
+              return _LogExerciseTile(exercise: exercise, exerciseData: exerciseData);
+            }),
+          ],
+          const SizedBox(height: 20),
+          _LogCommentField(log: log, provider: provider),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogMoodSection extends StatelessWidget {
+  final WorkoutLog log;
+  const _LogMoodSection({required this.log});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: _Zal.line)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.mood_rounded, color: _Zal.rose, size: 14),
+            const SizedBox(width: 8),
+            Text('Настроение', style: _T.caption.copyWith(color: _Zal.rose, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            if (log.moodEnergy != null) _LogMoodChip(emoji: '⚡', value: log.moodEnergy!),
+            if (log.moodSleep != null) _LogMoodChip(emoji: '😴', value: log.moodSleep!),
+            if (log.moodMotivation != null) _LogMoodChip(emoji: '🎯', value: log.moodMotivation!),
+          ]),
+          if (log.moodNotes != null && log.moodNotes!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(log.moodNotes!, style: _T.body.copyWith(fontStyle: FontStyle.italic, height: 1.4)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LogMoodChip extends StatelessWidget {
+  final String emoji;
+  final int value;
+  const _LogMoodChip({required this.emoji, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = value <= 3 ? _Zal.rose : (value <= 5 ? _Zal.peach : (value <= 7 ? _Zal.sage : _Zal.limeDark));
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(color: color.withOpacity(.1), borderRadius: BorderRadius.circular(9)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(emoji, style: const TextStyle(fontSize: 14)),
+          const SizedBox(width: 6),
+          Text('$value', style: _T.number.copyWith(fontSize: 12, color: color)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _LogExerciseTile extends StatelessWidget {
+  final WorkoutExercise exercise;
+  final Exercise exerciseData;
+  const _LogExerciseTile({required this.exercise, required this.exerciseData});
+
+  @override
+  Widget build(BuildContext context) {
+    final completedSets = exercise.sets.where((s) => s.status == SetStatus.completed).toList();
+    final format = FitnessHelpers.resolveFormat(exercise, exerciseData.id.isEmpty ? null : exerciseData);
+    final accent = exerciseData.muscleGroups.isNotEmpty ? exerciseData.muscleGroups.first.color : _Zal.peach;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: _Zal.line)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: accent.withOpacity(0.14), borderRadius: BorderRadius.circular(10)),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: (exerciseData.imageUrl != null && exerciseData.imageUrl!.isNotEmpty)
+                    ? _AppImg(
+                  path: exerciseData.imageUrl,
+                  fit: BoxFit.cover,
+                  fallback: Text(exerciseData.exerciseType.emoji, style: const TextStyle(fontSize: 18)),
+                )
+                    : Text(exerciseData.exerciseType.emoji, style: const TextStyle(fontSize: 18)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(exerciseData.name, style: _T.headline.copyWith(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  Text('${format.shortName} · ${completedSets.length} подх', style: _T.caption.copyWith(fontSize: 10.5)),
+                ]),
+              ),
+            ],
+          ),
+          if (completedSets.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: completedSets.map((set) {
+                final displayText = FitnessHelpers.formatSetForDisplay(set, format);
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: _Zal.forest2, borderRadius: BorderRadius.circular(6)),
+                  child: Text(displayText, style: _T.number.copyWith(fontSize: 11, color: _Zal.ink)),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LogCommentField extends StatefulWidget {
+  final WorkoutLog log;
+  final FitnessProvider provider;
+  const _LogCommentField({required this.log, required this.provider});
+
+  @override
+  State<_LogCommentField> createState() => _LogCommentFieldState();
+}
+
+class _LogCommentFieldState extends State<_LogCommentField> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.log.comment);
   }
 
-  String _formatDateFull(DateTime date) {
-    const months = [
-      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
-    ];
-    final now = DateTime.now();
-    if (date.day == now.day &&
-        date.month == now.month &&
-        date.year == now.year) return 'Сегодня';
-    final yesterday = now.subtract(const Duration(days: 1));
-    if (date.day == yesterday.day &&
-        date.month == yesterday.month &&
-        date.year == yesterday.year) return 'Вчера';
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCompleted = widget.log.status == WorkoutDayStatus.completed;
+    return TextField(
+      controller: _controller,
+      style: _T.body.copyWith(color: _Zal.ink),
+      maxLines: 2,
+      cursorColor: _Zal.limeDark,
+      decoration: InputDecoration(
+        hintText: isCompleted ? 'Добавить комментарий…' : 'Почему пропустили?',
+        hintStyle: _T.caption,
+        filled: true,
+        fillColor: _Zal.paper,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _Zal.line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _Zal.limeDark, width: 1.2)),
+        contentPadding: const EdgeInsets.all(14),
+      ),
+      onSubmitted: (value) {
+        widget.provider.updateLogComment(widget.log.id, value);
+        HapticFeedback.mediumImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Комментарий сохранён'),
+            backgroundColor: _Zal.limeDark,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      },
+    );
   }
 }

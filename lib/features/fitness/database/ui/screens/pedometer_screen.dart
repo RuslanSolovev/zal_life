@@ -19,7 +19,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart';
-import 'package:zal_life/features/nutrition/providers/nutrition_provider.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/journey_view.dart'
     show JourneyView;
 import 'package:zal_life/features/fitness/database/ui/screens/activity_log_screen.dart'
@@ -36,6 +35,12 @@ class _Zal {
   static const line = Color(0xFF27312B);
   static const forest = Color(0xFF17211A);
   static const forest2 = Color(0xFF202B22);
+
+  static const cobalt = Color(0xFF91A8FF);
+  static const cyan = Color(0xFF72DCE8);
+  static const amber = Color(0xFFFFBE78);
+  static const coral = Color(0xFFFF929E);
+  static const violet = Color(0xFFB7A0FF);
   static const lime = Color(0xFFD4FF83);
   static const limeDark = Color(0xFFB8E968);
   static const rose = Color(0xFFFF8F9B);
@@ -89,6 +94,7 @@ class _PedometerScreenState extends State<PedometerScreen>
   late final List<_ConfettiParticle> _confettiParticles;
 
   bool _isMonthlyChart = false;
+  int _journeyBackgroundIndex = 0;
   bool _reduceMotion = false;
   int _knownLevel = 0;
   bool _levelBaselineSet = false;
@@ -208,6 +214,8 @@ class _PedometerScreenState extends State<PedometerScreen>
     setState(() {
       _heroBgImage =
           prefs.getString('pedometer_hero_bg') ?? 'assets/images/nature_hero.jpg';
+      _journeyBackgroundIndex =
+          (prefs.getInt('pedometer_journey_bg_index') ?? 0).clamp(0, 1).toInt();
     });
   }
 
@@ -433,9 +441,7 @@ class _PedometerScreenState extends State<PedometerScreen>
   @override
   Widget build(BuildContext context) {
     final pedo = context.watch<PedometerProvider>();
-    final nutrition = context.watch<NutritionProvider>();
     final accent = pedo.goalReached ? _Zal.limeDark : _timeAccent;
-    final waterToday = nutrition.getWaterForDate(DateTime.now());
 
     return Scaffold(
       backgroundColor: _Zal.canvas,
@@ -459,11 +465,10 @@ class _PedometerScreenState extends State<PedometerScreen>
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                       child: _activeWalkBanner(pedo),
                     ))),
-                  SliverToBoxAdapter(child: _appear(.22, _todaySection(pedo, accent, nutrition, waterToday))),
-                  SliverToBoxAdapter(child: _appear(.34, _progressSection(pedo))),
-                  SliverToBoxAdapter(child: _appear(.46, _journeySection(pedo))),
-                  SliverToBoxAdapter(child: _appear(.58, _detailsSection(pedo))),
-                  SliverToBoxAdapter(child: _appear(.70, _rewardsSection(pedo))),
+                  SliverToBoxAdapter(child: _appear(.22, _progressSection(pedo))),
+                  SliverToBoxAdapter(child: _appear(.34, _journeySection(pedo))),
+                  SliverToBoxAdapter(child: _appear(.52, _detailsSection(pedo))),
+                  SliverToBoxAdapter(child: _appear(.68, _rewardsSection(pedo))),
                   if (pedo.permissionDenied)
                     SliverToBoxAdapter(child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -529,7 +534,7 @@ class _PedometerScreenState extends State<PedometerScreen>
     final ratio = pedo.progress.clamp(0.0, 1.0).toDouble();
     final screenH = MediaQuery.sizeOf(context).height;
     return SizedBox(
-      height: (screenH * .58).clamp(430.0, 560.0).toDouble(),
+      height: (screenH * .50).clamp(380.0, 500.0).toDouble(),
       child: Stack(fit: StackFit.expand, children: [
         _AppImage(path: _heroBgImage, fit: BoxFit.cover, fallback: const ColoredBox(color: _Zal.forest)),
         const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.0, .34, .72, 1], colors: [Color(0xB0000000), Color(0x33000000), Color(0xAA090C0B), _Zal.canvas]))),
@@ -538,22 +543,11 @@ class _PedometerScreenState extends State<PedometerScreen>
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              if (Navigator.of(context).canPop()) ...[_glassBtn(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const SizedBox(width: 10)],
-              Text('ZAL / ACTIVITY', style: GoogleFonts.inter(color: Colors.white.withOpacity(.78), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 2.0)),
+              Text('ШАГОМЕР', style: GoogleFonts.inter(color: Colors.white.withOpacity(.9), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
               const Spacer(),
-              _glassBtn(Icons.wallpaper_rounded, _openBackgroundPicker),
-              const SizedBox(width: 8),
               _glassBtn(Icons.tune_rounded, _openSettings),
             ]),
             const Spacer(),
-            Row(children: [
-              Container(width: 6, height: 6, decoration: const BoxDecoration(color: _Zal.lime, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              Text(_dateLabel.toUpperCase(), style: GoogleFonts.inter(color: Colors.white.withOpacity(.7), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
-            ]),
-            const SizedBox(height: 8),
-            Text(_greeting, style: GoogleFonts.manrope(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -1.0)),
-            const SizedBox(height: 20),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(flex: 7, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('ШАГИ СЕГОДНЯ', style: GoogleFonts.inter(color: Colors.white.withOpacity(.72), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
@@ -575,26 +569,44 @@ class _PedometerScreenState extends State<PedometerScreen>
             const SizedBox(height: 22),
             Container(height: 1, color: Colors.white.withOpacity(.25)),
             const SizedBox(height: 12),
-            Row(children: [
-              _heroMeta('01', pedo.currentStreak > 0 ? '${pedo.currentStreak} ДНЯ' : 'СТАРТ', 'СЕРИЯ'),
-              const Spacer(),
-              _heroMeta('02', '${pedo.distanceKm.toStringAsFixed(2)} КМ', 'ДИСТАНЦИЯ'),
-              const Spacer(),
-              _heroMeta('03', '${pedo.calories.round()} ККАЛ', 'ЭНЕРГИЯ'),
-            ]),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _heroMeta('01', '${pedo.activeMinutes} МИН', 'АКТИВНОЕ ВРЕМЯ')),
+                const SizedBox(width: 8),
+                Expanded(child: _heroMeta('02', '${pedo.distanceKm.toStringAsFixed(2)} КМ', 'ДИСТАНЦИЯ')),
+                const SizedBox(width: 8),
+                Expanded(child: _heroMeta('03', '${pedo.calories.round()} ККАЛ', 'ЭНЕРГИЯ')),
+                const SizedBox(width: 8),
+                Expanded(child: _heroMeta('04', '${pedo.averageSpeed.toStringAsFixed(1)} КМ/Ч', 'ТЕМП')),
+              ],
+            ),
           ]),
         )),
       ]),
     );
   }
 
-  Widget _heroMeta(String index, String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(index, style: GoogleFonts.inter(color: _Zal.lime, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
-    const SizedBox(height: 5),
-    Text(value, style: GoogleFonts.manrope(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
-    const SizedBox(height: 2),
-    Text(label, style: GoogleFonts.inter(color: Colors.white.withOpacity(.55), fontSize: 8, fontWeight: FontWeight.w700, letterSpacing: 1)),
-  ]);
+  Widget _heroMeta(String index, String value, String label) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(index, style: GoogleFonts.inter(color: _Zal.lime, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
+      const SizedBox(height: 5),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(value, maxLines: 1, style: GoogleFonts.manrope(
+          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        )),
+      ),
+      const SizedBox(height: 3),
+      Text(label, maxLines: 2, style: GoogleFonts.inter(
+        color: Colors.white.withOpacity(.55), fontSize: 7,
+        fontWeight: FontWeight.w700, letterSpacing: .65, height: 1.2,
+      )),
+    ],
+  );
 
   Widget _glassBtn(IconData icon, VoidCallback onTap) {
     return Material(color: Colors.black.withOpacity(.28), child: InkWell(onTap: onTap, child: Container(width: 40, height: 40, decoration: BoxDecoration(border: Border.all(color: Colors.white.withOpacity(.28))), alignment: Alignment.center, child: Icon(icon, color: Colors.white, size: 17))));
@@ -772,33 +784,87 @@ class _PedometerScreenState extends State<PedometerScreen>
   //  METRIC STRIP + EDITORIAL ACTIONS
   // ═════════════════════════════════════════════════════════
   Widget _metricStrip(PedometerProvider pedo) {
+    const leftColor = _Zal.lime;
+    const rightColor = _Zal.forest2;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-      child: Column(children: [
-        Row(children: [
-          Expanded(child: _stripMetric('DISTANCE', pedo.distanceKm.toStringAsFixed(2), 'KM', _Zal.blue)),
-          _stripDivider(),
-          Expanded(child: _stripMetric('ACTIVE TIME', '${pedo.activeMinutes}', 'MIN', _Zal.peach)),
-          _stripDivider(),
-          Expanded(child: _stripMetric('ENERGY', '${pedo.calories.round()}', 'KCAL', _Zal.rose)),
-        ]),
-        const SizedBox(height: 18),
-        Row(children: [
-          Expanded(child: _flatAction('ОТКРЫТЬ ЖУРНАЛ', Icons.arrow_outward_rounded, () => _openJournal(pedo), true)),
-          const SizedBox(width: 10),
-          Expanded(child: _flatAction('ИЗМЕНИТЬ ЦЕЛЬ', Icons.tune_rounded, () => _editGoal(pedo), false)),
-        ]),
-      ]),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      child: SizedBox(
+        height: 66,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Material(
+                    color: leftColor,
+                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(15)),
+                    child: InkWell(
+                      borderRadius: const BorderRadius.horizontal(left: Radius.circular(15)),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _openJournal(pedo);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 20, 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.menu_book_rounded, color: _Zal.canvas, size: 18),
+                            const SizedBox(width: 9),
+                            Flexible(child: Text('ОТКРЫТЬ ЖУРНАЛ', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(color: _Zal.canvas, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .65))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Material(
+                    color: rightColor,
+                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(15)),
+                    child: InkWell(
+                      borderRadius: const BorderRadius.horizontal(right: Radius.circular(15)),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _editGoal(pedo);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.tune_rounded, color: _Zal.ink, size: 18),
+                            const SizedBox(width: 9),
+                            Flexible(child: Text('ИЗМЕНИТЬ ЦЕЛЬ', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .65))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // Interlocking "puzzle stud" visually joins the two full-width actions.
+            IgnorePointer(
+              child: Container(
+                width: 25,
+                height: 25,
+                decoration: BoxDecoration(
+                  color: rightColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _Zal.canvas.withOpacity(.18), width: 1),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 5)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
-
-  Widget _stripMetric(String label, String value, String unit, Color accent) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [Container(width: 5, height: 5, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)), const SizedBox(width: 6), Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .9)))]),
-    const SizedBox(height: 6),
-    Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: const [FontFeature.tabularFigures()]))), const SizedBox(width: 4), Text(unit, style: GoogleFonts.inter(color: accent, fontSize: 8, fontWeight: FontWeight.w800))]),
-  ]);
-  Widget _stripDivider() => Container(width: 1, height: 39, margin: const EdgeInsets.symmetric(horizontal: 10), color: _Zal.line);
-  Widget _flatAction(String label, IconData icon, VoidCallback onTap, bool primary) => Material(color: primary ? _Zal.lime : _Zal.paper, borderRadius: BorderRadius.circular(4), child: InkWell(onTap: () { HapticFeedback.selectionClick(); onTap(); }, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(icon, size: 14, color: primary ? _Zal.canvas : _Zal.ink), const SizedBox(width: 8), Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: primary ? _Zal.canvas : _Zal.ink, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .7)))]))));
 
   Widget _editorialAction(
       IconData icon, String label, VoidCallback onTap, bool filled) {
@@ -848,54 +914,6 @@ class _PedometerScreenState extends State<PedometerScreen>
       Text('${pedo.walkDuration.inMinutes.toString().padLeft(2, '0')}:${(pedo.walkDuration.inSeconds % 60).toString().padLeft(2, '0')}', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])),
     ]));
   }
-
-  // ═════════════════════════════════════════════════════════
-  //  01 · СЕГОДНЯ
-  // ═════════════════════════════════════════════════════════
-  Widget _todaySection(PedometerProvider pedo, Color accent, NutritionProvider nutrition, num waterToday) {
-    final left = (pedo.goal - pedo.steps).clamp(0, pedo.goal).toInt();
-    final pct = (pedo.progress * 100).round();
-    return Padding(padding: const EdgeInsets.fromLTRB(20, 34, 20, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _editorialHeading('01', 'СЕГОДНЯ', 'Данные дня в реальном времени', accent),
-      const SizedBox(height: 20),
-      Container(padding: const EdgeInsets.fromLTRB(18, 17, 18, 18), decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(5), border: Border.all(color: _Zal.line)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ДНЕВНАЯ ДИСТАНЦИЯ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
-              const SizedBox(height: 5),
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Text(pedo.distanceKm.toStringAsFixed(2), style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.8, fontFeatures: const [FontFeature.tabularFigures()])),
-                const SizedBox(width: 5),
-                Text('КМ', style: GoogleFonts.inter(color: _Zal.lime, fontSize: 10, fontWeight: FontWeight.w800)),
-              ]),
-            ]),
-          ),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: _Zal.forest, border: Border.all(color: _Zal.line)), child: Text(pedo.goalReached ? 'ЦЕЛЬ +' : '$pct%', style: GoogleFonts.manrope(color: _Zal.lime, fontSize: 14, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]))),
-        ]),
-        const SizedBox(height: 17),
-        ClipRRect(borderRadius: BorderRadius.circular(2), child: SizedBox(height: 8, child: Stack(fit: StackFit.expand, children: [const ColoredBox(color: _Zal.forest2), Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: (pedo.progress).clamp(0.0, 1.0).toDouble(), child: DecoratedBox(decoration: const BoxDecoration(gradient: LinearGradient(colors: [_Zal.limeDark, _Zal.lime])))))]))),
-        const SizedBox(height: 9),
-        Row(children: [Text(pedo.goalReached ? 'Дневной ориентир выполнен' : 'Осталось ${_fmt(left)} шагов', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10, fontWeight: FontWeight.w600)), const Spacer(), Text('${_fmt(pedo.goal)} ШАГОВ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .7))]),
-      ])),
-      const SizedBox(height: 12),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _todayDatum('АКТИВНОСТЬ', '${pedo.activeMinutes}', 'минут в движении', Icons.bolt_rounded, _Zal.peach)),
-        const SizedBox(width: 10),
-        Expanded(child: _todayDatum('ТЕМП', pedo.averageSpeed.toStringAsFixed(1), 'км/ч в среднем', Icons.speed_rounded, _Zal.blue)),
-      ]),
-      const SizedBox(height: 10),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _todayDatum('КАЛОРИИ', '${pedo.calories.round()}', 'ккал активности', Icons.local_fire_department_rounded, _Zal.rose)),
-        const SizedBox(width: 10),
-        Expanded(child: _todayDatum('СЕРИЯ', '${pedo.currentStreak}', 'дней подряд', Icons.local_fire_department_rounded, _Zal.yellow)),
-      ]),
-      const SizedBox(height: 12),
-      _waterPrompt(nutrition),
-    ]));
-  }
-
-  Widget _todayDatum(String label, String value, String detail, IconData icon, Color accent) => Container(padding: const EdgeInsets.fromLTRB(13, 13, 12, 14), decoration: BoxDecoration(color: _Zal.forest.withOpacity(.65), border: Border(top: BorderSide(color: accent.withOpacity(.8), width: 2), bottom: BorderSide(color: _Zal.line))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Icon(icon, color: accent, size: 13), const SizedBox(width: 6), Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .8))]), const SizedBox(height: 9), Text(value, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 24, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: const [FontFeature.tabularFigures()])), const SizedBox(height: 5), Text(detail, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w500))]));
 
   Widget _editorialHeading(String number, String title, String subtitle, Color accent) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Padding(padding: const EdgeInsets.only(top: 4), child: Text(number, style: GoogleFonts.manrope(color: accent, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1))),
@@ -1176,798 +1194,542 @@ class _PedometerScreenState extends State<PedometerScreen>
     );
   }
 
-  Widget _waterPrompt(NutritionProvider nutrition) {
-    return _PressCard(
-      color: _Zal.paper,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-                color: _Zal.blue.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(12)),
-            alignment: Alignment.center,
-            child: const Text('💧', style: TextStyle(fontSize: 20)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text('Ты прошёл 3000 шагов.\nПора выпить стакан воды!',
-                style: GoogleFonts.inter(
-                    color: _Zal.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4)),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: _Zal.blue,
-            borderRadius: BorderRadius.circular(11),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(11),
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                nutrition.addWater(250);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 10),
-                child: Text('+250',
-                    style: GoogleFonts.inter(
-                        color: _Zal.canvas,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ═════════════════════════════════════════════════════════
   //  02 · ПРОГРЕСС
   // ═════════════════════════════════════════════════════════
+
+  Widget _unifiedSectionHeading(String number, String title, String subtitle, {Color accent = _Zal.cobalt}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(number, style: GoogleFonts.manrope(
+          color: accent.withOpacity(.62), fontSize: 34, height: .95,
+          fontWeight: FontWeight.w900, letterSpacing: -2,
+        )),
+        const SizedBox(width: 13),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title.toUpperCase(), style: GoogleFonts.inter(
+              color: accent, fontSize: 9, fontWeight: FontWeight.w900,
+              letterSpacing: 1.8,
+            )),
+            const SizedBox(height: 5),
+            Text(subtitle, style: GoogleFonts.manrope(
+              color: _Zal.ink, fontSize: 20, height: 1.12,
+              fontWeight: FontWeight.w800, letterSpacing: -.65,
+            )),
+          ],
+        )),
+      ],
+    );
+  }
+
+  Widget _unifiedSurface({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.transparent, width: 0),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _progressSurface({
+    required Widget child,
+    EdgeInsets padding = const EdgeInsets.all(16),
+    bool secondary = false,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: secondary
+              ? const [Color(0xFF121A27), Color(0xFF0E141E)]
+              : const [Color(0xFF172338), Color(0xFF101824)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: _Zal.cobalt.withOpacity(secondary ? .24 : .42),
+          width: secondary ? 1 : 1.25,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _Zal.cobalt.withOpacity(secondary ? .035 : .075),
+            blurRadius: secondary ? 14 : 22,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _unifiedDivider() => Container(
+    height: 1,
+    margin: const EdgeInsets.symmetric(vertical: 17),
+    color: _Zal.line.withOpacity(.8),
+  );
+
   Widget _progressSection(PedometerProvider pedo) {
     final rank = _rankForLevel(pedo.level);
     final unlocked = pedo.achievements.where((a) => a.unlocked).length;
     final total = pedo.achievements.length;
-    return Padding(padding: const EdgeInsets.fromLTRB(20, 40, 20, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _editorialHeading('02', 'ПРОГРЕСС', 'Твоя форма складывается из повторений', _Zal.blue),
-      const SizedBox(height: 20),
-      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: _Zal.paper, border: Border.all(color: _Zal.line), borderRadius: BorderRadius.circular(5)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Container(width: 58, height: 58, alignment: Alignment.center, decoration: BoxDecoration(color: _Zal.blue, borderRadius: BorderRadius.circular(3)), child: Text('${pedo.level}', style: GoogleFonts.manrope(color: _Zal.canvas, fontSize: 27, fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()]))),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('АТЛЕТИЧЕСКИЙ РАНГ', style: GoogleFonts.inter(color: _Zal.blue, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.2)), const SizedBox(height: 3), Text(rank.toUpperCase(), style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.4)), const SizedBox(height: 3), Text('${_fmt(pedo.stepsToNextLevel)} шагов до следующего уровня', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w600))])),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${pedo.achievementPoints}', style: GoogleFonts.manrope(color: _Zal.yellow, fontSize: 18, fontWeight: FontWeight.w800)), Text('ОЧКИ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .8))]),
-        ]),
-        const SizedBox(height: 17),
-        Row(children: [Text('ПУТЬ К УРОВНЮ ${pedo.level + 1}', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .9)), const Spacer(), Text('${(pedo.levelProgress * 100).round()}%', style: GoogleFonts.inter(color: _Zal.blue, fontSize: 9, fontWeight: FontWeight.w800))]),
-        const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(1), child: LinearProgressIndicator(value: pedo.levelProgress.clamp(0.0, 1.0).toDouble(), minHeight: 5, backgroundColor: _Zal.forest2, valueColor: const AlwaysStoppedAnimation(_Zal.blue))),
-      ])),
-      const SizedBox(height: 14),
-      InkWell(onTap: () => _openJournal(pedo, initialTab: 1), child: Container(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 15), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _Zal.line), top: BorderSide(color: _Zal.line))), child: Row(children: [const Icon(Icons.workspace_premium_outlined, color: _Zal.yellow, size: 20), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('КОЛЛЕКЦИЯ ДОСТИЖЕНИЙ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)), const SizedBox(height: 3), Text('$unlocked из $total открыто', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w800))])), SizedBox(width: 90, child: ClipRRect(borderRadius: BorderRadius.circular(1), child: LinearProgressIndicator(value: total > 0 ? unlocked / total : 0, minHeight: 5, backgroundColor: _Zal.forest2, valueColor: const AlwaysStoppedAnimation(_Zal.yellow)))), const SizedBox(width: 10), const Icon(Icons.arrow_forward_ios_rounded, color: _Zal.muted, size: 12)]))),
-      const SizedBox(height: 16),
-      _comparisonCard(pedo),
-      const SizedBox(height: 12),
-      _forecastCard(pedo),
-      if (pedo.bestDaySteps > 0) ...[const SizedBox(height: 12), _recordCard(pedo)],
-      const SizedBox(height: 12),
-      _weeklySummary(pedo),
-      const SizedBox(height: 12),
-      _activityScore(pedo),
-    ]));
-  }
+    final progress = pedo.levelProgress.clamp(0.0, 1.0).toDouble();
 
-  Widget _levelCard(PedometerProvider pedo) {
-    final rank = _rankForLevel(pedo.level);
-    return _PressCard(
-      onTap: () => _openJournal(pedo, initialTab: 1),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [_Zal.blue, Color(0xFF6FA0FF)]),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                        color: _Zal.blue.withOpacity(0.3),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4)),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text('${pedo.level}',
-                    style: GoogleFonts.manrope(
-                        color: _Zal.canvas,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ])),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _unifiedSectionHeading('01', 'Твой прогресс', 'Результат, который складывается из каждого дня', accent: _Zal.cobalt),
+        const SizedBox(height: 18),
+        _progressSurface(
+          padding: const EdgeInsets.fromLTRB(17, 17, 17, 16),
+          child: Column(children: [
+            Row(children: [
+              SizedBox(
+                width: 76, height: 76,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned.fill(child: CustomPaint(painter: _SwissGaugePainter(
+                    progress: progress,
+                    track: Colors.white.withOpacity(.09),
+                    active: _Zal.cobalt,
+                  ))),
+                  Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('${pedo.level}', style: GoogleFonts.manrope(
+                      color: _Zal.ink, fontSize: 27, height: 1,
+                      fontWeight: FontWeight.w900, letterSpacing: -1.5,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )),
+                    const SizedBox(height: 3),
+                    Text('УРОВЕНЬ', style: GoogleFonts.inter(
+                      color: _Zal.cobalt, fontSize: 6.5,
+                      fontWeight: FontWeight.w900, letterSpacing: 1,
+                    )),
+                  ]),
+                ]),
               ),
               const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(rank.toUpperCase(),
-                            style: GoogleFonts.inter(
-                                color: _Zal.blue,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4)),
-                        const SizedBox(width: 6),
-                        Text('· ур. ${pedo.level}',
-                            style: GoogleFonts.inter(
-                                color: _Zal.muted,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                        '${_fmt(pedo.stepsToNextLevel)} шагов до ${pedo.level + 1}',
-                        style: GoogleFonts.inter(
-                            color: _Zal.ink,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('ТЕКУЩИЙ РАНГ', style: GoogleFonts.inter(
+                  color: _Zal.cobalt, fontSize: 8, fontWeight: FontWeight.w900,
+                  letterSpacing: 1.35,
+                )),
+                const SizedBox(height: 4),
+                Text(rank.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      color: _Zal.ink, fontSize: 19, fontWeight: FontWeight.w900,
+                      letterSpacing: -.6,
+                    )),
+                const SizedBox(height: 4),
+                Text('${_fmt(pedo.stepsToNextLevel)} шагов до следующего уровня',
+                    style: GoogleFonts.inter(
+                      color: _Zal.muted, fontSize: 9.5, fontWeight: FontWeight.w500,
+                    )),
+              ])),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: progress, minHeight: 6,
+                  backgroundColor: Colors.white.withOpacity(.08),
+                  valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
                 ),
+              )),
+              const SizedBox(width: 10),
+              Text('${(progress * 100).round()}%', style: GoogleFonts.manrope(
+                color: _Zal.cobalt, fontSize: 11, fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              )),
+            ]),
+            _unifiedDivider(),
+            Row(children: [
+              const Icon(Icons.bolt_rounded, color: _Zal.cobalt, size: 18),
+              const SizedBox(width: 7),
+              Text('${pedo.achievementPoints}', style: GoogleFonts.manrope(
+                color: _Zal.ink, fontSize: 17, fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              )),
+              const SizedBox(width: 6),
+              Expanded(child: Text('ОЧКОВ РАЗВИТИЯ', style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800,
+                letterSpacing: .9,
+              ))),
+              Text('$unlocked/$total', style: GoogleFonts.manrope(
+                color: _Zal.cobalt, fontSize: 12, fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              )),
+              const SizedBox(width: 4),
+              Text('НАГРАД', style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800,
+                letterSpacing: .5,
+              )),
+            ]),
+            const SizedBox(height: 9),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: total > 0 ? unlocked / total : 0,
+                minHeight: 3,
+                backgroundColor: Colors.white.withOpacity(.07),
+                valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                    color: _Zal.yellow.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.star_rounded,
-                        size: 12, color: _Zal.yellow),
-                    const SizedBox(width: 3),
-                    Text('${pedo.achievementPoints} AP',
-                        style: GoogleFonts.inter(
-                            color: _Zal.yellow,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              ),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: () => _openJournal(pedo, initialTab: 1),
+              borderRadius: BorderRadius.circular(10),
+              child: Row(children: [
+                Expanded(child: Text('Открыть коллекцию достижений',
+                    style: GoogleFonts.inter(
+                      color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w700,
+                    ))),
+                const Icon(Icons.arrow_forward_rounded, color: _Zal.cobalt, size: 17),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        _progressSurface(
+          secondary: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _comparisonCard(pedo),
+            _unifiedDivider(),
+            _forecastCard(pedo),
+            if (pedo.bestDaySteps > 0) ...[
+              _unifiedDivider(),
+              _recordCard(pedo),
             ],
-          ),
-          const SizedBox(height: 16),
-          _ProgressTrack(
-              value: pedo.levelProgress,
-              color: _Zal.blue,
-              trackColor: _Zal.line,
-              height: 6),
-        ],
-      ),
+            _unifiedDivider(),
+            _weeklySummary(pedo),
+          ]),
+        ),
+      ]),
     );
   }
 
-  Widget _achievementsMini(PedometerProvider pedo) {
-    final unlocked = pedo.achievements.where((a) => a.unlocked).length;
-    final total = pedo.achievements.length;
-    final pct = total > 0 ? unlocked / total : 0.0;
-    final goalsDone =
-        pedo.history.where((h) => h.steps >= pedo.goal).length;
-    return _PressCard(
-      onTap: () => _openJournal(pedo, initialTab: 1),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                    color: _Zal.yellow.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.emoji_events_rounded,
-                    color: _Zal.yellow, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ДОСТИЖЕНИЯ',
-                        style: GoogleFonts.inter(
-                            color: _Zal.yellow,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.4)),
-                    const SizedBox(height: 2),
-                    Text('Открыто $unlocked из $total',
-                        style: GoogleFonts.inter(
-                            color: _Zal.ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 38,
-                height: 38,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 38,
-                      height: 38,
-                      child: CircularProgressIndicator(
-                        value: pct,
-                        strokeWidth: 3,
-                        backgroundColor: _Zal.line,
-                        valueColor:
-                        const AlwaysStoppedAnimation(_Zal.yellow),
-                      ),
-                    ),
-                    Text('${(pct * 100).round()}',
-                        style: GoogleFonts.inter(
-                            color: _Zal.yellow,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 2),
-              const Icon(Icons.chevron_right_rounded,
-                  color: _Zal.muted, size: 20),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _miniAchievement(
-                  Icons.local_fire_department_rounded,
-                  '${pedo.currentStreak}',
-                  'Серия',
-                  pedo.currentStreak >= 3),
-              const SizedBox(width: 8),
-              _miniAchievement(Icons.emoji_events_rounded,
-                  _fmt(pedo.bestDaySteps), 'Рекорд',
-                  pedo.bestDaySteps >= pedo.goal),
-              const SizedBox(width: 8),
-              _miniAchievement(Icons.flag_rounded, '$goalsDone', 'Цели',
-                  goalsDone >= 3),
-              const SizedBox(width: 8),
-              _miniAchievement(
-                  Icons.map_rounded,
-                  pedo.totalDistanceKmAllTime.toStringAsFixed(0),
-                  'Км',
-                  pedo.totalDistanceKmAllTime >= 5),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _miniAchievement(
-      IconData icon, String value, String label, bool unlocked) {
-    return Expanded(
-      child: Container(
-        padding:
-        const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
-        decoration: BoxDecoration(
-          color: unlocked ? _Zal.yellow.withOpacity(0.10) : _Zal.canvas,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: unlocked
-                  ? _Zal.yellow.withOpacity(0.3)
-                  : _Zal.line,
-              width: 0.8),
-        ),
-        child: Column(
-          children: [
-            Icon(icon,
-                color: unlocked ? _Zal.yellow : _Zal.muted, size: 18),
-            const SizedBox(height: 5),
-            Text(value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
-                    color: unlocked ? _Zal.ink : _Zal.muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-            const SizedBox(height: 1),
-            Text(label,
-                style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600)),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _comparisonCard(PedometerProvider pedo) {
     final diff = pedo.weekDiffPercent;
     final positive = diff >= 0;
-    final color = positive ? _Zal.limeDark : _Zal.rose;
+    final color = positive ? _Zal.cobalt : _Zal.coral;
     final thisWeek = pedo.weeklySteps;
     final lastWeek = pedo.lastWeekSteps;
     final maxVal = math.max(thisWeek, lastWeek).clamp(1, 1 << 30).toInt();
-    final thisPct = thisWeek / maxVal;
-    final lastPct = lastWeek / maxVal;
 
-    Widget side(String title, String value, Color c, double barPct) {
-      return Expanded(
-        child: Column(
-          children: [
-            Text(value,
-                style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.8,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-            const SizedBox(height: 6),
-            _ProgressTrack(
-                value: barPct, color: c, trackColor: _Zal.line, height: 5),
-            const SizedBox(height: 4),
-            Text(title,
-                style: GoogleFonts.inter(
-                    color: c, fontSize: 10, fontWeight: FontWeight.w800)),
-          ],
+    Widget bar(String label, int value, Color tint) {
+      final fraction = (value / maxVal).clamp(0.0, 1.0).toDouble();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(label, style: GoogleFonts.inter(
+            color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800,
+            letterSpacing: .8,
+          )),
+          const Spacer(),
+          Text(_number(value), style: GoogleFonts.manrope(
+            color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w900,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          )),
+        ]),
+        const SizedBox(height: 7),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Stack(children: [
+            Container(height: 6, color: Colors.white.withOpacity(.07)),
+            FractionallySizedBox(widthFactor: fraction, child: Container(
+              height: 6,
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            )),
+          ]),
         ),
-      );
+      ]);
     }
 
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                    color: color.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(12)),
-                child: Icon(
-                    positive
-                        ? Icons.trending_up_rounded
-                        : Icons.trending_down_rounded,
-                    color: color,
-                    size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('НЕДЕЛЯ VS ПРОШЛАЯ',
-                        style: GoogleFonts.inter(
-                            color: color,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.3)),
-                    const SizedBox(height: 2),
-                    Text('Сравнение активности',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500)),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                    color: color.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(9)),
-                child: Text('${positive ? '+' : ''}$diff%',
-                    style: GoogleFonts.inter(
-                        color: color,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ])),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              side('Эта', _number(thisWeek), _Zal.peach, thisPct),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                      color: _Zal.canvas,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: _Zal.line)),
-                  child: Text('vs',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800)),
-                ),
-              ),
-              side('Прошлая', _number(lastWeek), _Zal.muted, lastPct),
-            ],
-          ),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('СРАВНЕНИЕ НЕДЕЛЬ', style: GoogleFonts.inter(
+            color: _Zal.cobalt, fontSize: 8, fontWeight: FontWeight.w900,
+            letterSpacing: 1.3,
+          )),
+          const SizedBox(height: 4),
+          Text('Твой темп', style: GoogleFonts.manrope(
+            color: _Zal.ink, fontSize: 18, fontWeight: FontWeight.w900,
+            letterSpacing: -.5,
+          )),
+        ])),
+        Text('${positive ? '+' : ''}$diff%', style: GoogleFonts.manrope(
+          color: color, fontSize: 25, fontWeight: FontWeight.w900,
+          letterSpacing: -1, fontFeatures: const [FontFeature.tabularFigures()],
+        )),
+        const SizedBox(width: 3),
+        Icon(positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+            color: color, size: 19),
+      ]),
+      const SizedBox(height: 17),
+      bar('ЭТА НЕДЕЛЯ', thisWeek, _Zal.cobalt),
+      const SizedBox(height: 12),
+      bar('ПРОШЛАЯ НЕДЕЛЯ', lastWeek, _Zal.muted),
+      const SizedBox(height: 10),
+      Text(
+        positive ? 'Активность растёт относительно прошлой недели.' : 'Сравни темп и постепенно возвращай регулярность.',
+        style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9.5, height: 1.4),
       ),
+    ]);
+  }
+
+  Widget _comparisonBar(String label, String value, double fraction, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const Spacer(),
+          Text(value, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
+        ]),
+        const SizedBox(height: 7),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(children: [
+            Container(height: 9, color: _Zal.line),
+            FractionallySizedBox(
+              widthFactor: fraction.clamp(0.0, 1.0).toDouble(),
+              child: Container(height: 9, decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(colors: [color.withOpacity(.45), color]),
+              )),
+            ),
+          ]),
+        ),
+      ],
     );
   }
+
 
   Widget _forecastCard(PedometerProvider pedo) {
     final now = DateTime.now();
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final daysLeft = daysInMonth - now.day;
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-                color: _Zal.blue.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(12)),
-            child:
-            const Icon(Icons.insights_rounded, color: _Zal.blue, size: 20),
+    final projection = pedo.monthlyProjection;
+    final monthProgress = (now.day / daysInMonth).clamp(0.0, 1.0).toDouble();
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('ПРОГНОЗ МЕСЯЦА', style: GoogleFonts.inter(
+            color: _Zal.cobalt, fontSize: 8, fontWeight: FontWeight.w900,
+            letterSpacing: 1.3,
+          )),
+          const SizedBox(height: 4),
+          Text('Если сохранить темп', style: GoogleFonts.manrope(
+            color: _Zal.ink, fontSize: 17, fontWeight: FontWeight.w900,
+            letterSpacing: -.5,
+          )),
+        ])),
+        SizedBox(width: 48, height: 48, child: Stack(alignment: Alignment.center, children: [
+          SizedBox.expand(child: CircularProgressIndicator(
+            value: monthProgress, strokeWidth: 3,
+            backgroundColor: Colors.white.withOpacity(.08),
+            valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
+          )),
+          Text('${(monthProgress * 100).round()}%', style: GoogleFonts.manrope(
+            color: _Zal.cobalt, fontSize: 11, fontWeight: FontWeight.w900,
+          )),
+        ])),
+      ]),
+      const SizedBox(height: 12),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(projection.toStringAsFixed(0), style: GoogleFonts.manrope(
+          color: _Zal.ink, fontSize: 37, height: .95, fontWeight: FontWeight.w900,
+          letterSpacing: -1.8, fontFeatures: const [FontFeature.tabularFigures()],
+        )),
+        const SizedBox(width: 8),
+        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('КМ К КОНЦУ МЕСЯЦА',
+            style: GoogleFonts.inter(
+              color: _Zal.muted, fontSize: 7.5, fontWeight: FontWeight.w800,
+              letterSpacing: .7,
+            ))),
+      ]),
+      const SizedBox(height: 13),
+      Row(children: List.generate(daysInMonth, (i) => Expanded(
+        child: Container(
+          height: i == now.day - 1 ? 10 : 5,
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(
+            color: i < now.day ? _Zal.cobalt.withOpacity(.75) : Colors.white.withOpacity(.08),
+            borderRadius: BorderRadius.circular(5),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('ПРОГНОЗ НА МЕСЯЦ',
-                    style: GoogleFonts.inter(
-                        color: _Zal.blue,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3)),
-                const SizedBox(height: 3),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(pedo.monthlyProjection.toStringAsFixed(0),
-                        style: GoogleFonts.manrope(
-                            color: _Zal.ink,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.6,
-                            height: 1,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                    const SizedBox(width: 3),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Text('км',
-                          style: GoogleFonts.inter(
-                              color: _Zal.muted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text('при текущем темпе · $daysLeft дн. осталось',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500)),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 60,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 3,
-              runSpacing: 3,
-              children: List.generate(
-                daysInMonth,
-                    (i) => Container(
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < now.day
-                        ? _Zal.blue.withOpacity(0.6)
-                        : _Zal.line,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+        ),
+      ))),
+      const SizedBox(height: 8),
+      Text('$daysLeft ДНЕЙ ДО КОНЦА МЕСЯЦА',
+          style: GoogleFonts.inter(
+            color: _Zal.muted, fontSize: 7.5, fontWeight: FontWeight.w800,
+            letterSpacing: .8,
+          )),
+    ]);
   }
+
 
   Widget _recordCard(PedometerProvider pedo) {
     String dateStr = '';
     try {
-      final best =
-      pedo.history.where((h) => h.steps == pedo.bestDaySteps).toList();
+      final best = pedo.history.where((h) => h.steps == pedo.bestDaySteps).toList();
       if (best.isNotEmpty) {
         final d = best.first.date;
         dateStr = '${d.day}.${d.month.toString().padLeft(2, '0')}';
       }
     } catch (_) {}
-    return _PressCard(
+
+    return InkWell(
       onTap: () => _openJournal(pedo, initialTab: 2),
-      color: _Zal.yellow.withOpacity(0.07),
-      padding: const EdgeInsets.all(15),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-                color: _Zal.yellow, borderRadius: BorderRadius.circular(13)),
-            child: const Icon(Icons.workspace_premium_rounded,
-                color: _Zal.canvas, size: 22),
+      borderRadius: BorderRadius.circular(12),
+      child: Row(children: [
+        Container(
+          width: 42, height: 42,
+          decoration: BoxDecoration(
+            color: _Zal.amber.withOpacity(.09),
+            borderRadius: BorderRadius.circular(14),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('ЛИЧНЫЙ РЕКОРД',
-                    style: GoogleFonts.inter(
-                        color: _Zal.yellow,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3)),
-                const SizedBox(height: 3),
-                Text('${_fmt(pedo.bestDaySteps)} шагов за день',
-                    style: GoogleFonts.inter(
-                        color: _Zal.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ])),
-                if (dateStr.isNotEmpty)
-                  Text('установлен $dateStr',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded,
-              color: _Zal.muted, size: 20),
-        ],
-      ),
+          child: const Icon(Icons.emoji_events_rounded, color: _Zal.amber, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('ЛИЧНЫЙ РЕКОРД', style: GoogleFonts.inter(
+            color: _Zal.amber, fontSize: 7.5, fontWeight: FontWeight.w900,
+            letterSpacing: 1.1,
+          )),
+          const SizedBox(height: 3),
+          Text('${_fmt(pedo.bestDaySteps)} шагов', style: GoogleFonts.manrope(
+            color: _Zal.ink, fontSize: 18, fontWeight: FontWeight.w900,
+            letterSpacing: -.5, fontFeatures: const [FontFeature.tabularFigures()],
+          )),
+          if (dateStr.isNotEmpty) Text('Установлен $dateStr', style: GoogleFonts.inter(
+            color: _Zal.muted, fontSize: 8.5, fontWeight: FontWeight.w500,
+          )),
+        ])),
+        const Icon(Icons.arrow_forward_rounded, color: _Zal.muted, size: 18),
+      ]),
     );
   }
+
 
   Widget _weeklySummary(PedometerProvider pedo) {
     final last7 = pedo.history.length >= 7
         ? pedo.history.sublist(pedo.history.length - 7)
         : pedo.history;
-    final maxSteps =
-    last7.map((d) => d.steps).fold<int>(0, (m, v) => math.max(m, v));
+    final maxSteps = last7.map((d) => d.steps).fold<int>(0, (m, v) => math.max(m, v));
     const days = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                    color: _Zal.roseSoft,
-                    borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.date_range_rounded,
-                    color: _Zal.rose, size: 20),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ИТОГИ ЗА 7 ДНЕЙ',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2)),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text('${_number(pedo.weeklySteps)} шагов',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                  color: _Zal.ink,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ])),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text('·',
-                            style: TextStyle(
-                                color: _Zal.muted,
-                                fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 6),
-                        Text(
-                            '${pedo.weeklyDistance.toStringAsFixed(1)} км',
-                            style: GoogleFonts.inter(
-                                color: _Zal.rose,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ])),
-                      ],
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('НЕДЕЛЬНЫЙ РИТМ', style: GoogleFonts.inter(
+            color: _Zal.cobalt, fontSize: 8, fontWeight: FontWeight.w900,
+            letterSpacing: 1.2,
+          )),
+          const SizedBox(height: 4),
+          Text('Движение по дням', style: GoogleFonts.manrope(
+            color: _Zal.ink, fontSize: 17, fontWeight: FontWeight.w900,
+            letterSpacing: -.5,
+          )),
+        ])),
+        Text('${pedo.weeklyDistance.toStringAsFixed(1)} км', style: GoogleFonts.manrope(
+          color: _Zal.cobalt, fontSize: 16, fontWeight: FontWeight.w900,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        )),
+      ]),
+      const SizedBox(height: 4),
+      Text('ПРОЙДЕНО ЗА 7 ДНЕЙ', style: GoogleFonts.inter(
+        color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800,
+        letterSpacing: .8,
+      )),
+      if (last7.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        SizedBox(height: 78, child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List.generate(last7.length, (i) {
+            final d = last7[i];
+            final frac = maxSteps > 0 ? d.steps / maxSteps : 0.0;
+            final reached = d.steps >= pedo.goal;
+            return Expanded(child: Padding(
+              padding: EdgeInsets.only(right: i < last7.length - 1 ? 7 : 0),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Expanded(child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: AnimatedContainer(
+                    duration: _dur(420 + i * 35),
+                    width: double.infinity,
+                    height: 62 * frac + 3,
+                    decoration: BoxDecoration(
+                      color: reached ? _Zal.cobalt : _Zal.cobalt.withOpacity(.22 + .48 * frac),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (last7.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 44,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: List.generate(last7.length, (i) {
-                  final d = last7[i];
-                  final frac = maxSteps > 0 ? d.steps / maxSteps : 0.0;
-                  final reached = d.steps >= pedo.goal;
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                          right: i < last7.length - 1 ? 4 : 0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            height: 28 * frac + 3,
-                            decoration: BoxDecoration(
-                              color: reached
-                                  ? _Zal.rose
-                                  : _Zal.rose.withOpacity(0.3),
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(days[d.date.weekday - 1],
-                              style: GoogleFonts.inter(
-                                  color: _Zal.muted,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+                  ),
+                )),
+                const SizedBox(height: 6),
+                Text(days[d.date.weekday - 1], style: GoogleFonts.inter(
+                  color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800,
+                )),
+              ]),
+            ));
+          }),
+        )),
+      ],
+    ]);
   }
 
   Widget _activityScore(PedometerProvider pedo) {
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 46,
-                height: 46,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 46,
-                      height: 46,
-                      child: CircularProgressIndicator(
-                        value:
-                        (pedo.activityScore / 100).clamp(0.0, 1.0).toDouble(),
-                        strokeWidth: 4,
-                        backgroundColor: _Zal.line,
-                        valueColor: AlwaysStoppedAnimation(_timeAccent),
-                      ),
-                    ),
-                    Text('${pedo.activityScore}',
-                        style: GoogleFonts.inter(
-                            color: _timeAccent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ИНДЕКС АКТИВНОСТИ',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.3)),
-                    const SizedBox(height: 2),
-                    Text('из 100 · сегодня',
-                        style: GoogleFonts.inter(
-                            color: _Zal.ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          SizedBox(
+            width: 66, height: 66,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(child: CircularProgressIndicator(
+                value: (pedo.activityScore / 100).clamp(0.0, 1.0).toDouble(),
+                strokeWidth: 4, backgroundColor: _Zal.line,
+                valueColor: AlwaysStoppedAnimation(_timeAccent),
+              )),
+              Text('${pedo.activityScore}', style: GoogleFonts.manrope(
+                color: _timeAccent, fontSize: 20, fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              )),
+            ]),
           ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _miniStat('🔥', '${pedo.calories.round()}', 'ККАЛ', _Zal.peach),
-              _miniStat('⏱', '${pedo.activeMinutes}', 'МИН', _Zal.rose),
-              _miniStat('🚀', pedo.averageSpeed.toStringAsFixed(1), 'КМ/Ч',
-                  _Zal.blue),
-              _miniStat(
-                  '🏆', _fmt(pedo.bestDaySteps), 'РЕКОРД', _Zal.yellow),
-            ],
-          ),
-        ],
-      ),
+          const SizedBox(width: 16),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('ИНДЕКС АКТИВНОСТИ', style: GoogleFonts.inter(
+              color: _timeAccent, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.4,
+            )),
+            const SizedBox(height: 3),
+            Text('Твой сегодняшний импульс', style: GoogleFonts.manrope(
+              color: _Zal.ink, fontSize: 15, fontWeight: FontWeight.w800,
+            )),
+            Text('из 100 возможных баллов', style: GoogleFonts.inter(
+              color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w500,
+            )),
+          ])),
+        ]),
+        const SizedBox(height: 18),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          _miniStat('🔥', '${pedo.calories.round()}', 'ККАЛ', _Zal.peach),
+          _miniStat('⏱', '${pedo.activeMinutes}', 'МИН', _Zal.rose),
+          _miniStat('↗', pedo.averageSpeed.toStringAsFixed(1), 'КМ/Ч', _Zal.blue),
+          _miniStat('✦', _fmt(pedo.bestDaySteps), 'РЕКОРД', _Zal.yellow),
+        ]),
+      ],
     );
   }
 
@@ -1997,12 +1759,34 @@ class _PedometerScreenState extends State<PedometerScreen>
   // ═════════════════════════════════════════════════════════
   //  03 · ПУТЬ — ТРАНССИБ
   // ═════════════════════════════════════════════════════════
+  static const List<String> _journeyBackgrounds = [
+    'assets/images/put.jpg',
+    'assets/images/put2.jpg',
+  ];
+
+  Future<void> _toggleJourneyBackground() async {
+    final next = (_journeyBackgroundIndex + 1) % _journeyBackgrounds.length;
+    if (mounted) setState(() => _journeyBackgroundIndex = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('pedometer_journey_bg_index', next);
+  }
+
   Widget _journeySection(PedometerProvider pedo) {
-    return Padding(padding: const EdgeInsets.fromLTRB(20, 42, 20, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _editorialHeading('03', 'МАРШРУТ', 'Большая дистанция начинается с одного шага', _Zal.limeDark),
-      const SizedBox(height: 18),
-      _transsibCard(pedo),
-    ]));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 42, 20, 18),
+          child: _editorialHeading(
+            '02',
+            'МАРШРУТ',
+            'Большая дистанция начинается с одного шага',
+            _Zal.limeDark,
+          ),
+        ),
+        _transsibCard(pedo),
+      ],
+    );
   }
 
   Widget _transsibCard(PedometerProvider pedo) {
@@ -2010,36 +1794,470 @@ class _PedometerScreenState extends State<PedometerScreen>
     final walked = pedo.totalDistanceKmAllTime;
     final progress = (walked / totalRoute).clamp(0.0, 1.0).toDouble();
     final remaining = (totalRoute - walked).clamp(0.0, totalRoute).toDouble();
-    return GestureDetector(onTap: () => _openJourney(pedo), child: Container(clipBehavior: Clip.antiAlias, decoration: BoxDecoration(color: _Zal.forest, borderRadius: BorderRadius.circular(5), border: Border.all(color: _Zal.line)), child: Stack(children: [
-      Positioned(right: -28, top: -20, child: IgnorePointer(child: CustomPaint(size: const Size(210, 210), painter: _TopographicPainter(color: _Zal.lime.withOpacity(.13))))),
-      Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Text('ROUTE / 001', style: GoogleFonts.inter(color: _Zal.lime, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.8)), const Spacer(), const Icon(Icons.north_east_rounded, color: _Zal.lime, size: 17)]),
-        const SizedBox(height: 12),
-        Text('ТРАНССИБИРСКАЯ\nМАГИСТРАЛЬ', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 22, height: 1.05, fontWeight: FontWeight.w800, letterSpacing: -.8)),
-        const SizedBox(height: 6),
-        Text('МОСКВА  —  ВЛАДИВОСТОК', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
-        const SizedBox(height: 22),
-        SizedBox(height: 54, child: CustomPaint(painter: _RouteLinePainter(progress: progress, active: _Zal.lime, inactive: Colors.white.withOpacity(.2)), child: Align(alignment: Alignment(progress * 2 - 1, -0.75), child: const Icon(Icons.navigation_rounded, color: _Zal.lime, size: 17)))),
-        Row(children: [Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(walked.toStringAsFixed(1), style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: const [FontFeature.tabularFigures()])), Text('КМ ПРОЙДЕНО', style: GoogleFonts.inter(color: _Zal.lime, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .9))]), const Spacer(), Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${(progress * 100).toStringAsFixed(2)}%', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 20, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()])), Text('${remaining.toStringAsFixed(0)} КМ ОСТАЛОСЬ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .7))])]),
-      ])),
-    ])));
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openJourney(pedo),
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(color: Color(0xFF101713)),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                _journeyBackgrounds[_journeyBackgroundIndex],
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (_, __, ___) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF24352D), Color(0xFF090F0C)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(.48),
+                        Colors.black.withOpacity(.28),
+                        const Color(0xE6090F0C),
+                      ],
+                      stops: const [0, .42, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _TopographicPainter(color: Color(0x1FD4FF83)),
+                ),
+              ),
+            ),
+            Positioned(
+              right: -42,
+              top: 72,
+              child: IgnorePointer(
+                child: Text(
+                  'Транссиб',
+                  style: GoogleFonts.manrope(
+                    color: Colors.white.withOpacity(.025),
+                    fontSize: 74,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -5,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: _Zal.lime,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: Color(0x99D4FF83), blurRadius: 9),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Text(
+                        'ТРАНССИБИРСКАЯ МАГИСТРАЛЬ',
+                        style: GoogleFonts.inter(
+                          color: _Zal.lime,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.55,
+                        ),
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _toggleJourneyBackground,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(.30),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(.24),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.wallpaper_rounded,
+                                color: Colors.white,
+                                size: 13,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                '${_journeyBackgroundIndex + 1}/2',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: .5,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.swap_horiz_rounded,
+                                color: Colors.white,
+                                size: 13,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Icon(Icons.north_east_rounded,
+                          color: Colors.white.withOpacity(.9), size: 19),
+                    ],
+                  ),
+                  const SizedBox(height: 11),
+                  Text(
+                    'МОСКВА',
+                    style: GoogleFonts.inter(
+                      color: Colors.white.withOpacity(.48),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 3.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'ВЛАДИВОСТОК',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      color: _Zal.ink,
+                      fontSize: 30,
+                      height: 1.02,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '9 300 КМ  ·  ОТ МОСКВЫ ДО ТИХОГО ОКЕАНА',
+                    style: GoogleFonts.inter(
+                      color: _Zal.lime.withOpacity(.82),
+                      fontSize: 7,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .8,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'ТВОЙ ПУТЬ',
+                        style: GoogleFonts.inter(
+                          color: Colors.white.withOpacity(.55),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.8,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${(progress * 100).toStringAsFixed(2)}%',
+                        style: GoogleFonts.manrope(
+                          color: _Zal.lime,
+                          fontSize: 19,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -.8,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  SizedBox(
+                    height: 43,
+                    width: double.infinity,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _RouteLinePainter(
+                              progress: progress,
+                              active: _Zal.lime,
+                              inactive: Colors.white.withOpacity(.2),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment(progress * 2 - 1, .05),
+                          child: Transform.rotate(
+                            angle: .72,
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: _Zal.lime,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _Zal.lime.withOpacity(.35),
+                                    blurRadius: 16,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(Icons.navigation_rounded,
+                                  color: _Zal.forest, size: 11),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _routeStation('МОСКВА', 'СТАРТ', true),
+                      _routeStation('ЕКАТЕРИНБУРГ', 'УРАЛ', progress >= .25),
+                      _routeStation('НОВОСИБИРСК', 'СИБИРЬ', progress >= .5),
+                      _routeStation('ИРКУТСК', 'БАЙКАЛ', progress >= .75),
+                      _routeStation('ВЛАДИВОСТОК', 'ФИНИШ', progress >= 1),
+                    ],
+                  ),
+                  const SizedBox(height: 11),
+                  Container(height: 1, color: Colors.white.withOpacity(.13)),
+                  const SizedBox(height: 9),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              walked.toStringAsFixed(1),
+                              style: GoogleFonts.manrope(
+                                color: _Zal.ink,
+                                fontSize: 28,
+                                height: .98,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -1.8,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              'КИЛОМЕТРОВ ПРОЙДЕНО',
+                              style: GoogleFonts.inter(
+                                color: _Zal.lime,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            remaining >= 1000
+                                ? '${(remaining / 1000).toStringAsFixed(2)} тыс. км'
+                                : '${remaining.toStringAsFixed(0)} км',
+                            style: GoogleFonts.manrope(
+                              color: _Zal.ink.withOpacity(.88),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'ДО ТИХОГО ОКЕАНА',
+                            style: GoogleFonts.inter(
+                              color: Colors.white.withOpacity(.43),
+                              fontSize: 7,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.05,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _routeStation(String city, String region, bool reached) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: reached ? _Zal.lime : Colors.white.withOpacity(.28),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            city,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            style: GoogleFonts.inter(
+              color: reached ? _Zal.ink : Colors.white.withOpacity(.42),
+              fontSize: 6.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .15,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            region,
+            style: GoogleFonts.inter(
+              color: Colors.white.withOpacity(.32),
+              fontSize: 6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .55,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  04 · ДЕТАЛИ
+  //  03 · АНАЛИТИКА
   // ═════════════════════════════════════════════════════════
+
   Widget _detailsSection(PedometerProvider pedo) {
     final hasZones = (pedo.zone1Minutes + pedo.zone2Minutes + pedo.zone3Minutes) > 0;
     final hasHours = pedo.hourlySteps.isNotEmpty;
-    return Padding(padding: const EdgeInsets.fromLTRB(20, 42, 20, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _editorialHeading('04', 'АНАЛИТИКА', 'Ритм, регулярность и распределение нагрузки', _Zal.sage),
-      const SizedBox(height: 20),
-      if (hasZones) ...[_cadenceZones(pedo), const SizedBox(height: 16)],
-      _heatmap(pedo),
-      if (hasHours) ...[const SizedBox(height: 18), _hourly(pedo)],
-      const SizedBox(height: 16),
-      _chartCard(pedo),
-    ]));
+    final avg = pedo.history.isEmpty ? 0 :
+    pedo.history.fold<int>(0, (sum, day) => sum + day.steps) / pedo.history.length;
+    final activeDays = pedo.history.where((d) => d.steps >= pedo.goal).length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _unifiedSectionHeading('03', 'Аналитика', 'Твой рисунок активности за день и за месяц', accent: _Zal.cyan),
+        const SizedBox(height: 18),
+        _unifiedSurface(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _analyticsKpi('СРЕДНЕЕ / ДЕНЬ', _fmt(avg.round()), 'шагов', _Zal.cyan)),
+              const SizedBox(width: 12),
+              Expanded(child: _analyticsKpi('ДНЕЙ С ЦЕЛЬЮ', '$activeDays', 'за период', _Zal.cyan)),
+            ]),
+            _unifiedDivider(),
+            Row(children: [
+              Text('01', style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 9),
+              Text('КАРТА ПРИВЫЧКИ', style: GoogleFonts.inter(
+                color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              )),
+              const Spacer(),
+              Text('28 ДНЕЙ', style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 7.5, fontWeight: FontWeight.w800,
+                letterSpacing: .8,
+              )),
+            ]),
+            const SizedBox(height: 12),
+            _heatmap(pedo),
+            if (hasHours) ...[
+              _unifiedDivider(),
+              Row(children: [
+                Text('02', style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                const SizedBox(width: 9),
+                Text('АКТИВНОСТЬ ПО ЧАСАМ', style: GoogleFonts.inter(
+                  color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w900,
+                  letterSpacing: 1.1,
+                )),
+              ]),
+              const SizedBox(height: 12),
+              _hourly(pedo),
+            ],
+            if (hasZones) ...[
+              _unifiedDivider(),
+              Row(children: [
+                Text('03', style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                const SizedBox(width: 9),
+                Text('ИНТЕНСИВНОСТЬ', style: GoogleFonts.inter(
+                  color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w900,
+                  letterSpacing: 1.1,
+                )),
+              ]),
+              const SizedBox(height: 12),
+              _cadenceZones(pedo),
+            ],
+            _unifiedDivider(),
+            Row(children: [
+              Text('04', style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 9),
+              Text('ДИНАМИКА ШАГОВ', style: GoogleFonts.inter(
+                color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w900,
+                letterSpacing: 1.1,
+              )),
+              const Spacer(),
+              Text('ЦЕЛЬ / ДЕНЬ', style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800,
+                letterSpacing: .7,
+              )),
+            ]),
+            const SizedBox(height: 12),
+            _chartCard(pedo),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _analyticsKpi(String label, String value, String unit, Color accent) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(height: 2, width: 30, color: accent),
+      const SizedBox(height: 9),
+      Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+      const SizedBox(height: 3),
+      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+        Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -1.1, fontFeatures: const [FontFeature.tabularFigures()]))),
+        const SizedBox(width: 5),
+        Text(unit, style: GoogleFonts.inter(color: accent, fontSize: 8, fontWeight: FontWeight.w800)),
+      ]),
+    ]);
   }
 
   Widget _cadenceZones(PedometerProvider pedo) {
@@ -2047,37 +2265,24 @@ class _PedometerScreenState extends State<PedometerScreen>
     final z2 = pedo.zone2Minutes;
     final z3 = pedo.zone3Minutes;
     final total = z1 + z2 + z3;
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text('ЗОНЫ ИНТЕНСИВНОСТИ',
-                  style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.3)),
-              const Spacer(),
-              Text('${total.round()} мин',
-                  style: GoogleFonts.inter(
-                      color: _Zal.ink,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _zoneRow('🐢 Прогулочная', '< 100 шаг/мин', z1, _Zal.blue),
-          const SizedBox(height: 11),
-          _zoneRow('🚶 Активная', '100–120 шаг/мин', z2, _Zal.yellow),
-          const SizedBox(height: 11),
-          _zoneRow('🏃 Быстрая', '> 120 шаг/мин', z3, _Zal.rose),
-        ],
-      ),
-    );
+    final safe = total <= 0 ? 1.0 : total;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(3), child: Row(children: [
+          if (z1 > 0) Expanded(flex: math.max(1, (z1 * 100).round()), child: Container(height: 9, color: _Zal.cyan)),
+          if (z2 > 0) Expanded(flex: math.max(1, (z2 * 100).round()), child: Container(height: 9, color: _Zal.cobalt)),
+          if (z3 > 0) Expanded(flex: math.max(1, (z3 * 100).round()), child: Container(height: 9, color: _Zal.amber)),
+        ]))),
+        const SizedBox(width: 12),
+        Text('${total.round()}′', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 19, fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
+      ]),
+      const SizedBox(height: 14),
+      _zoneRow('Спокойный шаг', '< 100 шаг/мин', z1, _Zal.cyan),
+      const SizedBox(height: 11),
+      _zoneRow('Активный шаг', '100–120 шаг/мин', z2, _Zal.cobalt),
+      const SizedBox(height: 11),
+      _zoneRow('Быстрый темп', '> 120 шаг/мин', z3, _Zal.amber),
+    ]);
   }
 
   Widget _zoneRow(
@@ -2130,139 +2335,36 @@ class _PedometerScreenState extends State<PedometerScreen>
     } else {
       data = List.generate(28, (i) {
         final d = DateTime.now().subtract(Duration(days: 27 - i));
-        final existing = pedo.history.firstWhere(
-              (h) =>
-          h.date.year == d.year &&
-              h.date.month == d.month &&
-              h.date.day == d.day,
-          orElse: () => StepDay(date: d, steps: 0),
-        );
-        return existing;
+        return pedo.history.firstWhere((h) => h.date.year == d.year && h.date.month == d.month && h.date.day == d.day,
+            orElse: () => StepDay(date: d, steps: 0));
       });
     }
-    final daysWithGoal = data.where((d) => d.steps >= pedo.goal).length;
-    final now = DateTime.now();
-    const months = [
-      '', 'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
-      'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'
-    ];
-    const daysOfWeek = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
-    return _PressCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text('📅', style: TextStyle(fontSize: 15)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('КАЛЕНДАРЬ АКТИВНОСТИ',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                    color: _Zal.limeDark.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(7)),
-                child: Text('$daysWithGoal из 28 с целью',
-                    style: GoogleFonts.inter(
-                        color: _Zal.limeDark,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ])),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('${months[now.month]} ${now.year}',
-              style: GoogleFonts.inter(
-                  color: _Zal.ink,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: daysOfWeek
-                .map((day) => Text(day,
-                style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700)))
-                .toList(),
-          ),
-          const SizedBox(height: 8),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate:
-            const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              crossAxisSpacing: 7,
-              mainAxisSpacing: 7,
-              childAspectRatio: 1,
-            ),
-            itemCount: data.length,
-            itemBuilder: (context, index) {
-              final day = data[index];
-              final ratio = pedo.goal > 0 ? day.steps / pedo.goal : 0.0;
-              Color cellColor;
-              Color borderColor = Colors.transparent;
-              if (ratio >= 1.5) {
-                cellColor = _Zal.peach.withOpacity(0.8);
-              } else if (ratio >= 1.0) {
-                cellColor = _Zal.limeDark.withOpacity(0.85);
-              } else if (ratio >= 0.5) {
-                cellColor = _Zal.limeDark.withOpacity(0.45);
-              } else if (ratio > 0) {
-                cellColor = _Zal.limeDark.withOpacity(0.2);
-              } else {
-                cellColor = _Zal.forest2;
-              }
-              if (index == 27) borderColor = _Zal.ink;
-              return Tooltip(
-                message:
-                '${day.date.day}.${day.date.month} — ${day.steps} шагов',
-                triggerMode: TooltipTriggerMode.tap,
-                decoration: BoxDecoration(
-                    color: _Zal.forest2,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _Zal.line)),
-                textStyle: GoogleFonts.inter(
-                    color: _Zal.ink,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: cellColor,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: borderColor, width: 1.5),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              _legendBox(_Zal.forest2, '0'),
-              _legendBox(_Zal.limeDark.withOpacity(0.2), 'Мало'),
-              _legendBox(_Zal.limeDark.withOpacity(0.45), '50%'),
-              _legendBox(_Zal.limeDark.withOpacity(0.85), '100%'),
-              _legendBox(_Zal.peach.withOpacity(0.8), '150%+'),
-            ],
-          ),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].map((d) => SizedBox(width: 25, child: Text(d, textAlign: TextAlign.center, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800)))).toList()),
+      const SizedBox(height: 9),
+      GridView.builder(
+        shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, crossAxisSpacing: 7, mainAxisSpacing: 7, childAspectRatio: 1),
+        itemCount: data.length,
+        itemBuilder: (context, index) {
+          final day = data[index];
+          final ratio = pedo.goal > 0 ? day.steps / pedo.goal : 0.0;
+          final color = ratio >= 1.5 ? _Zal.cyan : ratio >= 1 ? _Zal.cyan : ratio >= .5 ? _Zal.cyan.withOpacity(.48) : ratio > 0 ? _Zal.cyan.withOpacity(.20) : _Zal.paper;
+          final isToday = index == data.length - 1;
+          return Tooltip(message: '${day.date.day}.${day.date.month} — ${day.steps} шагов', triggerMode: TooltipTriggerMode.tap,
+            child: Container(decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5), border: isToday ? Border.all(color: _Zal.ink, width: 1.4) : null)),
+          );
+        },
       ),
-    );
+      const SizedBox(height: 11),
+      Row(children: [
+        Text('МЕНЬШЕ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .7)),
+        const SizedBox(width: 7),
+        ...[_Zal.paper, _Zal.cyan.withOpacity(.20), _Zal.cyan.withOpacity(.48), _Zal.cyan, _Zal.cyan].map((c) => Container(width: 14, height: 7, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)))),
+        const Spacer(),
+        Text('БОЛЬШЕ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .7)),
+      ]),
+    ]);
   }
 
   Widget _legendBox(Color color, String label) {
@@ -2287,636 +2389,202 @@ class _PedometerScreenState extends State<PedometerScreen>
   }
 
   Widget _hourly(PedometerProvider pedo) {
-    final sortedHours = pedo.hourlySteps.keys.toList()..sort();
-    final maxSteps = sortedHours.isEmpty
-        ? 0
-        : sortedHours
-        .map((h) => pedo.hourlySteps[h] ?? 0)
-        .reduce(math.max);
-    int peakHour = -1;
-    for (final h in sortedHours) {
-      if ((pedo.hourlySteps[h] ?? 0) == maxSteps && maxSteps > 0) {
-        peakHour = h;
-        break;
-      }
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Text('⏱', style: TextStyle(fontSize: 14)),
-            const SizedBox(width: 6),
-            Text('ПО ЧАСАМ',
-                style: GoogleFonts.inter(
-                    color: _Zal.muted,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.3)),
-            if (peakHour >= 0) ...[
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                    color: _timeAccent.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(7)),
-                child: Text('пик · $peakHour:00',
-                    style: GoogleFonts.inter(
-                        color: _timeAccent,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800)),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 104,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: sortedHours.length,
-            itemBuilder: (context, index) {
-              final hour = sortedHours[index];
-              final steps = pedo.hourlySteps[hour] ?? 0;
-              final heightFactor = maxSteps > 0 ? steps / maxSteps : 0.0;
-              final isPeak = hour == peakHour;
-              return Container(
-                width: 60,
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                      color: isPeak ? _timeAccent : _Zal.line,
-                      width: isPeak ? 1.4 : 1),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 40 * heightFactor + 4,
-                      decoration: BoxDecoration(
-                          color: _timeAccent,
-                          borderRadius: BorderRadius.circular(5)),
-                    ),
-                    const SizedBox(height: 7),
-                    Text('$hour:00',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text('$steps',
-                        style: GoogleFonts.manrope(
-                            color: _Zal.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.2,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+    final hours = pedo.hourlySteps.keys.toList()..sort();
+    final maxSteps = hours.isEmpty ? 0 : hours.map((h) => pedo.hourlySteps[h] ?? 0).reduce(math.max);
+    final peak = hours.isEmpty ? -1 : hours.firstWhere((h) => (pedo.hourlySteps[h] ?? 0) == maxSteps, orElse: () => -1);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (peak >= 0) Text('ПИК АКТИВНОСТИ  ·  $peak:00', style: GoogleFonts.inter(color: _Zal.cyan, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      const SizedBox(height: 9),
+      SizedBox(height: 112, child: ListView.builder(scrollDirection: Axis.horizontal, physics: const BouncingScrollPhysics(), itemCount: hours.length, itemBuilder: (context, index) {
+        final h = hours[index]; final steps = pedo.hourlySteps[h] ?? 0; final frac = maxSteps > 0 ? steps / maxSteps : 0.0; final isPeak = h == peak;
+        return SizedBox(width: 42, child: Padding(padding: const EdgeInsets.only(right: 7), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Text(steps > 0 ? _fmt(steps) : '·', style: GoogleFonts.manrope(color: isPeak ? _Zal.cyan : _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Expanded(child: Align(alignment: Alignment.bottomCenter, child: Container(width: 17, height: 72 * frac + 2, decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: isPeak ? [_Zal.cyan.withOpacity(.35), _Zal.cyan] : [_Zal.cyan.withOpacity(.18), _Zal.cyan.withOpacity(.8)]), borderRadius: const BorderRadius.vertical(top: Radius.circular(4)))))),
+          const SizedBox(height: 6),
+          Text('$h', style: GoogleFonts.inter(color: isPeak ? _Zal.ink : _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+        ])));
+      })),
+    ]);
   }
 
   Widget _chartCard(PedometerProvider pedo) {
-    final data = _isMonthlyChart
-        ? pedo.history
-        : (pedo.history.length >= 7
-        ? pedo.history.sublist(pedo.history.length - 7)
-        : pedo.history);
-    final safeData = data.isEmpty
-        ? List.generate(
-      7,
-          (i) => StepDay(
-        date: DateTime.now().subtract(Duration(days: 6 - i)),
-        steps: 0,
-      ),
-    )
-        : data;
-    final maxData = safeData.fold<double>(
-        0, (m, d) => d.steps > m ? d.steps.toDouble() : m);
+    final data = _isMonthlyChart ? pedo.history : (pedo.history.length >= 7 ? pedo.history.sublist(pedo.history.length - 7) : pedo.history);
+    final safeData = data.isEmpty ? List.generate(7, (i) => StepDay(date: DateTime.now().subtract(Duration(days: 6-i)), steps: 0)) : data;
+    final maxData = safeData.fold<double>(0, (m, d) => d.steps > m ? d.steps.toDouble() : m);
     final maxY = math.max(maxData, pedo.goal.toDouble()) * 1.2;
-    final avg = safeData.isEmpty
-        ? 0.0
-        : safeData.fold<int>(0, (s, d) => s + d.steps) / safeData.length;
-    final spots = List.generate(
-        safeData.length,
-            (i) => FlSpot(i.toDouble(), safeData[i].steps.toDouble()));
-    final bestIdx =
-    safeData.indexWhere((d) => d.steps == maxData.round());
-    return _PressCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                    color: _timeAccent.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(9)),
-                alignment: Alignment.center,
-                child: const Text('📈', style: TextStyle(fontSize: 14)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ПУЛЬС НЕДЕЛИ',
-                        style: GoogleFonts.inter(
-                            color: _timeAccent,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.3)),
-                    if (avg > 0)
-                      Text('среднее ${_fmt(avg.round())}',
-                          style: GoogleFonts.inter(
-                              color: _Zal.muted,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ])),
-                  ],
-                ),
-              ),
-              Material(
-                color: _Zal.canvas,
-                borderRadius: BorderRadius.circular(9),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _isMonthlyChart = !_isMonthlyChart);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(color: _Zal.line)),
-                    child: Text(_isMonthlyChart ? '7 дней' : '30 дней',
-                        style: GoogleFonts.inter(
-                            color: _Zal.ink,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 170,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: (safeData.length - 1).toDouble(),
-                minY: 0,
-                maxY: maxY,
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => _Zal.forest2,
-                    tooltipRoundedRadius: 8,
-                    getTooltipItems: (touchedSpots) =>
-                        touchedSpots.map((s) {
-                          final d = safeData[s.x.toInt()];
-                          return LineTooltipItem(
-                            '${d.steps} шагов\n${d.date.day}.${d.date.month}',
-                            GoogleFonts.inter(
-                                color: _Zal.ink,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700),
-                          );
-                        }).toList(),
-                  ),
-                ),
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    HorizontalLine(
-                      y: pedo.goal.toDouble(),
-                      color: _Zal.limeDark.withOpacity(0.45),
-                      strokeWidth: 1.4,
-                      dashArray: [6, 6],
-                      label: HorizontalLineLabel(
-                        show: true,
-                        alignment: Alignment.topRight,
-                        style: GoogleFonts.inter(
-                            color: _Zal.limeDark,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800),
-                        labelResolver: (_) => 'ЦЕЛЬ',
-                      ),
-                    ),
-                    if (avg > 0)
-                      HorizontalLine(
-                        y: avg,
-                        color: _Zal.muted.withOpacity(0.35),
-                        strokeWidth: 1,
-                        dashArray: [3, 5],
-                      ),
-                  ],
-                ),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 26,
-                      interval: _isMonthlyChart ? 5 : 1,
-                      getTitlesWidget: (value, _) {
-                        final i = value.toInt();
-                        if (i < 0 || i >= safeData.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final d = safeData[i].date;
-                        final text = _isMonthlyChart
-                            ? '${d.day}'
-                            : ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС']
-                        [d.weekday - 1];
-                        final isLast = i == safeData.length - 1;
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(text,
-                              style: GoogleFonts.inter(
-                                  color: isLast
-                                      ? _timeAccent
-                                      : _Zal.muted,
-                                  fontSize: 10,
-                                  fontWeight: isLast
-                                      ? FontWeight.w800
-                                      : FontWeight.w500)),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: maxY / 4,
-                  getDrawingHorizontalLine: (_) =>
-                  const FlLine(color: _Zal.line, strokeWidth: 0.6),
-                ),
-                borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    curveSmoothness: 0.4,
-                    barWidth: 3,
-                    isStrokeCapRound: true,
-                    dotData: FlDotData(
-                      show: true,
-                      getDotPainter:
-                          (spot, percent, barData, index) {
-                        final isLast = index == safeData.length - 1;
-                        final isBest = index == bestIdx && maxData > 0;
-                        return FlDotCirclePainter(
-                          radius:
-                          isLast ? 4.5 : (isBest ? 4.5 : 3.5),
-                          color: isLast
-                              ? _timeAccent
-                              : (isBest ? _Zal.limeDark : _Zal.paper),
-                          strokeWidth: 2,
-                          strokeColor: isBest && !isLast
-                              ? _Zal.limeDark
-                              : _timeAccent,
-                        );
-                      },
-                    ),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          _timeAccent.withOpacity(0.22),
-                          _timeAccent.withOpacity(0.0),
-                        ],
-                      ),
-                    ),
-                    gradient: LinearGradient(
-                      colors: [
-                        _timeAccent.withOpacity(0.55),
-                        _timeAccent
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    final spots = List.generate(safeData.length, (i) => FlSpot(i.toDouble(), safeData[i].steps.toDouble()));
+    final bestIdx = safeData.indexWhere((d) => d.steps == maxData.round());
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text(_isMonthlyChart ? '30 ДНЕЙ' : '7 ДНЕЙ', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+        const Spacer(),
+        GestureDetector(onTap: () { HapticFeedback.selectionClick(); setState(() => _isMonthlyChart = !_isMonthlyChart); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6), decoration: BoxDecoration(border: Border.all(color: _Zal.line), borderRadius: BorderRadius.circular(20)), child: Text(_isMonthlyChart ? '7 ДН' : '30 ДН', style: GoogleFonts.inter(color: _Zal.ink, fontSize: 8, fontWeight: FontWeight.w900)))),
+      ]),
+      const SizedBox(height: 15),
+      SizedBox(height: 174, child: LineChart(LineChartData(
+        minX: 0, maxX: (safeData.length - 1).toDouble(), minY: 0, maxY: maxY <= 0 ? 1 : maxY,
+        lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => _Zal.forest2, tooltipRoundedRadius: 8, getTooltipItems: (spots) => spots.map((s) { final d = safeData[s.x.toInt()]; return LineTooltipItem('${_fmt(d.steps)} шагов\n${d.date.day}.${d.date.month}', GoogleFonts.inter(color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w700)); }).toList())),
+        extraLinesData: ExtraLinesData(horizontalLines: [HorizontalLine(y: pedo.goal.toDouble(), color: _Zal.cyan.withOpacity(.55), strokeWidth: 1.2, dashArray: [5,5])]),
+        titlesData: FlTitlesData(leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)), rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)), topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)), bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 23, interval: _isMonthlyChart ? 5 : 1, getTitlesWidget: (v, _) { final i=v.toInt(); if(i<0 || i>=safeData.length) return const SizedBox.shrink(); final d=safeData[i].date; return Padding(padding: const EdgeInsets.only(top:8), child: Text(_isMonthlyChart ? '${d.day}' : ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][d.weekday-1], style: GoogleFonts.inter(color: i==safeData.length-1 ? _Zal.cyan : _Zal.muted, fontSize: 9, fontWeight: FontWeight.w700))); }))),
+        gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: (maxY <= 0 ? 1 : maxY) / 4, getDrawingHorizontalLine: (_) => FlLine(color: _Zal.line.withOpacity(.65), strokeWidth: .6)),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [LineChartBarData(spots: spots, isCurved: true, curveSmoothness: .4, barWidth: 3, isStrokeCapRound: true, dotData: FlDotData(show: true, getDotPainter: (spot, percent, barData, index) { final last=index==safeData.length-1; final best=index==bestIdx && maxData>0; return FlDotCirclePainter(radius: last || best ? 4 : 2.5, color: last ? _Zal.cyan : (best ? _Zal.cyan : _Zal.paper), strokeWidth: 2, strokeColor: best ? _Zal.cyan : _Zal.cyan); }), belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_Zal.cyan.withOpacity(.2), _Zal.cyan.withOpacity(0)])), gradient: LinearGradient(colors: [_Zal.cyan.withOpacity(.5), _Zal.cyan]))],
+      ))),
+      const SizedBox(height: 8),
+      Row(children: [Container(width: 17, height: 2, color: _Zal.cyan), const SizedBox(width: 6), Text('ЦЕЛЬ НА ДЕНЬ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .8)), const Spacer(), Text('${_fmt(pedo.goal)} ШАГОВ', style: GoogleFonts.inter(color: _Zal.cyan, fontSize: 8, fontWeight: FontWeight.w900))]),
+    ]);
+  }
+
+
+  Widget _rewardsSection(PedometerProvider pedo) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _unifiedSectionHeading('04', 'Вызовы', 'Небольшие шаги к большой привычке', accent: _Zal.amber),
+        const SizedBox(height: 18),
+        _unifiedSurface(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _quests(pedo),
+            _unifiedDivider(),
+            _achievementsStrip(pedo),
+          ]),
+        ),
+      ]),
     );
   }
 
-  // ═════════════════════════════════════════════════════════
-  //  05 · НАГРАДЫ
-  // ═════════════════════════════════════════════════════════
-  Widget _rewardsSection(PedometerProvider pedo) {
-    return Padding(padding: const EdgeInsets.fromLTRB(20, 42, 20, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _editorialHeading('05', 'ВЫЗОВЫ', 'Маленькие задания, которые создают привычку', _Zal.yellow),
-      const SizedBox(height: 20),
-      _quests(pedo),
-      const SizedBox(height: 16),
-      _achievementsStrip(pedo),
-    ]));
-  }
 
   Widget _quests(PedometerProvider pedo) {
     final quests = pedo.quests;
-    final allDone = quests.every((q) => q.isCompleted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 9),
-          child: Row(
-            children: [
-              const Text('🎯', style: TextStyle(fontSize: 14)),
-              const SizedBox(width: 8),
-              Text('ЕЖЕДНЕВНЫЕ КВЕСТЫ',
-                  style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.3)),
-              const Spacer(),
-              if (allDone)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                      color: _Zal.limeDark.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(7)),
-                  child: Text('ВСЕ ✓',
-                      style: GoogleFonts.inter(
-                          color: _Zal.limeDark,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .6)),
-                ),
-            ],
-          ),
-        ),
-        ...quests.map(
-              (q) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              padding: const EdgeInsets.all(14),
+    final allDone = quests.isNotEmpty && quests.every((q) => q.isCompleted);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text('МИССИИ НА СЕГОДНЯ', style: GoogleFonts.inter(
+          color: _Zal.amber, fontSize: 8, fontWeight: FontWeight.w900,
+          letterSpacing: 1.2,
+        )),
+        const Spacer(),
+        if (allDone) Text('ВСЕ ВЫПОЛНЕНЫ ✓', style: GoogleFonts.inter(
+          color: _Zal.amber, fontSize: 7.5, fontWeight: FontWeight.w900,
+          letterSpacing: .6,
+        )),
+      ]),
+      const SizedBox(height: 13),
+      ...List.generate(quests.length, (index) {
+        final q = quests[index];
+        final done = q.isCompleted;
+        return Padding(
+          padding: EdgeInsets.only(bottom: index == quests.length - 1 ? 0 : 17),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 27, height: 27,
               decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                    color: q.isCompleted
-                        ? _Zal.limeDark.withOpacity(0.3)
-                        : _Zal.line),
+                shape: BoxShape.circle,
+                color: done ? _Zal.amber : Colors.white.withOpacity(.045),
+                border: Border.all(color: done ? _Zal.amber : _Zal.line),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                        color: q.isCompleted
-                            ? _Zal.sageSoft
-                            : _Zal.canvas,
-                        borderRadius: BorderRadius.circular(13)),
-                    alignment: Alignment.center,
-                    child: Icon(
-                        q.isCompleted
-                            ? Icons.check_rounded
-                            : Icons.flag_rounded,
-                        color: q.isCompleted
-                            ? _Zal.limeDark
-                            : _Zal.muted,
-                        size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(q.title,
-                            style: GoogleFonts.inter(
-                                color: q.isCompleted
-                                    ? _Zal.muted
-                                    : _Zal.ink,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.2,
-                                decoration: q.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : null)),
-                        const SizedBox(height: 3),
-                        Text(q.subtitle,
-                            style: GoogleFonts.inter(
-                                color: _Zal.muted,
-                                fontSize: 11)),
-                        if (!q.isCompleted) ...[
-                          const SizedBox(height: 8),
-                          _ProgressTrack(
-                              value: q.progress,
-                              color: _timeAccent,
-                              trackColor: _Zal.line,
-                              height: 5),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text('${(q.progress * 100).round()}%',
-                      style: GoogleFonts.manrope(
-                          color: q.isCompleted
-                              ? _Zal.limeDark
-                              : _timeAccent,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.3,
-                          fontFeatures: const [
-                            FontFeature.tabularFigures()
-                          ])),
-                ],
-              ),
+              child: Icon(done ? Icons.check_rounded : Icons.arrow_upward_rounded,
+                  color: done ? _Zal.canvas : _Zal.muted, size: 14),
             ),
-          ),
-        ),
-      ],
-    );
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(q.title, style: GoogleFonts.manrope(
+                  color: done ? _Zal.muted : _Zal.ink, fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ))),
+                Text('${(q.progress * 100).round()}%', style: GoogleFonts.manrope(
+                  color: done ? _Zal.amber : _Zal.ink, fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                )),
+              ]),
+              const SizedBox(height: 3),
+              Text(q.subtitle, style: GoogleFonts.inter(
+                color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w500,
+              )),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  value: q.progress.clamp(0.0, 1.0).toDouble(),
+                  minHeight: 3,
+                  backgroundColor: Colors.white.withOpacity(.07),
+                  valueColor: const AlwaysStoppedAnimation(_Zal.amber),
+                ),
+              ),
+            ])),
+          ]),
+        );
+      }),
+    ]);
   }
+
 
   Widget _achievementsStrip(PedometerProvider pedo) {
     final achievements = pedo.achievements;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 9),
-          child: Row(
-            children: [
-              const Text('🏆', style: TextStyle(fontSize: 14)),
-              const SizedBox(width: 8),
-              Text('ДОСТИЖЕНИЯ',
-                  style: GoogleFonts.inter(
-                      color: _Zal.muted,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.3)),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                    color: _Zal.canvas,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: _Zal.line)),
-                child: Text(
-                    '${achievements.where((a) => a.unlocked).length}/${achievements.length}',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ])),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 132,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: achievements.length,
-            itemBuilder: (context, index) {
-              final a = achievements[index];
-              return Container(
-                width: 100,
-                margin: const EdgeInsets.only(right: 10),
-                padding: const EdgeInsets.symmetric(
-                    vertical: 12, horizontal: 8),
-                decoration: BoxDecoration(
-                  color: a.unlocked
-                      ? _Zal.yellow.withOpacity(0.09)
-                      : _Zal.paper,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                      color: a.unlocked
-                          ? _Zal.yellow.withOpacity(0.35)
-                          : _Zal.line),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(a.emoji,
-                            style: TextStyle(
-                                fontSize: 26,
-                                color:
-                                a.unlocked ? null : _Zal.muted)),
-                        const SizedBox(height: 6),
-                        Text(a.title,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                                color:
-                                a.unlocked ? _Zal.ink : _Zal.muted,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2)),
-                        if (!a.unlocked) ...[
-                          const SizedBox(height: 4),
-                          Container(
-                            height: 3,
-                            decoration: BoxDecoration(
-                                color: _Zal.line,
-                                borderRadius:
-                                BorderRadius.circular(2)),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (a.unlocked && !_reduceMotion)
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: AnimatedBuilder(
-                            animation: _shimmerController,
-                            builder: (context, child) {
-                              return FractionallySizedBox(
-                                widthFactor: 0.5,
-                                child: Transform.translate(
-                                  offset: Offset(
-                                      (_shimmerController.value * 3 -
-                                          1.5) *
-                                          100,
-                                      0),
-                                  child: Transform.rotate(
-                                    angle: math.pi / 4,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end:
-                                          Alignment.bottomRight,
-                                          colors: [
-                                            Colors.white
-                                                .withOpacity(0.0),
-                                            Colors.white
-                                                .withOpacity(0.14),
-                                            Colors.white
-                                                .withOpacity(0.0),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+    final unlocked = achievements.where((a) => a.unlocked).length;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text('КОЛЛЕКЦИЯ ДОСТИЖЕНИЙ', style: GoogleFonts.inter(
+          color: _Zal.violet, fontSize: 8, fontWeight: FontWeight.w900,
+          letterSpacing: 1.1,
+        )),
+        const Spacer(),
+        Text('$unlocked / ${achievements.length}', style: GoogleFonts.manrope(
+          color: _Zal.muted, fontSize: 10, fontWeight: FontWeight.w900,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        )),
+      ]),
+      const SizedBox(height: 13),
+      SizedBox(
+        height: 112,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: achievements.length,
+          itemBuilder: (context, index) {
+            final a = achievements[index];
+            return SizedBox(
+              width: 82,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Column(children: [
+                  Container(
+                    width: 58, height: 58,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: a.unlocked ? _Zal.violet.withOpacity(.12) : Colors.white.withOpacity(.035),
+                      border: Border.all(
+                        color: a.unlocked ? _Zal.violet.withOpacity(.45) : _Zal.line,
                       ),
-                  ],
-                ),
-              );
-            },
-          ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Opacity(
+                      opacity: a.unlocked ? 1 : .35,
+                      child: Text(a.emoji, style: const TextStyle(fontSize: 24)),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(a.title, textAlign: TextAlign.center, maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: a.unlocked ? _Zal.ink : _Zal.muted,
+                        fontSize: 8.5, height: 1.2, fontWeight: FontWeight.w700,
+                      )),
+                ]),
+              ),
+            );
+          },
         ),
-      ],
-    );
+      ),
+    ]);
   }
 
-  // ═════════════════════════════════════════════════════════
-  //  PERMISSION
-  // ═════════════════════════════════════════════════════════
   Widget _permissionCard(PedometerProvider pedo) {
     return _PressCard(
       padding: const EdgeInsets.all(16),

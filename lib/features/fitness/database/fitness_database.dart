@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -54,7 +53,7 @@ class FitnessDatabase {
 
     return await openDatabase(
       path,
-      version: 21,
+      version: 22, // 🆕 Обновлено до 22 для поддержки startDate
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -80,7 +79,8 @@ accentColorValue INTEGER DEFAULT 4294929975,
 difficulty TEXT DEFAULT 'medium',
 goal TEXT DEFAULT 'general',
 sessionDurationMinutes INTEGER DEFAULT 60,
-backgroundImage TEXT
+backgroundImage TEXT,
+startDate TEXT
 )''');
 
     await db.execute('''CREATE TABLE workout_days (
@@ -561,6 +561,17 @@ extra TEXT DEFAULT '{}'
         await FitnessSeedData.seedDefaultTemplates(db);
 
         debugPrint('  ✅ v21 завершена (50 упражнений, 15 шаблонов)');
+      }
+
+      // 🆕 v22: Добавляем startDate в workout_programs
+      if (oldVersion < 22) {
+        debugPrint('🔧 v22: startDate в workout_programs');
+        await _safeAddColumn(
+          db,
+          'workout_programs',
+          'startDate',
+          'TEXT',
+        );
       }
     } catch (e) {
       debugPrint('⚠️ Ошибка миграции фитнес БД: $e');

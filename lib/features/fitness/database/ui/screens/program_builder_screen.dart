@@ -109,6 +109,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
   String _difficulty = 'medium';
   String _goal = 'general';
   String? _backgroundImage;
+  DateTime? _startDate; // 🆕 null = плавающий режим (от "сегодня")
   bool _anatomyShowBack = false;
   int _focusedExerciseIndex = 0;
   int _exercisePickerMode = 0; // 0 — анатомия, 1 — поиск/категории
@@ -216,6 +217,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     _difficulty = p.difficulty;
     _goal = p.goal;
     _backgroundImage = p.backgroundImage;
+    _startDate = p.startDate; // 🆕 Загрузка даты старта
   }
 
   Color _nearestColor(Color original) {
@@ -266,15 +268,40 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     _metricControllers.clear();
   }
 
+  // 🆕 Обновлённая логика: выходные (Сб/Вс) вычисляются по реальному календарю от даты старта
   void _initDays(ProgramType type) {
     int count = type == ProgramType.daily ? 1 : (type == ProgramType.weekly ? 7 : 30);
-    _days = List.generate(count, (i) => WorkoutDay(
-      id: 'temp_${i}_${DateTime.now().millisecondsSinceEpoch}',
-      programId: 'new',
-      dayNumber: i + 1,
-      isRestDay: (type == ProgramType.weekly && (i == 5 || i == 6)),
-      exercises: [],
-    ));
+    final start = _startDate ?? DateTime.now();
+    final normalizedStart = DateTime(start.year, start.month, start.day);
+
+    _days = List.generate(count, (i) {
+      final actualDate = normalizedStart.add(Duration(days: i));
+      final isRest = type == ProgramType.weekly && (actualDate.weekday == 6 || actualDate.weekday == 7);
+      return WorkoutDay(
+        id: 'temp_${i}_${DateTime.now().millisecondsSinceEpoch}',
+        programId: 'new',
+        dayNumber: i + 1,
+        isRestDay: isRest,
+        exercises: [],
+      );
+    });
+  }
+
+  // 🆕 Возвращает ближайшую дату с указанным днём недели (1=Пн..7=Вс)
+  DateTime _nearestWeekday(int targetWeekday) {
+    final now = DateTime.now();
+    final normalizedNow = DateTime(now.year, now.month, now.day);
+    final diff = (targetWeekday - normalizedNow.weekday) % 7;
+    return normalizedNow.add(Duration(days: diff >= 0 ? diff : diff + 7));
+  }
+
+  // 🆕 Возвращает название дня недели для конкретного дня программы
+  String _dayLabelFor(WorkoutDay day) {
+    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final start = _startDate ?? DateTime.now();
+    final normalizedStart = DateTime(start.year, start.month, start.day);
+    final actualDate = normalizedStart.add(Duration(days: day.dayNumber - 1));
+    return dayNames[actualDate.weekday - 1];
   }
 
   bool _canProceed() {
@@ -503,6 +530,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           const SizedBox(height: 8),
           _buildTypeSelector(),
           const SizedBox(height: 24),
+
+          // 🆕 Селектор начала недели
+          _buildSectionLabel('НАЧАЛО НЕДЕЛИ'),
+          const SizedBox(height: 8),
+          _buildStartDaySelector(),
+          const SizedBox(height: 24),
+
           _buildSectionLabel('ДЛИТЕЛЬНОСТЬ (МИН)'),
           const SizedBox(height: 8),
           _buildTextField(controller: _durationController, hint: '60', keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], onChanged: (_) => setState(() {})),
@@ -817,7 +851,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
           final isSelected = _programType == type;
           return Expanded(
             child: GestureDetector(
-              onTap: () => setState(() { _programType = type; _initDays(type); _editingDayIndex = 0; _initControllers(context.read<FitnessProvider>()); }),
+              onTap: () => setState(() {
+                _programType = type;
+                _initDays(type);
+                _editingDayIndex = 0;
+                _initControllers(context.read<FitnessProvider>());
+              }),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -828,6 +867,59 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  // 🆕 Селектор выбора дня старта недели
+  Widget _buildStartDaySelector() {
+    if (_programType != ProgramType.weekly) return const SizedBox.shrink();
+
+    const dayNames = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+    final currentWeekday = (_startDate ?? DateTime.now()).weekday;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _Zal.line),
+      ),
+      child: Row(
+        children: List.generate(7, (i) {
+          final dayValue = i + 1; // 1=Пн..7=Вс
+          final isSelected = currentWeekday == dayValue;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _startDate = _nearestWeekday(dayValue);
+                  _initDays(_programType); // Пересчитываем дни, чтобы выходные встали на Сб/Вс
+                  _editingDayIndex = 0;
+                  _initControllers(context.read<FitnessProvider>());
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: isSelected ? _Zal.lime : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  dayNames[i],
+                  style: _T.caption.copyWith(
+                    color: isSelected ? _Zal.forest : _Zal.muted,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
@@ -1016,8 +1108,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
+  // 🆕 Используем _dayLabelFor вместо жёсткого index % 7
   Widget _buildDaysRow() {
-    final dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: SizedBox(
@@ -1029,7 +1121,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
             final day = _days[index];
             final isSelected = index == _editingDayIndex;
             final hasExercises = day.exercises.isNotEmpty;
-            final label = _programType == ProgramType.weekly ? dayNames[index % 7] : 'Д${index + 1}';
+            final label = _programType == ProgramType.weekly ? _dayLabelFor(day) : 'Д${index + 1}';
             return GestureDetector(
               onTap: () => setState(() { _editingDayIndex = index; _focusedExerciseIndex = 0; _anatomyShowBack = false; }),
               child: AnimatedContainer(
@@ -1440,7 +1532,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     if (key.contains('ab') || key.contains('oblique') || key.contains('core')) return const Color(0xFF79D6B0);
     if (key.contains('glute')) return const Color(0xFFFFA0B4);
     if (key.contains('quad') || key.contains('hamstring') || key.contains('thigh')) return const Color(0xFFB7A2FF);
-    if (key.contains('calf') || key.contains('calves')) return const Color(0xFFE6D27D);
+    if (key.contains('calf')) return const Color(0xFFE6D27D);
     return _Zal.limeDark;
   }
 
@@ -1900,9 +1992,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
 
   Widget _buildExerciseConfigCard(int exIndex, WorkoutExercise we, Exercise exData, FitnessProvider provider) {
     final rawFormat = _resolveFormat(we, provider);
-    // Формат «тайм-сеты» исключён из пользовательской настройки:
-    // длительность остаётся только там, где она действительно нужна
-    // (удержания, раунды и непрерывные/кардио-форматы).
     final availableFormats = exData.exerciseType.availableFormats
         .where((f) => f != ExerciseFormat.timedSets)
         .toList();
@@ -2458,10 +2547,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     );
   }
 
+  // 🆕 Используем _dayLabelFor вместо жёсткого (day.dayNumber - 1) % 7
   Widget _buildDaySummaryRow(WorkoutDay day) {
-    final dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     final label = _programType == ProgramType.weekly
-        ? dayNames[(day.dayNumber - 1) % 7]
+        ? _dayLabelFor(day)
         : 'День ${day.dayNumber}';
     final provider = context.read<FitnessProvider>();
     final previews = day.exercises.take(3).toList();
@@ -2745,6 +2834,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     return false;
   }
 
+  // 🆕 Сохранение теперь включает startDate
   Future<void> _saveProgram() async {
     HapticFeedback.mediumImpact();
     final name = _nameController.text.trim();
@@ -2758,9 +2848,33 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> with Ticker
     }).toList();
     try {
       if (widget.existingProgram != null) {
-        await provider.updateProgram(widget.existingProgram!.copyWith(name: name, type: _programType, days: _days, description: _descriptionController.text, emoji: _selectedEmoji, accentColorValue: _accentColor.value, difficulty: _difficulty, goal: _goal, sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60, backgroundImage: _backgroundImage));
+        await provider.updateProgram(widget.existingProgram!.copyWith(
+          name: name,
+          type: _programType,
+          days: _days,
+          description: _descriptionController.text,
+          emoji: _selectedEmoji,
+          accentColorValue: _accentColor.value,
+          difficulty: _difficulty,
+          goal: _goal,
+          sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60,
+          backgroundImage: _backgroundImage,
+          startDate: _startDate, // 🆕
+        ));
       } else {
-        await provider.addFullProgram(name: name, type: _programType, daysData: daysData, description: _descriptionController.text, emoji: _selectedEmoji, accentColorValue: _accentColor.value, difficulty: _difficulty, goal: _goal, sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60, backgroundImage: _backgroundImage);
+        await provider.addFullProgram(
+          name: name,
+          type: _programType,
+          daysData: daysData,
+          description: _descriptionController.text,
+          emoji: _selectedEmoji,
+          accentColorValue: _accentColor.value,
+          difficulty: _difficulty,
+          goal: _goal,
+          sessionDurationMinutes: int.tryParse(_durationController.text) ?? 60,
+          backgroundImage: _backgroundImage,
+          startDate: _startDate, // 🆕
+        );
       }
       if (mounted) { _showSnack('Программа «$name» сохранена', _Zal.limeDark, success: true); Navigator.pop(context); }
     } catch (e) {
