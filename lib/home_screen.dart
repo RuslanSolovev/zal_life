@@ -172,6 +172,23 @@ const List<String> _heroBackgrounds = [
   'assets/images/nature_hero19.jpg',
   'assets/images/nature_hero20.jpg',
   'assets/images/nature_hero21.jpg',
+  'assets/images/doroga.jpg',
+  'assets/images/doroga2.jpg',
+  'assets/images/doroga3.jpg',
+  'assets/images/doroga4.jpg',
+  'assets/images/doroga5.jpg',
+  'assets/images/doroga6.jpg',
+  'assets/images/doroga7.jpg',
+  'assets/images/doroga8.jpg',
+  'assets/images/doroga9.jpg',
+  'assets/images/doroga10.jpg',
+  'assets/images/doroga11.jpg',
+  'assets/images/doroga12.jpg',
+  'assets/images/doroga13.jpg',
+  'assets/images/doroga14.jpg',
+  'assets/images/doroga15.jpg',
+  'assets/images/doroga16.jpg',
+  'assets/images/doroga17.jpg',
 ];
 
 const List<String> _backgroundNames = [

@@ -124,6 +124,9 @@ class _PedometerScreenState extends State<PedometerScreen>
     'assets/images/nature_hero19.jpg',
     'assets/images/nature_hero20.jpg',
     'assets/images/nature_hero21.jpg',
+    'assets/images/put.jpg',
+    'assets/images/put2.jpg',
+
   ];
 
   static const _heroBgLabels = {
