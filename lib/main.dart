@@ -14,6 +14,7 @@ import 'features/nutrition/providers/nutrition_provider.dart';
 import 'features/nutrition/providers/wellness_provider.dart';
 import 'features/nutrition/providers/color_settings_provider.dart';
 import 'features/nutrition/ui/widgets/season_vine_style.dart';
+import 'features/ladder/providers/ladder_provider.dart'; // 🆕 Лесенка
 import 'features/onboarding/onboarding_flow.dart';
 import 'features/onboarding/services/onboarding_commit.dart';
 import 'home_screen_style_selector.dart';
@@ -58,31 +59,39 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
     // в шаге notifications внутри OnboardingFlow (через onboarding_commit).
     // Оставляем только то, что критично для работы шагомера с самого старта.
     await _requestSensorPermissions();
-    progress.value = 0.15;
+    progress.value = 0.12;
 
     await _initSeasonVineStyle();
-    progress.value = 0.30;
+    progress.value = 0.24;
 
     await FitnessDatabase().syncExerciseImages();
-    progress.value = 0.50;
+    progress.value = 0.40;
 
     final nutrition = NutritionProvider();
     await nutrition.init();
-    progress.value = 0.65;
+    progress.value = 0.52;
 
     final fitness = FitnessProvider();
     await fitness.init();
-    progress.value = 0.80;
+    progress.value = 0.64;
 
     final pedometer = PedometerProvider();
     await pedometer.init();
-    progress.value = 0.92;
+    progress.value = 0.74;
+
 
     // Лента дня — агрегатор: создаётся ПОСЛЕ шагомера,
     // слушает его и архивирует шаги по часам в свою БД.
     final dayFeed = DayFeedProvider();
     await dayFeed.init(pedometer: pedometer);
-    progress.value = 1.0;
+    progress.value = 0.86;
+
+    // 🆕 Лесенка — разовые тренировки-игры (турник, брусья, отжимания, присед).
+    // Создаётся ПОСЛЕ фитнес-провайдера, так как использует ту же БД
+    // и может ссылаться на упражнения при записи в дневник тренировок.
+    final ladder = LadderProvider();
+    await ladder.init();
+    progress.value = 0.94;
 
     stopwatch.stop();
     final remaining = minLoadDuration - stopwatch.elapsed;
@@ -90,11 +99,14 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
       await Future.delayed(remaining);
     }
 
+    progress.value = 1.0;
+
     return {
       'nutrition': nutrition,
       'fitness': fitness,
       'pedometer': pedometer,
       'dayFeed': dayFeed,
+      'ladder': ladder, // 🆕
     };
   }
 
@@ -140,6 +152,8 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
                 value: data['pedometer']),
             ChangeNotifierProvider<DayFeedProvider>.value(
                 value: data['dayFeed']),
+            ChangeNotifierProvider<LadderProvider>.value(
+                value: data['ladder']), // 🆕 Лесенка
             ChangeNotifierProvider<WellnessProvider>(
                 create: (_) => WellnessProvider()),
             ChangeNotifierProvider<ColorSettingsProvider>(

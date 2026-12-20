@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../fitness/models/enums.dart';
 import '../../fitness/providers/fitness_provider.dart';
 import '../../fitness/providers/pedometer_provider.dart';
+import '../../ladder/providers/ladder_provider.dart';
+import '../../ladder/ui/screens/ladder_setup_screen.dart';
 import '../../nutrition/models/nutrition_models.dart';
 import '../../nutrition/providers/nutrition_provider.dart';
 import '../../nutrition/ui/screens/profile_screen.dart';
@@ -2060,6 +2062,60 @@ class _DayFeedScreenState extends State<DayFeedScreen>
     return result ?? false;
   }
 
+  Future<void> _openLadder(DayFeedProvider feed) async {
+    HapticFeedback.mediumImpact();
+
+    LadderProvider? ladder;
+    try {
+      ladder = context.read<LadderProvider>();
+    } catch (_) {}
+
+    if (ladder == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(
+            'Модуль лесенки не подключён — добавь LadderProvider в main.dart',
+            style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12),
+          ),
+          backgroundColor: _Zal.paper,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: _Zal.yellow.withOpacity(.4)),
+          ),
+        ));
+      return;
+    }
+
+    FitnessProvider? fitness;
+    try {
+      fitness = context.read<FitnessProvider>();
+    } catch (_) {}
+
+    final lp = ladder;
+    final fp = fitness;
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            if (fp != null) ChangeNotifierProvider.value(value: fp),
+            ChangeNotifierProvider.value(value: lp),
+          ],
+          child: const LadderSetupScreen(),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    // Лесенка могла уйти в дневник тренировок — подтягиваем её в таймлайн.
+    await feed.syncNow();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _copyPreviousDay(DayFeedProvider feed) async {
     HapticFeedback.selectionClick();
     final confirm = await _confirmDialog(
@@ -2707,6 +2763,13 @@ class _DayFeedScreenState extends State<DayFeedScreen>
           if (!mounted) return;
           showAlarmSheet(context, feed);
         },
+      ),
+      _SheetRow(
+        icon: Icons.stairs_rounded,
+        label: 'Лесенка',
+        hint: 'Турник, брусья, отжимания — до отказа',
+        color: _Zal.sage,
+        onTap: () => _openLadder(feed),
       ),
       _SheetRow(
         icon: Icons.photo_camera_rounded,

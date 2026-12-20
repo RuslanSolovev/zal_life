@@ -1,10 +1,9 @@
 // features/fitness/database/ui/screens/activity_log_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK REDESIGN
-// — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
-// ═══════════════════════════════════════════════════════════════════
+// ZAL LIFE — DAY FEED EDITORIAL
+// Светлая редакционная подача: свободная композиция, крупная типографика,
+// мягкие поверхности и сдержанные акценты. Вся логика журнала сохранена.
+
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
@@ -13,61 +12,84 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart'
     show StepDay, Achievement;
 
-// ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
-// ═══════════════════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
+// DESIGN SYSTEM — Day Feed
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const forest2 = Color(0xFF202B22);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const sageSoft = Color(0xFF17231D);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
-  static const yellow = Color(0xFFF0D477);
-  static const dark = Color(0xFF202923);
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paper2 = Color(0xFFE8F0E8);
+  static const ink = Color(0xFF202720);
+  static const muted = Color(0xFF788278);
+  static const line = Color(0xFFE2E7DF);
+  static const forest = Color(0xFF24382B);
+  static const forestSoft = Color(0xFFEDF2EA);
+  static const lime = Color(0xFFD8F29A);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFEAF2EB);
+  static const rose = Color(0xFFC96F7C);
+  static const roseSoft = Color(0xFFF8ECEE);
+  static const peach = Color(0xFFB9794C);
+  static const peachSoft = Color(0xFFF6EEE7);
+  static const blue = Color(0xFF6687B8);
+  static const blueSoft = Color(0xFFEDF1F8);
+  static const yellow = Color(0xFFB18A35);
+  static const yellowSoft = Color(0xFFF7F1DF);
 }
 
 class _T {
+  static TextStyle title = GoogleFonts.manrope(
+    fontSize: 27,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.1,
+    height: 1.05,
+    color: _Zal.ink,
+  );
   static TextStyle title2 = GoogleFonts.manrope(
-      fontSize: 20,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.6,
-      color: _Zal.ink);
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.7,
+    color: _Zal.ink,
+  );
   static TextStyle title3 = GoogleFonts.manrope(
-      fontSize: 18,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.4,
-      color: _Zal.ink);
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.45,
+    color: _Zal.ink,
+  );
   static TextStyle headline = GoogleFonts.manrope(
-      fontSize: 15,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.2,
-      color: _Zal.ink);
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.25,
+    color: _Zal.ink,
+  );
+  static TextStyle body = GoogleFonts.inter(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: _Zal.ink,
+  );
   static TextStyle caption = GoogleFonts.inter(
-      fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: _Zal.muted,
+  );
   static TextStyle caption2 = GoogleFonts.inter(
-      fontSize: 11, fontWeight: FontWeight.w600, color: _Zal.muted);
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
+    color: _Zal.muted,
+  );
   static TextStyle overline = GoogleFonts.inter(
-      fontSize: 10,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.4,
-      color: _Zal.muted);
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.35,
+    color: _Zal.muted,
+  );
   static TextStyle number = GoogleFonts.manrope(
-      fontWeight: FontWeight.w800,
-      fontFeatures: const [FontFeature.tabularFigures()]);
+    fontWeight: FontWeight.w800,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
-
-// ═══════════════════════════════════════════════════════════════════
 
 class ActivityLogScreen extends StatefulWidget {
   final List<StepDay> history;
@@ -108,9 +130,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   @override
   void initState() {
     super.initState();
-    final i = widget.initialTab;
-    final idx = i < 0 ? 0 : (i > 2 ? 2 : i);
-    _tabController = TabController(length: 3, vsync: this, initialIndex: idx);
+    final index = widget.initialTab.clamp(0, 2);
+    _tabController = TabController(length: 3, vsync: this, initialIndex: index);
   }
 
   @override
@@ -119,7 +140,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     super.dispose();
   }
 
-  // ─── Helpers ───
+  // ── Calculations ──────────────────────────────────────────────────────────
+
   double _km(int steps) => steps * widget.heightCm * 0.415 / 100000;
   double _kcal(int steps) => steps * widget.weightKg * 0.0005;
 
@@ -129,16 +151,17 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     return list;
   }
 
-  int get _totalSteps => widget.history.fold<int>(0, (s, d) => s + d.steps);
+  int get _totalSteps => widget.history.fold<int>(0, (sum, day) => sum + day.steps);
   double get _totalKm => _km(_totalSteps);
   double get _totalKcal => _kcal(_totalSteps);
-  int get _activeDays => widget.history.where((d) => d.steps > 0).length;
+  int get _activeDays => widget.history.where((day) => day.steps > 0).length;
 
   StepDay? get _bestDay {
-    if (widget.history.isEmpty) return null;
     StepDay? best;
-    for (final d in widget.history) {
-      if (d.steps > 0 && (best == null || d.steps > best.steps)) best = d;
+    for (final day in widget.history) {
+      if (day.steps > 0 && (best == null || day.steps > best.steps)) {
+        best = day;
+      }
     }
     return best;
   }
@@ -146,13 +169,14 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   int get _longestStreak {
     final list = List<StepDay>.from(widget.history)
       ..sort((a, b) => a.date.compareTo(b.date));
-    int best = 0, cur = 0;
-    for (final d in list) {
-      if (d.steps >= widget.goal) {
-        cur++;
-        if (cur > best) best = cur;
+    var best = 0;
+    var current = 0;
+    for (final day in list) {
+      if (day.steps >= widget.goal) {
+        current++;
+        if (current > best) best = current;
       } else {
-        cur = 0;
+        current = 0;
       }
     }
     return best;
@@ -163,12 +187,14 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
       ..sort((a, b) => a.date.compareTo(b.date));
     if (list.isEmpty) return 0;
     if (list.length <= 7) {
-      return list.fold<int>(0, (s, d) => s + d.steps);
+      return list.fold<int>(0, (sum, day) => sum + day.steps);
     }
-    int best = 0;
-    for (int i = 0; i + 7 <= list.length; i++) {
-      int sum = 0;
-      for (int j = i; j < i + 7; j++) sum += list[j].steps;
+    var best = 0;
+    for (var i = 0; i + 7 <= list.length; i++) {
+      var sum = 0;
+      for (var j = i; j < i + 7; j++) {
+        sum += list[j].steps;
+      }
       if (sum > best) best = sum;
     }
     return best;
@@ -177,7 +203,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   int get _averagePerActiveDay =>
       _activeDays > 0 ? (_totalSteps / _activeDays).round() : 0;
 
-  // ─── Achievement grouping ───
+  // ── Achievement groups ───────────────────────────────────────────────────
+
   List<Achievement> get _dailyAch => widget.achievements
       .where((a) =>
   !a.id.startsWith('streak_') &&
@@ -187,9 +214,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
       !a.id.startsWith('cal_'))
       .toList();
 
-  List<Achievement> get _streakAch => widget.achievements
-      .where((a) => a.id.startsWith('streak_'))
-      .toList();
+  List<Achievement> get _streakAch =>
+      widget.achievements.where((a) => a.id.startsWith('streak_')).toList();
 
   List<Achievement> get _distanceAch => widget.achievements
       .where((a) => a.id.startsWith('dist_') || a.id == 'marathon')
@@ -199,9 +225,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
       .where((a) => a.id.startsWith('steps_') || a.id.startsWith('cal_'))
       .toList();
 
-  // ═══════════════════════════════════════════════════════════════
-  //  BUILD
-  // ═══════════════════════════════════════════════════════════════
+  // ── Main layout ──────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -230,26 +255,45 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
 
   Widget _appBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Row(
         children: [
           _circleBtn(
-            Icons.arrow_back_ios_new_rounded,
+            Icons.arrow_back_rounded,
                 () => Navigator.pop(context),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 15),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Журнал', style: _T.title2),
-                const SizedBox(height: 2),
+                Text('Журнал', style: _T.title),
+                const SizedBox(height: 4),
                 Text(
-                  'История · Достижения · Рекорды',
-                  style: _T.caption2.copyWith(
-                    color: _Zal.muted,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                  'ИСТОРИЯ  ·  ДОСТИЖЕНИЯ  ·  РЕКОРДЫ',
+                  style: _T.overline.copyWith(fontSize: 8.5, letterSpacing: 1.05),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: _Zal.line),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.directions_walk_rounded,
+                    size: 14, color: _Zal.sage),
+                const SizedBox(width: 6),
+                Text(
+                  _fmtSteps(_totalSteps),
+                  style: _T.number.copyWith(
+                    fontSize: 12,
+                    color: _Zal.ink,
                   ),
                 ),
               ],
@@ -261,17 +305,21 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   }
 
   Widget _circleBtn(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: _Zal.paper,
-          shape: BoxShape.circle,
-          border: Border.all(color: _Zal.line, width: 1),
+    return Material(
+      color: _Zal.paper,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: _Zal.line),
+          ),
+          child: Icon(icon, color: _Zal.ink, size: 18),
         ),
-        child: Icon(icon, color: _Zal.ink, size: 17),
       ),
     );
   }
@@ -279,33 +327,28 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   Widget _tabBar() {
     return Container(
       height: 48,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      margin: const EdgeInsets.fromLTRB(20, 2, 20, 14),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _Zal.line, width: 1),
+        color: const Color(0xFFECEFE9),
+        borderRadius: BorderRadius.circular(30),
       ),
       child: TabBar(
         controller: _tabController,
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: _Zal.lime,
-          borderRadius: BorderRadius.circular(12),
+          color: _Zal.forest,
+          borderRadius: BorderRadius.circular(25),
         ),
-        labelColor: _Zal.forest,
+        labelColor: Colors.white,
         unselectedLabelColor: _Zal.muted,
         labelStyle: _T.caption2.copyWith(
-          fontSize: 10.5,
+          color: Colors.white,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.3,
         ),
-        unselectedLabelStyle: _T.caption2.copyWith(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-        ),
+        unselectedLabelStyle: _T.caption2.copyWith(fontSize: 11),
         tabs: const [
           Tab(height: 40, text: 'История'),
           Tab(height: 40, text: 'Награды'),
@@ -315,9 +358,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  TAB 1 — HISTORY
-  // ═══════════════════════════════════════════════════════════════
+  // ── Tab 1: history ───────────────────────────────────────────────────────
+
   Widget _buildHistoryTab() {
     final sorted = _sortedHistory;
     if (sorted.isEmpty) {
@@ -329,10 +371,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     }
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 30),
       children: [
         _historySummary(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 25),
+        _sectionHeading('ВАШИ ДНИ', '${sorted.length} записей'),
+        const SizedBox(height: 12),
         ...sorted.map(_dayCard),
       ],
     );
@@ -340,187 +384,165 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
 
   Widget _historySummary() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(17, 18, 17, 17),
       decoration: BoxDecoration(
         color: _Zal.paper,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _Zal.line, width: 1),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: _Zal.line.withOpacity(0.75)),
+        boxShadow: [
+          BoxShadow(
+            color: _Zal.forest.withOpacity(0.035),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: _summaryItem(
-              Icons.directions_walk_rounded,
-              _fmtSteps(_totalSteps),
-              'шагов',
-              _Zal.blue,
-            ),
-          ),
-          Container(width: 1, height: 40, color: _Zal.line),
-          Expanded(
-            child: _summaryItem(
-              Icons.route_rounded,
-              _totalKm.toStringAsFixed(1),
-              'км',
-              _Zal.sage,
-            ),
-          ),
-          Container(width: 1, height: 40, color: _Zal.line),
-          Expanded(
-            child: _summaryItem(
-              Icons.calendar_today_rounded,
-              '$_activeDays',
-              'дней',
-              _Zal.peach,
-            ),
+          Text('ЗА ВСЁ ВРЕМЯ', style: _T.overline),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _summaryItem(
+                  Icons.directions_walk_rounded,
+                  _fmtSteps(_totalSteps),
+                  'шагов',
+                  _Zal.blue,
+                ),
+              ),
+              _summaryDivider(),
+              Expanded(
+                child: _summaryItem(
+                  Icons.route_rounded,
+                  _totalKm.toStringAsFixed(1),
+                  'километров',
+                  _Zal.sage,
+                ),
+              ),
+              _summaryDivider(),
+              Expanded(
+                child: _summaryItem(
+                  Icons.calendar_today_rounded,
+                  '$_activeDays',
+                  'активных дней',
+                  _Zal.peach,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _summaryItem(IconData icon, String value, String label, Color color) {
+  Widget _summaryDivider() =>
+      Container(width: 1, height: 52, color: _Zal.line);
+
+  Widget _summaryItem(
+      IconData icon, String value, String label, Color color) {
     return Column(
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: color.withOpacity(0.25)),
-          ),
-          child: Icon(icon, color: color, size: 16),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _T.title3.copyWith(
-            color: _Zal.ink,
-            fontSize: 16,
+        Icon(icon, color: color, size: 19),
+        const SizedBox(height: 9),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: _T.number.copyWith(
+              fontSize: 19,
+              letterSpacing: -0.7,
+              color: _Zal.ink,
+            ),
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           label,
-          style: _T.caption2.copyWith(
-            color: _Zal.muted,
-            fontSize: 9.5,
-          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _T.caption2.copyWith(fontSize: 9),
         ),
+      ],
+    );
+  }
+
+  Widget _sectionHeading(String title, String trailing) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(title, style: _T.overline.copyWith(color: _Zal.forest)),
+        const Spacer(),
+        Text(trailing, style: _T.caption2),
       ],
     );
   }
 
   Widget _dayCard(StepDay day) {
     final isToday = _isToday(day.date);
-    final goalReached = day.steps >= widget.goal;
+    final reached = day.steps >= widget.goal;
     final progress =
     widget.goal > 0 ? (day.steps / widget.goal).clamp(0.0, 1.0) : 0.0;
     final km = _km(day.steps);
     final kcal = _kcal(day.steps);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 9),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
         decoration: BoxDecoration(
           color: _Zal.paper,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isToday ? _Zal.limeDark.withOpacity(0.4) : _Zal.line,
-            width: 1,
+            color: isToday ? _Zal.sage.withOpacity(0.55) : _Zal.line,
           ),
         ),
         child: Row(
           children: [
             _dateTile(day.date, isToday),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        _fmtSteps(day.steps),
-                        style: _T.headline.copyWith(
-                          color: _Zal.ink,
-                          fontSize: 16,
+                      Flexible(
+                        child: Text(
+                          _fmtSteps(day.steps),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _T.number.copyWith(
+                            color: _Zal.ink,
+                            fontSize: 18,
+                            letterSpacing: -0.45,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'шагов',
-                        style: _T.caption2.copyWith(
-                          color: _Zal.muted,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                      if (goalReached) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _Zal.sage.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(5),
-                            border:
-                            Border.all(color: _Zal.sage.withOpacity(0.3)),
-                          ),
-                          child: const Icon(
-                            Icons.check_rounded,
-                            color: _Zal.sage,
-                            size: 10,
-                          ),
-                        ),
-                      ],
+                      const SizedBox(width: 5),
+                      Text('шагов', style: _T.caption2),
                       const Spacer(),
-                      if (isToday)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _Zal.limeDark.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                                color: _Zal.limeDark.withOpacity(0.3)),
-                          ),
-                          child: Text(
-                            'СЕГОДНЯ',
-                            style: _T.caption2.copyWith(
-                              color: _Zal.limeDark,
-                              fontSize: 7.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
+                      if (isToday) _smallPill('СЕГОДНЯ', _Zal.sageSoft, _Zal.sage)
+                      else if (reached)
+                        const Icon(Icons.check_circle_rounded,
+                            color: _Zal.sage, size: 17),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${km.toStringAsFixed(2)} км · ${kcal.round()} ккал',
-                    style: _T.caption2.copyWith(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                    ),
+                    '${km.toStringAsFixed(2)} км  ·  ${kcal.round()} ккал',
+                    style: _T.caption2.copyWith(fontSize: 10),
                   ),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 11),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 5,
-                      backgroundColor: _Zal.line,
+                      backgroundColor: _Zal.paper2,
                       valueColor: AlwaysStoppedAnimation(
-                        goalReached ? _Zal.sage : _Zal.limeDark,
+                        reached ? _Zal.sage : _Zal.forest,
                       ),
                     ),
                   ),
@@ -535,166 +557,195 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
 
   Widget _dateTile(DateTime date, bool isToday) {
     return Container(
-      width: 56,
-      height: 56,
+      width: 54,
+      height: 58,
       decoration: BoxDecoration(
-        color: isToday ? _Zal.limeDark.withOpacity(0.12) : _Zal.forest2,
+        color: isToday ? _Zal.sageSoft : _Zal.canvas,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-            color: isToday ? _Zal.limeDark.withOpacity(0.3) : _Zal.line),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             _weekdayShort(date),
-            style: _T.caption2.copyWith(
-              color: isToday ? _Zal.limeDark : _Zal.muted,
-              fontSize: 8.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
+            style: _T.overline.copyWith(
+              color: isToday ? _Zal.sage : _Zal.muted,
+              fontSize: 8,
+              letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 1),
           Text(
             '${date.day}',
-            style: _T.title3.copyWith(
-              color: isToday ? _Zal.limeDark : _Zal.ink,
-              fontSize: 19,
-              height: 1,
+            style: _T.number.copyWith(
+              color: _Zal.ink,
+              fontSize: 21,
+              height: 1.05,
             ),
           ),
-          const SizedBox(height: 1),
           Text(
             _monthShort(date.month),
-            style: _T.caption2.copyWith(
-              color: _Zal.muted,
-              fontSize: 7.5,
-              fontWeight: FontWeight.w600,
-            ),
+            style: _T.caption2.copyWith(fontSize: 8),
           ),
         ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  TAB 2 — ACHIEVEMENTS
-  // ═══════════════════════════════════════════════════════════════
+  Widget _smallPill(String text, Color background, Color foreground) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: _T.overline.copyWith(
+          color: foreground,
+          fontSize: 8,
+          letterSpacing: 0.7,
+        ),
+      ),
+    );
+  }
+
+  // ── Tab 2: achievements ───────────────────────────────────────────────────
+
   Widget _buildAchievementsTab() {
     final unlocked = widget.achievements.where((a) => a.unlocked).length;
     final total = widget.achievements.length;
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 30),
       children: [
         _achievementsSummary(unlocked, total),
-        const SizedBox(height: 18),
+        const SizedBox(height: 25),
         if (_dailyAch.isNotEmpty) ...[
           _categoryLabel('ДНЕВНЫЕ', Icons.today_rounded),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           ..._dailyAch.map(_achievementCard),
-          const SizedBox(height: 18),
+          const SizedBox(height: 19),
         ],
         if (_streakAch.isNotEmpty) ...[
           _categoryLabel('СЕРИИ', Icons.repeat_rounded),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           ..._streakAch.map(_achievementCard),
-          const SizedBox(height: 18),
+          const SizedBox(height: 19),
         ],
         if (_distanceAch.isNotEmpty) ...[
           _categoryLabel('ДИСТАНЦИЯ', Icons.route_rounded),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           ..._distanceAch.map(_achievementCard),
-          const SizedBox(height: 18),
+          const SizedBox(height: 19),
         ],
         if (_totalAch.isNotEmpty) ...[
           _categoryLabel('ВСЕГО', Icons.trending_up_rounded),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           ..._totalAch.map(_achievementCard),
         ],
+        if (widget.achievements.isEmpty)
+          _emptyState(
+            icon: Icons.workspace_premium_outlined,
+            title: 'Наград пока нет',
+            subtitle: 'Продолжайте двигаться — первые достижения уже впереди',
+          ),
       ],
     );
   }
 
   Widget _achievementsSummary(int unlocked, int total) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_Zal.forest, _Zal.dark],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _Zal.limeDark.withOpacity(0.3)),
+        color: _Zal.forest,
+        borderRadius: BorderRadius.circular(26),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: _Zal.limeDark.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _Zal.limeDark.withOpacity(0.4)),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${widget.level}',
-              style: _T.number.copyWith(color: _Zal.lime, fontSize: 26),
-            ),
+          Row(
+            children: [
+              Container(
+                width: 49,
+                height: 49,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${widget.level}',
+                  style: _T.number.copyWith(
+                    color: _Zal.lime,
+                    fontSize: 25,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ВАШ УРОВЕНЬ',
+                      style: _T.overline.copyWith(
+                        color: _Zal.lime,
+                        fontSize: 9,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$unlocked из $total наград открыто',
+                      style: _T.headline.copyWith(
+                        color: Colors.white,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${widget.achievementPoints} AP',
+                  style: _T.caption2.copyWith(
+                    color: _Zal.lime,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'УРОВЕНЬ ${widget.level}',
-                  style: _T.overline.copyWith(
-                    color: _Zal.limeDark,
-                    fontSize: 9,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$unlocked из $total открыто',
-                  style: _T.headline.copyWith(
-                    color: _Zal.ink,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+          const SizedBox(height: 19),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
                   child: LinearProgressIndicator(
                     value: widget.levelProgress.clamp(0.0, 1.0),
-                    minHeight: 5,
-                    backgroundColor: _Zal.line,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withOpacity(0.14),
                     valueColor: const AlwaysStoppedAnimation(_Zal.lime),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _Zal.yellow.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: _Zal.yellow.withOpacity(0.3)),
-            ),
-            child: Text(
-              '${widget.achievementPoints} AP',
-              style: _T.caption2.copyWith(
-                color: _Zal.yellow,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
               ),
-            ),
+              const SizedBox(width: 10),
+              Text(
+                '${(widget.levelProgress.clamp(0.0, 1.0) * 100).round()}%',
+                style: _T.number.copyWith(
+                  color: Colors.white,
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -704,12 +755,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
   Widget _categoryLabel(String text, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: _Zal.peach, size: 16),
-        const SizedBox(width: 7),
+        Icon(icon, color: _Zal.sage, size: 16),
+        const SizedBox(width: 8),
         Text(
           text,
           style: _T.overline.copyWith(
-            color: _Zal.peach,
+            color: _Zal.forest,
             fontSize: 10,
           ),
         ),
@@ -717,103 +768,69 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     );
   }
 
-  Widget _achievementCard(Achievement a) {
-    final unlocked = a.unlocked;
+  Widget _achievementCard(Achievement achievement) {
+    final unlocked = achievement.unlocked;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
-        padding: const EdgeInsets.all(13),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
         decoration: BoxDecoration(
           color: _Zal.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: unlocked ? _Zal.yellow.withOpacity(0.3) : _Zal.line,
-            width: 1,
-          ),
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 47,
+              height: 47,
               decoration: BoxDecoration(
-                color: unlocked ? _Zal.yellow.withOpacity(0.12) : _Zal.forest2,
+                color: unlocked ? _Zal.yellowSoft : _Zal.canvas,
                 shape: BoxShape.circle,
-                border: Border.all(
-                    color: unlocked ? _Zal.yellow.withOpacity(0.3) : _Zal.line),
               ),
               alignment: Alignment.center,
               child: Opacity(
-                opacity: unlocked ? 1.0 : 0.35,
+                opacity: unlocked ? 1 : 0.38,
                 child: Text(
-                  a.emoji,
+                  achievement.emoji,
                   style: const TextStyle(fontSize: 22),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    a.title,
-                    style: _T.caption.copyWith(
-                      color: unlocked ? _Zal.ink : _Zal.muted,
-                      fontSize: 13.5,
+                    achievement.title,
+                    style: _T.body.copyWith(
                       fontWeight: FontWeight.w700,
+                      color: unlocked ? _Zal.ink : _Zal.muted,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
-                    a.description,
-                    style: _T.caption2.copyWith(
-                      color: _Zal.muted,
-                      fontSize: 10.5,
-                    ),
+                    achievement.description,
+                    style: _T.caption2.copyWith(height: 1.35),
                   ),
                 ],
               ),
             ),
-            if (unlocked)
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: _Zal.sage.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.sage.withOpacity(0.3)),
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: _Zal.sage,
-                  size: 17,
-                ),
-              )
-            else
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: _Zal.forest2,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.line),
-                ),
-                child: const Icon(
-                  Icons.lock_outline_rounded,
-                  color: _Zal.muted,
-                  size: 15,
-                ),
-              ),
+            const SizedBox(width: 8),
+            Icon(
+              unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
+              color: unlocked ? _Zal.sage : _Zal.muted.withOpacity(0.55),
+              size: 21,
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  TAB 3 — RECORDS
-  // ═══════════════════════════════════════════════════════════════
+  // ── Tab 3: records ────────────────────────────────────────────────────────
+
   Widget _buildRecordsTab() {
     if (_totalSteps == 0) {
       return _emptyState(
@@ -825,10 +842,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 30),
       children: [
         _recordsHero(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
+        _sectionHeading('ВАША СТАТИСТИКА', 'ЛИЧНЫЕ ПОКАЗАТЕЛИ'),
+        const SizedBox(height: 12),
         if (_bestDay != null)
           _recordCard(
             title: 'Лучший день',
@@ -876,7 +895,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
           value: '${_fmtSteps(_averagePerActiveDay)} шагов',
           subtitle: 'Среди $_activeDays ${_daysWord(_activeDays)} активности',
           icon: Icons.analytics_rounded,
-          color: _Zal.limeDark,
+          color: _Zal.sage,
         ),
         _recordCard(
           title: 'Активных дней',
@@ -894,15 +913,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     if (best == null) return const SizedBox.shrink();
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 21),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_Zal.forest, _Zal.paper],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _Zal.yellow.withOpacity(0.3), width: 1),
+        color: _Zal.forest,
+        borderRadius: BorderRadius.circular(27),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -910,16 +924,15 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 43,
+                height: 43,
                 decoration: BoxDecoration(
-                  color: _Zal.yellow.withOpacity(0.15),
+                  color: Colors.white.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _Zal.yellow.withOpacity(0.4)),
                 ),
                 child: const Icon(
                   Icons.workspace_premium_rounded,
-                  color: _Zal.yellow,
+                  color: _Zal.lime,
                   size: 22,
                 ),
               ),
@@ -931,54 +944,60 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                     Text(
                       'ЛИЧНЫЙ РЕКОРД',
                       style: _T.overline.copyWith(
-                        color: _Zal.yellow,
+                        color: _Zal.lime,
                         fontSize: 9,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       _fmtDate(best.date),
                       style: _T.caption2.copyWith(
-                        color: _Zal.muted,
-                        fontSize: 10.5,
+                        color: Colors.white.withOpacity(0.65),
                       ),
                     ),
                   ],
                 ),
               ),
+              const Icon(Icons.north_east_rounded,
+                  color: Colors.white54, size: 18),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 23),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                _fmtSteps(best.steps),
-                style: _T.title2.copyWith(
-                  color: _Zal.ink,
-                  fontSize: 34,
-                  letterSpacing: -1.5,
-                  height: 1,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _fmtSteps(best.steps),
+                    style: _T.number.copyWith(
+                      color: Colors.white,
+                      fontSize: 43,
+                      letterSpacing: -2,
+                      height: 0.95,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 9),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   'шагов',
                   style: _T.caption.copyWith(
-                    color: _Zal.muted,
-                    fontSize: 12,
+                    color: Colors.white.withOpacity(0.7),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 9),
           Text(
-            '${_km(best.steps).toStringAsFixed(2)} км · ${_kcal(best.steps).round()} ккал',
+            '${_km(best.steps).toStringAsFixed(2)} км   ·   ${_kcal(best.steps).round()} ккал',
             style: _T.caption2.copyWith(
-              color: _Zal.muted,
+              color: Colors.white.withOpacity(0.68),
               fontSize: 11,
             ),
           ),
@@ -996,30 +1015,26 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     bool isTop = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 9),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
           color: _Zal.paper,
           borderRadius: BorderRadius.circular(19),
-          border: Border.all(
-            color: isTop ? _Zal.yellow.withOpacity(0.3) : _Zal.line,
-            width: 1,
-          ),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 43,
+              height: 43,
               decoration: BoxDecoration(
                 color: color.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: color.withOpacity(0.25)),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: color, size: 21),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1032,45 +1047,44 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                           overflow: TextOverflow.ellipsis,
                           style: _T.caption.copyWith(
                             color: _Zal.ink,
-                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
                           ),
                         ),
                       ),
                       if (isTop) ...[
-                        const SizedBox(width: 4),
-                        const Text('👑', style: TextStyle(fontSize: 12)),
+                        const SizedBox(width: 5),
+                        const Text('👑', style: TextStyle(fontSize: 11)),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     value,
                     style: _T.headline.copyWith(
-                      color: color,
+                      color: _Zal.ink,
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: _T.caption2.copyWith(
-                      color: _Zal.muted,
-                      fontSize: 10,
-                    ),
+                    style: _T.caption2.copyWith(fontSize: 9.5),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_outward_rounded,
+                size: 15, color: _Zal.muted.withOpacity(0.55)),
           ],
         ),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  EMPTY STATE
-  // ═══════════════════════════════════════════════════════════════
+  // ── Empty state ───────────────────────────────────────────────────────────
+
   Widget _emptyState({
     required IconData icon,
     required String title,
@@ -1083,33 +1097,26 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 92,
-              height: 92,
+              width: 88,
+              height: 88,
               decoration: BoxDecoration(
                 color: _Zal.paper,
                 shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line, width: 1),
+                border: Border.all(color: _Zal.line),
               ),
-              child: Icon(icon, size: 38, color: _Zal.muted),
+              child: Icon(icon, size: 35, color: _Zal.sage),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: _T.title3.copyWith(
-                color: _Zal.ink,
-                fontSize: 18,
-              ),
+              style: _T.title3.copyWith(fontSize: 19),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: _T.caption.copyWith(
-                color: _Zal.muted,
-                fontSize: 12,
-                height: 1.45,
-              ),
+              style: _T.caption.copyWith(height: 1.5),
             ),
           ],
         ),
@@ -1117,76 +1124,62 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  HELPERS
-  // ═══════════════════════════════════════════════════════════════
-  bool _isToday(DateTime d) {
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  bool _isToday(DateTime date) {
     final now = DateTime.now();
-    return d.year == now.year && d.month == now.month && d.day == now.day;
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
   }
 
-  String _weekdayShort(DateTime d) {
-    const wd = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
-    return wd[d.weekday - 1];
+  String _weekdayShort(DateTime date) {
+    const weekdays = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+    return weekdays[date.weekday - 1];
   }
 
-  String _monthShort(int m) {
-    const mn = [
-      'янв',
-      'фев',
-      'мар',
-      'апр',
-      'мая',
-      'июн',
-      'июл',
-      'авг',
-      'сен',
-      'окт',
-      'ноя',
-      'дек',
+  String _monthShort(int month) {
+    const months = [
+      'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
+      'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
     ];
-    return mn[m - 1];
+    return months[month - 1];
   }
 
-  String _monthFull(int m) {
-    const mn = [
-      'января',
-      'февраля',
-      'марта',
-      'апреля',
-      'мая',
-      'июня',
-      'июля',
-      'августа',
-      'сентября',
-      'октября',
-      'ноября',
-      'декабря',
+  String _monthFull(int month) {
+    const months = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
     ];
-    return mn[m - 1];
+    return months[month - 1];
   }
 
-  String _fmtDate(DateTime d) => '${d.day} ${_monthFull(d.month)}';
+  String _fmtDate(DateTime date) => '${date.day} ${_monthFull(date.month)}';
 
-  String _daysWord(int n) {
-    final mod100 = n % 100;
+  String _daysWord(int value) {
+    final mod100 = value % 100;
     if (mod100 >= 11 && mod100 <= 14) return 'дней';
-    final mod10 = n % 10;
+    final mod10 = value % 10;
     if (mod10 == 1) return 'день';
     if (mod10 >= 2 && mod10 <= 4) return 'дня';
     return 'дней';
   }
 
-  String _fmtSteps(int n) {
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(2)}M';
-    if (n >= 100000) return '${(n / 1000).toStringAsFixed(0)}K';
-    if (n < 1000) return '$n';
-    final s = n.toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(' ');
-      buf.write(s[i]);
+  String _fmtSteps(int value) {
+    if (value >= 1000000) {
+      return '${(value / 1000000).toStringAsFixed(2)}M';
     }
-    return buf.toString();
+    if (value >= 100000) {
+      return '${(value / 1000).toStringAsFixed(0)}K';
+    }
+    if (value < 1000) return '$value';
+
+    final string = value.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < string.length; i++) {
+      if (i > 0 && (string.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(string[i]);
+    }
+    return buffer.toString();
   }
 }

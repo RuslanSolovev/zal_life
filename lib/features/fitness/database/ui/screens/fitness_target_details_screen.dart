@@ -1,89 +1,211 @@
 // features/fitness/database/ui/screens/fitness_target_details_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK
-// 🆕 v18: экран цели升级为 «маршрут»:
-//   — карточка плана темпа (статус, сегодня по плану, финиш, итоги недели, replan)
+// ZAL LIFE — LIGHT EDITORIAL EDITION
+// Тот же дизайн-язык, что и DayFeedScreen: палитра _Zal, бумага,
+// хайрлайны, орнаменты, Manrope (заголовки/цифры) + Inter (капс).
+//
+// v18: экран цели — «маршрут»:
+//   — карточка плана темпа (статус, сегодня по плану, финиш, итоги недели)
 //   — прогноз 2.0 (регрессия, два ETA, достоверность, плато)
 //   — график: факт + плановая траектория + коридор ±10% + чекпоинты
 //   — чекпоинты, офлайн-коуч, what-if симулятор
-// Старые _buildForecast / _buildChart / _TargetChartPainter заменены
-// виджетами из fitness_plan_widgets.dart.
+// Виджеты маршрута приходят из fitness_plan_widgets.dart.
+
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
 import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
-import '../../../models/fitness_plan.dart'; // 🆕 v18
+import '../../../models/fitness_plan.dart';
 import '../../../providers/fitness_provider.dart';
-import '../widgets/fitness_plan_widgets.dart'; // 🆕 v18
+import '../widgets/fitness_plan_widgets.dart';
 
 // ================================================================
-// ZAL DESIGN SYSTEM
+// DESIGN SYSTEM — эталон DayFeedScreen (light editorial)
 // ================================================================
+
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const paper2 = Color(0xFF1A221D);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const subtle = Color(0xFF59645D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paperAlt = Color(0xFFEEF0E9);
+
+  static const ink = Color(0xFF202720);
+  static const inkSoft = Color(0xFF4C564C);
+  static const muted = Color(0xFF858D83);
+
+  static const line = Color(0xFFE2E6DE);
+  static const lineStrong = Color(0xFFCFD6CB);
+
+  static const forest = Color(0xFF24382B);
+  static const lime = Color(0xFFD8F29A);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFE8F0E8);
+
+  static const rose = Color(0xFFD77D82);
+  static const roseSoft = Color(0xFFF7E9EA);
+
+  static const peach = Color(0xFFC98760);
+  static const peachSoft = Color(0xFFF6EBE2);
+
+  static const blue = Color(0xFF7296C6);
+  static const blueSoft = Color(0xFFE8EFF8);
+
+  static const yellow = Color(0xFFC49B42);
+  static const track = Color(0xFFE9ECE6);
+  static const gold = Color(0xFFB98A3E);
+  static const shadow = Color(0xFF344333);
 }
 
 class _R {
   final double scale;
+
   _R(BuildContext context)
-      : scale = (MediaQuery.sizeOf(context).width / 390).clamp(0.85, 1.2);
+      : scale = (MediaQuery.sizeOf(context).width / 390)
+      .clamp(0.85, 1.2)
+      .toDouble();
+
   double s(double value) => value * scale;
   double fs(double value) => value * scale;
 }
+
+// ── Форматтеры ────────────────────────────────────────────────
+
+String _fmtDecimal(double v, int digits) =>
+    v.toStringAsFixed(digits).replaceAll('.', ',');
+
+String _signed(double v, {int digits = 1}) {
+  final sign = v > 0 ? '+' : (v < 0 ? '−' : '');
+  return '$sign${_fmtDecimal(v.abs(), digits)}';
+}
+
+/// Яркий акцент цели не читается на бумаге как текст —
+/// притягиваем к лесному, сохраняя оттенок.
+Color _inkAccent(Color c) => Color.lerp(c, _Zal.forest, .45)!;
+
+/// Заполнение полосы прогресса: чуть плотнее, чем track.
+Color _trackFill(Color c) => Color.lerp(c, _Zal.forest, .28)!;
+
+Color _onColor(Color c) =>
+    ThemeData.estimateBrightnessForColor(c) == Brightness.dark
+        ? _Zal.paper
+        : _Zal.forest;
+
+BoxDecoration _surface({
+  Color color = _Zal.paper,
+  double radius = 20,
+  Color? borderColor,
+  Gradient? gradient,
+  bool shadow = true,
+}) =>
+    BoxDecoration(
+      color: gradient != null ? null : color,
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: borderColor ?? _Zal.line),
+      boxShadow: shadow
+          ? [
+        BoxShadow(
+          color: _Zal.shadow.withValues(alpha: .045),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        ),
+      ]
+          : null,
+    );
+
+// ================================================================
+// EDITORIAL-ЭЛЕМЕНТЫ
+// ================================================================
+
+class _Diamond extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _Diamond({this.size = 4, this.color = _Zal.gold});
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: math.pi / 4,
+    child: Container(width: size, height: size, color: color),
+  );
+}
+
+class _Ornament extends StatelessWidget {
+  final double width;
+  final Color color;
+
+  const _Ornament({this.width = 24, this.color = _Zal.sage});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: width, height: 1, color: color),
+      SizedBox(width: width * .3),
+      _Diamond(size: 4, color: color),
+      SizedBox(width: width * .3),
+      Container(width: width, height: 1, color: color),
+    ],
+  );
+}
+
+// ================================================================
+// IMAGE LOADER (с ограничением декодирования)
+// ================================================================
 
 class _AppImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
   final Widget? fallback;
+  final int? cachePx;
+
   const _AppImage({
     this.path,
     this.fit = BoxFit.cover,
     this.fallback,
+    this.cachePx,
   });
 
   @override
   Widget build(BuildContext context) {
     final source = path;
     final placeholder = fallback ?? const SizedBox.shrink();
+    final px = cachePx?.clamp(64, 1600);
+
     if (source == null || source.isEmpty) return placeholder;
+
     if (source.startsWith('assets/')) {
       return Image.asset(
         source,
         fit: fit,
+        cacheWidth: px,
+        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => placeholder,
       );
     }
+
     if (source.startsWith('http://') || source.startsWith('https://')) {
       return CachedNetworkImage(
         imageUrl: source,
         fit: fit,
+        memCacheWidth: px,
         placeholder: (_, __) => placeholder,
         errorWidget: (_, __, ___) => placeholder,
       );
     }
+
     return Image.file(
       File(source),
       fit: fit,
+      cacheWidth: px,
+      gaplessPlayback: true,
       errorBuilder: (_, __, ___) => placeholder,
     );
   }
@@ -92,13 +214,15 @@ class _AppImage extends StatelessWidget {
 // ================================================================
 // SCREEN
 // ================================================================
+
 class FitnessTargetDetailsScreen extends StatefulWidget {
   final FitnessTarget target;
   final bool isDark;
+
   const FitnessTargetDetailsScreen({
     super.key,
     required this.target,
-    this.isDark = true,
+    this.isDark = false,
   });
 
   @override
@@ -108,10 +232,15 @@ class FitnessTargetDetailsScreen extends StatefulWidget {
 
 class _FitnessTargetDetailsScreenState
     extends State<FitnessTargetDetailsScreen> {
-  Exercise? _resolveExercise(
-      FitnessProvider provider,
-      String? exerciseId,
-      ) {
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  }
+
+  Exercise? _resolveExercise(FitnessProvider provider, String? exerciseId) {
     if (exerciseId == null || exerciseId.isEmpty) return null;
     try {
       return provider.exercises.firstWhere((e) => e.id == exerciseId);
@@ -131,12 +260,13 @@ class _FitnessTargetDetailsScreenState
   String _fmt(double value) {
     return value == value.roundToDouble()
         ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(1);
+        : _fmtDecimal(value, 1);
   }
 
   // ══════════════════════════════════════════════════════════════
-  // 🆕 v18: BUILD — маршрут цели
+  // BUILD — маршрут цели
   // ══════════════════════════════════════════════════════════════
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
@@ -149,75 +279,89 @@ class _FitnessTargetDetailsScreenState
     final exercise = _resolveExercise(provider, target.exerciseId);
     final isActive = target.status == FitnessTargetStatus.active;
 
-    return Scaffold(
-      backgroundColor: _Zal.canvas,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          _buildAppBar(r, target, provider),
-          SliverToBoxAdapter(child: _buildHero(r, target, exercise)),
-          SliverToBoxAdapter(child: _buildQuickFacts(r, target, entries.length)),
-
-          // 🆕 v18: план темпа + статус «укладываемся ли» + итоги недели
-          SliverToBoxAdapter(child: TargetPlanCard(target: target)),
-
-          // 🆕 v18: прогноз 2.0 (по факту / по плану, достоверность, плато)
-          SliverToBoxAdapter(child: TargetForecastCard(target: target)),
-
-          // 🆕 v18: график факт + плановая траектория + коридор ±10%
-          if (entries.isNotEmpty || target.hasPlan)
-            SliverToBoxAdapter(
-              child: PlanTrajectoryChart(target: target, entries: entries),
-            ),
-
-          // 🆕 v18: чекпоинты
-          if (target.hasPlan)
-            SliverToBoxAdapter(child: TargetMilestonesCard(target: target)),
-
-          // 🆕 v18: офлайн-коуч
-          SliverToBoxAdapter(child: TargetAdviceCard(target: target)),
-
-          // 🆕 v18: what-if симулятор темпа
-          if (isActive)
-            SliverToBoxAdapter(child: TargetWhatIfCard(target: target)),
-
-          SliverToBoxAdapter(child: _buildHistoryHeader(r, entries.length)),
-          if (entries.isEmpty)
-            SliverToBoxAdapter(child: _buildEmptyHistory(r))
-          else
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                  final entry = entries[index];
-                  final previous = index < entries.length - 1
-                      ? entries[index + 1]
-                      : null;
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: r.s(20)),
-                    child: _buildHistoryEntry(
-                      r,
-                      entry,
-                      previous,
-                      target,
-                      index,
-                      index == entries.length - 1,
-                    ),
-                  );
-                },
-                childCount: entries.length,
-              ),
-            ),
-          SliverToBoxAdapter(child: SizedBox(height: r.s(120))),
-        ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemStatusBarContrastEnforced: false,
+        systemNavigationBarColor: _Zal.canvas,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
-      floatingActionButton:
-      isActive ? _buildAddButton(r, target, provider) : null,
+      child: Scaffold(
+        backgroundColor: _Zal.canvas,
+        body: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            _buildAppBar(r, target, provider),
+            SliverToBoxAdapter(child: _buildHero(r, target, exercise)),
+            SliverToBoxAdapter(
+              child: _buildQuickFacts(r, target, entries.length),
+            ),
+
+            // v18: план темпа + статус «укладываемся ли» + итоги недели
+            SliverToBoxAdapter(child: TargetPlanCard(target: target)),
+
+            // v18: прогноз 2.0 (по факту / по плану, достоверность, плато)
+            SliverToBoxAdapter(child: TargetForecastCard(target: target)),
+
+            // v18: график факт + плановая траектория + коридор ±10%
+            if (entries.isNotEmpty || target.hasPlan)
+              SliverToBoxAdapter(
+                child: PlanTrajectoryChart(target: target, entries: entries),
+              ),
+
+            // v18: чекпоинты
+            if (target.hasPlan)
+              SliverToBoxAdapter(child: TargetMilestonesCard(target: target)),
+
+            // v18: офлайн-коуч
+            SliverToBoxAdapter(child: TargetAdviceCard(target: target)),
+
+            // v18: what-if симулятор темпа
+            if (isActive)
+              SliverToBoxAdapter(child: TargetWhatIfCard(target: target)),
+
+            SliverToBoxAdapter(child: _buildHistoryHeader(r, entries.length)),
+            if (entries.isEmpty)
+              SliverToBoxAdapter(child: _buildEmptyHistory(r))
+            else
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                    final entry = entries[index];
+                    final previous = index < entries.length - 1
+                        ? entries[index + 1]
+                        : null;
+                    return Padding(
+                      padding: EdgeInsets.symmetric(horizontal: r.s(20)),
+                      child: _buildHistoryEntry(
+                        r,
+                        entry,
+                        previous,
+                        target,
+                        index,
+                        index == entries.length - 1,
+                      ),
+                    );
+                  },
+                  childCount: entries.length,
+                ),
+              ),
+            SliverToBoxAdapter(child: SizedBox(height: r.s(120))),
+          ],
+        ),
+        floatingActionButton:
+        isActive ? _buildAddButton(r, target, provider) : null,
+      ),
     );
   }
 
   // ==============================================================
   // APP BAR
   // ==============================================================
+
   Widget _buildAppBar(
       _R r,
       FitnessTarget target,
@@ -225,7 +369,7 @@ class _FitnessTargetDetailsScreenState
       ) {
     return SliverAppBar(
       pinned: true,
-      backgroundColor: _Zal.canvas.withOpacity(0.96),
+      backgroundColor: _Zal.canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -238,17 +382,28 @@ class _FitnessTargetDetailsScreenState
         ),
         child: _RoundIconButton(
           icon: Icons.arrow_back_rounded,
-          onTap: () => Navigator.pop(context),
+          tooltip: 'Назад',
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.pop(context);
+          },
         ),
       ),
-      title: Text(
-        'ЦЕЛЬ',
-        style: GoogleFonts.inter(
-          fontSize: r.fs(10),
-          color: _Zal.muted,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 2.2,
-        ),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _Diamond(size: 4, color: _Zal.gold),
+          SizedBox(width: r.s(7)),
+          Text(
+            'ЦЕЛЬ',
+            style: GoogleFonts.inter(
+              fontSize: r.fs(10),
+              color: _Zal.sage,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2.2,
+            ),
+          ),
+        ],
       ),
       centerTitle: true,
       actions: [
@@ -263,35 +418,34 @@ class _FitnessTargetDetailsScreenState
               decoration: BoxDecoration(
                 color: _Zal.paper,
                 shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
+                border: Border.all(color: _Zal.sage.withValues(alpha: .32)),
               ),
               child: Icon(
                 Icons.more_horiz_rounded,
-                color: _Zal.ink,
+                color: _Zal.forest,
                 size: r.s(21),
               ),
             ),
             color: _Zal.paper,
             surfaceTintColor: Colors.transparent,
+            elevation: 3,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(r.s(16)),
               side: const BorderSide(color: _Zal.line),
             ),
-            onSelected: (value) {
-              _handleMenuAction(value, target, provider);
-            },
+            onSelected: (value) => _handleMenuAction(value, target, provider),
             itemBuilder: (ctx) => [
               if (target.status == FitnessTargetStatus.active)
                 _menuItem(
                   Icons.edit_rounded,
-                  _Zal.lime,
+                  _Zal.sage,
                   'Изменить значение',
                   'edit_value',
                 ),
               if (target.status == FitnessTargetStatus.active)
                 _menuItem(
                   Icons.emoji_events_rounded,
-                  _Zal.lime,
+                  _Zal.gold,
                   'Отметить достигнутой',
                   'complete',
                 ),
@@ -305,7 +459,7 @@ class _FitnessTargetDetailsScreenState
               if (target.status == FitnessTargetStatus.paused)
                 _menuItem(
                   Icons.play_circle_outline_rounded,
-                  _Zal.lime,
+                  _Zal.sage,
                   'Возобновить',
                   'resume',
                 ),
@@ -334,14 +488,22 @@ class _FitnessTargetDetailsScreenState
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 12),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .13),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 11),
           Text(
             label,
             style: GoogleFonts.inter(
               color: destructive ? _Zal.rose : _Zal.ink,
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -380,26 +542,21 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // HERO
   // ==============================================================
-  Widget _buildHero(
-      _R r,
-      FitnessTarget target,
-      Exercise? exercise,
-      ) {
+
+  Widget _buildHero(_R r, FitnessTarget target, Exercise? exercise) {
     final hasImage =
         exercise?.imageUrl != null && exercise!.imageUrl!.isNotEmpty;
-    final progress = target.progressPercent.clamp(0.0, 1.0);
+    final onDark = hasImage;
+    final progress = target.progressPercent.clamp(0.0, 1.0).toDouble();
     final improvement = target.lastImprovement;
     final isImprovement =
     target.isAscending ? improvement > 0 : improvement < 0;
-    final statusColor = _statusColor(target.status);
+    final statusColor = _statusColor(target.status, onDark: onDark);
+    final accent = target.accentColor;
 
     return Container(
       margin: EdgeInsets.fromLTRB(r.s(20), r.s(8), r.s(20), r.s(20)),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(r.s(28)),
-        border: Border.all(color: _Zal.line),
-      ),
+      decoration: _surface(radius: r.s(28)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -413,19 +570,26 @@ class _FitnessTargetDetailsScreenState
                   _AppImage(
                     path: exercise!.imageUrl,
                     fit: BoxFit.cover,
-                    fallback: _heroBackground(target),
+                    cachePx: (r.s(360) * 3).round(),
+                    fallback: _heroPhotoFallback(target),
                   )
                 else
-                  _heroBackground(target),
+                  _heroLightBackground(target),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.12),
-                        Colors.black.withOpacity(0.25),
-                        Colors.black.withOpacity(0.88),
+                      colors: onDark
+                          ? [
+                        _Zal.forest.withValues(alpha: .18),
+                        _Zal.forest.withValues(alpha: .40),
+                        _Zal.forest.withValues(alpha: .92),
+                      ]
+                          : [
+                        Colors.transparent,
+                        _Zal.paper.withValues(alpha: .12),
+                        _Zal.paper.withValues(alpha: .88),
                       ],
                       stops: const [0, 0.35, 1],
                     ),
@@ -437,17 +601,22 @@ class _FitnessTargetDetailsScreenState
                   right: r.s(18),
                   child: Row(
                     children: [
-                      _GlassTag(
-                        icon: null,
-                        label: '${target.type.emoji}  '
-                            '${target.type.displayName.toUpperCase()}',
+                      Flexible(
+                        child: _GlassTag(
+                          label: '${target.type.emoji}  '
+                              '${target.type.displayName.toUpperCase()}',
+                          onDark: onDark,
+                        ),
                       ),
                       const Spacer(),
                       if (target.deadline != null)
                         _GlassTag(
                           icon: Icons.calendar_today_rounded,
                           label: _formatDeadline(target.deadline!),
-                          color: target.isOverdue ? _Zal.rose : Colors.white,
+                          onDark: onDark,
+                          color: target.isOverdue
+                              ? (onDark ? _Zal.lime : _Zal.rose)
+                              : null,
                         ),
                     ],
                   ),
@@ -470,13 +639,19 @@ class _FitnessTargetDetailsScreenState
                             ),
                           ),
                           SizedBox(width: r.s(7)),
-                          Text(
-                            _statusLabel(target.status).toUpperCase(),
-                            style: GoogleFonts.inter(
-                              color: Colors.white.withOpacity(0.8),
-                              fontSize: r.fs(9),
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.6,
+                          Flexible(
+                            child: Text(
+                              _statusLabel(target.status).toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                color: onDark
+                                    ? Colors.white.withValues(alpha: .82)
+                                    : _Zal.sage,
+                                fontSize: r.fs(9),
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.6,
+                              ),
                             ),
                           ),
                         ],
@@ -487,9 +662,9 @@ class _FitnessTargetDetailsScreenState
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
-                          color: Colors.white,
+                          color: onDark ? Colors.white : _Zal.ink,
                           fontSize: r.fs(27),
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w900,
                           letterSpacing: -1.1,
                           height: 1.08,
                         ),
@@ -501,7 +676,9 @@ class _FitnessTargetDetailsScreenState
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.7),
+                            color: onDark
+                                ? Colors.white.withValues(alpha: .74)
+                                : _Zal.muted,
                             fontSize: r.fs(12),
                             height: 1.35,
                           ),
@@ -514,15 +691,15 @@ class _FitnessTargetDetailsScreenState
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              r.s(20),
-              r.s(22),
-              r.s(20),
-              r.s(20),
-            ),
+            padding: EdgeInsets.fromLTRB(r.s(20), r.s(20), r.s(20), r.s(20)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _Ornament(
+                  width: r.s(30),
+                  color: _Zal.sage.withValues(alpha: .45),
+                ),
+                SizedBox(height: r.s(16)),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -533,9 +710,9 @@ class _FitnessTargetDetailsScreenState
                           Text(
                             'ТЕКУЩИЙ РЕЗУЛЬТАТ',
                             style: GoogleFonts.inter(
-                              color: _Zal.muted,
+                              color: _Zal.sage,
                               fontSize: r.fs(9),
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w900,
                               letterSpacing: 1.5,
                             ),
                           ),
@@ -547,17 +724,26 @@ class _FitnessTargetDetailsScreenState
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    target.formattedCurrent,
-                                    style: GoogleFonts.manrope(
-                                      color: _Zal.ink,
-                                      fontSize: r.fs(48),
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -2.8,
-                                      height: 0.95,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                  child: ShaderMask(
+                                    blendMode: BlendMode.srcIn,
+                                    shaderCallback: (bounds) =>
+                                        const LinearGradient(
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                          colors: [_Zal.forest, _Zal.sage],
+                                        ).createShader(bounds),
+                                    child: Text(
+                                      target.formattedCurrent,
+                                      style: GoogleFonts.manrope(
+                                        color: Colors.white,
+                                        fontSize: r.fs(48),
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -2.8,
+                                        height: 0.95,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -570,7 +756,7 @@ class _FitnessTargetDetailsScreenState
                                   style: GoogleFonts.inter(
                                     color: _Zal.muted,
                                     fontSize: r.fs(14),
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -593,9 +779,9 @@ class _FitnessTargetDetailsScreenState
                     Text(
                       '${(progress * 100).toInt()}%',
                       style: GoogleFonts.manrope(
-                        color: target.accentColor,
+                        color: _inkAccent(accent),
                         fontSize: r.fs(18),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         letterSpacing: -0.7,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -606,18 +792,22 @@ class _FitnessTargetDetailsScreenState
                       style: GoogleFonts.inter(
                         color: _Zal.muted,
                         fontSize: r.fs(9),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         letterSpacing: 1.3,
                       ),
                     ),
                     const Spacer(),
-                    Text(
-                      'ОСТАЛОСЬ ${target.formattedRemaining}',
-                      style: GoogleFonts.inter(
-                        color: _Zal.muted,
-                        fontSize: r.fs(10),
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Flexible(
+                      child: Text(
+                        'ОСТАЛОСЬ ${target.formattedRemaining}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: r.fs(10),
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ],
@@ -625,11 +815,14 @@ class _FitnessTargetDetailsScreenState
                 SizedBox(height: r.s(11)),
                 _ProgressTrack(
                   value: progress,
-                  color: target.accentColor,
-                  trackColor: _Zal.line,
+                  color: _trackFill(accent),
+                  trackColor: _Zal.track,
                   height: r.s(9),
+                  reduceMotion: _reduceMotion,
                 ),
                 SizedBox(height: r.s(18)),
+                Container(height: 1, color: _Zal.line),
+                SizedBox(height: r.s(15)),
                 Row(
                   children: [
                     Expanded(
@@ -646,7 +839,7 @@ class _FitnessTargetDetailsScreenState
                         child: _HeroMetric(
                           label: 'ЦЕЛЬ',
                           value: _fmt(target.targetValue),
-                          color: target.accentColor,
+                          color: _inkAccent(accent),
                         ),
                       ),
                     ),
@@ -660,16 +853,17 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  Widget _heroBackground(FitnessTarget target) {
+  /// Плейсхолдер под фото — тёмная плашка, чтобы белый текст оставался
+  /// читаемым даже если картинка не загрузилась.
+  Widget _heroPhotoFallback(FitnessTarget target) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            target.accentColor.withOpacity(0.42),
+            Color.lerp(target.accentColor, _Zal.forest, .55)!,
             _Zal.forest,
-            _Zal.canvas,
           ],
         ),
       ),
@@ -678,12 +872,44 @@ class _FitnessTargetDetailsScreenState
           Positioned(
             right: -24,
             top: -34,
-            child: Text(
-              target.type.emoji,
-              style: TextStyle(
-                fontSize: 170,
-                color: Colors.white.withOpacity(0.055),
-                height: 1,
+            child: Opacity(
+              opacity: .12,
+              child: Text(
+                target.type.emoji,
+                style: const TextStyle(fontSize: 170, height: 1),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Светлая editorial-сцена, когда фото нет.
+  Widget _heroLightBackground(FitnessTarget target) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            target.accentColor.withValues(alpha: .20),
+            _Zal.sageSoft,
+            _Zal.paperAlt,
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -24,
+            top: -34,
+            child: Opacity(
+              opacity: .16,
+              child: Text(
+                target.type.emoji,
+                style: const TextStyle(fontSize: 170, height: 1),
               ),
             ),
           ),
@@ -696,8 +922,7 @@ class _FitnessTargetDetailsScreenState
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: target.accentColor.withOpacity(0.12),
-                  width: 1,
+                  color: _inkAccent(target.accentColor).withValues(alpha: .18),
                 ),
               ),
             ),
@@ -719,12 +944,12 @@ class _FitnessTargetDetailsScreenState
     return '${date.day}.${date.month.toString().padLeft(2, '0')}';
   }
 
-  Color _statusColor(FitnessTargetStatus status) {
+  Color _statusColor(FitnessTargetStatus status, {bool onDark = false}) {
     switch (status) {
       case FitnessTargetStatus.active:
-        return _Zal.lime;
+        return onDark ? _Zal.lime : _Zal.sage;
       case FitnessTargetStatus.completed:
-        return _Zal.sage;
+        return onDark ? _Zal.sage : _Zal.forest;
       case FitnessTargetStatus.paused:
         return _Zal.peach;
       case FitnessTargetStatus.abandoned:
@@ -748,14 +973,12 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // QUICK FACTS
   // ==============================================================
-  Widget _buildQuickFacts(
-      _R r,
-      FitnessTarget target,
-      int entriesCount,
-      ) {
+
+  Widget _buildQuickFacts(_R r, FitnessTarget target, int entriesCount) {
     final deadlineText = target.deadline == null
         ? 'Без срока'
         : _formatDeadline(target.deadline!);
+
     return Padding(
       padding: EdgeInsets.fromLTRB(r.s(20), 0, r.s(20), r.s(24)),
       child: Row(
@@ -765,7 +988,7 @@ class _FitnessTargetDetailsScreenState
               icon: Icons.track_changes_rounded,
               label: 'ТИП ЦЕЛИ',
               value: target.type.displayName,
-              accent: target.accentColor,
+              accent: _inkAccent(target.accentColor),
             ),
           ),
           SizedBox(width: r.s(9)),
@@ -794,6 +1017,7 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // HISTORY HEADER
   // ==============================================================
+
   Widget _buildHistoryHeader(_R r, int count) {
     return Padding(
       padding: EdgeInsets.fromLTRB(r.s(20), r.s(2), r.s(20), r.s(18)),
@@ -804,7 +1028,11 @@ class _FitnessTargetDetailsScreenState
             width: r.s(4),
             height: r.s(35),
             decoration: BoxDecoration(
-              color: _Zal.peach,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [_Zal.peach, _Zal.gold],
+              ),
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -818,13 +1046,15 @@ class _FitnessTargetDetailsScreenState
                   style: GoogleFonts.inter(
                     color: _Zal.peach,
                     fontSize: r.fs(9),
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                     letterSpacing: 1.8,
                   ),
                 ),
                 SizedBox(height: r.s(3)),
                 Text(
                   'Хронология прогресса',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
                     color: _Zal.ink,
                     fontSize: r.fs(19),
@@ -835,14 +1065,26 @@ class _FitnessTargetDetailsScreenState
               ],
             ),
           ),
-          Text(
-            count.toString().padLeft(2, '0'),
-            style: GoogleFonts.manrope(
-              color: _Zal.subtle,
-              fontSize: r.fs(23),
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          SizedBox(width: r.s(10)),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: r.s(9),
+              vertical: r.s(5),
+            ),
+            decoration: BoxDecoration(
+              color: _Zal.peachSoft,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: _Zal.peach.withValues(alpha: .22)),
+            ),
+            child: Text(
+              count.toString().padLeft(2, '0'),
+              style: GoogleFonts.manrope(
+                color: _Zal.peach,
+                fontSize: r.fs(15),
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.5,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -851,8 +1093,9 @@ class _FitnessTargetDetailsScreenState
   }
 
   // ==============================================================
-  // HISTORY ENTRY
+  // HISTORY ENTRY — пунктирный рельс, как в ленте дня
   // ==============================================================
+
   Widget _buildHistoryEntry(
       _R r,
       FitnessTargetEntry entry,
@@ -864,7 +1107,8 @@ class _FitnessTargetDetailsScreenState
     final diff = previous != null ? entry.value - previous.value : 0.0;
     final hasChange = previous != null && diff != 0;
     final isImprovement = target.isAscending ? diff > 0 : diff < 0;
-    final changeColor = isImprovement ? _Zal.lime : _Zal.rose;
+    final changeColor = isImprovement ? _Zal.sage : _Zal.rose;
+    final isLatest = index == 0;
 
     return IntrinsicHeight(
       child: Row(
@@ -879,17 +1123,18 @@ class _FitnessTargetDetailsScreenState
                   height: r.s(13),
                   margin: EdgeInsets.only(top: r.s(17)),
                   decoration: BoxDecoration(
-                    color: index == 0 ? _Zal.peach : _Zal.paper2,
+                    color: isLatest ? _Zal.peach : _Zal.paper,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: index == 0 ? _Zal.peach : _Zal.line,
+                      color: isLatest ? _Zal.peach : _Zal.lineStrong,
                       width: 2,
                     ),
-                    boxShadow: index == 0
+                    boxShadow: isLatest
                         ? [
                       BoxShadow(
-                        color: _Zal.peach.withOpacity(0.25),
+                        color: _Zal.peach.withValues(alpha: .30),
                         blurRadius: 9,
+                        offset: const Offset(0, 2),
                       ),
                     ]
                         : null,
@@ -900,7 +1145,9 @@ class _FitnessTargetDetailsScreenState
                     child: Container(
                       width: 1,
                       margin: EdgeInsets.only(top: r.s(5)),
-                      color: _Zal.line,
+                      child: CustomPaint(
+                        painter: _VerticalDashedPainter(color: _Zal.lineStrong),
+                      ),
                     ),
                   ),
               ],
@@ -910,14 +1157,11 @@ class _FitnessTargetDetailsScreenState
             child: Container(
               margin: EdgeInsets.only(bottom: r.s(10)),
               padding: EdgeInsets.all(r.s(14)),
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(r.s(17)),
-                border: Border.all(
-                  color: index == 0
-                      ? _Zal.peach.withOpacity(0.25)
-                      : _Zal.line,
-                ),
+              decoration: _surface(
+                radius: r.s(17),
+                borderColor: isLatest
+                    ? _Zal.peach.withValues(alpha: .35)
+                    : _Zal.line,
               ),
               child: Row(
                 children: [
@@ -927,18 +1171,22 @@ class _FitnessTargetDetailsScreenState
                       children: [
                         Row(
                           children: [
-                            Text(
-                              _formatDate(entry.date),
-                              style: GoogleFonts.inter(
-                                color: _Zal.ink,
-                                fontSize: r.fs(12),
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                            Flexible(
+                              child: Text(
+                                _formatDate(entry.date),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  color: _Zal.ink,
+                                  fontSize: r.fs(12),
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
-                            if (index == 0) ...[
+                            if (isLatest) ...[
                               SizedBox(width: r.s(7)),
                               Container(
                                 padding: EdgeInsets.symmetric(
@@ -946,8 +1194,11 @@ class _FitnessTargetDetailsScreenState
                                   vertical: r.s(3),
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _Zal.peach.withOpacity(0.12),
+                                  color: _Zal.peachSoft,
                                   borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(
+                                    color: _Zal.peach.withValues(alpha: .25),
+                                  ),
                                 ),
                                 child: Text(
                                   'ПОСЛЕДНЯЯ',
@@ -966,17 +1217,21 @@ class _FitnessTargetDetailsScreenState
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              _fmt(entry.value),
-                              style: GoogleFonts.manrope(
-                                color: _Zal.ink,
-                                fontSize: r.fs(25),
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.1,
-                                height: 1,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                            Flexible(
+                              child: Text(
+                                _fmt(entry.value),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.manrope(
+                                  color: _Zal.ink,
+                                  fontSize: r.fs(25),
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -1.1,
+                                  height: 1,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                             SizedBox(width: r.s(6)),
@@ -1003,6 +1258,8 @@ class _FitnessTargetDetailsScreenState
                         if (entry.note != null &&
                             entry.note!.trim().isNotEmpty) ...[
                           SizedBox(height: r.s(9)),
+                          Container(height: 1, color: _Zal.line),
+                          SizedBox(height: r.s(8)),
                           Text(
                             entry.note!,
                             maxLines: 2,
@@ -1020,12 +1277,12 @@ class _FitnessTargetDetailsScreenState
                   SizedBox(width: r.s(8)),
                   _RoundIconButton(
                     icon: Icons.delete_outline_rounded,
+                    tooltip: 'Удалить запись',
                     color: _Zal.rose,
                     background: _Zal.roseSoft,
+                    borderColor: _Zal.rose.withValues(alpha: .28),
                     size: r.s(34),
-                    onTap: () {
-                      _confirmDeleteEntry(entry, target);
-                    },
+                    onTap: () => _confirmDeleteEntry(entry, target),
                   ),
                 ],
               ),
@@ -1039,64 +1296,75 @@ class _FitnessTargetDetailsScreenState
   Widget _buildEmptyHistory(_R r) {
     return Container(
       margin: EdgeInsets.fromLTRB(r.s(20), 0, r.s(20), r.s(20)),
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(24),
-        vertical: r.s(30),
-      ),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(r.s(22)),
-        border: Border.all(color: _Zal.line),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: r.s(62),
-            height: r.s(62),
-            decoration: const BoxDecoration(
-              color: _Zal.peachSoft,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.timeline_rounded,
-              color: _Zal.peach,
-              size: r.s(27),
-            ),
+      child: CustomPaint(
+        painter: _DashedBorderPainter(
+          color: _Zal.peach.withValues(alpha: .55),
+          radius: r.s(22),
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: r.s(24),
+            vertical: r.s(30),
           ),
-          SizedBox(height: r.s(17)),
-          Text(
-            'ПЕРВАЯ ТОЧКА ОТСЧЁТА',
-            style: GoogleFonts.inter(
-              color: _Zal.peach,
-              fontSize: r.fs(9),
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
-            ),
+          decoration: BoxDecoration(
+            color: _Zal.paper,
+            borderRadius: BorderRadius.circular(r.s(22)),
           ),
-          SizedBox(height: r.s(7)),
-          Text(
-            'История начинается здесь',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
-              color: _Zal.ink,
-              fontSize: r.fs(18),
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
+          child: Column(
+            children: [
+              Container(
+                width: r.s(62),
+                height: r.s(62),
+                decoration: BoxDecoration(
+                  color: _Zal.peachSoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _Zal.peach.withValues(alpha: .22)),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.timeline_rounded,
+                    color: _Zal.peach, size: r.s(27)),
+              ),
+              SizedBox(height: r.s(17)),
+              Text(
+                'ПЕРВАЯ ТОЧКА ОТСЧЁТА',
+                style: GoogleFonts.inter(
+                  color: _Zal.peach,
+                  fontSize: r.fs(9),
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              SizedBox(height: r.s(7)),
+              Text(
+                'История начинается здесь',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: r.fs(18),
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              SizedBox(height: r.s(9)),
+              _Ornament(
+                width: r.s(26),
+                color: _Zal.peach.withValues(alpha: .45),
+              ),
+              SizedBox(height: r.s(10)),
+              Text(
+                'Добавьте первый результат. Последующие измерения '
+                    'покажут, как меняется ваш прогресс.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: _Zal.muted,
+                  fontSize: r.fs(12),
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: r.s(7)),
-          Text(
-            'Добавьте первый результат. Последующие измерения '
-                'покажут, как меняется ваш прогресс.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: _Zal.muted,
-              fontSize: r.fs(12),
-              height: 1.5,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1104,6 +1372,7 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // ADD ENTRY BUTTON
   // ==============================================================
+
   Widget _buildAddButton(
       _R r,
       FitnessTarget target,
@@ -1116,18 +1385,24 @@ class _FitnessTargetDetailsScreenState
           borderRadius: BorderRadius.circular(99),
           boxShadow: [
             BoxShadow(
-              color: _Zal.lime.withOpacity(0.23),
+              color: _Zal.shadow.withValues(alpha: .18),
               blurRadius: 20,
-              offset: const Offset(0, 7),
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: _Zal.sage.withValues(alpha: .22),
+              blurRadius: 22,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: FloatingActionButton.extended(
           heroTag: 'fitness_target_add_entry',
-          backgroundColor: _Zal.lime,
-          foregroundColor: _Zal.canvas,
+          backgroundColor: _Zal.forest,
+          foregroundColor: _Zal.lime,
           elevation: 0,
           onPressed: () {
+            HapticFeedback.selectionClick();
             _showAddEntrySheet(context, target, provider, r);
           },
           icon: Icon(Icons.add_rounded, size: r.s(21)),
@@ -1147,6 +1422,7 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // ADD ENTRY SHEET
   // ==============================================================
+
   void _showAddEntrySheet(
       BuildContext context,
       FitnessTarget target,
@@ -1157,10 +1433,12 @@ class _FitnessTargetDetailsScreenState
       text: target.currentValue.toStringAsFixed(1),
     );
     final noteController = TextEditingController();
-    showModalBottomSheet(
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: _Zal.ink.withValues(alpha: .32),
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -1174,10 +1452,12 @@ class _FitnessTargetDetailsScreenState
             controller: controller,
             noteController: noteController,
             onSave: () {
-              final normalized =
-              controller.text.trim().replaceAll(',', '.');
+              final normalized = controller.text.trim().replaceAll(',', '.');
               final value = double.tryParse(normalized);
-              if (value == null || !value.isFinite) return;
+              if (value == null || !value.isFinite) {
+                HapticFeedback.heavyImpact();
+                return;
+              }
               HapticFeedback.mediumImpact();
               Navigator.pop(ctx);
               provider.addTargetEntry(
@@ -1200,6 +1480,7 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // EDIT CURRENT VALUE
   // ==============================================================
+
   void _editCurrentValue(
       BuildContext context,
       FitnessTarget target,
@@ -1208,10 +1489,12 @@ class _FitnessTargetDetailsScreenState
     final controller = TextEditingController(
       text: target.currentValue.toStringAsFixed(1),
     );
-    showModalBottomSheet(
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: _Zal.ink.withValues(alpha: .32),
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -1221,10 +1504,12 @@ class _FitnessTargetDetailsScreenState
             controller: controller,
             unit: target.unit,
             onSave: () {
-              final normalized =
-              controller.text.trim().replaceAll(',', '.');
+              final normalized = controller.text.trim().replaceAll(',', '.');
               final value = double.tryParse(normalized);
-              if (value == null || !value.isFinite) return;
+              if (value == null || !value.isFinite) {
+                HapticFeedback.heavyImpact();
+                return;
+              }
               HapticFeedback.mediumImpact();
               Navigator.pop(ctx);
               provider.addTargetEntry(
@@ -1242,12 +1527,11 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // DELETE TARGET
   // ==============================================================
-  void _confirmDeleteTarget(
-      FitnessTarget target,
-      FitnessProvider provider,
-      ) {
-    showDialog(
+
+  void _confirmDeleteTarget(FitnessTarget target, FitnessProvider provider) {
+    showDialog<void>(
       context: context,
+      barrierColor: _Zal.ink.withValues(alpha: .32),
       builder: (ctx) => _IosDialog(
         title: 'Удалить цель?',
         message: '«${target.name}» и вся история прогресса будут удалены.',
@@ -1265,12 +1549,14 @@ class _FitnessTargetDetailsScreenState
   // ==============================================================
   // DELETE ENTRY
   // ==============================================================
+
   Future<void> _confirmDeleteEntry(
       FitnessTargetEntry entry,
       FitnessTarget target,
       ) async {
     final confirm = await showDialog<bool>(
       context: context,
+      barrierColor: _Zal.ink.withValues(alpha: .32),
       builder: (ctx) => _IosDialog(
         title: 'Удалить запись?',
         message: 'Результат за ${_formatDate(entry.date)} будет удалён.',
@@ -1281,6 +1567,7 @@ class _FitnessTargetDetailsScreenState
         },
       ),
     );
+
     if (confirm == true && mounted) {
       await context.read<FitnessProvider>().removeTargetEntry(
         target.id,
@@ -1293,6 +1580,7 @@ class _FitnessTargetDetailsScreenState
 // ================================================================
 // ENTRY SHEET
 // ================================================================
+
 class _EntrySheet extends StatelessWidget {
   final String title;
   final String unit;
@@ -1301,6 +1589,7 @@ class _EntrySheet extends StatelessWidget {
   final TextEditingController controller;
   final TextEditingController noteController;
   final VoidCallback onSave;
+
   const _EntrySheet({
     required this.title,
     required this.unit,
@@ -1314,6 +1603,7 @@ class _EntrySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return _SheetSurface(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1330,9 +1620,9 @@ class _EntrySheet extends StatelessWidget {
                     Text(
                       'НОВОЕ ИЗМЕРЕНИЕ',
                       style: GoogleFonts.inter(
-                        color: _Zal.lime,
+                        color: _Zal.sage,
                         fontSize: r.fs(9),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
                       ),
                     ),
@@ -1353,7 +1643,9 @@ class _EntrySheet extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: r.s(26)),
+          SizedBox(height: r.s(14)),
+          _Ornament(width: r.s(30), color: _Zal.sage.withValues(alpha: .45)),
+          SizedBox(height: r.s(18)),
           const _FieldLabel(label: 'ТЕКУЩИЙ РЕЗУЛЬТАТ'),
           SizedBox(height: r.s(8)),
           _ValueInput(controller: controller, unit: unit),
@@ -1363,11 +1655,13 @@ class _EntrySheet extends StatelessWidget {
           TextField(
             controller: noteController,
             maxLines: 2,
-            cursorColor: _Zal.lime,
+            cursorColor: _Zal.sage,
+            textCapitalization: TextCapitalization.sentences,
             style: GoogleFonts.inter(
               color: _Zal.ink,
               fontSize: r.fs(13),
               fontWeight: FontWeight.w500,
+              height: 1.45,
             ),
             decoration: _fieldDecoration(
               hint: 'Как прошла тренировка? Что изменилось?',
@@ -1387,10 +1681,12 @@ class _EntrySheet extends StatelessWidget {
 // ================================================================
 // EDIT VALUE SHEET
 // ================================================================
+
 class _EditValueSheet extends StatelessWidget {
   final TextEditingController controller;
   final String unit;
   final VoidCallback onSave;
+
   const _EditValueSheet({
     required this.controller,
     required this.unit,
@@ -1400,6 +1696,7 @@ class _EditValueSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return _SheetSurface(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1408,9 +1705,9 @@ class _EditValueSheet extends StatelessWidget {
           Text(
             'РУЧНАЯ КОРРЕКТИРОВКА',
             style: GoogleFonts.inter(
-              color: _Zal.lime,
+              color: _Zal.sage,
               fontSize: r.fs(9),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               letterSpacing: 1.5,
             ),
           ),
@@ -1420,11 +1717,13 @@ class _EditValueSheet extends StatelessWidget {
             style: GoogleFonts.manrope(
               color: _Zal.ink,
               fontSize: r.fs(22),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               letterSpacing: -0.8,
             ),
           ),
-          SizedBox(height: r.s(20)),
+          SizedBox(height: r.s(12)),
+          _Ornament(width: r.s(30), color: _Zal.sage.withValues(alpha: .45)),
+          SizedBox(height: r.s(18)),
           _ValueInput(controller: controller, unit: unit),
           SizedBox(height: r.s(24)),
           Row(
@@ -1436,7 +1735,7 @@ class _EditValueSheet extends StatelessWidget {
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _Zal.muted,
-                      side: const BorderSide(color: _Zal.line),
+                      side: const BorderSide(color: _Zal.lineStrong),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(r.s(15)),
                       ),
@@ -1454,10 +1753,7 @@ class _EditValueSheet extends StatelessWidget {
               SizedBox(width: r.s(10)),
               Expanded(
                 flex: 2,
-                child: _PrimarySheetButton(
-                  label: 'СОХРАНИТЬ',
-                  onPressed: onSave,
-                ),
+                child: _PrimarySheetButton(label: 'СОХРАНИТЬ', onPressed: onSave),
               ),
             ],
           ),
@@ -1470,19 +1766,21 @@ class _EditValueSheet extends StatelessWidget {
 // ================================================================
 // SHEET COMPONENTS
 // ================================================================
+
 class _SheetSurface extends StatelessWidget {
   final Widget child;
+
   const _SheetSurface({required this.child});
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return Container(
       padding: EdgeInsets.fromLTRB(r.s(20), r.s(12), r.s(20), r.s(24)),
       decoration: BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(r.s(29))),
-        border: Border.all(color: _Zal.line),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(r.s(30))),
       ),
       child: SafeArea(
         top: false,
@@ -1490,14 +1788,14 @@ class _SheetSurface extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: r.s(37),
+              width: r.s(38),
               height: r.s(4),
               decoration: BoxDecoration(
                 color: _Zal.line,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
-            SizedBox(height: r.s(23)),
+            SizedBox(height: r.s(20)),
             child,
           ],
         ),
@@ -1509,18 +1807,20 @@ class _SheetSurface extends StatelessWidget {
 class _SheetIcon extends StatelessWidget {
   final String emoji;
   final Color color;
+
   const _SheetIcon({required this.emoji, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return Container(
       width: r.s(46),
       height: r.s(46),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.13),
+        color: color.withValues(alpha: .16),
         borderRadius: BorderRadius.circular(r.s(14)),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: _inkAccent(color).withValues(alpha: .30)),
       ),
       alignment: Alignment.center,
       child: Text(emoji, style: TextStyle(fontSize: r.fs(21))),
@@ -1530,19 +1830,27 @@ class _SheetIcon extends StatelessWidget {
 
 class _FieldLabel extends StatelessWidget {
   final String label;
+
   const _FieldLabel({required this.label});
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
-    return Text(
-      label,
-      style: GoogleFonts.inter(
-        color: _Zal.muted,
-        fontSize: r.fs(9),
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.4,
-      ),
+
+    return Row(
+      children: [
+        const _Diamond(size: 4, color: _Zal.gold),
+        SizedBox(width: r.s(7)),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            color: _Zal.sage,
+            fontSize: r.fs(9),
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.4,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1550,11 +1858,13 @@ class _FieldLabel extends StatelessWidget {
 class _ValueInput extends StatelessWidget {
   final TextEditingController controller;
   final String unit;
+
   const _ValueInput({required this.controller, required this.unit});
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(
@@ -1562,26 +1872,26 @@ class _ValueInput extends StatelessWidget {
         signed: false,
       ),
       autofocus: true,
-      cursorColor: _Zal.lime,
+      cursorColor: _Zal.sage,
       style: GoogleFonts.manrope(
         color: _Zal.ink,
         fontSize: r.fs(33),
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w900,
         letterSpacing: -1.3,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
       decoration: InputDecoration(
-        hintText: '0.0',
+        hintText: '0,0',
         hintStyle: GoogleFonts.manrope(
-          color: _Zal.subtle,
+          color: _Zal.muted.withValues(alpha: .55),
           fontSize: r.fs(33),
           fontWeight: FontWeight.w800,
         ),
         suffixText: unit,
         suffixStyle: GoogleFonts.inter(
-          color: _Zal.muted,
+          color: _Zal.sage,
           fontSize: r.fs(14),
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
         ),
         filled: true,
         fillColor: _Zal.paper,
@@ -1599,7 +1909,7 @@ class _ValueInput extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(r.s(15)),
-          borderSide: const BorderSide(color: _Zal.lime, width: 1.4),
+          borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
         ),
       ),
     );
@@ -1609,19 +1919,21 @@ class _ValueInput extends StatelessWidget {
 class _PrimarySheetButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
+
   const _PrimarySheetButton({required this.label, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return SizedBox(
       width: double.infinity,
       height: r.s(53),
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: _Zal.lime,
-          foregroundColor: _Zal.canvas,
+          backgroundColor: _Zal.forest,
+          foregroundColor: _Zal.lime,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(r.s(15)),
@@ -1643,7 +1955,7 @@ class _PrimarySheetButton extends StatelessWidget {
 InputDecoration _fieldDecoration({required String hint}) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.inter(color: _Zal.subtle, fontSize: 12),
+    hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: 12),
     filled: true,
     fillColor: _Zal.paper,
     contentPadding: const EdgeInsets.all(14),
@@ -1657,7 +1969,7 @@ InputDecoration _fieldDecoration({required String hint}) {
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: _Zal.lime, width: 1.2),
+      borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
     ),
   );
 }
@@ -1665,81 +1977,101 @@ InputDecoration _fieldDecoration({required String hint}) {
 // ================================================================
 // REUSABLE UI
 // ================================================================
+
 class _RoundIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final Color color;
   final Color background;
+  final Color? borderColor;
   final double size;
+  final String? tooltip;
+
   const _RoundIconButton({
     required this.icon,
     required this.onTap,
-    this.color = _Zal.ink,
+    this.color = _Zal.forest,
     this.background = _Zal.paper,
+    this.borderColor,
     this.size = 38,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
-    return Material(
-      color: Colors.transparent,
+
+    final button = Material(
+      color: background,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: borderColor ?? _Zal.sage.withValues(alpha: .32),
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: Container(
+        child: SizedBox(
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            color: background,
-            shape: BoxShape.circle,
-            border: Border.all(color: _Zal.line),
-          ),
-          alignment: Alignment.center,
           child: Icon(icon, color: color, size: r.s(18)),
         ),
       ),
     );
+
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 
 class _GlassTag extends StatelessWidget {
   final IconData? icon;
   final String label;
-  final Color color;
+  final Color? color;
+  final bool onDark;
+
   const _GlassTag({
-    required this.icon,
     required this.label,
-    this.color = Colors.white,
+    this.icon,
+    this.color,
+    this.onDark = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+    final fg = color ?? (onDark ? Colors.white : _Zal.ink);
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(10),
-        vertical: r.s(7),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.s(10), vertical: r.s(7)),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.38),
+        color: onDark
+            ? Colors.black.withValues(alpha: .34)
+            : _Zal.paper.withValues(alpha: .92),
         borderRadius: BorderRadius.circular(r.s(9)),
-        border: Border.all(color: Colors.white.withOpacity(0.15)),
+        border: Border.all(
+          color: onDark
+              ? Colors.white.withValues(alpha: .22)
+              : _Zal.line,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, color: color, size: r.s(11)),
+            Icon(icon, color: fg, size: r.s(11)),
             SizedBox(width: r.s(5)),
           ],
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              color: color,
-              fontSize: r.fs(8),
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.7,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                color: fg,
+                fontSize: r.fs(8),
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.7,
+              ),
             ),
           ),
         ],
@@ -1752,6 +2084,7 @@ class _HeroMetric extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
+
   const _HeroMetric({
     required this.label,
     required this.value,
@@ -1761,6 +2094,7 @@ class _HeroMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1769,17 +2103,19 @@ class _HeroMetric extends StatelessWidget {
           style: GoogleFonts.inter(
             color: _Zal.muted,
             fontSize: r.fs(8),
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             letterSpacing: 1.3,
           ),
         ),
         SizedBox(height: r.s(5)),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.manrope(
             color: color,
             fontSize: r.fs(17),
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -1792,6 +2128,7 @@ class _HeroMetric extends StatelessWidget {
 class _ImprovementBadge extends StatelessWidget {
   final double value;
   final bool isImprovement;
+
   const _ImprovementBadge({
     required this.value,
     required this.isImprovement,
@@ -1800,34 +2137,31 @@ class _ImprovementBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
-    final color = isImprovement ? _Zal.lime : _Zal.rose;
+    final color = isImprovement ? _Zal.sage : _Zal.rose;
+    final soft = isImprovement ? _Zal.sageSoft : _Zal.roseSoft;
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(10),
-        vertical: r.s(8),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.s(10), vertical: r.s(8)),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
+        color: soft,
         borderRadius: BorderRadius.circular(r.s(11)),
-        border: Border.all(color: color.withOpacity(0.22)),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            value > 0
-                ? Icons.trending_up_rounded
-                : Icons.trending_down_rounded,
+            value > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
             color: color,
             size: r.s(15),
           ),
           SizedBox(width: r.s(5)),
           Text(
-            '${value > 0 ? '+' : ''}${value.toStringAsFixed(1)}',
+            _signed(value),
             style: GoogleFonts.inter(
               color: color,
               fontSize: r.fs(12),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -1842,6 +2176,7 @@ class _QuickFact extends StatelessWidget {
   final String label;
   final String value;
   final Color accent;
+
   const _QuickFact({
     required this.icon,
     required this.label,
@@ -1852,21 +2187,23 @@ class _QuickFact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(10),
-        vertical: r.s(12),
-      ),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(r.s(15)),
-        border: Border.all(color: _Zal.line),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.s(10), vertical: r.s(12)),
+      decoration: _surface(radius: r.s(15)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: accent, size: r.s(16)),
-          SizedBox(height: r.s(10)),
+          Container(
+            width: r.s(28),
+            height: r.s(28),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .13),
+              borderRadius: BorderRadius.circular(r.s(9)),
+            ),
+            child: Icon(icon, color: accent, size: r.s(15)),
+          ),
+          SizedBox(height: r.s(9)),
           Text(
             label,
             maxLines: 1,
@@ -1874,7 +2211,7 @@ class _QuickFact extends StatelessWidget {
             style: GoogleFonts.inter(
               color: _Zal.muted,
               fontSize: r.fs(7),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               letterSpacing: 0.7,
             ),
           ),
@@ -1900,6 +2237,7 @@ class _HistoryChange extends StatelessWidget {
   final double value;
   final Color color;
   final bool isPositive;
+
   const _HistoryChange({
     required this.value,
     required this.color,
@@ -1909,32 +2247,28 @@ class _HistoryChange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = _R(context);
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(7),
-        vertical: r.s(5),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.s(7), vertical: r.s(5)),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
+        color: color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isPositive
-                ? Icons.arrow_upward_rounded
-                : Icons.arrow_downward_rounded,
+            isPositive ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
             size: r.s(10),
             color: color,
           ),
           SizedBox(width: r.s(3)),
           Text(
-            '${value > 0 ? '+' : ''}${value.toStringAsFixed(1)}',
+            _signed(value),
             style: GoogleFonts.inter(
               color: color,
               fontSize: r.fs(10),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -1947,21 +2281,26 @@ class _HistoryChange extends StatelessWidget {
 // ================================================================
 // PROGRESS TRACK
 // ================================================================
+
 class _ProgressTrack extends StatelessWidget {
   final double value;
   final Color color;
   final Color trackColor;
   final double height;
+  final bool reduceMotion;
+
   const _ProgressTrack({
     required this.value,
     required this.color,
     required this.trackColor,
     this.height = 7,
+    this.reduceMotion = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final progress = value.clamp(0.0, 1.0).toDouble();
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(99),
       child: SizedBox(
@@ -1972,7 +2311,7 @@ class _ProgressTrack extends StatelessWidget {
               children: [
                 Positioned.fill(child: ColoredBox(color: trackColor)),
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 850),
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 850),
                   curve: Curves.easeOutCubic,
                   width: constraints.maxWidth * progress,
                   decoration: BoxDecoration(
@@ -1989,8 +2328,8 @@ class _ProgressTrack extends StatelessWidget {
                     child: Container(
                       width: height * 0.68,
                       height: height * 0.68,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: _onColor(color),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -2007,12 +2346,14 @@ class _ProgressTrack extends StatelessWidget {
 // ================================================================
 // DIALOG
 // ================================================================
+
 class _IosDialog extends StatelessWidget {
   final String title;
   final String message;
   final VoidCallback onDestructive;
   final String cancelLabel;
   final String destructiveLabel;
+
   const _IosDialog({
     required this.title,
     required this.message,
@@ -2031,6 +2372,13 @@ class _IosDialog extends StatelessWidget {
           color: _Zal.paper,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: _Zal.line),
+          boxShadow: [
+            BoxShadow(
+              color: _Zal.shadow.withValues(alpha: .12),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2039,6 +2387,8 @@ class _IosDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 23, 22, 20),
               child: Column(
                 children: [
+                  const _Diamond(size: 5, color: _Zal.gold),
+                  const SizedBox(height: 12),
                   Text(
                     title,
                     textAlign: TextAlign.center,
@@ -2076,7 +2426,7 @@ class _IosDialog extends StatelessWidget {
                           style: GoogleFonts.inter(
                             color: _Zal.muted,
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -2095,7 +2445,7 @@ class _IosDialog extends StatelessWidget {
                           style: GoogleFonts.inter(
                             color: _Zal.rose,
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
@@ -2109,4 +2459,72 @@ class _IosDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+// ================================================================
+// PAINTERS — пунктиры как в ленте дня
+// ================================================================
+
+class _VerticalDashedPainter extends CustomPainter {
+  final Color color;
+
+  _VerticalDashedPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    const dashH = 4.0;
+    const gapH = 4.0;
+    var y = 0.0;
+    while (y < size.height) {
+      canvas.drawLine(Offset(0, y), Offset(0, y + dashH), paint);
+      y += dashH + gapH;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VerticalDashedPainter old) =>
+      old.color != color;
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double dash;
+  final double gap;
+
+  _DashedBorderPainter({
+    required this.color,
+    required this.radius,
+    this.dash = 6,
+    this.gap = 4,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Radius.circular(radius),
+      ));
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final length = math.min(dash, metric.length - distance);
+        canvas.drawPath(metric.extractPath(distance, distance + length), paint);
+        distance += length + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
 }

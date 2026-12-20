@@ -1,10 +1,10 @@
 // features/fitness/database/ui/screens/wellbeing_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK REDESIGN
-// — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
-// ═══════════════════════════════════════════════════════════════════
+// ZAL LIFE — WELLBEING / DAY FEED EDITORIAL
+// Полная замена экрана. Логика FitnessProvider и все сценарии сохранены.
+// Визуальный язык: светлый Day Feed, свободная композиция, forest + sage,
+// минимум вложенных карточек, акцентные цвета только для показателей.
+
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
@@ -15,39 +15,32 @@ import 'package:provider/provider.dart';
 import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
 
-// ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
-// ═══════════════════════════════════════════════════════════════════
-class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const forest2 = Color(0xFF202B22);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const sageSoft = Color(0xFF17231D);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
-  static const yellow = Color(0xFFF0D477);
-  static const dark = Color(0xFF202923);
+class _WellbeingStyle {
+  static const canvas = Color(0xFFF5F5F0);
+  static const white = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF202720);
+  static const forest = Color(0xFF24382B);
+  static const forestSoft = Color(0xFFE8F0E8);
+  static const sage = Color(0xFF5C9975);
+  static const sageLight = Color(0xFFDCEADF);
+  static const muted = Color(0xFF858D84);
+  static const line = Color(0xFFE5E8E0);
+  static const peach = Color(0xFFC98255);
+  static const peachSoft = Color(0xFFF7EDE5);
+  static const blue = Color(0xFF6689B7);
+  static const blueSoft = Color(0xFFEAF0F8);
+  static const rose = Color(0xFFC76F78);
+  static const roseSoft = Color(0xFFF8EAEB);
+  static const lime = Color(0xFFD8F29A);
+  static const gold = Color(0xFFB18A43);
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  SCREEN
-// ═══════════════════════════════════════════════════════════════════
 class WellbeingScreen extends StatefulWidget {
   final bool isDark;
 
   const WellbeingScreen({
     super.key,
-    this.isDark = true,
+    this.isDark = false,
   });
 
   @override
@@ -63,12 +56,20 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   bool _isSubmitting = false;
   bool _showStats = false;
 
-  final List<String> _moodLabels = [
-    'Ужасно', 'Плохо', 'Средне', 'Нормально', 'Хорошо',
-    'Отлично', 'Замечательно', 'Супер', 'Великолепно', 'Невероятно'
+  final List<String> _moodLabels = const [
+    'Ужасно',
+    'Плохо',
+    'Средне',
+    'Нормально',
+    'Хорошо',
+    'Отлично',
+    'Замечательно',
+    'Супер',
+    'Великолепно',
+    'Невероятно',
   ];
 
-  final List<String> _quotes = [
+  final List<String> _quotes = const [
     'Каждый день — шанс стать лучше',
     'Ты сильнее, чем думаешь',
     'Продолжай в том же духе',
@@ -88,27 +89,27 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     final notes = provider.wellbeingNotes;
 
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: _WellbeingStyle.canvas,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _buildHeader(provider)),
+            SliverToBoxAdapter(child: _buildHeader()),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 42),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _buildGreeting(todayWellbeing),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 25),
                   if (todayWellbeing != null) ...[
                     _buildTodayCard(todayWellbeing),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 30),
                   ],
-                  _buildFormCard(provider),
-                  const SizedBox(height: 24),
+                  _buildForm(provider, todayWellbeing != null),
                   if (notes.isNotEmpty) ...[
+                    const SizedBox(height: 34),
                     _buildStatsSection(provider),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 30),
                     _buildHistorySection(notes, provider),
                   ],
                 ]),
@@ -120,88 +121,102 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  // =====================================================================
-  // HEADER
-  // =====================================================================
-  Widget _buildHeader(FitnessProvider provider) {
+  Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       child: Row(
         children: [
-          GestureDetector(
+          _roundButton(
+            icon: Icons.arrow_back_rounded,
             onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
-              ),
-              child: const Icon(Icons.chevron_left_rounded, color: _Zal.ink, size: 22),
-            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(width: 14, height: 2, color: _Zal.limeDark, margin: const EdgeInsets.only(right: 6)),
-                    Text('WELLBEING',
-                        style: GoogleFonts.inter(
-                            color: _Zal.limeDark,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.4)),
-                  ],
+                _eyebrow('WELLBEING'),
+                const SizedBox(height: 3),
+                Text(
+                  'Самочувствие',
+                  style: GoogleFonts.manrope(
+                    color: _WellbeingStyle.ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.75,
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text('Самочувствие',
-                    style: GoogleFonts.manrope(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.6,
-                        color: _Zal.ink)),
               ],
             ),
           ),
-          GestureDetector(
+          _roundButton(
+            icon: Icons.info_outline_rounded,
             onTap: () => _showInfoDialog(context),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
-              ),
-              child: const Icon(Icons.info_outline_rounded, color: _Zal.muted, size: 20),
-            ),
+            iconColor: _WellbeingStyle.sage,
           ),
         ],
       ),
     );
   }
 
-  // =====================================================================
-  // GREETING
-  // =====================================================================
+  Widget _roundButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color iconColor = _WellbeingStyle.forest,
+  }) {
+    return Material(
+      color: _WellbeingStyle.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: _WellbeingStyle.line),
+          ),
+          child: Icon(icon, size: 19, color: iconColor),
+        ),
+      ),
+    );
+  }
+
+  Widget _eyebrow(String text, {Color color = _WellbeingStyle.sage}) {
+    return Row(
+      children: [
+        Container(
+          width: 13,
+          height: 2,
+          margin: const EdgeInsets.only(right: 7),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Text(
+          text,
+          style: GoogleFonts.inter(
+            color: color,
+            fontSize: 9,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.55,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildGreeting(WellbeingNote? todayWellbeing) {
     final hour = DateTime.now().hour;
-    String greeting;
-    if (hour < 6) {
-      greeting = 'Доброй ночи';
-    } else if (hour < 12) {
-      greeting = 'Доброе утро';
-    } else if (hour < 18) {
-      greeting = 'Добрый день';
-    } else {
-      greeting = 'Добрый вечер';
-    }
-
-    final hasRecord = todayWellbeing != null;
+    final greeting = hour < 6
+        ? 'Доброй ночи'
+        : hour < 12
+        ? 'Доброе утро'
+        : hour < 18
+        ? 'Добрый день'
+        : 'Добрый вечер';
     final quote = _quotes[DateTime.now().day % _quotes.length];
 
     return Column(
@@ -210,80 +225,101 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         Text(
           greeting,
           style: GoogleFonts.manrope(
-            fontSize: 24,
+            color: _WellbeingStyle.ink,
+            fontSize: 31,
+            height: 1.05,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.8,
-            color: _Zal.ink,
+            letterSpacing: -1.35,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          hasRecord ? 'Сегодня уже записано' : quote,
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            fontStyle: hasRecord ? FontStyle.normal : FontStyle.italic,
-            height: 1.4,
-            color: hasRecord ? _Zal.limeDark : _Zal.muted,
-          ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            if (todayWellbeing != null) ...[
+              const Icon(Icons.check_circle_rounded,
+                  color: _WellbeingStyle.sage, size: 15),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Text(
+                todayWellbeing != null ? 'Сегодня уже есть запись' : quote,
+                style: GoogleFonts.inter(
+                  color: todayWellbeing != null
+                      ? _WellbeingStyle.sage
+                      : _WellbeingStyle.muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  fontStyle: todayWellbeing == null
+                      ? FontStyle.italic
+                      : FontStyle.normal,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  // =====================================================================
-  // TODAY CARD
-  // =====================================================================
   Widget _buildTodayCard(WellbeingNote note) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(19, 18, 19, 19),
       decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
+        color: _WellbeingStyle.forest,
+        borderRadius: BorderRadius.circular(25),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('СЕГОДНЯ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+              _eyebrow('СЕГОДНЯ', color: _WellbeingStyle.lime),
               const Spacer(),
-              const Icon(Icons.check_circle_rounded, size: 14, color: _Zal.limeDark),
-              const SizedBox(width: 4),
+              const Icon(Icons.check_circle_rounded,
+                  size: 14, color: _WellbeingStyle.lime),
+              const SizedBox(width: 6),
               Text(
                 _formatDate(note.date),
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600),
+                style: GoogleFonts.inter(
+                  color: Colors.white.withOpacity(.64),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 22),
           Row(
             children: [
-              _buildTodayMetric('Энергия', note.energyLevel, _Zal.peach),
-              _buildTodayMetric('Сон', note.sleepQuality, _Zal.blue),
-              _buildTodayMetric('Мотивация', note.motivationLevel, _Zal.limeDark),
+              _buildTodayMetric('Энергия', note.energyLevel,
+                  _WellbeingStyle.peach),
+              _buildTodayMetric('Сон', note.sleepQuality,
+                  const Color(0xFF9BBBE3)),
+              _buildTodayMetric('Мотивация', note.motivationLevel,
+                  _WellbeingStyle.lime),
             ],
           ),
-          if (note.painAreas.isNotEmpty && !note.painAreas.contains('Нет болей')) ...[
-            const SizedBox(height: 16),
-            Container(height: 1, color: _Zal.line),
-            const SizedBox(height: 12),
+          if (note.painAreas.isNotEmpty &&
+              !note.painAreas.contains('Нет болей')) ...[
+            const SizedBox(height: 17),
+            Container(height: 1, color: Colors.white.withOpacity(.13)),
+            const SizedBox(height: 13),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: note.painAreas.map((area) => _buildPainChip(area)).toList(),
+              spacing: 7,
+              runSpacing: 7,
+              children: note.painAreas.map(_buildPainChip).toList(),
             ),
           ],
           if (note.notes != null && note.notes!.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 13),
             Text(
               '«${note.notes!}»',
               style: GoogleFonts.inter(
+                color: Colors.white.withOpacity(.68),
                 fontSize: 12.5,
                 fontStyle: FontStyle.italic,
                 height: 1.5,
-                color: _Zal.muted,
               ),
             ),
           ],
@@ -297,8 +333,15 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              color: Colors.white.withOpacity(.62),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 5),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -306,15 +349,21 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               Text(
                 '$value',
                 style: GoogleFonts.manrope(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.0,
                   color: accent,
+                  fontSize: 31,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.1,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              const SizedBox(width: 2),
-              Text('/10', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
+              const SizedBox(width: 3),
+              Text(
+                '/10',
+                style: GoogleFonts.inter(
+                  color: Colors.white.withOpacity(.48),
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
         ],
@@ -324,193 +373,196 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
 
   Widget _buildPainChip(String area) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: _Zal.roseSoft,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _Zal.rose.withOpacity(0.3)),
+        color: Colors.white.withOpacity(.09),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _WellbeingStyle.rose.withOpacity(.45)),
       ),
       child: Text(
         area,
-        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: _Zal.rose),
+        style: GoogleFonts.inter(
+          color: const Color(0xFFFFB8BE),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
 
-  // =====================================================================
-  // STATS SECTION
-  // =====================================================================
-  Widget _buildStatsSection(FitnessProvider provider) {
-    final stats = provider.getWellbeingStats();
-    final total = stats['total']?.toInt() ?? 0;
-    final avgEnergy = stats['avgEnergy'] ?? 0;
-    final avgSleep = stats['avgSleep'] ?? 0;
-    final avgMotivation = stats['avgMotivation'] ?? 0;
-
+  Widget _buildForm(FitnessProvider provider, bool hasToday) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: () => setState(() => _showStats = !_showStats),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: _Zal.paper,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _Zal.line),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.insights_rounded, size: 18, color: _Zal.limeDark),
-                const SizedBox(width: 10),
-                Text('Средние показатели', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w800)),
-                const SizedBox(width: 8),
-                Text('$total записей', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
-                const Spacer(),
-                AnimatedRotation(
-                  turns: _showStats ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: _Zal.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-        AnimatedCrossFade(
-          duration: const Duration(milliseconds: 220),
-          firstChild: const SizedBox.shrink(),
-          secondChild: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: _Zal.paper,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: _Zal.line),
-              ),
-              child: Row(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildAvgStat('Энергия', avgEnergy, _Zal.peach),
-                  Container(width: 1, height: 40, color: _Zal.line),
-                  _buildAvgStat('Сон', avgSleep, _Zal.blue),
-                  Container(width: 1, height: 40, color: _Zal.line),
-                  _buildAvgStat('Мотивация', avgMotivation, _Zal.limeDark),
+                  _eyebrow(hasToday ? 'ЕЖЕДНЕВНЫЙ ЧЕК-ИН' : 'НОВАЯ ЗАПИСЬ'),
+                  const SizedBox(height: 6),
+                  Text(
+                    hasToday ? 'Обновим состояние?' : 'Как ты сегодня?',
+                    style: GoogleFonts.manrope(
+                      color: _WellbeingStyle.ink,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.85,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-          crossFadeState: _showStats ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: _WellbeingStyle.forestSoft,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '1—10',
+                style: GoogleFonts.inter(
+                  color: _WellbeingStyle.forest,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: 20),
+        _buildSlider(
+          'Энергия',
+          'Насколько ты бодр и активен',
+          _energy,
+              (v) => setState(() => _energy = v),
+          _WellbeingStyle.peach,
+          _WellbeingStyle.peachSoft,
+          Icons.bolt_rounded,
+        ),
+        const SizedBox(height: 18),
+        _buildSlider(
+          'Сон',
+          'Насколько хорошо удалось отдохнуть',
+          _sleep,
+              (v) => setState(() => _sleep = v),
+          _WellbeingStyle.blue,
+          _WellbeingStyle.blueSoft,
+          Icons.nightlight_round,
+        ),
+        const SizedBox(height: 18),
+        _buildSlider(
+          'Мотивация',
+          'Есть ли желание действовать и тренироваться',
+          _motivation,
+              (v) => setState(() => _motivation = v),
+          _WellbeingStyle.sage,
+          _WellbeingStyle.forestSoft,
+          Icons.trending_up_rounded,
+        ),
+        const SizedBox(height: 27),
+        _buildPainSelector(),
+        const SizedBox(height: 25),
+        _buildNotesField(),
+        const SizedBox(height: 22),
+        _buildSubmitButton(provider, hasToday),
       ],
     );
   }
 
-  Widget _buildAvgStat(String label, double value, Color accent) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value.toStringAsFixed(1),
-            style: GoogleFonts.manrope(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: accent,
-                fontFeatures: const [FontFeature.tabularFigures()]
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(label, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
-  }
+  Widget _buildSlider(
+      String label,
+      String subtitle,
+      int value,
+      ValueChanged<int> onChanged,
+      Color accent,
+      Color tint,
+      IconData icon,
+      ) {
+    final mood = _moodLabels[value.clamp(1, 10) - 1];
 
-  // =====================================================================
-  // FORM CARD
-  // =====================================================================
-  Widget _buildFormCard(FitnessProvider provider) {
-    final hasToday = provider.getTodayWellbeing() != null;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _Zal.paper,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _Zal.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-              hasToday ? 'ОБНОВИТЬ' : 'НОВАЯ ЗАПИСЬ',
-              style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)
-          ),
-          const SizedBox(height: 16),
-          _buildSlider('Энергия', _energy, (v) => setState(() => _energy = v), _Zal.peach),
-          const SizedBox(height: 16),
-          _buildSlider('Сон', _sleep, (v) => setState(() => _sleep = v), _Zal.blue),
-          const SizedBox(height: 16),
-          _buildSlider('Мотивация', _motivation, (v) => setState(() => _motivation = v), _Zal.limeDark),
-          const SizedBox(height: 24),
-          _buildPainSelector(),
-          const SizedBox(height: 24),
-          _buildNotesField(),
-          const SizedBox(height: 20),
-          _buildSubmitButton(provider, hasToday),
-        ],
-      ),
-    );
-  }
-
-  // =====================================================================
-  // SLIDER
-  // =====================================================================
-  Widget _buildSlider(String label, int value, ValueChanged<int> onChanged, Color accent) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(label, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w800)),
-            const Spacer(),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              width: 37,
+              height: 37,
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: accent.withOpacity(0.3)),
+                color: tint,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                '$value',
-                style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: accent,
-                    fontFeatures: const [FontFeature.tabularFigures()]
-                ),
+              child: Icon(icon, color: accent, size: 19),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: GoogleFonts.manrope(
+                      color: _WellbeingStyle.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      color: _WellbeingStyle.muted,
+                      fontSize: 10.5,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 6),
-            SizedBox(
-              width: 80,
-              child: Text(
-                _moodLabels[value.clamp(1, 10) - 1].toLowerCase(),
-                textAlign: TextAlign.right,
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w500),
-              ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$value',
+                  style: GoogleFonts.manrope(
+                    color: accent,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  mood.toLowerCase(),
+                  style: GoogleFonts.inter(
+                    color: _WellbeingStyle.muted,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 7),
         SliderTheme(
           data: SliderThemeData(
-            trackHeight: 4,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8, elevation: 0),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            overlayColor: accent.withOpacity(0.15),
-            thumbColor: accent,
+            trackHeight: 5,
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 8,
+              elevation: 1,
+            ),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 17),
+            overlayColor: accent.withOpacity(.12),
+            thumbColor: _WellbeingStyle.white,
             activeTrackColor: accent,
-            inactiveTrackColor: _Zal.line,
+            inactiveTrackColor: _WellbeingStyle.line,
+            trackShape: const RoundedRectSliderTrackShape(),
           ),
           child: Slider(
             value: value.toDouble(),
@@ -518,70 +570,116 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             max: 10,
             divisions: 9,
             label: '$value',
-            onChanged: (v) => onChanged(v.toInt()),
+            onChanged: (v) {
+              HapticFeedback.selectionClick();
+              onChanged(v.toInt());
+            },
           ),
         ),
       ],
     );
   }
 
-  // =====================================================================
-  // PAIN SELECTOR
-  // =====================================================================
   Widget _buildPainSelector() {
-    final options = ['Спина', 'Плечи', 'Колени', 'Шея', 'Голова', 'Ноги', 'Руки', 'Нет болей'];
+    const options = [
+      'Спина',
+      'Плечи',
+      'Колени',
+      'Шея',
+      'Голова',
+      'Ноги',
+      'Руки',
+      'Нет болей',
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('БОЛЕВЫЕ ТОЧКИ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+            _eyebrow('БОЛЕВЫЕ ТОЧКИ', color: _WellbeingStyle.rose),
             const Spacer(),
             if (_painAreas.isNotEmpty)
               GestureDetector(
                 onTap: () => setState(() => _painAreas.clear()),
-                child: Text('Очистить', style: GoogleFonts.inter(color: _Zal.rose, fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Text(
+                  'Сбросить',
+                  style: GoogleFonts.inter(
+                    color: _WellbeingStyle.rose,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 7),
+        Text(
+          'Отметь зоны, которые сегодня беспокоят',
+          style: GoogleFonts.inter(
+            color: _WellbeingStyle.muted,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 13),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 8,
+          runSpacing: 8,
           children: options.map((area) {
-            final isSelected = _painAreas.contains(area);
-            final isNoPain = area == 'Нет болей';
-            final accent = isNoPain ? _Zal.sage : _Zal.rose;
+            final selected = _painAreas.contains(area);
+            final noPain = area == 'Нет болей';
+            final accent = noPain ? _WellbeingStyle.sage : _WellbeingStyle.rose;
+            final tint =
+            noPain ? _WellbeingStyle.forestSoft : _WellbeingStyle.roseSoft;
 
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  if (isSelected) {
-                    _painAreas.remove(area);
-                  } else {
-                    if (isNoPain) {
-                      _painAreas..clear()..add(area);
+            return Material(
+              color: selected ? tint : _WellbeingStyle.white,
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    if (selected) {
+                      _painAreas.remove(area);
+                    } else if (noPain) {
+                      _painAreas
+                        ..clear()
+                        ..add(area);
                     } else {
-                      _painAreas..remove('Нет болей')..add(area);
+                      _painAreas
+                        ..remove('Нет болей')
+                        ..add(area);
                     }
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? accent.withOpacity(0.15) : _Zal.forest2,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: isSelected ? accent.withOpacity(0.4) : _Zal.line),
-                ),
-                child: Text(
-                  area,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? accent : _Zal.ink,
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: selected ? accent.withOpacity(.45) : _WellbeingStyle.line,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (selected) ...[
+                        Icon(Icons.check_rounded, size: 13, color: accent),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        area,
+                        style: GoogleFonts.inter(
+                          color: selected ? accent : _WellbeingStyle.ink,
+                          fontSize: 11,
+                          fontWeight:
+                          selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -592,36 +690,50 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  // =====================================================================
-  // NOTES FIELD
-  // =====================================================================
   Widget _buildNotesField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ЗАМЕТКИ', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        _eyebrow('ЗАМЕТКИ'),
+        const SizedBox(height: 7),
+        Text(
+          'Что ещё важно зафиксировать?',
+          style: GoogleFonts.inter(
+            color: _WellbeingStyle.muted,
+            fontSize: 11,
+          ),
+        ),
         const SizedBox(height: 12),
         TextField(
           maxLines: 3,
-          style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
-          cursorColor: _Zal.limeDark,
+          style: GoogleFonts.inter(
+            color: _WellbeingStyle.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            height: 1.45,
+          ),
+          cursorColor: _WellbeingStyle.sage,
           decoration: InputDecoration(
-            hintText: 'Как вы себя чувствуете?',
-            hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: 13),
+            hintText: 'Например: чувствую усталость после вчерашней тренировки…',
+            hintStyle: GoogleFonts.inter(
+              color: _WellbeingStyle.muted.withOpacity(.8),
+              fontSize: 12,
+            ),
             filled: true,
-            fillColor: _Zal.forest2,
-            contentPadding: const EdgeInsets.all(14),
+            fillColor: _WellbeingStyle.white,
+            contentPadding: const EdgeInsets.all(15),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _WellbeingStyle.line),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _Zal.line),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _WellbeingStyle.line),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _Zal.limeDark, width: 1.2),
+              borderRadius: BorderRadius.circular(16),
+              borderSide:
+              const BorderSide(color: _WellbeingStyle.sage, width: 1.3),
             ),
           ),
           onChanged: (v) => _notes = v.isEmpty ? null : v,
@@ -630,13 +742,10 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  // =====================================================================
-  // SUBMIT
-  // =====================================================================
   Widget _buildSubmitButton(FitnessProvider provider, bool hasToday) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 56,
       child: ElevatedButton(
         onPressed: _isSubmitting
             ? null
@@ -653,7 +762,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             );
             if (!mounted) return;
             _showSnack(
-              hasToday ? 'Самочувствие обновлено' : 'Самочувствие записано',
+              hasToday
+                  ? 'Самочувствие обновлено'
+                  : 'Самочувствие записано',
               success: true,
             );
             setState(() {
@@ -671,42 +782,237 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           }
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: _Zal.lime,
-          foregroundColor: _Zal.forest,
-          disabledBackgroundColor: _Zal.line,
-          disabledForegroundColor: _Zal.muted,
+          backgroundColor: _WellbeingStyle.forest,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: _WellbeingStyle.line,
+          disabledForegroundColor: _WellbeingStyle.muted,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(17),
+          ),
         ),
         child: _isSubmitting
             ? const SizedBox(
           width: 20,
           height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2, color: _Zal.forest),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
         )
-            : Text(
-          hasToday ? 'Обновить' : 'Сохранить',
-          style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+            : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              hasToday ? 'Обновить запись' : 'Сохранить самочувствие',
+              style: GoogleFonts.manrope(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(width: 9),
+            const Icon(Icons.arrow_forward_rounded, size: 17),
+          ],
         ),
       ),
     );
   }
 
-  // =====================================================================
-  // HISTORY
-  // =====================================================================
-  Widget _buildHistorySection(List<WellbeingNote> notes, FitnessProvider provider) {
+  Widget _buildStatsSection(FitnessProvider provider) {
+    final stats = provider.getWellbeingStats();
+    final total = stats['total']?.toInt() ?? 0;
+    final avgEnergy = stats['avgEnergy'] ?? 0;
+    final avgSleep = stats['avgSleep'] ?? 0;
+    final avgMotivation = stats['avgMotivation'] ?? 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text('ИСТОРИЯ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
-            const Spacer(),
-            Text('${notes.length}', style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w700)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _eyebrow('ТВОЯ ДИНАМИКА'),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Средние показатели',
+                    style: GoogleFonts.manrope(
+                      color: _WellbeingStyle.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.7,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '$total записей',
+              style: GoogleFonts.inter(
+                color: _WellbeingStyle.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 15),
+        Material(
+          color: _WellbeingStyle.white,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => setState(() => _showStats = !_showStats),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _WellbeingStyle.line),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: _WellbeingStyle.forestSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.insights_rounded,
+                      color: _WellbeingStyle.sage,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      _showStats ? 'Скрыть подробности' : 'Показать средние значения',
+                      style: GoogleFonts.manrope(
+                        color: _WellbeingStyle.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _showStats ? .5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: _WellbeingStyle.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 230),
+          firstChild: const SizedBox.shrink(),
+          secondChild: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 19),
+              decoration: BoxDecoration(
+                color: _WellbeingStyle.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _WellbeingStyle.line),
+              ),
+              child: Row(
+                children: [
+                  _buildAvgStat('Энергия', avgEnergy, _WellbeingStyle.peach),
+                  _verticalDivider(),
+                  _buildAvgStat('Сон', avgSleep, _WellbeingStyle.blue),
+                  _verticalDivider(),
+                  _buildAvgStat(
+                      'Мотивация', avgMotivation, _WellbeingStyle.sage),
+                ],
+              ),
+            ),
+          ),
+          crossFadeState: _showStats
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+        ),
+      ],
+    );
+  }
+
+  Widget _verticalDivider() => Container(
+    width: 1,
+    height: 42,
+    color: _WellbeingStyle.line,
+  );
+
+  Widget _buildAvgStat(String label, double value, Color accent) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value.toStringAsFixed(1),
+            style: GoogleFonts.manrope(
+              color: accent,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              color: _WellbeingStyle.muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistorySection(
+      List<WellbeingNote> notes, FitnessProvider provider) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _eyebrow('АРХИВ ЗАПИСЕЙ'),
+                  const SizedBox(height: 6),
+                  Text(
+                    'История',
+                    style: GoogleFonts.manrope(
+                      color: _WellbeingStyle.ink,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${notes.length} всего',
+              style: GoogleFonts.inter(
+                color: _WellbeingStyle.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 15),
         ...notes.take(10).map((note) => _buildHistoryRow(note, provider)),
       ],
     );
@@ -723,47 +1029,81 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         _showSnack('Запись удалена');
       },
       background: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.only(right: 18),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: _Zal.roseSoft,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _Zal.rose.withOpacity(0.3)),
+          color: _WellbeingStyle.roseSoft,
+          borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.centerRight,
-        child: const Icon(Icons.delete_outline_rounded, color: _Zal.rose, size: 20),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: _WellbeingStyle.rose,
+          size: 21,
+        ),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
         decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _Zal.line),
+          color: _WellbeingStyle.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _WellbeingStyle.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text(_formatDate(note.date), style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                _buildMiniMetric(note.energyLevel, _Zal.peach),
-                const SizedBox(width: 4),
-                _buildMiniMetric(note.sleepQuality, _Zal.blue),
-                const SizedBox(width: 4),
-                _buildMiniMetric(note.motivationLevel, _Zal.limeDark),
+                Expanded(
+                  child: Text(
+                    _formatDate(note.date),
+                    style: GoogleFonts.manrope(
+                      color: _WellbeingStyle.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                _buildMiniMetric(note.energyLevel, _WellbeingStyle.peach,
+                    _WellbeingStyle.peachSoft),
+                const SizedBox(width: 5),
+                _buildMiniMetric(note.sleepQuality, _WellbeingStyle.blue,
+                    _WellbeingStyle.blueSoft),
+                const SizedBox(width: 5),
+                _buildMiniMetric(note.motivationLevel, _WellbeingStyle.sage,
+                    _WellbeingStyle.forestSoft),
               ],
             ),
-            if (note.painAreas.isNotEmpty && !note.painAreas.contains('Нет болей')) ...[
-              const SizedBox(height: 6),
-              Text(note.painAreas.join(' · '), style: GoogleFonts.inter(color: _Zal.rose, fontSize: 11, fontWeight: FontWeight.w600)),
+            if (note.painAreas.isNotEmpty &&
+                !note.painAreas.contains('Нет болей')) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.circle, size: 6, color: _WellbeingStyle.rose),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      note.painAreas.join(' · '),
+                      style: GoogleFonts.inter(
+                        color: _WellbeingStyle.rose,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
             if (note.notes != null && note.notes!.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 note.notes!,
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12, fontStyle: FontStyle.italic, height: 1.4),
+                style: GoogleFonts.inter(
+                  color: _WellbeingStyle.muted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -774,38 +1114,36 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildMiniMetric(int value, Color accent) {
+  Widget _buildMiniMetric(int value, Color accent, Color tint) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      constraints: const BoxConstraints(minWidth: 27),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: accent.withOpacity(0.3)),
+        color: tint,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         '$value',
+        textAlign: TextAlign.center,
         style: GoogleFonts.manrope(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: accent,
-            fontFeatures: const [FontFeature.tabularFigures()]
+          color: accent,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
   }
 
-  // =====================================================================
-  // INFO DIALOG
-  // =====================================================================
   void _showInfoDialog(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 25),
         decoration: const BoxDecoration(
-          color: _Zal.canvas,
+          color: _WellbeingStyle.canvas,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
@@ -814,43 +1152,76 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(2)))),
-              const SizedBox(height: 20),
-              Text('О САМОЧУВСТВИИ', style: GoogleFonts.inter(color: _Zal.limeDark, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
-              const SizedBox(height: 4),
-              Text('Как это работает', style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-              const SizedBox(height: 20),
-              _buildInfoRow('Энергия', 'Уровень бодрости и активности'),
-              _buildInfoRow('Сон', 'Качество и продолжительность сна'),
-              _buildInfoRow('Мотивация', 'Желание тренироваться'),
-              _buildInfoRow('Болевые точки', 'Отметьте зоны дискомфорта'),
-              _buildInfoRow('Заметки', 'Детали и наблюдения'),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _Zal.paper,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _Zal.line),
-                ),
-                child: Text(
-                  'Записывайте самочувствие ежедневно, чтобы отслеживать прогресс и вовремя замечать изменения.',
-                  style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12, height: 1.5),
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD4D9D0),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
+              _eyebrow('WELLBEING GUIDE'),
+              const SizedBox(height: 7),
+              Text(
+                'Как это работает',
+                style: GoogleFonts.manrope(
+                  color: _WellbeingStyle.ink,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.8,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _buildInfoRow('Энергия', 'Уровень бодрости и активности',
+                  _WellbeingStyle.peach),
+              _buildInfoRow('Сон', 'Качество и продолжительность сна',
+                  _WellbeingStyle.blue),
+              _buildInfoRow('Мотивация', 'Желание тренироваться',
+                  _WellbeingStyle.sage),
+              _buildInfoRow('Болевые точки', 'Отметь зоны дискомфорта',
+                  _WellbeingStyle.rose),
+              _buildInfoRow('Заметки', 'Детали и личные наблюдения',
+                  _WellbeingStyle.gold),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: _WellbeingStyle.forestSoft,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  'Записывай самочувствие регулярно: так будет проще замечать изменения и понимать, как нагрузка влияет на состояние.',
+                  style: GoogleFonts.inter(
+                    color: _WellbeingStyle.forest,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 17),
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 52,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _Zal.lime,
-                    foregroundColor: _Zal.forest,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    backgroundColor: _WellbeingStyle.forest,
+                    foregroundColor: Colors.white,
                     elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
-                  child: Text('Понятно', style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    'Понятно',
+                    style: GoogleFonts.manrope(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -860,21 +1231,42 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  Widget _buildInfoRow(String label, String description) {
+  Widget _buildInfoRow(String label, String description, Color accent) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 15),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(margin: const EdgeInsets.only(top: 6), width: 4, height: 4, decoration: const BoxDecoration(color: _Zal.limeDark, shape: BoxShape.circle)),
-          const SizedBox(width: 10),
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(top: 5),
+            decoration: BoxDecoration(
+              color: accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: GoogleFonts.manrope(color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
+                Text(
+                  label,
+                  style: GoogleFonts.manrope(
+                    color: _WellbeingStyle.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(description, style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12)),
+                Text(
+                  description,
+                  style: GoogleFonts.inter(
+                    color: _WellbeingStyle.muted,
+                    fontSize: 11.5,
+                  ),
+                ),
               ],
             ),
           ),
@@ -883,9 +1275,6 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
     );
   }
 
-  // =====================================================================
-  // HELPERS
-  // =====================================================================
   void _showSnack(String text, {bool success = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -896,12 +1285,23 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               const Icon(Icons.check_rounded, color: Colors.white, size: 16),
               const SizedBox(width: 8),
             ],
-            Expanded(child: Text(text, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w600))),
+            Expanded(
+              child: Text(
+                text,
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
-        backgroundColor: success ? _Zal.limeDark : _Zal.rose,
+        backgroundColor:
+        success ? _WellbeingStyle.forest : _WellbeingStyle.rose,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -909,26 +1309,35 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
-      'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+      'янв',
+      'фев',
+      'мар',
+      'апр',
+      'мая',
+      'июн',
+      'июл',
+      'авг',
+      'сен',
+      'окт',
+      'ноя',
+      'дек',
     ];
     final now = DateTime.now();
-    final isToday = date.day == now.day && date.month == now.month && date.year == now.year;
-
+    final isToday = date.day == now.day &&
+        date.month == now.month &&
+        date.year == now.year;
     if (isToday) return 'Сегодня';
 
     final yesterday = now.subtract(const Duration(days: 1));
-    final isYesterday = date.day == yesterday.day && date.month == yesterday.month && date.year == yesterday.year;
-
+    final isYesterday = date.day == yesterday.day &&
+        date.month == yesterday.month &&
+        date.year == yesterday.year;
     if (isYesterday) return 'Вчера';
 
     return '${date.day} ${months[date.month - 1]}';
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  EXTENSION
-// ═══════════════════════════════════════════════════════════════════
 extension WellbeingStats on FitnessProvider {
   Map<String, double> getWellbeingStats() {
     if (wellbeingNotes.isEmpty) {
@@ -941,9 +1350,15 @@ extension WellbeingStats on FitnessProvider {
     }
 
     final total = wellbeingNotes.length.toDouble();
-    final avgEnergy = wellbeingNotes.map((n) => n.energyLevel).reduce((a, b) => a + b) / total;
-    final avgSleep = wellbeingNotes.map((n) => n.sleepQuality).reduce((a, b) => a + b) / total;
-    final avgMotivation = wellbeingNotes.map((n) => n.motivationLevel).reduce((a, b) => a + b) / total;
+    final avgEnergy =
+        wellbeingNotes.map((n) => n.energyLevel).reduce((a, b) => a + b) /
+            total;
+    final avgSleep =
+        wellbeingNotes.map((n) => n.sleepQuality).reduce((a, b) => a + b) /
+            total;
+    final avgMotivation =
+        wellbeingNotes.map((n) => n.motivationLevel).reduce((a, b) => a + b) /
+            total;
 
     return {
       'avgEnergy': double.parse(avgEnergy.toStringAsFixed(1)),

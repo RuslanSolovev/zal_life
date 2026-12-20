@@ -1,11 +1,11 @@
 // features/nutrition/ui/screens/fuel_dashboard_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK REDESIGN
+// ZAL LIFE — LIGHT EDITORIAL (Nutrition)
 // — Вся функциональность исходного экрана питания сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, нумерованные секции, _PressCard,
-//   _ProgressTrack / _ProgressRing / _AppImage / _SheetFrame.
-// — Фото-hero с настраиваемым фоном (21 сюжет), тёмный дневник,
+// — Визуальный язык приведён к эталону светлой ленты дня:
+//   светлая палитра _Zal, Manrope + Inter, нумерованные секции,
+//   _PressCard, _ProgressTrack / _ProgressRing / _AppImage / _SheetFrame.
+// — Фото-hero с настраиваемым фоном (21 сюжет), светлый дневник,
 //   липкая панель контекста, сезонный блок, вода, кухня, цели.
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../models/wellness_models.dart';
 import '../../providers/nutrition_provider.dart';
@@ -31,27 +32,31 @@ import 'knowledge_screen.dart';
 import 'profile_setup_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+//  LIGHT EDITORIAL PALETTE
 // ═══════════════════════════════════════════════════════════════════
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const forest2 = Color(0xFF202B22);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const sageSoft = Color(0xFF17231D);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
-  static const yellow = Color(0xFFF0D477);
-  static const dark = Color(0xFF202923);
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paperAlt = Color(0xFFEEF0E9);
+  static const ink = Color(0xFF202720);
+  static const muted = Color(0xFF858D83);
+  static const line = Color(0xFFE2E6DE);
+  static const forest = Color(0xFF24382B);
+  static const forest2 = Color(0xFF2F4A38);
+  static const lime = Color(0xFFD8F29A);
+  static const limeDark = Color(0xFF9BC95C);
+  static const rose = Color(0xFFD77D82);
+  static const roseSoft = Color(0xFFF5E8E9);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFE8F0E8);
+  static const peach = Color(0xFFC98760);
+  static const peachSoft = Color(0xFFF5ECE6);
+  static const blue = Color(0xFF7296C6);
+  static const blueSoft = Color(0xFFE8EEF6);
+  static const yellow = Color(0xFFC49B42);
+  static const yellowSoft = Color(0xFFF5EFE0);
+  static const track = Color(0xFFE9ECE6);
+  static const dark = Color(0xFF202720);
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -130,12 +135,13 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     'assets/images/kitchen_hub2.jpg',
     'assets/images/kitchen_hub3.jpg',
   ];
-  int _kitchenBgIndex = 0;
 
+  int _kitchenBgIndex = 0;
   static final Map<String, Set<String>> _dismissedRecs = {};
 
   final _scrollController = ScrollController();
   final _stickyVisible = ValueNotifier<bool>(false);
+
   late final AnimationController _entrance = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1250));
   late final AnimationController _pulse = AnimationController(
@@ -283,7 +289,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             top: false,
             bottom: false,
             child: RefreshIndicator(
-              color: _Zal.forest,
+              color: _Zal.sage,
               backgroundColor: _Zal.paper,
               displacement: 48,
               onRefresh: _refresh,
@@ -291,23 +297,18 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 controller: _scrollController,
                 thickness: 3,
                 radius: const Radius.circular(3),
-                thumbColor: _Zal.limeDark.withOpacity(0.35),
+                thumbColor: _Zal.sage.withOpacity(0.35),
                 child: CustomScrollView(
                   controller: _scrollController,
                   physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics()),
                   slivers: [
-                    // ── Шапка ───────────────────────────────
                     SliverToBoxAdapter(
                       child: _hero(summary, goals, provider),
                     ),
-
-                    // ── Добавить еду / Цели дня ─────────────
                     SliverToBoxAdapter(
                       child: _appear(0.10, _actionButtons(provider)),
                     ),
-
-                    // ── Профиль, если не настроен ───────────
                     if (!hasProfile && !_profileBannerDismissed)
                       SliverToBoxAdapter(
                         child: _appear(
@@ -319,8 +320,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           ),
                         ),
                       ),
-
-                    // ── Кухня / Кладовая ────────────────────
                     SliverToBoxAdapter(
                       child: _appear(
                         0.22,
@@ -331,8 +330,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         ),
                       ),
                     ),
-
-                    // ── Приёмы пищи / Дневник ───────────────
                     SliverToBoxAdapter(
                       child: _appear(
                         0.30,
@@ -340,8 +337,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             provider, summary, goals, visibleRecs),
                       ),
                     ),
-
-                    // ── Вода ────────────────────────────────
                     SliverToBoxAdapter(
                       child: _appear(
                         0.38,
@@ -362,8 +357,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         ),
                       ),
                     ),
-
-                    // ── Продукты и блюда ────────────────────
                     SliverToBoxAdapter(
                       child: _appear(
                         0.46,
@@ -374,12 +367,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         ),
                       ),
                     ),
-
-                    // ── Здоровье ────────────────────────────
                     SliverToBoxAdapter(
                       child: _appear(0.54, _healthSection()),
                     ),
-
                     SliverToBoxAdapter(
                       child: Padding(
                         padding:
@@ -417,7 +407,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: _Zal.lime.withOpacity(0.30),
+            color: _Zal.sage.withOpacity(0.30),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -437,7 +427,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  HERO — фото + editorial dark
+  //  HERO — фото + editorial light
   // ═════════════════════════════════════════════════════════
   Widget _hero(DailyNutritionSummary s, NutritionGoals g,
       NutritionProvider provider) {
@@ -462,7 +452,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             child: _AppImage(
               path: _heroBgImage,
               fit: BoxFit.cover,
-              fallback: const ColoredBox(color: _Zal.forest),
+              fallback: const ColoredBox(color: _Zal.sageSoft),
             ),
           ),
           Positioned.fill(
@@ -474,7 +464,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   colors: [
                     Colors.black.withOpacity(0.22),
                     Colors.black.withOpacity(0.45),
-                    Colors.black.withOpacity(0.88),
+                    _Zal.canvas.withOpacity(0.95),
                   ],
                   stops: const [0.0, 0.45, 1.0],
                 ),
@@ -915,7 +905,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  ACTION BUTTONS (вместо дублирующего _metricStrip)
+  //  ACTION BUTTONS
   // ═════════════════════════════════════════════════════════
   Widget _actionButtons(NutritionProvider provider) {
     return Padding(
@@ -946,7 +936,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
   Widget _editorialAction(
       IconData icon, String label, VoidCallback onTap, bool filled) {
-    final fg = filled ? const Color(0xFF10160D) : _Zal.ink;
+    final fg = filled ? const Color(0xFF24382B) : _Zal.ink;
     return Material(
       color: filled ? _Zal.lime : _Zal.paper,
       borderRadius: BorderRadius.circular(15),
@@ -962,6 +952,19 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: filled ? _Zal.lime : _Zal.line),
+            boxShadow: filled
+                ? [
+              BoxShadow(
+                  color: _Zal.sage.withOpacity(.12),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4)),
+            ]
+                : [
+              BoxShadow(
+                  color: const Color(0xFF344333).withOpacity(.035),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6)),
+            ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -995,6 +998,12 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         color: _Zal.peachSoft,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _Zal.peach.withOpacity(0.25)),
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFF344333).withOpacity(.035),
+              blurRadius: 18,
+              offset: const Offset(0, 7)),
+        ],
       ),
       child: Row(
         children: [
@@ -1053,12 +1062,15 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         child: Container(
           height: 182,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [_Zal.forest, _Zal.dark]),
+            color: _Zal.paper,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: _Zal.line),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFF344333).withOpacity(.05),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8)),
+            ],
           ),
           child: Stack(
             fit: StackFit.expand,
@@ -1091,9 +1103,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      Colors.black.withOpacity(0.75),
-                      Colors.black.withOpacity(0.45),
-                      Colors.black.withOpacity(0.08),
+                      _Zal.canvas.withOpacity(0.92),
+                      _Zal.canvas.withOpacity(0.60),
+                      Colors.transparent,
                     ],
                     stops: const [0.0, 0.55, 1.0],
                   ),
@@ -1109,15 +1121,14 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.14),
+                            color: _Zal.paper,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                                color:
-                                Colors.white.withOpacity(0.18),
+                                color: _Zal.line,
                                 width: 0.8),
                           ),
                           child: const Icon(Icons.kitchen_rounded,
-                              color: _Zal.lime, size: 19),
+                              color: _Zal.sage, size: 19),
                         ),
                         const SizedBox(width: 11),
                         Expanded(
@@ -1125,13 +1136,13 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                  color: Colors.white,
+                                  color: _Zal.ink,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 2.0)),
                         ),
                         Material(
-                          color: Colors.white.withOpacity(0.14),
+                          color: _Zal.paper,
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
@@ -1139,7 +1150,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             child: const Padding(
                               padding: EdgeInsets.all(9),
                               child: Icon(Icons.wallpaper_rounded,
-                                  color: Colors.white, size: 16),
+                                  color: _Zal.ink, size: 16),
                             ),
                           ),
                         ),
@@ -1148,7 +1159,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     const Spacer(),
                     Text('Кладовая, рецепты\nи план питания',
                         style: GoogleFonts.manrope(
-                            color: Colors.white,
+                            color: _Zal.ink,
                             fontSize: 19,
                             height: 1.15,
                             fontWeight: FontWeight.w800,
@@ -1207,7 +1218,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           const _TinyIcon(
               icon: Icons.menu_book_rounded,
               color: _Zal.blue,
-              background: Color(0xFF1A2330)),
+              background: _Zal.blueSoft),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1237,7 +1248,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  01 · ПРИЁМЫ ПИЩИ — единая тёмная панель
+  //  01 · ПРИЁМЫ ПИЩИ — единая светлая панель
   // ═════════════════════════════════════════════════════════
   Widget _diarySection(
       NutritionProvider provider,
@@ -1263,18 +1274,16 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final entries = provider.getEntriesForDate(_selectedDate);
     final meals = _groupEntriesByMeal(entries);
     final recent = provider.getRecentProducts(limit: 8);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_Zal.forest, _Zal.dark]),
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: _Zal.line.withOpacity(0.5)),
+        border: Border.all(color: _Zal.line),
         boxShadow: [
           BoxShadow(
-              color: _Zal.peach.withOpacity(0.03),
+              color: const Color(0xFF344333).withOpacity(.04),
               blurRadius: 24,
               offset: const Offset(0, 10)),
         ],
@@ -1291,7 +1300,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [
-                    _Zal.peach.withOpacity(0.10),
+                    _Zal.peach.withOpacity(0.06),
                     _Zal.peach.withOpacity(0)
                   ]),
                 ),
@@ -1308,7 +1317,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [
-                    _Zal.sage.withOpacity(0.08),
+                    _Zal.sage.withOpacity(0.05),
                     _Zal.sage.withOpacity(0)
                   ]),
                 ),
@@ -1347,7 +1356,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       bottom: 28,
                       child: Container(
                           width: 2,
-                          color: Colors.white.withOpacity(0.10)),
+                          color: _Zal.line),
                     ),
                     Column(
                       children: MealType.values.map((meal) {
@@ -1383,11 +1392,11 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   Widget _panelHeader(String text, IconData icon, {String? trailing}) {
     return Row(
       children: [
-        Icon(icon, size: 13, color: Colors.white.withOpacity(0.5)),
+        Icon(icon, size: 13, color: _Zal.muted),
         const SizedBox(width: 6),
         Text(text,
             style: GoogleFonts.inter(
-                color: Colors.white.withOpacity(0.75),
+                color: _Zal.muted,
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.4)),
@@ -1397,12 +1406,12 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             padding:
             const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.10),
+              color: _Zal.paperAlt,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(trailing,
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.8),
+                    color: _Zal.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [
@@ -1416,7 +1425,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
   Widget _createChip(NutritionProvider provider) {
     return Material(
-      color: Colors.white.withOpacity(0.07),
+      color: _Zal.paperAlt,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -1430,16 +1439,16 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border:
-            Border.all(color: Colors.white.withOpacity(0.14)),
+            Border.all(color: _Zal.line),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.add_rounded, size: 16, color: _Zal.lime),
+              const Icon(Icons.add_rounded, size: 16, color: _Zal.sage),
               const SizedBox(width: 4),
               Text('Создать',
                   style: GoogleFonts.inter(
-                      color: Colors.white.withOpacity(0.9),
+                      color: _Zal.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ],
@@ -1451,7 +1460,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
   Widget _recentChip(NutritionProvider provider, FoodProduct p) {
     return Material(
-      color: Colors.white.withOpacity(0.07),
+      color: _Zal.paperAlt,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -1469,7 +1478,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border:
-            Border.all(color: Colors.white.withOpacity(0.14)),
+            Border.all(color: _Zal.line),
           ),
           child: Row(
             children: [
@@ -1477,8 +1486,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.10),
+                  color: _Zal.paper,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _Zal.line),
                 ),
                 alignment: Alignment.center,
                 child: Text(p.categoryEmoji,
@@ -1495,7 +1505,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
-                            color: Colors.white,
+                            color: _Zal.ink,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.1)),
@@ -1503,7 +1513,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   const SizedBox(height: 3),
                   Text('${p.calories.round()} ккал',
                       style: GoogleFonts.inter(
-                          color: Colors.white.withOpacity(0.55),
+                          color: _Zal.muted,
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                           fontFeatures: const [
@@ -1541,7 +1551,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isCurrent
-                      ? accent.withOpacity(0.22)
+                      ? accent.withOpacity(0.12)
                       : Colors.transparent,
                 ),
                 alignment: Alignment.center,
@@ -1612,6 +1622,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final protein = entries.fold<double>(0, (s, e) => s + e.protein);
     final fat = entries.fold<double>(0, (s, e) => s + e.fat);
     final carbs = entries.fold<double>(0, (s, e) => s + e.carbs);
+
     final tplGroups = <String, List<FoodDiaryEntry>>{};
     for (final e in entries) {
       final tid = e.templateId;
@@ -1632,6 +1643,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         rows.add(e);
       }
     }
+
     return Column(
       children: [
         InkWell(
@@ -1648,7 +1660,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.10),
+                    color: _Zal.paperAlt,
                     borderRadius: BorderRadius.circular(12),
                     border:
                     Border.all(color: accent.withOpacity(0.25)),
@@ -1670,7 +1682,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
-                                    color: Colors.white,
+                                    color: _Zal.ink,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.2)),
@@ -1681,7 +1693,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: accent.withOpacity(0.18),
+                                color: accent.withOpacity(0.12),
                                 borderRadius:
                                 BorderRadius.circular(4),
                               ),
@@ -1702,7 +1714,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       Text(
                         '${entries.length} ${_foodWord(entries.length)}',
                         style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.55),
+                            color: _Zal.muted,
                             fontSize: 11),
                       ),
                     ],
@@ -1740,7 +1752,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   duration: _dur(200),
                   child: Icon(Icons.chevron_right_rounded,
                       size: 18,
-                      color: Colors.white.withOpacity(0.5)),
+                      color: _Zal.muted),
                 ),
               ],
             ),
@@ -1785,7 +1797,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         const SizedBox(width: 3),
         Text('$l${v.round()}',
             style: GoogleFonts.inter(
-                color: Colors.white.withOpacity(0.6),
+                color: _Zal.muted,
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [ui.FontFeature.tabularFigures()])),
@@ -1802,12 +1814,13 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final fat = items.fold<double>(0, (s, e) => s + e.fat);
     final carbs = items.fold<double>(0, (s, e) => s + e.carbs);
     final name = items.first.templateName ?? 'Блюдо';
+
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 52, bottom: 4),
           child: Material(
-            color: Colors.white.withOpacity(0.09),
+            color: _Zal.paperAlt,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -1826,7 +1839,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                      color: Colors.white.withOpacity(0.12)),
+                      color: _Zal.line),
                 ),
                 child: Row(
                   children: [
@@ -1834,8 +1847,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.10),
+                        color: _Zal.paper,
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _Zal.line),
                       ),
                       alignment: Alignment.center,
                       child: const Text('🍱',
@@ -1850,7 +1864,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                  color: Colors.white,
+                                  color: _Zal.ink,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
@@ -1858,7 +1872,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             '${items.length} инг. · Б${protein.round()} Ж${fat.round()} У${carbs.round()}',
                             style: GoogleFonts.inter(
                                 color:
-                                Colors.white.withOpacity(0.55),
+                                _Zal.muted,
                                 fontSize: 10,
                                 fontFeatures: const [
                                   ui.FontFeature.tabularFigures()
@@ -1878,7 +1892,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     const SizedBox(width: 2),
                     Text('ккал',
                         style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.5),
+                            color: _Zal.muted,
                             fontSize: 9)),
                     const SizedBox(width: 6),
                     AnimatedRotation(
@@ -1886,7 +1900,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       duration: _dur(200),
                       child: Icon(Icons.chevron_right_rounded,
                           size: 16,
-                          color: Colors.white.withOpacity(0.5)),
+                          color: _Zal.muted),
                     ),
                   ],
                 ),
@@ -1907,7 +1921,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 padding:
                 const EdgeInsets.only(left: 64, bottom: 4),
                 child: Material(
-                  color: _Zal.rose.withOpacity(0.12),
+                  color: _Zal.rose.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
@@ -1933,8 +1947,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           const SizedBox(width: 6),
                           Text('Убрать блюдо',
                               style: GoogleFonts.inter(
-                                  color: Colors.white
-                                      .withOpacity(0.75),
+                                  color: _Zal.ink,
                                   fontSize: 11,
                                   fontWeight:
                                   FontWeight.w700)),
@@ -2022,7 +2035,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 18),
         decoration: BoxDecoration(
-          color: _Zal.rose.withOpacity(0.25),
+          color: _Zal.rose.withOpacity(0.15),
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Icon(Icons.delete_outline_rounded,
@@ -2044,8 +2057,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         padding:
         const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
+          color: _Zal.paperAlt,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _Zal.line),
         ),
         child: Row(
           children: [
@@ -2057,7 +2071,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                      color: Colors.white.withOpacity(0.9),
+                      color: _Zal.ink,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.1)),
@@ -2065,7 +2079,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             const SizedBox(width: 6),
             Text('${entry.grams.round()} г',
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.55),
+                    color: _Zal.muted,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     fontFeatures: const [
@@ -2083,7 +2097,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             const SizedBox(width: 2),
             Text('ккал',
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.5),
+                    color: _Zal.muted,
                     fontSize: 10)),
           ],
         ),
@@ -2096,7 +2110,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     return Padding(
       padding: const EdgeInsets.only(left: 52),
       child: Material(
-        color: Colors.white.withOpacity(0.07),
+        color: _Zal.paperAlt,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -2110,7 +2124,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border:
-              Border.all(color: Colors.white.withOpacity(0.12)),
+              Border.all(color: _Zal.line),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -2147,12 +2161,13 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         .length;
     final totalMeals = MealType.values.length;
     final over = summary.calories > goals.calories;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: _Zal.paperAlt,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2163,7 +2178,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 value: filledCount / totalMeals,
                 size: 38,
                 color: over ? _Zal.rose : _Zal.limeDark,
-                track: Colors.white.withOpacity(0.12),
+                track: _Zal.track,
                 label: '$filledCount',
               ),
               const SizedBox(width: 10),
@@ -2173,7 +2188,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   children: [
                     Text('Заполнено $filledCount из $totalMeals',
                         style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.85),
+                            color: _Zal.ink,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             fontFeatures: const [
@@ -2185,7 +2200,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       style: GoogleFonts.inter(
                           color: over
                               ? _Zal.rose
-                              : Colors.white.withOpacity(0.6),
+                              : _Zal.muted,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           fontFeatures: const [
@@ -2210,7 +2225,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.45),
+                    color: _Zal.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w500)),
           ],
@@ -2224,9 +2239,15 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.07),
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: r.color.withOpacity(0.35)),
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFF344333).withOpacity(.03),
+              blurRadius: 14,
+              offset: const Offset(0, 5)),
+        ],
       ),
       child: Row(
         children: [
@@ -2234,7 +2255,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: r.color.withOpacity(0.18),
+              color: r.color.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -2257,7 +2278,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
-                        color: Colors.white.withOpacity(0.65),
+                        color: _Zal.muted,
                         fontSize: 11,
                         height: 1.3)),
               ],
@@ -2275,7 +2296,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               width: 36,
               height: 36,
               child: Icon(Icons.close_rounded,
-                  size: 15, color: Colors.white.withOpacity(0.45)),
+                  size: 15, color: _Zal.muted),
             ),
           ),
         ],
@@ -2290,6 +2311,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final wellness = context.watch<WellnessProvider>();
     final seasonCount = wellness.seasonalNow.length;
     final dailyProduct = wellness.productOfDay;
+
     return _SectionBlock(
       number: '02',
       title: 'Здоровье',
@@ -2300,12 +2322,15 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       children: [
         Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_Zal.forest, _Zal.dark]),
+            color: _Zal.paper,
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: _Zal.line.withOpacity(0.5)),
+            border: Border.all(color: _Zal.line),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFF344333).withOpacity(.04),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10)),
+            ],
           ),
           child: Stack(
             children: [
@@ -2319,7 +2344,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(colors: [
-                        _Zal.sage.withOpacity(0.12),
+                        _Zal.sage.withOpacity(0.08),
                         _Zal.sage.withOpacity(0.0)
                       ]),
                     ),
@@ -2337,12 +2362,12 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
+                            color: _Zal.sageSoft,
                             borderRadius:
                             BorderRadius.circular(12),
                             border: Border.all(
                                 color:
-                                Colors.white.withOpacity(0.10)),
+                                _Zal.sage.withOpacity(0.25)),
                           ),
                           alignment: Alignment.center,
                           child: const Icon(Icons.eco_rounded,
@@ -2368,7 +2393,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.manrope(
-                                    color: Colors.white,
+                                    color: _Zal.ink,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.3),
@@ -2377,7 +2402,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           ),
                         ),
                         Material(
-                          color: Colors.white.withOpacity(0.06),
+                          color: _Zal.paperAlt,
                           borderRadius:
                           BorderRadius.circular(100),
                           child: InkWell(
@@ -2394,22 +2419,21 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                 borderRadius:
                                 BorderRadius.circular(100),
                                 border: Border.all(
-                                    color: Colors.white
-                                        .withOpacity(0.10)),
+                                    color: _Zal.line),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text('Знания',
                                       style: GoogleFonts.inter(
-                                          color: Colors.white,
+                                          color: _Zal.ink,
                                           fontSize: 11,
                                           fontWeight:
                                           FontWeight.w700)),
                                   const SizedBox(width: 4),
                                   const Icon(
                                       Icons.arrow_forward_rounded,
-                                      color: Colors.white,
+                                      color: _Zal.ink,
                                       size: 12),
                                 ],
                               ),
@@ -2437,7 +2461,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         const SizedBox(width: 6),
                         SeasonPill(
                             month: wellness.currentMonth,
-                            dark: true),
+                            dark: false),
                         const Spacer(),
                         InkWell(
                           borderRadius: BorderRadius.circular(8),
@@ -2447,14 +2471,13 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             children: [
                               Text('Все',
                                   style: GoogleFonts.inter(
-                                      color: Colors.white
-                                          .withOpacity(0.6),
+                                      color: _Zal.muted,
                                       fontSize: 11,
                                       fontWeight:
                                       FontWeight.w600)),
                               Icon(Icons.chevron_right_rounded,
                                   color:
-                                  Colors.white.withOpacity(0.6),
+                                  _Zal.muted,
                                   size: 14),
                             ],
                           ),
@@ -2475,7 +2498,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 
   Widget _productOfDayCard(dynamic dailyProduct) {
     return Material(
-      color: Colors.white.withOpacity(0.04),
+      color: _Zal.paperAlt,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -2495,7 +2518,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border:
-            Border.all(color: Colors.white.withOpacity(0.08)),
+            Border.all(color: _Zal.line),
           ),
           child: Row(
             children: [
@@ -2503,7 +2526,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: _Zal.sage.withOpacity(0.14),
+                  color: _Zal.sage.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(14),
                   border:
                   Border.all(color: _Zal.sage.withOpacity(0.30)),
@@ -2521,7 +2544,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: _Zal.sage.withOpacity(0.15),
+                        color: _Zal.sage.withOpacity(0.10),
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Row(
@@ -2544,7 +2567,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
-                            color: Colors.white,
+                            color: _Zal.ink,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3)),
@@ -2557,7 +2580,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.6),
+                            color: _Zal.muted,
                             fontSize: 11,
                             fontWeight: FontWeight.w500),
                       ),
@@ -2565,7 +2588,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 ),
               ),
               const Icon(Icons.chevron_right_rounded,
-                  color: Colors.white54, size: 18),
+                  color: _Zal.muted, size: 18),
             ],
           ),
         ),
@@ -2616,16 +2639,18 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final starting = wellness.startingNextMonth.take(6).toList();
     final seasonal = wellness.seasonalNow.take(8).toList();
     final month = wellness.currentMonth;
+
     if (seasonal.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text('В этом месяце нет сезонных продуктов',
             style: GoogleFonts.inter(
-                color: Colors.white.withOpacity(0.5),
+                color: _Zal.muted,
                 fontSize: 11,
                 fontStyle: FontStyle.italic)),
       );
     }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2633,7 +2658,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           months: metaForMonth(month).months,
           currentMonth: month,
           accent: metaForMonth(month).accent,
-          trackColor: Colors.white.withOpacity(0.08),
+          trackColor: _Zal.track,
           height: 4,
           showLabels: true,
         ),
@@ -2658,7 +2683,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               final nextMonth = month == 12 ? 1 : month + 1;
               final isEnding = !k.seasonMonths.contains(nextMonth);
               return Material(
-                color: Colors.white.withOpacity(0.04),
+                color: _Zal.paperAlt,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
@@ -2678,10 +2703,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isEnding
-                            ? _Zal.peach.withOpacity(0.4)
-                            : Colors.white.withOpacity(0.08),
-                      ),
+                          color: isEnding
+                              ? _Zal.peach.withOpacity(0.4)
+                              : _Zal.line),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2692,7 +2716,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: _Zal.sage.withOpacity(0.14),
+                                color: _Zal.sage.withOpacity(0.10),
                                 borderRadius:
                                 BorderRadius.circular(10),
                               ),
@@ -2708,7 +2732,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                     horizontal: 5, vertical: 2),
                                 decoration: BoxDecoration(
                                   color:
-                                  _Zal.peach.withOpacity(0.18),
+                                  _Zal.peach.withOpacity(0.12),
                                   borderRadius:
                                   BorderRadius.circular(4),
                                 ),
@@ -2727,7 +2751,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
-                                color: Colors.white,
+                                color: _Zal.ink,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 height: 1.2,
@@ -2738,7 +2762,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                           currentMonth: month,
                           accent: _Zal.sage,
                           trackColor:
-                          Colors.white.withOpacity(0.10),
+                          _Zal.track,
                           height: 2,
                         ),
                       ],
@@ -2783,7 +2807,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withOpacity(0.08),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -2819,7 +2843,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: _Zal.canvas.withOpacity(0.78),
+                    color: _Zal.canvas.withOpacity(0.92),
                     border: const Border(
                         bottom:
                         BorderSide(color: _Zal.line, width: 1)),
@@ -2959,6 +2983,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final provider = context.read<NutritionProvider>();
     final goals = provider.getGoalsForDate(_selectedDate);
     final hasProfile = provider.userProfile != null;
+
     final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2972,7 +2997,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             const SizedBox(height: 18),
             Text('НАСТРОЙКИ ЭКРАНА',
                 style: GoogleFonts.inter(
-                    color: _Zal.limeDark,
+                    color: _Zal.sage,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.8)),
@@ -2997,7 +3022,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                     path: _heroBgImage,
                     fit: BoxFit.cover,
                     fallback:
-                    const ColoredBox(color: _Zal.forest2),
+                    const ColoredBox(color: _Zal.sageSoft),
                   ),
                 ),
               ),
@@ -3111,9 +3136,9 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       lastDate: DateTime.now(),
       builder: (c, child) => Theme(
         data: Theme.of(c).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: _Zal.lime,
-            onPrimary: _Zal.forest,
+          colorScheme: const ColorScheme.light(
+            primary: _Zal.sage,
+            onPrimary: Colors.white,
             surface: _Zal.paper,
             onSurface: _Zal.ink,
           ),
@@ -3220,7 +3245,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               if (context.read<WellnessProvider>().knowledgeFor(p) !=
                   null) ...[
                 Material(
-                  color: _Zal.sage.withOpacity(0.07),
+                  color: _Zal.sage.withOpacity(0.05),
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -3329,6 +3354,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       'water':
       TextEditingController(text: goals.waterMl.toString()),
     };
+
     await showModalBottomSheet<void>(
       context: ctx,
       isScrollControlled: true,
@@ -3411,7 +3437,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                             children: [
                               const Icon(
                                   Icons.check_circle_rounded,
-                                  color: _Zal.limeDark,
+                                  color: _Zal.sage,
                                   size: 18),
                               const SizedBox(width: 8),
                               Text('Цели обновлены',
@@ -3422,7 +3448,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                       FontWeight.w700)),
                             ],
                           ),
-                          backgroundColor: _Zal.forest2,
+                          backgroundColor: _Zal.paper,
                           behavior: SnackBarBehavior.floating,
                           duration: const Duration(seconds: 3),
                           margin: const EdgeInsets.all(16),
@@ -3462,7 +3488,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       controller: c,
       keyboardType:
       const TextInputType.numberWithOptions(decimal: true),
-      cursorColor: _Zal.limeDark,
+      cursorColor: _Zal.sage,
       style: GoogleFonts.manrope(
           color: _Zal.ink, fontSize: 15, fontWeight: FontWeight.w800),
       decoration: InputDecoration(
@@ -3570,7 +3596,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  SHARED WIDGETS — эталон
+//  SHARED WIDGETS
 // ═══════════════════════════════════════════════════════════════════
 class _SectionBlock extends StatelessWidget {
   final String number, title, subtitle;
@@ -3712,10 +3738,15 @@ class _PressCard extends StatelessWidget {
         child: Ink(
           padding: padding,
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _Zal.line, width: 1),
-          ),
+              color: color,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _Zal.line, width: 1),
+              boxShadow: [
+                BoxShadow(
+                    color: const Color(0xFF344333).withOpacity(.035),
+                    blurRadius: 18,
+                    offset: const Offset(0, 7)),
+              ]),
           child: child,
         ),
       ),
@@ -3851,7 +3882,7 @@ class _TinyIcon extends StatelessWidget {
           color: background,
           borderRadius: BorderRadius.circular(12),
           border:
-          Border.all(color: Colors.white.withOpacity(.045))),
+          Border.all(color: _Zal.line)),
       child: Icon(icon, size: 17, color: color),
     );
   }
@@ -3964,10 +3995,10 @@ class _SettingsAction extends StatelessWidget {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                  color: _Zal.canvas,
+                  color: _Zal.sageSoft,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, color: _Zal.lime, size: 19),
+                child: Icon(icon, color: _Zal.sage, size: 19),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -4070,7 +4101,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                           path: path,
                           fit: BoxFit.cover,
                           fallback:
-                          const ColoredBox(color: _Zal.forest2),
+                          const ColoredBox(color: _Zal.sageSoft),
                         ),
                         const DecoratedBox(
                           decoration: BoxDecoration(
@@ -4104,7 +4135,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                               if (isSelected)
                                 const Icon(
                                   Icons.check_circle_rounded,
-                                  color: _Zal.lime,
+                                  color: _Zal.limeDark,
                                   size: 15,
                                 ),
                             ],
@@ -4115,7 +4146,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 border: Border.all(
-                                    color: _Zal.lime, width: 3),
+                                    color: _Zal.limeDark, width: 3),
                                 borderRadius:
                                 BorderRadius.circular(15),
                               ),
@@ -4157,6 +4188,7 @@ class _HeroGaugePainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
     const start = -math.pi * 0.75;
     const sweep = math.pi * 1.5;
+
     canvas.drawArc(
       rect,
       start,
@@ -4168,8 +4200,10 @@ class _HeroGaugePainter extends CustomPainter {
         ..strokeWidth = 12
         ..strokeCap = StrokeCap.round,
     );
+
     final p = percent.clamp(0.0, 1.0).toDouble();
     if (p <= 0) return;
+
     canvas.drawArc(
       rect,
       start,
@@ -4183,6 +4217,7 @@ class _HeroGaugePainter extends CustomPainter {
         ..maskFilter =
         const ui.MaskFilter.blur(ui.BlurStyle.normal, 6),
     );
+
     canvas.drawArc(
       rect,
       start,
@@ -4223,6 +4258,7 @@ class _RingletPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 1.5;
     final rect = Rect.fromCircle(center: center, radius: radius);
+
     canvas.drawCircle(
       center,
       radius,
@@ -4231,8 +4267,10 @@ class _RingletPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
+
     final p = percent.clamp(0.0, 1.0).toDouble();
     if (p <= 0) return;
+
     canvas.drawArc(
       rect,
       -math.pi / 2,

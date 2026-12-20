@@ -1,5 +1,5 @@
 // home_screen.dart
-// ZAL LIFE — HOME / PERFORMANCE EDITORIAL REDESIGN
+// ZAL LIFE — HOME / LIGHT EDITORIAL REDESIGN
 //
 // СТРУКТУРА:
 //   · Hero — editorial фото + девиз «Stärke durch Disziplin» (готика)
@@ -103,12 +103,13 @@ Color _muscleGroupColor(MuscleGroup group) {
   if (key.contains('shoulder') || key.contains('delt')) return const Color(0xFFE5A45F);
   if (key.contains('bicep') || key.contains('tricep')) return const Color(0xFFDB83B5);
   if (key.contains('ab') || key.contains('oblique')) return const Color(0xFF62B9A0);
-  return _Zal.limeDark;
+  return _Zal.sage;
 }
 
 // ═════════════════════════════════════════════════════════
 //  МАКРОГРУППЫ — 8 осей
 // ═════════════════════════════════════════════════════════
+
 class _MacroMuscle {
   final String name;
   final String shortName;
@@ -127,27 +128,36 @@ const List<_MacroMuscle> _macroMuscles = [
   _MacroMuscle('Икры', 'ИКРЫ', ['calves']),
 ];
 
+// ═════════════════════════════════════════════════════════
+//  LIGHT EDITORIAL PALETTE
+// ═════════════════════════════════════════════════════════
+
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const forest2 = Color(0xFF202B22);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const sageSoft = Color(0xFF17231D);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
-  static const yellow = Color(0xFFF0D477);
-  static const dark = Color(0xFF202923);
-  static const paperLight = Color(0xFF1B2320);
-  static const paperSoft = Color(0xFF222B27);
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paperAlt = Color(0xFFEEF0E9);
+  static const ink = Color(0xFF202720);
+  static const muted = Color(0xFF858D83);
+  static const line = Color(0xFFE2E6DE);
+  static const forest = Color(0xFF24382B);
+  static const forest2 = Color(0xFF2F4A38);
+  static const lime = Color(0xFFD8F29A);
+  static const limeDark = Color(0xFF9BC95C);
+  static const rose = Color(0xFFD77D82);
+  static const roseSoft = Color(0xFFF5E8E9);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFE8F0E8);
+  static const peach = Color(0xFFC98760);
+  static const peachSoft = Color(0xFFF5ECE6);
+  static const blue = Color(0xFF7296C6);
+  static const blueSoft = Color(0xFFE8EEF6);
+  static const yellow = Color(0xFFC49B42);
+  static const yellowSoft = Color(0xFFF5EFE0);
+  static const dark = Color(0xFF202720);
+  static const track = Color(0xFFE9ECE6);
+  static const gold = Color(0xFFB98A3E);
+  static const paperLight = Color(0xFFEEF0E9);
+  static const paperSoft = Color(0xFFEEF0E9);
 }
 
 const List<String> _heroBackgrounds = [
@@ -340,8 +350,13 @@ String _formatWaterMl(int ml) {
   return '$ml мл';
 }
 
+// ═════════════════════════════════════════════════════════
+//  ЭКРАН
+// ═════════════════════════════════════════════════════════
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -409,7 +424,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   List<_ConfettiParticle> _makeConfetti() {
     final random = math.Random(73);
     const colors = [
-      _Zal.lime, _Zal.peach, _Zal.rose,
+      _Zal.limeDark, _Zal.peach, _Zal.rose,
       _Zal.blue, _Zal.yellow, _Zal.sage,
     ];
     return List.generate(
@@ -469,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             top: false,
             bottom: false,
             child: RefreshIndicator(
-              color: _Zal.forest,
+              color: _Zal.sage,
               backgroundColor: _Zal.paper,
               displacement: 48,
               onRefresh: _refresh,
@@ -533,8 +548,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // ═════════════════════════════════════════════════════════
-  //  HERO — фото + девиз в немецкой готике + метрики
+  //  HERO — фото без скругления + плавный переход в canvas
   // ═════════════════════════════════════════════════════════
+
   Widget _heroHeader(
       FitnessProvider fitness,
       NutritionProvider nutrition,
@@ -548,161 +564,175 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _weekDays(fitness, now).fold<double>(0, (sum, d) => sum + d.volume);
     final topInset = MediaQuery.paddingOf(context).top;
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
-      child: GestureDetector(
-        onTap: _openProfileScreen,
-        child: SizedBox(
-          width: double.infinity,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: _AppImage(
-                  path: _heroBackground,
-                  fit: BoxFit.cover,
-                  fallback: const ColoredBox(color: Color(0xFF17251C)),
+    return GestureDetector(
+      onTap: _openProfileScreen,
+      child: SizedBox(
+        width: double.infinity,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: _AppImage(
+                path: _heroBackground,
+                fit: BoxFit.cover,
+                fallback: const ColoredBox(color: _Zal.sageSoft),
+              ),
+            ),
+            // Градиент: затемнение сверху для читаемости текста,
+            // переход в canvas начинается низко (с 72%)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(.42),
+                      Colors.black.withOpacity(.18),
+                      Colors.black.withOpacity(.04),
+                      _Zal.canvas.withOpacity(.0),
+                      _Zal.canvas.withOpacity(.55),
+                      _Zal.canvas.withOpacity(.92),
+                      _Zal.canvas,
+                    ],
+                    stops: const [0, .18, .40, .62, .78, .90, 1],
+                  ),
                 ),
               ),
-              Positioned.fill(
-                child: DecoratedBox(
+            ),
+            Positioned(
+              right: -65,
+              top: 100,
+              child: IgnorePointer(
+                child: Container(
+                  width: 260,
+                  height: 260,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
                       colors: [
-                        Colors.black.withOpacity(.28),
-                        Colors.black.withOpacity(.40),
-                        const Color(0xFF090C0B).withOpacity(.97),
+                        _Zal.limeDark.withOpacity(.14),
+                        _Zal.limeDark.withOpacity(0),
                       ],
-                      stops: const [0, .42, 1],
                     ),
                   ),
                 ),
               ),
-              Positioned(
-                right: -65,
-                top: 100,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 260,
-                    height: 260,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [_Zal.lime.withOpacity(.17), _Zal.lime.withOpacity(0)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 25),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Zal Life',
-                          style: GoogleFonts.manrope(
-                            color: Colors.white,
-                            fontSize: 25,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.6,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: _Zal.lime,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const Spacer(),
-                        Material(
-                          color: Colors.white.withOpacity(.13),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: _openSettings,
-                            child: const Padding(
-                              padding: EdgeInsets.all(11),
-                              child: Icon(Icons.tune_rounded, color: Colors.white, size: 18),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 46),
-                    // 🆕 Девиз в немецкой готике вместо даты/заголовка/приветствия.
-                    // Текст меняется одной строкой (латиница — готика кириллицу не рисует).
-                    Center(
-                      child: Text(
-                        'Stärke durch Disziplin',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.grenzeGotisch(
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 25),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Zal Life',
+                        style: GoogleFonts.manrope(
                           color: Colors.white,
-                          fontSize: 38,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.1,
-                          height: 1.02,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1.6,
                           shadows: [
                             Shadow(
-                              color: Colors.black.withOpacity(.55),
-                              blurRadius: 16,
+                              color: Colors.black.withOpacity(.6),
+                              blurRadius: 8,
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 30),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _heroEditorialMetric(
-                          value: _compactNumber(pedometer.steps),
-                          label: 'ШАГОВ',
-                          accent: _Zal.blue,
+                      const SizedBox(width: 5),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: _Zal.lime,
+                          shape: BoxShape.circle,
                         ),
-                        _heroMetricDivider(),
-                        _heroEditorialMetric(
-                          value: '${summary.calories.round()}',
-                          label: 'ККАЛ',
-                          accent: _Zal.rose,
+                      ),
+                      const Spacer(),
+                      Material(
+                        color: Colors.black.withOpacity(.35),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _openSettings,
+                          child: const Padding(
+                            padding: EdgeInsets.all(11),
+                            child: Icon(Icons.tune_rounded, color: Colors.white, size: 18),
+                          ),
                         ),
-                        _heroMetricDivider(),
-                        _heroEditorialMetric(
-                          value: '$weekly/$_weekGoal',
-                          label: 'ТРЕНИРОВОК',
-                          accent: _Zal.lime,
-                        ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 46),
+                  Center(
+                    child: Text(
+                      'Stärke durch Disziplin',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.grenzeGotisch(
+                        color: Colors.white,
+                        fontSize: 38,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.1,
+                        height: 1.02,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withOpacity(.7),
+                            blurRadius: 20,
+                          ),
+                          Shadow(
+                            color: Colors.black.withOpacity(.4),
+                            blurRadius: 6,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 18),
-                    Container(height: 1, color: Colors.white.withOpacity(.20)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        _heroBottomMetric(Icons.water_drop_outlined,
-                            _formatWaterMl(summary.waterMl), 'ВОДА', _Zal.sage),
-                        const SizedBox(width: 18),
-                        _heroBottomMetric(Icons.flag_outlined,
-                            '${targets.length}', 'ЦЕЛИ', _Zal.peach),
-                        const SizedBox(width: 18),
-                        _heroBottomMetric(Icons.fitness_center_rounded,
-                            _compactVolume(totalVolumeWeek), 'КГ ЗА НЕДЕЛЮ', _Zal.yellow),
-                        const Spacer(),
-                        Icon(Icons.arrow_outward_rounded,
-                            color: Colors.white.withOpacity(.6), size: 17),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 30),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _heroEditorialMetric(
+                        value: _compactNumber(pedometer.steps),
+                        label: 'ШАГОВ',
+                        accent: _Zal.blue,
+                      ),
+                      _heroMetricDivider(),
+                      _heroEditorialMetric(
+                        value: '${summary.calories.round()}',
+                        label: 'ККАЛ',
+                        accent: _Zal.rose,
+                      ),
+                      _heroMetricDivider(),
+                      _heroEditorialMetric(
+                        value: '$weekly/$_weekGoal',
+                        label: 'ТРЕНИРОВОК',
+                        accent: _Zal.limeDark,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Container(height: 1, color: Colors.white.withOpacity(.25)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _heroBottomMetric(Icons.water_drop_outlined,
+                          _formatWaterMl(summary.waterMl), 'ВОДА', _Zal.sage),
+                      const SizedBox(width: 18),
+                      _heroBottomMetric(Icons.flag_outlined,
+                          '${targets.length}', 'ЦЕЛИ', _Zal.peach),
+                      const SizedBox(width: 18),
+                      _heroBottomMetric(Icons.fitness_center_rounded,
+                          _compactVolume(totalVolumeWeek), 'КГ ЗА НЕДЕЛЮ', _Zal.yellow),
+                      const Spacer(),
+                      Icon(Icons.arrow_outward_rounded,
+                          color: Colors.white.withOpacity(.6), size: 17),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -727,6 +757,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               height: 1,
               fontWeight: FontWeight.w900,
               letterSpacing: -1.2,
+              shadows: [
+                Shadow(
+                  color: Colors.black.withOpacity(.5),
+                  blurRadius: 6,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 7),
@@ -744,10 +780,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(.68),
+                    color: Colors.white.withOpacity(.82),
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withOpacity(.4),
+                        blurRadius: 4,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -762,7 +804,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     width: 1,
     height: 38,
     margin: const EdgeInsets.only(right: 17),
-    color: Colors.white.withOpacity(.22),
+    color: Colors.white.withOpacity(.28),
   );
 
   Widget _heroBottomMetric(IconData icon, String value, String label, Color accent) {
@@ -776,13 +818,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           children: [
             Text(value,
                 style: GoogleFonts.manrope(
-                    color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  shadows: [
+                    Shadow(color: Colors.black.withOpacity(.4), blurRadius: 4),
+                  ],
+                )),
             Text(label,
                 style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(.48),
-                    fontSize: 6.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .6)),
+                  color: Colors.white.withOpacity(.65),
+                  fontSize: 6.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .6,
+                  shadows: [
+                    Shadow(color: Colors.black.withOpacity(.3), blurRadius: 3),
+                  ],
+                )),
           ],
         ),
       ],
@@ -792,6 +844,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  ПОКУПКИ / КЛАДОВАЯ
   // ═════════════════════════════════════════════════════════
+
   Widget _quickActionsRow(NutritionProvider nutrition) {
     final shoppingCount = nutrition.activeShoppingList.length;
     final expiringCount = nutrition.expiringSoonItems.length;
@@ -805,7 +858,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               title: 'Покупки',
               subtitle: shoppingCount > 0 ? '$shoppingCount позиций' : 'Список пуст',
               badge: shoppingCount > 0 ? '$shoppingCount' : null,
-              tint: _Zal.lime,
+              tint: _Zal.limeDark,
               onTap: () => _openShoppingMode(nutrition),
             ),
           ),
@@ -847,7 +900,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: Colors.white.withOpacity(.055)),
+            border: Border.all(color: _Zal.line),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF344333).withOpacity(.035),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -883,8 +943,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     style: GoogleFonts.manrope(
                         color: tint, fontSize: 12, fontWeight: FontWeight.w900))
               else
-                Icon(Icons.arrow_outward_rounded,
-                    color: Colors.white.withOpacity(.36), size: 14),
+                Icon(Icons.arrow_outward_rounded, color: _Zal.muted, size: 14),
             ],
           ),
         ),
@@ -909,11 +968,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  01 · МОИ ЦЕЛИ — МИССИИ-МАРШРУТЫ (v18)
   // ═════════════════════════════════════════════════════════
+
   Widget _goalsSection(FitnessProvider fitness) {
     final targets = List<FitnessTarget>.from(fitness.activeTargets);
     final completedCount = fitness.completedTargets.length;
-
-    // Сводка по планам: сколько миссий в графике / отстаёт / без плана.
     final planned = targets.where((t) => t.hasPlan).toList();
     final onTrackCount = planned
         .where((t) =>
@@ -935,7 +993,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             subtitle: targets.isEmpty
                 ? 'Выбери следующую вершину'
                 : '${targets.length} активных миссий · маршрут к каждой',
-            accent: _Zal.lime,
+            accent: _Zal.limeDark,
             action: targets.isEmpty ? 'Создать цель' : 'Все цели',
             onAction: _openTargets,
           ),
@@ -943,7 +1001,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         if (targets.isEmpty)
           _goalsEmptyBanner()
         else ...[
-          // Светофор миссий — одним взглядом видно состояние всех целей.
           if (planned.isNotEmpty || noPlanCount > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
@@ -952,7 +1009,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 runSpacing: 6,
                 children: [
                   if (onTrackCount > 0)
-                    _goalOverviewChip('● $onTrackCount В ГРАФИКЕ', _Zal.lime),
+                    _goalOverviewChip('● $onTrackCount В ГРАФИКЕ', _Zal.sage),
                   if (behindCount > 0)
                     _goalOverviewChip('● $behindCount ОТСТАЮТ', _Zal.rose),
                   if (noPlanCount > 0)
@@ -961,11 +1018,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
             ),
           Padding(
-            // Слева дыхание секции, справа карточка доходит до края экрана.
             padding: const EdgeInsets.only(left: 18),
             child: Column(
               children: [
-                // 🆕 Показываем 2 миссии — карточки выше, контента больше.
                 for (var i = 0;
                 i < (_expandedGoals ? targets.length : math.min(targets.length, 2));
                 i++) ...[
@@ -989,13 +1044,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     _expandedGoals
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: _Zal.lime,
+                    color: _Zal.sage,
                     size: 18,
                   ),
                   label: Text(
                     _expandedGoals ? 'Свернуть' : 'Ещё ${targets.length - 2} цели',
                     style: GoogleFonts.inter(
-                        color: _Zal.lime, fontSize: 11, fontWeight: FontWeight.w800),
+                        color: _Zal.sage, fontSize: 11, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -1011,7 +1066,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Row(
                   children: [
-                    const Icon(Icons.emoji_events_outlined, color: _Zal.yellow, size: 17),
+                    const Icon(Icons.emoji_events_outlined, color: _Zal.gold, size: 17),
                     const SizedBox(width: 8),
                     Text('Достигнуто целей: $completedCount',
                         style: GoogleFonts.inter(
@@ -1031,9 +1086,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(.09),
+        color: color.withOpacity(.10),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(.28)),
+        border: Border.all(color: color.withOpacity(.30)),
       ),
       child: Text(label,
           style: GoogleFonts.inter(
@@ -1054,7 +1109,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// Честный прогресс от точки А к точке Б (не current/target).
   double _goalProgress(FitnessTarget t) {
     final span = (t.targetValue - t.startValue).abs();
     if (span <= 0) {
@@ -1084,7 +1138,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         Icons.trending_up_rounded
         );
       case TargetPlanStatus.onTrack:
-        return ('В графике', _Zal.lime, Icons.check_circle_rounded);
+        return ('В графике', _Zal.sage, Icons.check_circle_rounded);
       case TargetPlanStatus.behind:
         return (
         'Отставание −${_goalNumber((t.planDelta ?? 0).abs())}',
@@ -1092,14 +1146,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         Icons.trending_down_rounded
         );
       case TargetPlanStatus.completed:
-        return ('Достигнуто', _Zal.limeDark, Icons.emoji_events_rounded);
+        return ('Достигнуто', _Zal.gold, Icons.emoji_events_rounded);
       case TargetPlanStatus.noPlan:
         return ('', _Zal.muted, Icons.route_rounded);
     }
   }
 
   String _goalDate(DateTime d) {
-    const m = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+    const m = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
     return '${d.day} ${m[d.month - 1]}';
   }
 
@@ -1120,6 +1174,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         }
       }
     }
+
     final imagePath = exercise?.imageUrl;
     final emoji = exercise != null
         ? _exerciseEmoji(exercise.exerciseType)
@@ -1129,29 +1184,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ? (target.targetValue - target.currentValue).clamp(0.0, double.infinity).toDouble()
         : (target.currentValue - target.targetValue).clamp(0.0, double.infinity).toDouble();
 
-    // 🆕 Карточки выше (2 миссии на экране), круг растёт вместе с высотой.
     final tileHeight = hasPlan ? 168.0 : 140.0;
-
     final (statusLabel, statusColor, statusIcon) =
     hasPlan ? _planStatusInfo(target) : ('', _Zal.muted, Icons.route_rounded);
+
     final borderColor = done
-        ? _Zal.sage.withOpacity(.4)
+        ? _Zal.sage.withOpacity(.45)
         : hasPlan
-        ? statusColor.withOpacity(.32)
-        : accent.withOpacity(.22);
+        ? statusColor.withOpacity(.35)
+        : accent.withOpacity(.25);
 
     final paceText = hasPlan
         ? '${target.isAscending ? '+' : '−'}${_goalNumber(target.planPace ?? 0)} ${target.unit}/${target.planPeriod.short}'
         : '';
+
     final planValue =
     showPlanMarks ? target.plannedValueAt(DateTime.now()) : null;
     final planPos = planValue != null ? _goalPosOf(target, planValue) : null;
+
     final finish = hasPlan && !done
         ? FitnessPlan.simulateFinish(target, target.planPacePerWeek)
         : null;
     final meets = target.planMeetsDeadline;
 
-    // Чекпоинты на маршруте (кроме финальной точки — там флаг).
     final milestones = <(double, bool)>[
       if (showPlanMarks)
         for (final m in FitnessPlan.milestones(target))
@@ -1159,7 +1214,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             (_goalPosOf(target, m.value), m.reached),
     ];
 
-    // Дедлайн-чип в шапке миссии.
     final days = target.daysUntilDeadline;
     final (deadlineLabel, deadlineColor) = target.deadline == null
         ? ('БЕЗ СРОКА', _Zal.muted)
@@ -1180,17 +1234,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             color: _Zal.paper,
             borderRadius: BorderRadius.horizontal(left: Radius.circular(tileHeight / 2)),
             border: Border.all(color: borderColor),
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [accent.withOpacity(.14), _Zal.paper.withOpacity(.98)],
-              stops: const [0, .48],
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF344333).withOpacity(.035),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              // 🆕 ФОТО-ЦИФЕРБЛАТ: всегда идеальный круг во всю высоту.
-              // AspectRatio выводит ширину из высоты — овал невозможен.
               SizedBox(
                 height: tileHeight,
                 child: AspectRatio(
@@ -1203,7 +1256,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           padding: const EdgeInsets.all(7),
                           child: ClipOval(
                             child: ColoredBox(
-                              color: accent.withOpacity(.16),
+                              color: accent.withOpacity(.12),
                               child: imagePath != null && imagePath.isNotEmpty
                                   ? _AppImage(
                                 path: imagePath,
@@ -1237,12 +1290,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             width: 24,
                             height: 24,
                             decoration: BoxDecoration(
-                              color: _Zal.canvas,
+                              color: _Zal.paper,
                               shape: BoxShape.circle,
                               border: Border.all(color: statusColor, width: 1.6),
                               boxShadow: [
                                 BoxShadow(
-                                    color: statusColor.withOpacity(.4), blurRadius: 8),
+                                    color: statusColor.withOpacity(.3),
+                                    blurRadius: 8),
                               ],
                             ),
                             child: Icon(statusIcon, color: statusColor, size: 13),
@@ -1260,7 +1314,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Шапка: тип миссии + дедлайн.
                       Row(
                         children: [
                           Expanded(
@@ -1295,7 +1348,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 4),
-                      // Большие числа: где я → куда иду.
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -1327,7 +1379,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      // МАРШРУТ: старт → чекпоинты → финишный флаг.
                       SizedBox(
                         height: 14,
                         width: double.infinity,
@@ -1364,7 +1415,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   color: done
                                       ? _Zal.sage
                                       : showPlanMarks
-                                      ? Colors.white.withOpacity(.75)
+                                      ? _Zal.ink.withOpacity(.7)
                                       : _Zal.muted,
                                   fontSize: 7.5,
                                   fontWeight: FontWeight.w800,
@@ -1374,7 +1425,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           const Spacer(),
                           Text('ЦЕЛЬ ${_goalNumber(target.targetValue)}',
                               style: GoogleFonts.inter(
-                                  color: _Zal.lime.withOpacity(.85),
+                                  color: _Zal.sage.withOpacity(.85),
                                   fontSize: 7,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: .5)),
@@ -1382,7 +1433,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       if (hasPlan) ...[
                         const SizedBox(height: 7),
-                        // Статус-светофор + темп.
                         Row(
                           children: [
                             Container(
@@ -1393,7 +1443,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                      color: statusColor.withOpacity(.6), blurRadius: 5),
+                                      color: statusColor.withOpacity(.5),
+                                      blurRadius: 5),
                                 ],
                               ),
                             ),
@@ -1417,7 +1468,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        // Финиш по плану + успеваемость к дедлайну.
                         Row(
                           children: [
                             Icon(Icons.flag_rounded,
@@ -1498,7 +1548,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
       child: Material(
         color: _Zal.peachSoft,
+        borderRadius: BorderRadius.circular(22),
         child: InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: () {
             HapticFeedback.selectionClick();
             _openTargets();
@@ -1506,13 +1558,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
             width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _Zal.peach.withOpacity(.25)),
+            ),
             child: Row(
               children: [
                 Container(
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: _Zal.peach.withOpacity(0.20),
+                    color: _Zal.peach.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(Icons.flag_rounded, color: _Zal.peach, size: 26),
@@ -1546,6 +1602,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  02 · ОТЧЁТ ТЕЛА
   // ═════════════════════════════════════════════════════════
+
   Widget _bodyReportSection(FitnessProvider fitness) {
     final now = DateTime.now();
     final week = _weekDays(fitness, now);
@@ -1553,6 +1610,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final volumes = <double>[];
     final sets = <double>[];
     final exerciseEntries = <double>[];
+
     for (final macro in _macroMuscles) {
       var volume = 0.0;
       var setCount = 0.0;
@@ -1569,6 +1627,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       sets.add(setCount);
       exerciseEntries.add(workoutCount);
     }
+
     final totalVolumeWeek = week.fold<double>(0, (sum, day) => sum + day.volume);
     final activeDaysWeek = week.where((day) => day.workouts > 0).length;
 
@@ -1606,6 +1665,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═══════════════════════════════════════════════════════════
   // ДАННЫЕ — бейджи и личные рекорды
   // ═══════════════════════════════════════════════════════════
+
   List<_AchievementData> _earnedBadges(Map<String, dynamic> stats) {
     final workouts = _statInt(stats, 'totalWorkouts');
     final streak = _statInt(stats, 'currentStreak');
@@ -1678,6 +1738,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  03 · ПОЛКА ТРОФЕЕВ
   // ═════════════════════════════════════════════════════════
+
   Widget _trophiesSection(FitnessProvider fitness) {
     final stats = fitness.getStats();
     final streak = _statInt(stats, 'currentStreak');
@@ -1697,7 +1758,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             number: '03',
             title: 'Полка трофеев',
             subtitle: 'То, что уже твоё',
-            accent: _Zal.yellow,
+            accent: _Zal.gold,
             action: 'Прогресс',
             onAction: _openProgress,
           ),
@@ -1735,13 +1796,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       margin: const EdgeInsets.only(right: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [accent.withOpacity(0.22), accent.withOpacity(0.08)],
-        ),
+        color: _Zal.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withOpacity(0.30)),
+        border: Border.all(color: accent.withOpacity(.30)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF344333).withOpacity(.035),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1790,12 +1854,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             width: 62,
             height: 62,
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.14),
+              color: accent.withOpacity(0.12),
               shape: BoxShape.circle,
               border: Border.all(color: accent.withOpacity(0.38), width: 1.5),
               boxShadow: [
                 BoxShadow(
-                    color: accent.withOpacity(0.18),
+                    color: accent.withOpacity(0.15),
                     blurRadius: 12,
                     offset: const Offset(0, 4)),
               ],
@@ -1822,6 +1886,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         color: _Zal.paper,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _Zal.line),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF344333).withOpacity(.035),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1870,7 +1941,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       value: v,
                       strokeWidth: 2.5,
                       strokeCap: StrokeCap.round,
-                      backgroundColor: _Zal.line,
+                      backgroundColor: _Zal.track,
                       valueColor: const AlwaysStoppedAnimation(_Zal.muted),
                     ),
                   ),
@@ -1907,6 +1978,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  04 · ЗАБОТА · SeasonVine
   // ═════════════════════════════════════════════════════════
+
   Widget _wellnessSection(WellnessProvider wellness, NutritionProvider nutrition) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1941,14 +2013,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  05 · ДОК ДЕЙСТВИЙ
   // ═════════════════════════════════════════════════════════
+
   Widget _quickDocSection(FitnessProvider fitness) {
     final actions = <_HomeQuickAction>[
-      _HomeQuickAction(Icons.bolt_rounded, 'Старт', 'Начать тренировку', _Zal.lime, () => _quickStartWorkout(fitness)),
+      _HomeQuickAction(Icons.bolt_rounded, 'Старт', 'Начать тренировку', _Zal.limeDark, () => _quickStartWorkout(fitness)),
       _HomeQuickAction(Icons.history_rounded, 'История', 'Журнал тренировок', _Zal.peach, _openWorkoutLog),
       _HomeQuickAction(Icons.fitness_center_rounded, 'Упражнения', 'Открыть базу', _Zal.sage, _openExerciseLibrary),
       _HomeQuickAction(Icons.spa_rounded, 'Баланс', 'Самочувствие', _Zal.rose, _openWellbeing),
       _HomeQuickAction(Icons.flag_rounded, 'Цели', 'Настроить ориентиры', _Zal.yellow, _openTargets),
     ];
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 34, 0, 0),
       child: Column(
@@ -2005,12 +2079,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(
                             color: featured ? action.color : action.color.withOpacity(.28)),
-                        gradient: featured
-                            ? null
-                            : LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [action.color.withOpacity(.18), _Zal.paper]),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF344333).withOpacity(.05),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Stack(
                         children: [
@@ -2019,7 +2094,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             top: -12,
                             child: Icon(action.icon,
                                 size: 78,
-                                color: (featured ? Colors.black : action.color).withOpacity(.11)),
+                                color: (featured ? Colors.white : action.color).withOpacity(.11)),
                           ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2029,11 +2104,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 height: 40,
                                 decoration: BoxDecoration(
                                     color: featured
-                                        ? Colors.black.withOpacity(.11)
-                                        : action.color.withOpacity(.16),
+                                        ? Colors.white.withOpacity(.22)
+                                        : action.color.withOpacity(.12),
                                     shape: BoxShape.circle),
                                 child: Icon(action.icon,
-                                    color: featured ? const Color(0xFF17200F) : action.color,
+                                    color: featured ? _Zal.forest : action.color,
                                     size: 21),
                               ),
                               const Spacer(),
@@ -2041,7 +2116,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.manrope(
-                                      color: featured ? const Color(0xFF17200F) : _Zal.ink,
+                                      color: featured ? _Zal.forest : _Zal.ink,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w900)),
                               const SizedBox(height: 3),
@@ -2050,7 +2125,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.inter(
                                       color: featured
-                                          ? const Color(0xFF27351C).withOpacity(.82)
+                                          ? _Zal.forest.withOpacity(.72)
                                           : _Zal.muted,
                                       fontSize: 8.5,
                                       fontWeight: FontWeight.w700)),
@@ -2072,6 +2147,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  ВСПОМОГАТЕЛЬНЫЕ ВИДЖЕТЫ
   // ═════════════════════════════════════════════════════════
+
   Widget _sectionHeaderRow({
     required String number,
     required String title,
@@ -2144,6 +2220,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
   //  НАВИГАЦИЯ
   // ═════════════════════════════════════════════════════════
+
   Future<void> _openSettings() async {
     HapticFeedback.mediumImpact();
     final action = await showModalBottomSheet<String>(
@@ -2269,7 +2346,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const WorkoutLogScreen(isDark: true),
+        child: const WorkoutLogScreen(isDark: false),
       ),
     ),
   );
@@ -2279,7 +2356,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const FitnessTargetsScreen(isDark: true),
+        child: const FitnessTargetsScreen(isDark: false),
       ),
     ),
   );
@@ -2289,7 +2366,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const ExerciseLibraryScreen(isDark: true),
+        child: const ExerciseLibraryScreen(isDark: false),
       ),
     ),
   );
@@ -2299,7 +2376,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const WellbeingScreen(isDark: true),
+        child: const WellbeingScreen(isDark: false),
       ),
     ),
   );
@@ -2309,7 +2386,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const ProgressScreen(isDark: true),
+        child: const ProgressScreen(isDark: false),
       ),
     ),
   );
@@ -2338,6 +2415,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     HapticFeedback.mediumImpact();
     final searchController = TextEditingController();
     final selectedExercises = <Exercise>[];
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -2350,6 +2428,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 .where((exercise) =>
             query.isEmpty || exercise.name.toLowerCase().contains(query))
                 .toList();
+
             return Container(
               height: MediaQuery.sizeOf(sheetContext).height * 0.86,
               decoration: const BoxDecoration(
@@ -2375,10 +2454,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             width: 43,
                             height: 43,
                             decoration: BoxDecoration(
-                              color: _Zal.lime.withOpacity(0.35),
+                              color: _Zal.limeDark.withOpacity(0.18),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.bolt_rounded, color: _Zal.forest, size: 23),
+                            child: const Icon(Icons.bolt_rounded, color: _Zal.limeDark, size: 23),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
@@ -2397,7 +2476,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                             decoration: BoxDecoration(
-                                color: _Zal.paper, borderRadius: BorderRadius.circular(20)),
+                                color: _Zal.paper,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: _Zal.line)),
                             child: Text('${selectedExercises.length} выбрано',
                                 style: GoogleFonts.inter(
                                     color: _Zal.limeDark, fontSize: 10, fontWeight: FontWeight.w800)),
@@ -2479,11 +2560,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: isSelected
-                                          ? _Zal.limeDark.withOpacity(0.6)
-                                          : _Zal.line,
-                                      width: isSelected ? 1.3 : 0.8,
-                                    ),
+                                        color: isSelected
+                                            ? _Zal.limeDark.withOpacity(0.6)
+                                            : _Zal.line,
+                                        width: isSelected ? 1.3 : 0.8),
                                   ),
                                   child: Row(
                                     children: [
@@ -2492,7 +2572,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                         height: 46,
                                         clipBehavior: Clip.antiAlias,
                                         decoration: BoxDecoration(
-                                          color: muscleColor.withOpacity(0.13),
+                                          color: muscleColor.withOpacity(0.10),
                                           borderRadius: BorderRadius.circular(13),
                                         ),
                                         child: imagePath != null && imagePath.isNotEmpty
@@ -2526,7 +2606,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                         width: 28,
                                         height: 28,
                                         decoration: BoxDecoration(
-                                          color: isSelected ? _Zal.lime : _Zal.canvas,
+                                          color: isSelected ? _Zal.limeDark : _Zal.track,
                                           shape: BoxShape.circle,
                                         ),
                                         child: Icon(
@@ -2578,8 +2658,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             );
                           },
                           style: FilledButton.styleFrom(
-                            backgroundColor: _Zal.lime,
-                            disabledBackgroundColor: _Zal.dark,
+                            backgroundColor: _Zal.limeDark,
+                            disabledBackgroundColor: _Zal.track,
                             foregroundColor: _Zal.forest,
                             disabledForegroundColor: _Zal.muted,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -2616,10 +2696,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 // ═════════════════════════════════════════════════════════
 //  ФОТО-ЦИФЕРБЛАТ — кольцо прогресса вокруг круглого фото
 // ═════════════════════════════════════════════════════════
+
 class _GoalRingPainter extends CustomPainter {
   final double progress;
   final double? planProgress;
   final Color accent;
+
   const _GoalRingPainter({
     required this.progress,
     required this.planProgress,
@@ -2636,21 +2718,20 @@ class _GoalRingPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = Colors.white.withOpacity(.10)
+        ..color = _Zal.track
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
 
     if (progress > 0.001) {
       final sweep = math.pi * 2 * progress.clamp(0.0, 1.0);
-      // Свечение под дугой.
       canvas.drawArc(
         rect,
         -math.pi / 2,
         sweep,
         false,
         Paint()
-          ..color = accent.withOpacity(.30)
+          ..color = accent.withOpacity(.25)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6
           ..strokeCap = StrokeCap.round
@@ -2669,7 +2750,6 @@ class _GoalRingPainter extends CustomPainter {
       );
     }
 
-    // Белая засечка «где должен быть сегодня по плану».
     final pp = planProgress;
     if (pp != null) {
       final angle = -math.pi / 2 + math.pi * 2 * pp.clamp(0.0, 1.0);
@@ -2678,7 +2758,7 @@ class _GoalRingPainter extends CustomPainter {
         center + dir * (radius - 4.5),
         center + dir * (radius + 4.5),
         Paint()
-          ..color = Colors.white.withOpacity(.92)
+          ..color = _Zal.ink.withOpacity(.7)
           ..strokeWidth = 2
           ..strokeCap = StrokeCap.round,
       );
@@ -2695,12 +2775,14 @@ class _GoalRingPainter extends CustomPainter {
 // ═════════════════════════════════════════════════════════
 //  МАРШРУТ — старт → чекпоинты → финишный флаг
 // ═════════════════════════════════════════════════════════
+
 class _GoalRoutePainter extends CustomPainter {
   final double progress;
   final double? planProgress;
-  final List<(double, bool)> milestones; // (позиция 0..1, пройден)
+  final List<(double, bool)> milestones;
   final Color accent;
   final bool done;
+
   const _GoalRoutePainter({
     required this.progress,
     required this.planProgress,
@@ -2713,57 +2795,52 @@ class _GoalRoutePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cy = size.height / 2;
     const left = 2.0;
-    final right = size.width - 11; // место под флаг
+    final right = size.width - 11;
     final trackW = right - left;
     if (trackW <= 0) return;
 
-    // Дорожка.
     canvas.drawRRect(
       RRect.fromLTRBR(left, cy - 3, right, cy + 3, const Radius.circular(3)),
-      Paint()..color = const Color(0xFF344238),
+      Paint()..color = _Zal.track,
     );
 
-    // Пройденный путь.
     final fillW = trackW * progress.clamp(0.0, 1.0);
     if (fillW > 0.5) {
       canvas.drawRRect(
         RRect.fromLTRBR(left, cy - 3, left + fillW, cy + 3, const Radius.circular(3)),
         Paint()
           ..shader = LinearGradient(
-            colors: [accent.withOpacity(.65), accent],
-          ).createShader(Rect.fromLTWH(left, cy - 3, fillW, 6)),
+              colors: [accent.withOpacity(.65), accent])
+              .createShader(Rect.fromLTWH(left, cy - 3, fillW, 6)),
       );
     }
 
-    // Чекпоинты: пройденные — залиты лаймом, будущие — полые.
     for (final (pos, reached) in milestones) {
       final x = left + trackW * pos;
       if (reached) {
-        canvas.drawCircle(Offset(x, cy), 2.6, Paint()..color = _Zal.lime);
+        canvas.drawCircle(Offset(x, cy), 2.6, Paint()..color = _Zal.limeDark);
       } else {
-        canvas.drawCircle(Offset(x, cy), 2.4, Paint()..color = const Color(0xFF0F1512));
+        canvas.drawCircle(Offset(x, cy), 2.4, Paint()..color = _Zal.paper);
         canvas.drawCircle(
           Offset(x, cy),
           2.4,
           Paint()
-            ..color = const Color(0xFF5A6A60)
+            ..color = _Zal.muted
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.1,
         );
       }
     }
 
-    // Белая метка «план сегодня».
     final pp = planProgress;
     if (pp != null) {
       final x = left + trackW * pp.clamp(0.0, 1.0);
       canvas.drawRRect(
         RRect.fromLTRBR(x - 1, cy - 7, x + 1, cy + 7, const Radius.circular(1)),
-        Paint()..color = Colors.white.withOpacity(.92),
+        Paint()..color = _Zal.ink.withOpacity(.75),
       );
     }
 
-    // Бегунок-голова на краю пройденного пути.
     if (progress > 0.005) {
       final x = left + fillW;
       canvas.drawCircle(Offset(x, cy), 6.5, Paint()..color = accent.withOpacity(.25));
@@ -2771,8 +2848,7 @@ class _GoalRoutePainter extends CustomPainter {
       canvas.drawCircle(Offset(x, cy), 1.7, Paint()..color = Colors.white);
     }
 
-    // Финишный флаг.
-    final flagColor = done ? _Zal.sage : _Zal.lime;
+    final flagColor = done ? _Zal.sage : _Zal.gold;
     final poleX = size.width - 4;
     canvas.drawLine(
       Offset(poleX, cy - 7),
@@ -2800,8 +2876,9 @@ class _GoalRoutePainter extends CustomPainter {
 }
 
 // ═════════════════════════════════════════════════════════
-//  ФОКУС-ПАРА — изолированный стейт
+//  ФОКУС-ПАРА — изолированный стейт (БЕЛЫЙ ОВЕРЛЕЙ УБРАН)
 // ═════════════════════════════════════════════════════════
+
 const double _pairH = 238;
 const double _heroGap = 10;
 const double _heroIdleMinW = 104;
@@ -2813,6 +2890,7 @@ class _TodayPair extends StatefulWidget {
   final VoidCallback onOpenPlanTracker;
   final VoidCallback onOpenProgramsHub;
   final VoidCallback onQuickStartWorkout;
+
   const _TodayPair({
     required this.fitness,
     required this.nutrition,
@@ -2821,6 +2899,7 @@ class _TodayPair extends StatefulWidget {
     required this.onOpenProgramsHub,
     required this.onQuickStartWorkout,
   });
+
   @override
   State<_TodayPair> createState() => _TodayPairState();
 }
@@ -2854,7 +2933,7 @@ class _TodayPairState extends State<_TodayPair> {
             _card(
               index: 0,
               width: _focus == 0 ? mainW : idleW,
-              accent: _Zal.lime,
+              accent: _Zal.limeDark,
               icon: Icons.play_circle_fill_rounded,
               onTap: () {
                 if (_focus == 0) {
@@ -2905,23 +2984,14 @@ class _TodayPairState extends State<_TodayPair> {
       height: _pairH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(38),
-        gradient: active
-            ? null
-            : LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(accent.withOpacity(.10), _Zal.paper),
-            _Zal.paper,
-          ],
-        ),
+        color: _Zal.paper,
         border: Border.all(
           color: active ? accent.withOpacity(.55) : accent.withOpacity(.24),
           width: active ? 1.6 : 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withOpacity(active ? .22 : .08),
+            color: accent.withOpacity(active ? .18 : .06),
             blurRadius: active ? 22 : 12,
             offset: const Offset(0, 6),
           ),
@@ -2937,20 +3007,6 @@ class _TodayPairState extends State<_TodayPair> {
           child: Stack(
             children: [
               Positioned.fill(child: _pairBackground(active: active, index: index)),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.black.withOpacity(active ? 0.48 : 0.74),
-                        Colors.black.withOpacity(active ? 0.88 : 0.90),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               Padding(
                 padding: EdgeInsets.fromLTRB(active ? 14 : 8, 12, active ? 14 : 8, 12),
                 child: AnimatedSwitcher(
@@ -2979,6 +3035,7 @@ class _TodayPairState extends State<_TodayPair> {
     );
   }
 
+  // БЕЗ белого оверлея — картинка видна полностью
   Widget _pairBackground({required bool active, required int index}) {
     String? imagePath;
     if (index == 0) {
@@ -2993,19 +3050,39 @@ class _TodayPairState extends State<_TodayPair> {
     } else {
       imagePath = widget.nutrition.activeProgram?.backgroundImage;
     }
+
     if (imagePath != null && imagePath.isNotEmpty) {
-      return _AppImage(
-        path: imagePath,
-        fit: BoxFit.cover,
-        fallback: const ColoredBox(color: _Zal.canvas),
+      return Stack(
+        children: [
+          _AppImage(
+            path: imagePath,
+            fit: BoxFit.cover,
+            fallback: const ColoredBox(color: _Zal.sageSoft),
+          ),
+          // Лёгкий градиент для читаемости текста, но картинка видна
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.black.withOpacity(active ? 0.28 : 0.18),
+                    Colors.black.withOpacity(active ? 0.42 : 0.30),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
-    return const DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_Zal.forest2, _Zal.dark],
+          colors: [_Zal.sageSoft, _Zal.paper],
         ),
       ),
     );
@@ -3016,7 +3093,7 @@ class _TodayPairState extends State<_TodayPair> {
     final progress = session == null ? 0.0 : _safeProgress(session.progressPercent);
     final dayText = session != null ? 'Д${session.currentDayIndex + 1}' : '—';
     return _idleShell(
-      _Zal.lime,
+      _Zal.limeDark,
       Icons.play_circle_fill_rounded,
       session != null
           ? Text('${(progress * 100).round()}',
@@ -3049,7 +3126,7 @@ class _TodayPairState extends State<_TodayPair> {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: accent.withOpacity(.18),
+            color: accent.withOpacity(.14),
             shape: BoxShape.circle,
             border: Border.all(color: accent.withOpacity(.35)),
           ),
@@ -3071,6 +3148,7 @@ class _TodayPairState extends State<_TodayPair> {
     final fitness = widget.fitness;
     final session = fitness.activeSession;
     final wellbeing = fitness.getTodayWellbeing();
+
     WorkoutProgram? activeProgram;
     if (session != null) {
       try {
@@ -3137,10 +3215,10 @@ class _TodayPairState extends State<_TodayPair> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: _Zal.lime.withOpacity(.18),
+                color: _Zal.limeDark.withOpacity(.14),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 15, color: _Zal.lime),
+              child: Icon(icon, size: 15, color: _Zal.limeDark),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -3148,7 +3226,7 @@ class _TodayPairState extends State<_TodayPair> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                      fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: _Zal.lime)),
+                      fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: _Zal.limeDark)),
             ),
           ],
         ),
@@ -3162,7 +3240,7 @@ class _TodayPairState extends State<_TodayPair> {
         Text(description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(fontSize: 11, color: Colors.white.withOpacity(0.72))),
+            style: GoogleFonts.inter(fontSize: 11, color: _Zal.muted)),
         const Spacer(),
         Row(
           children: [
@@ -3172,11 +3250,11 @@ class _TodayPairState extends State<_TodayPair> {
                 children: [
                   Text(buttonLabel,
                       style: GoogleFonts.inter(
-                          fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                          fontSize: 12, fontWeight: FontWeight.w800, color: _Zal.ink)),
                   const SizedBox(height: 4),
                   Text(session != null ? 'День ${session.currentDayIndex + 1}' : 'Готов?',
                       style: GoogleFonts.inter(
-                          fontSize: 9.5, color: Colors.white.withOpacity(0.58))),
+                          fontSize: 9.5, color: _Zal.muted)),
                 ],
               ),
             ),
@@ -3195,15 +3273,15 @@ class _TodayPairState extends State<_TodayPair> {
                         value: v,
                         strokeWidth: 3,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: Colors.white.withOpacity(0.14),
-                        valueColor: const AlwaysStoppedAnimation(_Zal.lime),
+                        backgroundColor: _Zal.track,
+                        valueColor: const AlwaysStoppedAnimation(_Zal.limeDark),
                       ),
                     ),
                   ),
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: const BoxDecoration(color: _Zal.lime, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: _Zal.limeDark, shape: BoxShape.circle),
                     child: const Icon(Icons.play_arrow_rounded, color: _Zal.forest, size: 22),
                   ),
                 ],
@@ -3236,7 +3314,7 @@ class _TodayPairState extends State<_TodayPair> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: _Zal.rose.withOpacity(.18),
+                color: _Zal.rose.withOpacity(.14),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: const Icon(Icons.restaurant_rounded, size: 15, color: _Zal.rose),
@@ -3265,7 +3343,7 @@ class _TodayPairState extends State<_TodayPair> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
-                fontSize: 11, color: over ? _Zal.rose : Colors.white.withOpacity(0.72))),
+                fontSize: 11, color: over ? _Zal.rose : _Zal.muted)),
         const Spacer(),
         Row(
           children: [
@@ -3277,13 +3355,13 @@ class _TodayPairState extends State<_TodayPair> {
                       style: GoogleFonts.manrope(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: _Zal.ink,
                           height: 1,
                           letterSpacing: -.8)),
                   const SizedBox(height: 2),
                   Text('из ${kcalGoal.round()} ккал',
                       style: GoogleFonts.inter(
-                          fontSize: 9.5, color: Colors.white.withOpacity(0.6))),
+                          fontSize: 9.5, color: _Zal.muted)),
                 ],
               ),
             ),
@@ -3302,7 +3380,7 @@ class _TodayPairState extends State<_TodayPair> {
                         value: v,
                         strokeWidth: 3,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: Colors.white.withOpacity(0.14),
+                        backgroundColor: _Zal.track,
                         valueColor: AlwaysStoppedAnimation(over ? _Zal.peach : _Zal.rose),
                       ),
                     ),
@@ -3363,6 +3441,7 @@ class _TodayPairState extends State<_TodayPair> {
 // ═══════════════════════════════════════════════════════════════════════
 //  MUSCLE DONUT
 // ═══════════════════════════════════════════════════════════════════════
+
 enum _RadialMetric { volume, sets, exerciseEntries }
 
 List<double> _muscleSliceSweeps(List<double> values) {
@@ -3389,6 +3468,7 @@ class _BodyReportCard extends StatefulWidget {
   final double totalVolumeWeek;
   final int activeDaysWeek;
   final VoidCallback onTapProgress;
+
   const _BodyReportCard({
     required this.week,
     required this.muscleVolumes,
@@ -3398,6 +3478,7 @@ class _BodyReportCard extends StatefulWidget {
     required this.activeDaysWeek,
     required this.onTapProgress,
   });
+
   @override
   State<_BodyReportCard> createState() => _BodyReportCardState();
 }
@@ -3425,6 +3506,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
       centers.add(labelStart + sweep / 2);
       labelStart += sweep;
     }
+
     final labelTops = List<double>.filled(sweeps.length, 0);
     for (final isRight in [false, true]) {
       final indices = List<int>.generate(sweeps.length, (i) => i)
@@ -3440,6 +3522,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
         labelTops[indices[slot]] = y;
       }
     }
+
     const labelWidth = 92.0;
     const labelHeight = 34.0;
     for (var i = 0; i < labelTops.length; i++) {
@@ -3455,6 +3538,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
         return;
       }
     }
+
     final center = Offset(size.width / 2, size.height / 2);
     final delta = position - center;
     final radius = _MuscleDonutPainter.ringRadiusFor(size);
@@ -3463,6 +3547,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
         delta.distance > radius + ringWidth * .72) {
       return;
     }
+
     final angle = math.atan2(delta.dy, delta.dx);
     const fullCircle = math.pi * 2;
     var start = -math.pi / 2 - sweeps.first / 2;
@@ -3496,15 +3581,15 @@ class _BodyReportCardState extends State<_BodyReportCard> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? _Zal.lime.withOpacity(.13) : Colors.transparent,
+            color: selected ? _Zal.limeDark.withOpacity(.13) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-                color: selected ? _Zal.lime.withOpacity(.45) : Colors.transparent),
+                color: selected ? _Zal.limeDark.withOpacity(.45) : Colors.transparent),
           ),
           alignment: Alignment.center,
           child: Text(label,
               style: GoogleFonts.inter(
-                  color: selected ? _Zal.lime : _Zal.muted,
+                  color: selected ? _Zal.limeDark : _Zal.muted,
                   fontSize: 9,
                   fontWeight: FontWeight.w900,
                   letterSpacing: .35)),
@@ -3604,7 +3689,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                       ),
                       Text(values[_selectedIndex] > 0 ? 'ЕСТЬ НАГРУЗКА' : 'БЕЗ НАГРУЗКИ',
                           style: GoogleFonts.inter(
-                              color: values[_selectedIndex] > 0 ? _Zal.lime : _Zal.muted,
+                              color: values[_selectedIndex] > 0 ? _Zal.limeDark : _Zal.muted,
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
                               letterSpacing: .55)),
@@ -3625,7 +3710,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _weekMiniStat('ОБЪЁМ НЕДЕЛИ', _formatVolume(widget.totalVolumeWeek), _Zal.lime)),
+              Expanded(child: _weekMiniStat('ОБЪЁМ НЕДЕЛИ', _formatVolume(widget.totalVolumeWeek), _Zal.limeDark)),
               const SizedBox(width: 7),
               Expanded(child: _weekMiniStat('АКТИВНЫХ ДНЕЙ', '${widget.activeDaysWeek}/7', _Zal.sage)),
               const SizedBox(width: 7),
@@ -3648,7 +3733,7 @@ class _BodyReportCardState extends State<_BodyReportCard> {
               icon: const Icon(Icons.insights_rounded, size: 16),
               label: const Text('ПОДРОБНАЯ СТАТИСТИКА'),
               style: TextButton.styleFrom(
-                foregroundColor: _Zal.lime,
+                foregroundColor: _Zal.limeDark,
                 textStyle: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8),
               ),
             ),
@@ -3711,6 +3796,7 @@ class _MuscleDonutPainter extends CustomPainter {
   final List<double> values;
   final int selectedIndex;
   final _RadialMetric metric;
+
   const _MuscleDonutPainter({
     required this.values,
     required this.selectedIndex,
@@ -3718,7 +3804,7 @@ class _MuscleDonutPainter extends CustomPainter {
   });
 
   static const List<Color> _colors = [
-    Color(0xFFD4FF83),
+    Color(0xFF9BC95C),
     Color(0xFF82DDB4),
     Color(0xFFFFB17A),
     Color(0xFF8EB8FF),
@@ -3765,6 +3851,7 @@ class _MuscleDonutPainter extends CustomPainter {
     final labelRect = Rect.fromLTWH(labelX, labelTop, labelWidth, labelHeight);
     final labelCenterY = labelRect.center.dy;
     final labelEdgeX = right ? labelRect.left : labelRect.right;
+
     final anchor = center + direction * (radius + ringWidth / 2 - 1);
     final outside = center + direction * (radius + ringWidth / 2 + 9);
     final end = Offset(labelEdgeX, labelCenterY);
@@ -3776,6 +3863,7 @@ class _MuscleDonutPainter extends CustomPainter {
       ..moveTo(anchor.dx, anchor.dy)
       ..lineTo(outside.dx, outside.dy)
       ..cubicTo(control1.dx, control1.dy, control2.dx, control2.dy, end.dx, end.dy);
+
     canvas.drawPath(
       leader,
       Paint()
@@ -3786,6 +3874,7 @@ class _MuscleDonutPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..isAntiAlias = true,
     );
+
     canvas.drawCircle(anchor, selected ? 5.2 : 3.5, Paint()..color = color);
     canvas.drawCircle(
       anchor,
@@ -3798,19 +3887,21 @@ class _MuscleDonutPainter extends CustomPainter {
     canvas.drawCircle(end, selected ? 3.2 : 2.2, Paint()..color = color);
 
     final capsule = RRect.fromRectAndRadius(labelRect, const Radius.circular(17));
-    canvas.drawRRect(capsule, Paint()..color = const Color(0xFF101713));
+    canvas.drawRRect(capsule, Paint()..color = _Zal.paper);
+
     if (selected) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(labelRect.inflate(3), const Radius.circular(20)),
         Paint()
-          ..color = color.withOpacity(.19)
+          ..color = color.withOpacity(.14)
           ..style = PaintingStyle.fill,
       );
     }
+
     canvas.drawRRect(
       capsule,
       Paint()
-        ..color = color.withOpacity(selected ? 1 : .88)
+        ..color = color.withOpacity(selected ? 1 : .7)
         ..style = PaintingStyle.stroke
         ..strokeWidth = selected ? 2.2 : 1.25
         ..isAntiAlias = true,
@@ -3820,7 +3911,7 @@ class _MuscleDonutPainter extends CustomPainter {
       text: TextSpan(
         text: _macroMuscles[index].name.toUpperCase(),
         style: TextStyle(
-          color: selected ? Colors.white : const Color(0xFFF0F5ED),
+          color: _Zal.ink,
           fontSize: selected ? 12.2 : 11.2,
           fontWeight: FontWeight.w900,
           letterSpacing: .15,
@@ -3831,6 +3922,7 @@ class _MuscleDonutPainter extends CustomPainter {
       maxLines: 1,
       ellipsis: '…',
     )..layout(maxWidth: labelWidth - 12);
+
     final valuePainter = TextPainter(
       text: TextSpan(
         text: _valueLabel(index),
@@ -3846,6 +3938,7 @@ class _MuscleDonutPainter extends CustomPainter {
       maxLines: 1,
       ellipsis: '…',
     )..layout(maxWidth: labelWidth - 12);
+
     namePainter.paint(
         canvas, Offset(labelRect.center.dx - namePainter.width / 2, labelTop + 3));
     valuePainter.paint(
@@ -3855,6 +3948,7 @@ class _MuscleDonutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
+
     final center = Offset(size.width / 2, size.height / 2);
     final radius = ringRadiusFor(size);
     final rect = Rect.fromCircle(center: center, radius: radius);
@@ -3864,7 +3958,7 @@ class _MuscleDonutPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = const Color(0xFF26312B)
+        ..color = _Zal.track
         ..style = PaintingStyle.stroke
         ..strokeWidth = ringWidth + 2
         ..isAntiAlias = true,
@@ -3917,13 +4011,14 @@ class _MuscleDonutPainter extends CustomPainter {
           arcSweep,
           false,
           Paint()
-            ..color = color.withOpacity(.48)
+            ..color = color.withOpacity(.35)
             ..style = PaintingStyle.stroke
             ..strokeWidth = ringWidth + 20
             ..strokeCap = StrokeCap.butt
             ..isAntiAlias = true,
         );
       }
+
       canvas.drawArc(
         rect,
         arcStart,
@@ -3936,6 +4031,7 @@ class _MuscleDonutPainter extends CustomPainter {
           ..strokeCap = StrokeCap.butt
           ..isAntiAlias = true,
       );
+
       if (selected) {
         canvas.drawArc(
           Rect.fromCircle(center: center, radius: radius - ringWidth * .31),
@@ -3943,7 +4039,7 @@ class _MuscleDonutPainter extends CustomPainter {
           arcSweep,
           false,
           Paint()
-            ..color = Colors.white.withOpacity(.92)
+            ..color = _Zal.ink.withOpacity(.85)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.2
             ..strokeCap = StrokeCap.butt
@@ -3978,23 +4074,25 @@ class _MuscleDonutPainter extends CustomPainter {
       text: TextSpan(
         text: centerCaption,
         style: const TextStyle(
-            color: Color(0xFFB8C5B8), fontSize: 8.0, fontWeight: FontWeight.w900, letterSpacing: .65),
+            color: _Zal.muted, fontSize: 8.0, fontWeight: FontWeight.w900, letterSpacing: .65),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       maxLines: 1,
     )..layout(maxWidth: radius * 1.12);
+
     final totalPainter = TextPainter(
       text: TextSpan(
         text: centerValue,
         style: const TextStyle(
-            color: Color(0xFFF4F8F0), fontSize: 20, fontWeight: FontWeight.w900),
+            color: _Zal.ink, fontSize: 20, fontWeight: FontWeight.w900),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       maxLines: 1,
       ellipsis: '…',
     )..layout(maxWidth: radius * 1.2);
+
     captionPainter.paint(
         canvas, Offset(center.dx - captionPainter.width / 2, center.dy - 15));
     totalPainter.paint(canvas, Offset(center.dx - totalPainter.width / 2, center.dy + 1));
@@ -4010,10 +4108,12 @@ class _MuscleDonutPainter extends CustomPainter {
 // ═════════════════════════════════════════════════════════
 //  ВСПОМОГАТЕЛЬНЫЕ КЛАССЫ
 // ═════════════════════════════════════════════════════════
+
 class _AppImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
   final Widget? fallback;
+
   const _AppImage({this.path, this.fit = BoxFit.cover, this.fallback});
 
   @override
@@ -4070,6 +4170,7 @@ class _HomeQuickAction {
 class _ConfettiParticle {
   final double x, y, drift, speed, rotation, spin, width, height;
   final Color color;
+
   const _ConfettiParticle({
     required this.x,
     required this.y,
@@ -4086,6 +4187,7 @@ class _ConfettiParticle {
 class _ConfettiPainter extends CustomPainter {
   final double progress;
   final List<_ConfettiParticle> particles;
+
   const _ConfettiPainter(this.progress, this.particles);
 
   @override
@@ -4163,6 +4265,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
   final String selected;
   final List<String> backgrounds;
   final List<String> labels;
+
   const _BackgroundPickerSheet({
     required this.selected,
     required this.backgrounds,
@@ -4213,7 +4316,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                         _AppImage(
                             path: path,
                             fit: BoxFit.cover,
-                            fallback: const ColoredBox(color: _Zal.forest2)),
+                            fallback: const ColoredBox(color: _Zal.sageSoft)),
                         const DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -4240,7 +4343,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                               ),
                               if (isSelected)
                                 const Icon(Icons.check_circle_rounded,
-                                    color: _Zal.lime, size: 15),
+                                    color: _Zal.limeDark, size: 15),
                             ],
                           ),
                         ),
@@ -4248,7 +4351,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                border: Border.all(color: _Zal.lime, width: 3),
+                                border: Border.all(color: _Zal.limeDark, width: 3),
                                 borderRadius: BorderRadius.circular(15),
                               ),
                             ),
@@ -4269,6 +4372,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
 class _SheetFrame extends StatelessWidget {
   final Widget child;
   final double heightFactor;
+
   const _SheetFrame({required this.child, required this.heightFactor});
 
   @override
@@ -4292,6 +4396,7 @@ class _SheetFrame extends StatelessWidget {
 
 class _SheetHandle extends StatelessWidget {
   const _SheetHandle();
+
   @override
   Widget build(BuildContext context) => Center(
     child: Container(
@@ -4308,6 +4413,7 @@ class _SettingsAction extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
   const _SettingsAction({
     required this.icon,
     required this.title,
@@ -4334,8 +4440,8 @@ class _SettingsAction extends StatelessWidget {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                    color: _Zal.canvas, borderRadius: BorderRadius.circular(13)),
-                child: Icon(icon, color: _Zal.lime, size: 19),
+                    color: _Zal.sageSoft, borderRadius: BorderRadius.circular(13)),
+                child: Icon(icon, color: _Zal.sage, size: 19),
               ),
               const SizedBox(width: 11),
               Expanded(

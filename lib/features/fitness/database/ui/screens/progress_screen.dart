@@ -1,3 +1,4 @@
+// features/fitness/ui/screens/progress_screen.dart
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
@@ -15,44 +16,99 @@ import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
 import 'exercise_detail_screen.dart';
 
-// ================================================================
-// ZAL PERFORMANCE — DESIGN SYSTEM v2
-// ================================================================
+// ============================================================
+// ZAL LIFE — LIGHT EDITORIAL · PERFORMANCE
+// Тот же дизайн-язык, что и лента дня: бумага, хайрлайны,
+// орнаменты, Manrope (цифры/заголовки) + Inter (капс-подписи).
+// ============================================================
 
-class _P {
-  static const bg = Color(0xFF070A08);
-  static const surface = Color(0xFF10160F);
-  static const surface2 = Color(0xFF161E17);
-  static const surface3 = Color(0xFF1F2A20);
-
-  static const ink = Color(0xFFF3F6F0);
-  static const muted = Color(0xFF8B978D);
-  static const faint = Color(0xFF56635A);
-  static const line = Color(0xFF232F25);
-
-  static const lime = Color(0xFFD4FF83);
-  static const limeBright = Color(0xFFEFFF85);
-  static const lime2 = Color(0xFFB7EA68);
-  static const green = Color(0xFF8CD9B4);
-  static const blue = Color(0xFF8EB8FF);
-  static const orange = Color(0xFFFFB17A);
-  static const rose = Color(0xFFFF8F9B);
-  static const yellow = Color(0xFFF0D477);
-  static const purple = Color(0xFFB79CFF);
-  static const gold = Color(0xFFFFD561);
-  static const silver = Color(0xFFC9D6DA);
-  static const bronze = Color(0xFFE09F6B);
+class _Zal {
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paperAlt = Color(0xFFEEF0E9);
+  static const ink = Color(0xFF202720);
+  static const muted = Color(0xFF858D83);
+  static const line = Color(0xFFE2E6DE);
+  static const forest = Color(0xFF24382B);
+  static const lime = Color(0xFFD8F29A);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFE8F0E8);
+  static const rose = Color(0xFFD77D82);
+  static const blue = Color(0xFF7296C6);
+  static const yellow = Color(0xFFC49B42);
+  static const peach = Color(0xFFC98760);
+  static const track = Color(0xFFE9ECE6);
+  static const gold = Color(0xFFB98A3E);
+  static const silver = Color(0xFF7F8C93);
+  static const bronze = Color(0xFFB0714A);
+  static const shadow = Color(0xFF344333);
 }
 
-class _Scale {
-  final double factor;
+// ── Геометрия: крутить здесь, а не по виджетам ────────────────
+const _cardR = 20.0;
+const _tileR = 16.0;
+const _heroR = 26.0;
+const _chipR = 11.0;
+const _donutMaxD = 260.0;
+const _donutLabelW = 64.0;
+const _donutMinPct = 3;
+const _labelStep = 38.0;
 
-  _Scale(BuildContext context)
-      : factor =
-  (MediaQuery.sizeOf(context).width / 390).clamp(0.85, 1.15);
+const _monthsGen = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+];
 
-  double call(double value) => value * factor;
+// ============================================================
+// ФОРМАТТЕРЫ
+// ============================================================
+
+String _fmtDecimal(double v, int digits) =>
+    v.toStringAsFixed(digits).replaceAll('.', ',');
+
+String _fmtCompact(double v) {
+  if (v >= 1000000) return '${_fmtDecimal(v / 1000000, 1)} млн';
+  if (v >= 10000) return '${(v / 1000).round()}к';
+  if (v >= 1000) return '${_fmtDecimal(v / 1000, 1)}к';
+  return v.toStringAsFixed(0);
 }
+
+String _fmtDur(double seconds) {
+  if (seconds >= 3600) return '${_fmtDecimal(seconds / 3600, 1)} ч';
+  if (seconds >= 60) return '${(seconds / 60).round()} мин';
+  return '${seconds.round()} сек';
+}
+
+String _plural(int n, String one, String few, String many) {
+  final h = n % 100;
+  final t = n % 10;
+  if (h >= 11 && h <= 14) return many;
+  if (t == 1) return one;
+  if (t >= 2 && t <= 4) return few;
+  return many;
+}
+
+String _dateShort(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+
+String _dateLong(DateTime d) => '${d.day} ${_monthsGen[d.month - 1]}';
+
+String _fmtPrimary(double v, String unit) {
+  if (v <= 0) return '—';
+  if (unit == 'СЕК') return _fmtDur(v);
+  if (unit == 'КМ') return _fmtDecimal(v, 2);
+  return v.toStringAsFixed(0);
+}
+
+/// Контрастный текст поверх цветной плашки (медали, чипы).
+Color _onColor(Color c) =>
+    ThemeData.estimateBrightnessForColor(c) == Brightness.dark
+        ? _Zal.paper
+        : _Zal.ink;
+
+// ============================================================
+// ТИПОГРАФИКА / МАСШТАБ
+// ============================================================
 
 class _Typography {
   static const features = [FontFeature.tabularFigures()];
@@ -61,9 +117,63 @@ class _Typography {
       style.copyWith(fontFeatures: features);
 }
 
-// ================================================================
-// SCREEN
-// ================================================================
+TextStyle _num(TextStyle style) => _Typography.numbers(style);
+
+TextStyle _labelStyle({
+  Color color = _Zal.muted,
+  double size = 9,
+  double spacing = 1.3,
+  FontWeight weight = FontWeight.w900,
+}) =>
+    GoogleFonts.inter(
+      color: color,
+      fontSize: size,
+      fontWeight: weight,
+      letterSpacing: spacing,
+      height: 1.15,
+    );
+
+Widget _eyebrow(String text,
+    {Color color = _Zal.sage, double size = 8.5, double spacing = 1.35}) =>
+    Text(text, style: _labelStyle(color: color, size: size, spacing: spacing));
+
+class _Scale {
+  final double factor;
+
+  _Scale(BuildContext context)
+      : factor = (MediaQuery.sizeOf(context).width / 390)
+      .clamp(0.85, 1.15)
+      .toDouble();
+
+  double call(double value) => value * factor;
+}
+
+BoxDecoration _surface({
+  Color color = _Zal.paper,
+  double radius = _cardR,
+  Color? borderColor,
+  Gradient? gradient,
+  bool shadow = true,
+}) =>
+    BoxDecoration(
+      color: gradient != null ? null : color,
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: borderColor ?? _Zal.line),
+      boxShadow: shadow
+          ? [
+        BoxShadow(
+          color: _Zal.shadow.withValues(alpha: .045),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        ),
+      ]
+          : null,
+    );
+
+// ============================================================
+// ЭКРАН
+// ============================================================
 
 class ProgressScreen extends StatefulWidget {
   final bool isDark;
@@ -71,7 +181,7 @@ class ProgressScreen extends StatefulWidget {
 
   const ProgressScreen({
     super.key,
-    this.isDark = true,
+    this.isDark = false,
     this.isCompact = false,
   });
 
@@ -80,380 +190,248 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  static const _tabNames = ['ОБЗОР', 'УПРАЖН.', 'ОБЪЁМ', 'МЫШЦЫ'];
+
   late final TabController _tabs;
+  late final AnimationController _pulse;
   final TextEditingController _searchController = TextEditingController();
 
   String _query = '';
   String _volumeMetric = 'tonnage';
+  bool _reduceMotion = false;
 
-  final List<String> _tabNames = ['ОБЗОР', 'УПРАЖН.', 'ОБЪЁМ', 'МЫШЦЫ'];
+  double get _sectionGap => widget.isCompact ? 18 : 24;
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: _tabNames.length, vsync: this);
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
 
     _searchController.addListener(() {
       if (!mounted) return;
-      setState(() => _query = _searchController.text.trim().toLowerCase());
+      final next = _searchController.text.trim().toLowerCase();
+      if (next != _query) setState(() => _query = next);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      if (reduce) {
+        _pulse.stop();
+      } else {
+        _pulse.repeat(reverse: true);
+      }
+    }
   }
 
   @override
   void dispose() {
     _tabs.dispose();
+    _pulse.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  // ==============================================================
-  // HELPERS
-  // ==============================================================
-
-  ExerciseFormat _format(Exercise exercise) => exercise.resolveFormat();
-
-  String _date(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}.'
-          '${date.month.toString().padLeft(2, '0')}';
-
-  String _compact(double value) {
-    if (value >= 1000000) {
-      return '${(value / 1000000).toStringAsFixed(1)}M';
-    }
-    if (value >= 1000) {
-      return '${(value / 1000).toStringAsFixed(1)}k';
-    }
-    return value.toStringAsFixed(0);
-  }
-
-  String _duration(double seconds) {
-    if (seconds >= 3600) {
-      return '${(seconds / 3600).toStringAsFixed(1)} ч';
-    }
-    if (seconds >= 60) {
-      return '${(seconds / 60).toStringAsFixed(0)} мин';
-    }
-    return '${seconds.toStringAsFixed(0)} сек';
-  }
-
-  Color _exerciseColor(Exercise exercise) {
-    if (exercise.muscleGroups.isNotEmpty) {
-      return exercise.muscleGroups.first.color;
-    }
-    return _P.lime;
-  }
-
-  List<Exercise> _activeExercises(FitnessProvider provider) {
-    final result = provider.exercises
-        .where((e) => provider.getExerciseProgress(e.id).isNotEmpty)
-        .toList();
-
-    result.sort((a, b) => provider
-        .getExerciseProgress(b.id)
-        .length
-        .compareTo(provider.getExerciseProgress(a.id).length));
-    return result;
-  }
-
-  double _maxWeight(FitnessProvider provider) {
-    double result = 0;
-    for (final exercise in provider.exercises) {
-      if (_format(exercise) != ExerciseFormat.setsReps) continue;
-      for (final record in provider.getExerciseProgress(exercise.id)) {
-        if (record.estimated1RM > result) result = record.estimated1RM;
-      }
-    }
-    return result;
-  }
-
-  Map<DateTime, double> _dailyVolume(FitnessProvider provider) {
-    final map = <DateTime, double>{};
-    for (final exercise in provider.exercises) {
-      if (_format(exercise) != ExerciseFormat.setsReps) continue;
-      for (final record in provider.getExerciseProgress(exercise.id)) {
-        final key =
-        DateTime(record.date.year, record.date.month, record.date.day);
-        map[key] = (map[key] ?? 0) + record.totalVolume;
-      }
-    }
-    return map;
-  }
-
-  List<MapEntry<DateTime, double>> _sortedDailyVolume(FitnessProvider provider) {
-    return _dailyVolume(provider).entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-  }
-
-  int _computeStreak(FitnessProvider provider) {
-    final days = _dailyVolume(provider).keys.toSet();
-    if (days.isEmpty) return 0;
-
-    final now = DateTime.now();
-    DateTime cursor = DateTime(now.year, now.month, now.day);
-    if (!days.contains(cursor)) {
-      cursor = cursor.subtract(const Duration(days: 1));
-    }
-
-    int streak = 0;
-    while (days.contains(cursor)) {
-      streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
-    }
-    return streak;
-  }
-
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
   // BUILD
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FitnessProvider>();
     final s = _Scale(context);
+    final snap = _Snapshot.of(provider);
 
-    return Scaffold(
-      backgroundColor: _P.bg,
-      body: Stack(
-        children: [
-          // Ambient mesh background
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _MeshBackgroundPainter()),
+    final overlay = SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: Colors.transparent,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarDividerColor: Colors.transparent,
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: Scaffold(
+        backgroundColor: _Zal.canvas,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: _PaperWashPainter()),
+              ),
             ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(s, provider),
-                _buildPillTabs(s),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabs,
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      _buildOverview(s, provider),
-                      _buildExercises(s, provider),
-                      _buildVolume(s, provider),
-                      _buildMuscles(s, provider),
-                    ],
+            SafeArea(
+              child: Column(
+                children: [
+                  _header(s, snap),
+                  _tabsBar(s),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabs,
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        _overview(s, snap),
+                        _exercises(s, provider, snap),
+                        _volume(s, provider, snap),
+                        _muscles(s, snap),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  // ==============================================================
-  // HEADER
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // ШАПКА
+  // ══════════════════════════════════════════════════════════
 
-  Widget _buildHeader(_Scale s, FitnessProvider provider) {
-    final streak = _computeStreak(provider);
+  Widget _header(_Scale s, _Snapshot snap) {
+    final canPop = Navigator.canPop(context);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(s(18), s(12), s(18), s(10)),
+      padding: EdgeInsets.fromLTRB(s(18), s(10), s(18), s(6)),
       child: Row(
         children: [
-          _glassCircle(
-            s(40),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.pop(context);
-            },
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: _P.ink,
-              size: s(15),
+          if (canPop) ...[
+            _CircleBtn(
+              icon: Icons.arrow_back_ios_new_rounded,
+              tooltip: 'Назад',
+              size: s(40),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                Navigator.pop(context);
+              },
             ),
-          ),
-          SizedBox(width: s(13)),
+            SizedBox(width: s(12)),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: s(15),
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _P.lime,
-                        borderRadius: BorderRadius.circular(2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _P.lime.withValues(alpha: 0.7),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: s(7)),
-                    Text(
-                      'ZAL / PERFORMANCE',
-                      style: GoogleFonts.inter(
-                        color: _P.lime,
-                        fontSize: s(9),
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.8,
-                      ),
+                    Container(width: s(14), height: 1, color: _Zal.sage),
+                    SizedBox(width: s(6)),
+                    const _Diamond(size: 4, color: _Zal.gold),
+                    SizedBox(width: s(6)),
+                    Flexible(
+                      child: _eyebrow('ZAL / PERFORMANCE', size: s(8.5)),
                     ),
                   ],
                 ),
-                SizedBox(height: s(3)),
-                ShaderMask(
-                  shaderCallback: (bounds) => LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [_P.ink, _P.lime2],
-                  ).createShader(bounds),
-                  child: Text(
-                    'Твоя форма',
-                    style: GoogleFonts.manrope(
-                      color: Colors.white,
-                      fontSize: s(23),
-                      height: 1,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
+                SizedBox(height: s(5)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_Zal.forest, _Zal.sage, _Zal.gold],
+                      stops: [0.0, 0.62, 1.0],
+                    ).createShader(bounds),
+                    child: Text(
+                      'Твоя форма',
+                      maxLines: 1,
+                      style: GoogleFonts.manrope(
+                        color: Colors.white,
+                        fontSize: s(24),
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.9,
+                        height: 1.05,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          if (streak > 0) _streakBadge(s, streak),
+          if (snap.streak > 0) ...[
+            SizedBox(width: s(8)),
+            _streakChip(s, snap.streak),
+          ],
           SizedBox(width: s(8)),
-          _glassCircle(
-            s(42),
+          _CircleBtn(
+            icon: Icons.search_rounded,
+            tooltip: 'Найти упражнение',
+            size: s(42),
+            filled: true,
             onTap: _showSearch,
-            child: Icon(
-              Icons.search_rounded,
-              color: _P.ink,
-              size: s(21),
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _glassCircle(double size, {VoidCallback? onTap, Widget? child}) {
-    return GestureDetector(
-      onTap: onTap,
+  Widget _streakChip(_Scale s, int streak) {
+    return Tooltip(
+      message: 'Серия тренировочных дней подряд',
       child: Container(
-        width: size,
-        height: size,
+        padding: EdgeInsets.symmetric(horizontal: s(10), vertical: s(7)),
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_P.surface2, _P.surface],
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.06),
-          ),
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: _Zal.gold.withValues(alpha: .35)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: _Zal.gold.withValues(alpha: .12),
               blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-            BoxShadow(
-              color: _P.lime.withValues(alpha: 0.03),
-              blurRadius: 20,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        alignment: Alignment.center,
-        child: child,
-      ),
-    );
-  }
-
-  Widget _streakBadge(_Scale s, int streak) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: s(10), vertical: s(7)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: LinearGradient(
-          colors: [
-            _P.orange.withValues(alpha: 0.18),
-            _P.rose.withValues(alpha: 0.12),
-          ],
-        ),
-        border: Border.all(
-          color: _P.orange.withValues(alpha: 0.35),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _P.orange.withValues(alpha: 0.2),
-            blurRadius: 14,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.local_fire_department_rounded,
-            color: _P.orange,
-            size: s(14),
-          ),
-          SizedBox(width: s(4)),
-          Text(
-            '$streak',
-            style: _Typography.numbers(
-              GoogleFonts.manrope(
-                color: _P.orange,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.local_fire_department_rounded,
+                color: _Zal.gold, size: s(14)),
+            SizedBox(width: s(5)),
+            Text(
+              '$streak',
+              style: _num(GoogleFonts.manrope(
+                color: _Zal.ink,
                 fontSize: s(13),
                 fontWeight: FontWeight.w900,
+              )),
+            ),
+            SizedBox(width: s(3)),
+            Text(
+              _plural(streak, 'день', 'дня', 'дней'),
+              style: GoogleFonts.inter(
+                color: _Zal.muted,
+                fontSize: s(9),
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  void _showSearch() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: _P.surface,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return _SearchSheet(
-          onSelect: (exercise) {
-            Navigator.pop(context);
-            Navigator.push(
-              this.context,
-              MaterialPageRoute(
-                builder: (_) => ExerciseDetailScreen(
-                  exercise: exercise,
-                  isDark: true,
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+  // ══════════════════════════════════════════════════════════
+  // ТАБЫ-ПИЛЮЛИ (forest + lime, как переключатель периода)
+  // ══════════════════════════════════════════════════════════
 
-  // ==============================================================
-  // CUSTOM PILL TAB BAR
-  // ==============================================================
-
-  Widget _buildPillTabs(_Scale s) {
+  Widget _tabsBar(_Scale s) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(s(18), s(4), s(18), s(14)),
+      padding: EdgeInsets.fromLTRB(s(18), s(4), s(18), s(12)),
       child: AnimatedBuilder(
         animation: _tabs,
         builder: (context, _) {
@@ -461,16 +439,9 @@ class _ProgressScreenState extends State<ProgressScreen>
           return Container(
             padding: EdgeInsets.all(s(4)),
             decoration: BoxDecoration(
-              color: _P.surface,
-              borderRadius: BorderRadius.circular(s(15)),
-              border: Border.all(color: _P.line),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: _Zal.paperAlt,
+              borderRadius: BorderRadius.circular(s(14)),
+              border: Border.all(color: _Zal.line),
             ),
             child: Row(
               children: List.generate(_tabNames.length, (i) {
@@ -483,21 +454,23 @@ class _ProgressScreenState extends State<ProgressScreen>
                       _tabs.animateTo(i);
                     },
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
+                      duration: Duration(milliseconds: _reduceMotion ? 0 : 260),
                       curve: Curves.easeOutCubic,
                       padding: EdgeInsets.symmetric(vertical: s(10)),
                       decoration: BoxDecoration(
                         gradient: selected
                             ? const LinearGradient(
-                          colors: [_P.lime, _P.lime2],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [_Zal.forest, _Zal.sage],
                         )
                             : null,
-                        borderRadius: BorderRadius.circular(s(11)),
+                        borderRadius: BorderRadius.circular(s(10)),
                         boxShadow: selected
                             ? [
                           BoxShadow(
-                            color: _P.lime.withValues(alpha: 0.35),
-                            blurRadius: 14,
+                            color: _Zal.sage.withValues(alpha: .28),
+                            blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
                         ]
@@ -507,10 +480,10 @@ class _ProgressScreenState extends State<ProgressScreen>
                         _tabNames[i],
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
-                          color: selected ? _P.bg : _P.muted,
+                          color: selected ? _Zal.lime : _Zal.muted,
                           fontSize: s(9),
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 0.3,
+                          letterSpacing: .6,
                         ),
                       ),
                     ),
@@ -524,351 +497,184 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // SHARED BUILDERS
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // ОБЗОР
+  // ══════════════════════════════════════════════════════════
 
-  Widget _sectionTitle(String title, String subtitle, {Widget? trailing}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.manrope(
-                  color: _P.ink,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.7,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: GoogleFonts.inter(
-                  color: _P.muted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (trailing != null) trailing,
-      ],
-    );
-  }
-
-  Widget _eyebrow(String text, {Color color = _P.lime}) {
-    return Text(
-      text,
-      style: GoogleFonts.inter(
-        color: color,
-        fontSize: 9,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 1.6,
-      ),
-    );
-  }
-
-  Widget _glassCard({
-    required Widget child,
-    EdgeInsetsGeometry? padding,
-    double radius = 22,
-    Gradient? gradient,
-    Color? borderColor,
-    bool glow = true,
-  }) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        gradient: gradient ??
-            const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF171F19), Color(0xFF111713)],
-            ),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: borderColor ?? Colors.white.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-          if (glow)
-            BoxShadow(
-              color: _P.lime.withValues(alpha: 0.025),
-              blurRadius: 26,
-              spreadRadius: 1,
-            ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  // ==============================================================
-  // OVERVIEW
-  // ==============================================================
-
-  Widget _buildOverview(_Scale s, FitnessProvider provider) {
-    final exercises = _activeExercises(provider);
-    final volume = provider.getTonnageByExercise();
-
-    final totalVolume = volume.values.fold<double>(
-      0,
-          (sum, item) => sum + item.totalVolume,
-    );
-
-    final maxWeight = _maxWeight(provider);
-    final days = _sortedDailyVolume(provider);
-    final totalSessions = exercises.fold<int>(
-      0,
-          (sum, exercise) =>
-      sum + provider.getExerciseProgress(exercise.id).length,
-    );
-    final streak = _computeStreak(provider);
-
-    final records = <_RecordItem>[];
-    for (final exercise in provider.exercises) {
-      final progress = provider.getExerciseProgress(exercise.id);
-      if (progress.isEmpty) continue;
-      if (_format(exercise) != ExerciseFormat.setsReps) continue;
-
-      final best = progress
-          .reduce((a, b) => a.estimated1RM > b.estimated1RM ? a : b);
-      records.add(_RecordItem(exercise, best));
-    }
-    records.sort(
-            (a, b) => b.record.estimated1RM.compareTo(a.record.estimated1RM));
-
+  Widget _overview(_Scale s, _Snapshot snap) {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(s(18), s(5), s(18), s(35)),
+      padding: EdgeInsets.fromLTRB(s(18), s(4), s(18), s(36)),
       children: [
-        _buildHero(s, totalVolume, totalSessions, exercises.length,
-            maxWeight, days, streak),
-        SizedBox(height: s(24)),
-        _sectionTitle('Тренировочная динамика',
-            'Суммарный силовой объём по дням'),
+        _hero(s, snap),
+        SizedBox(height: s(_sectionGap)),
+        const _SectionHeader(
+          title: 'Тренировочная динамика',
+          subtitle: 'Суммарный силовой объём по дням',
+        ),
         SizedBox(height: s(12)),
-        _buildOverviewChart(s, days),
-        SizedBox(height: s(24)),
-        _sectionTitle('Ключевые показатели', 'Твоя тренировочная статистика'),
+        _volumeChart(s, snap.daily),
+        SizedBox(height: s(_sectionGap)),
+        const _SectionHeader(
+          title: 'Ключевые показатели',
+          subtitle: 'Твоя тренировочная статистика',
+        ),
         SizedBox(height: s(12)),
-        _buildBentoMetrics(s, [
+        _bento(s, [
           _MetricData(
             'УПРАЖНЕНИЯ',
-            '${exercises.length}',
+            '${snap.active.length}',
             'С историей',
             Icons.fitness_center_rounded,
-            _P.lime,
+            _Zal.sage,
           ),
           _MetricData(
-            'ЗАПИСЕЙ',
-            '$totalSessions',
+            'ЗАПИСИ',
+            '${snap.totalRecords}',
             'По упражнениям',
             Icons.bolt_rounded,
-            _P.blue,
+            _Zal.blue,
           ),
           _MetricData(
             'ЛУЧШИЙ 1RM',
-            maxWeight > 0 ? '${maxWeight.toStringAsFixed(0)} кг' : '—',
+            snap.maxOneRm > 0
+                ? '${snap.maxOneRm.toStringAsFixed(0)} кг'
+                : '—',
             'Расчётный максимум',
             Icons.trending_up_rounded,
-            _P.green,
+            _Zal.forest,
           ),
           _MetricData(
             'ТОННАЖ',
-            _compact(totalVolume),
+            _fmtCompact(snap.totalVolume),
             'Силовые упражнения',
             Icons.bar_chart_rounded,
-            _P.orange,
+            _Zal.peach,
           ),
         ]),
-        SizedBox(height: s(26)),
-        Row(
-          children: [
-            Expanded(
-              child: _sectionTitle(
-                  'Личные результаты', 'Лучшие показатели 1RM'),
-            ),
-            if (records.isNotEmpty)
-              GestureDetector(
-                onTap: () => _tabs.animateTo(1),
-                child: Row(
-                  children: [
-                    Text(
-                      'ВСЕ',
-                      style: GoogleFonts.inter(
-                        color: _P.lime,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: _P.lime,
-                      size: 13,
-                    ),
-                  ],
-                ),
-              ),
-          ],
+        SizedBox(height: s(_sectionGap)),
+        _SectionHeader(
+          title: 'Личные результаты',
+          subtitle: 'Лучшие расчётные 1RM',
+          trailing: snap.records.isEmpty
+              ? null
+              : _LinkBtn(label: 'ВСЕ', onTap: () => _tabs.animateTo(1)),
         ),
         SizedBox(height: s(12)),
-        if (records.isEmpty)
-          _emptyInline(
-            s,
-            'Пока нет силовых рекордов',
-            'Добавь результаты тренировок, чтобы увидеть свои достижения.',
+        if (snap.records.isEmpty)
+          const _EmptyState(
+            title: 'Пока нет силовых рекордов',
+            subtitle:
+            'Добавь результаты тренировок — здесь появятся твои достижения.',
           )
         else
-          _buildRecordsShowcase(s, records),
-        SizedBox(height: s(24)),
-        _buildInsightFooter(s, exercises.length, totalSessions),
+          _recordsShowcase(s, snap.records),
+        SizedBox(height: s(_sectionGap)),
+        _insightFooter(s, snap),
       ],
     );
   }
 
-  // ==============================================================
-  // HERO — cinematic top card
-  // ==============================================================
+  // ── HERO ───────────────────────────────────────────────────
 
-  Widget _buildHero(
-      _Scale s,
-      double totalVolume,
-      int sessions,
-      int exerciseCount,
-      double maxWeight,
-      List<MapEntry<DateTime, double>> days,
-      int streak,
-      ) {
+  Widget _hero(_Scale s, _Snapshot snap) {
     return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(s(28)),
+      decoration: _surface(
+        radius: s(_heroR),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1B2A1D), Color(0xFF0F1A13), Color(0xFF0B1512)],
+          colors: [_Zal.paper, _Zal.sageSoft, _Zal.paperAlt],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
-          ),
-          BoxShadow(
-            color: _P.lime.withValues(alpha: 0.07),
-            blurRadius: 40,
-          ),
-        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(s(28)),
+        borderRadius: BorderRadius.circular(s(_heroR)),
         child: Stack(
           children: [
-            // Background sparkline
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              height: s(140),
+              height: s(120),
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _HeroSparklinePainter(
-                    values: days.map((e) => e.value).toList(),
-                    color: _P.lime,
+                    values: snap.daily.map((e) => e.value).toList(),
+                    color: _Zal.sage,
                   ),
                 ),
               ),
             ),
-            // Glow blob
             Positioned(
-              right: -s(50),
-              top: -s(60),
+              right: -s(46),
+              top: -s(56),
               child: Container(
-                width: s(220),
-                height: s(220),
+                width: s(200),
+                height: s(200),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      _P.lime.withValues(alpha: 0.16),
-                      _P.lime.withValues(alpha: 0),
+                      _Zal.lime.withValues(alpha: .45),
+                      _Zal.lime.withValues(alpha: 0),
                     ],
                   ),
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(s(20)),
+              padding: EdgeInsets.all(s(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      _eyebrow('TOTAL PERFORMANCE'),
+                      _PulseDot(
+                        animation: _pulse,
+                        reduce: _reduceMotion,
+                        color: _Zal.sage,
+                        size: 6,
+                      ),
+                      SizedBox(width: s(7)),
+                      _eyebrow('ОБЗОР ФОРМЫ', size: s(8.5)),
                       const Spacer(),
-                      if (streak > 0)
+                      if (snap.streak > 0)
                         Container(
                           padding: EdgeInsets.symmetric(
                             horizontal: s(9),
                             vertical: s(5),
                           ),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                _P.lime.withValues(alpha: 0.18),
-                                _P.lime.withValues(alpha: 0.06),
-                              ],
-                            ),
+                            color: _Zal.lime,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: _P.lime.withValues(alpha: 0.3),
+                              color: _Zal.sage.withValues(alpha: .30),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.local_fire_department_rounded,
-                                color: _P.lime,
-                                size: s(12),
-                              ),
-                              SizedBox(width: s(4)),
-                              Text(
-                                '$streak D STREAK',
-                                style: GoogleFonts.inter(
-                                  color: _P.lime,
-                                  fontSize: s(8),
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            '${snap.streak} '
+                                '${_plural(snap.streak, 'ДЕНЬ', 'ДНЯ', 'ДНЕЙ')} ПОДРЯД',
+                            style: _labelStyle(
+                              color: _Zal.forest,
+                              size: s(8),
+                              spacing: .8,
+                            ),
                           ),
                         ),
                     ],
                   ),
-                  SizedBox(height: s(26)),
+                  SizedBox(height: s(12)),
+                  _Ornament(width: s(46), color: _Zal.sage.withValues(alpha: .5)),
+                  SizedBox(height: s(16)),
                   Text(
                     'Суммарный объём',
                     style: GoogleFonts.inter(
-                      color: _P.muted,
-                      fontSize: 12,
+                      color: _Zal.muted,
+                      fontSize: s(11.5),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: s(5)),
+                  SizedBox(height: s(4)),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -877,42 +683,77 @@ class _ProgressScreenState extends State<ProgressScreen>
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: ShaderMask(
+                            blendMode: BlendMode.srcIn,
                             shaderCallback: (bounds) => const LinearGradient(
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
-                              colors: [_P.limeBright, _P.lime2],
+                              colors: [_Zal.forest, _Zal.sage],
                             ).createShader(bounds),
                             child: Text(
-                              _compact(totalVolume),
-                              style: _Typography.numbers(
-                                GoogleFonts.manrope(
-                                  color: Colors.white,
-                                  fontSize: s(58),
-                                  fontWeight: FontWeight.w900,
-                                  height: 0.95,
-                                  letterSpacing: -3,
-                                ),
-                              ),
+                              _fmtCompact(snap.totalVolume),
+                              style: _num(GoogleFonts.manrope(
+                                color: Colors.white,
+                                fontSize: s(52),
+                                fontWeight: FontWeight.w900,
+                                height: .95,
+                                letterSpacing: -2.6,
+                              )),
                             ),
                           ),
                         ),
                       ),
                       Padding(
-                        padding: EdgeInsets.only(left: s(8), bottom: s(10)),
-                        child: Text(
-                          'КГ',
-                          style: GoogleFonts.inter(
-                            color: _P.muted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                          ),
+                        padding: EdgeInsets.only(left: s(8), bottom: s(9)),
+                        child: _eyebrow('КГ', color: _Zal.muted, size: s(10)),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: s(16)),
+                  SizedBox(
+                    height: 1,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _DashedLinePainter(
+                        color: _Zal.muted.withValues(alpha: .35),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: s(14)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _heroChip(
+                          s,
+                          '${snap.totalRecords}',
+                          'ЗАПИСЕЙ',
+                          Icons.bolt_rounded,
+                          _Zal.blue,
+                        ),
+                      ),
+                      SizedBox(width: s(8)),
+                      Expanded(
+                        child: _heroChip(
+                          s,
+                          '${snap.active.length}',
+                          'УПРАЖН.',
+                          Icons.fitness_center_rounded,
+                          _Zal.sage,
+                        ),
+                      ),
+                      SizedBox(width: s(8)),
+                      Expanded(
+                        child: _heroChip(
+                          s,
+                          snap.maxOneRm > 0
+                              ? snap.maxOneRm.toStringAsFixed(0)
+                              : '—',
+                          '1RM КГ',
+                          Icons.trending_up_rounded,
+                          _Zal.forest,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: s(22)),
-                  _buildHeroChips(s, sessions, exerciseCount, maxWeight),
                 ],
               ),
             ),
@@ -922,51 +763,14 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildHeroChips(
-      _Scale s, int sessions, int exerciseCount, double maxWeight) {
-    return Row(
-      children: [
-        Expanded(
-          child: _heroChip(
-            s,
-            '${sessions}',
-            'ЗАПИСЕЙ',
-            Icons.bolt_rounded,
-            _P.blue,
-          ),
-        ),
-        SizedBox(width: s(8)),
-        Expanded(
-          child: _heroChip(
-            s,
-            '$exerciseCount',
-            'УПРАЖН.',
-            Icons.fitness_center_rounded,
-            _P.lime,
-          ),
-        ),
-        SizedBox(width: s(8)),
-        Expanded(
-          child: _heroChip(
-            s,
-            maxWeight > 0 ? maxWeight.toStringAsFixed(0) : '—',
-            '1RM КГ',
-            Icons.trending_up_rounded,
-            _P.green,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _heroChip(
       _Scale s, String value, String label, IconData icon, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: s(10), vertical: s(11)),
+      padding: EdgeInsets.symmetric(horizontal: s(10), vertical: s(10)),
       decoration: BoxDecoration(
-        color: _P.bg.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(s(14)),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        color: _Zal.paper,
+        borderRadius: BorderRadius.circular(s(13)),
+        border: Border.all(color: _Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -980,12 +784,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: _P.muted,
-                    fontSize: s(7.5),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
+                  style: _labelStyle(size: s(7.5), spacing: .8),
                 ),
               ),
             ],
@@ -993,90 +792,76 @@ class _ProgressScreenState extends State<ProgressScreen>
           SizedBox(height: s(4)),
           Text(
             value,
-            style: _Typography.numbers(
-              GoogleFonts.manrope(
-                color: _P.ink,
-                fontSize: s(19),
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-              ),
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _num(GoogleFonts.manrope(
+              color: _Zal.ink,
+              fontSize: s(19),
+              fontWeight: FontWeight.w900,
+              letterSpacing: -.6,
+            )),
           ),
         ],
       ),
     );
   }
 
-  // ==============================================================
-  // CHART — glowing fl_chart
-  // ==============================================================
+  // ── ГРАФИК ─────────────────────────────────────────────────
 
-  Widget _buildOverviewChart(
-      _Scale s, List<MapEntry<DateTime, double>> days) {
+  Widget _volumeChart(_Scale s, List<MapEntry<DateTime, double>> days) {
     if (days.length < 2) {
-      return _emptyInline(
-        s,
-        'Недостаточно данных',
-        'Для построения графика нужны минимум две записи.',
+      return const _EmptyState(
+        title: 'Недостаточно данных',
+        subtitle: 'Для построения графика нужны минимум две записи.',
       );
     }
 
     final maxValue = days.map((e) => e.value).fold<double>(0, math.max);
-    final spots = <FlSpot>[];
-    for (int i = 0; i < days.length; i++) {
-      spots.add(FlSpot(i.toDouble(), days[i].value));
-    }
+    final total = days.fold<double>(0, (a, b) => a + b.value);
+    final spots = <FlSpot>[
+      for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].value),
+    ];
 
-    return _glassCard(
+    return Container(
       padding: EdgeInsets.fromLTRB(s(15), s(16), s(15), s(13)),
+      decoration: _surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _eyebrow('STRENGTH VOLUME'),
-                  SizedBox(height: s(5)),
-                  Text(
-                    '${_compact(days.fold<double>(0, (a, b) => a + b.value))} кг',
-                    style: _Typography.numbers(
-                      GoogleFonts.manrope(
-                        color: _P.ink,
-                        fontSize: s(23),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _eyebrow('СИЛОВОЙ ОБЪЁМ'),
+                    SizedBox(height: s(5)),
+                    Text(
+                      '${_fmtCompact(total)} кг',
+                      style: _num(GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: s(22),
                         fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
-                      ),
+                        letterSpacing: -.8,
+                      )),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const Spacer(),
               Container(
-                width: s(38),
-                height: s(38),
+                width: s(36),
+                height: s(36),
                 decoration: BoxDecoration(
+                  color: _Zal.sageSoft,
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      _P.lime.withValues(alpha: 0.15),
-                      _P.lime.withValues(alpha: 0.05),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: _P.lime.withValues(alpha: 0.25),
-                  ),
+                  border: Border.all(color: _Zal.sage.withValues(alpha: .30)),
                 ),
-                child: Icon(
-                  Icons.show_chart_rounded,
-                  color: _P.lime,
-                  size: s(18),
-                ),
+                child: Icon(Icons.show_chart_rounded,
+                    color: _Zal.sage, size: s(17)),
               ),
             ],
           ),
-          SizedBox(height: s(20)),
+          SizedBox(height: s(18)),
           SizedBox(
             height: s(150),
             child: LineChart(
@@ -1090,8 +875,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                   drawVerticalLine: false,
                   horizontalInterval: maxValue > 0 ? maxValue / 3 : 1,
                   getDrawingHorizontalLine: (_) => FlLine(
-                    color: _P.line.withValues(alpha: 0.6),
-                    strokeWidth: 0.6,
+                    color: _Zal.line,
+                    strokeWidth: .8,
                     dashArray: [4, 4],
                   ),
                 ),
@@ -1099,25 +884,23 @@ class _ProgressScreenState extends State<ProgressScreen>
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: s(35),
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          _compact(value),
-                          style: GoogleFonts.inter(
-                            color: _P.faint,
-                            fontSize: s(8),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        );
-                      },
+                      reservedSize: s(42),
+                      getTitlesWidget: (value, meta) => Text(
+                        _fmtCompact(value),
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: s(8),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: s(25),
-                      interval: math.max(1, (days.length / 4).ceil())
-                          .toDouble(),
+                      reservedSize: s(24),
+                      interval:
+                      math.max(1, (days.length / 4).ceil()).toDouble(),
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
                         if (index < 0 || index >= days.length) {
@@ -1126,9 +909,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                         return Padding(
                           padding: EdgeInsets.only(top: s(8)),
                           child: Text(
-                            _date(days[index].key),
+                            _dateShort(days[index].key),
                             style: GoogleFonts.inter(
-                              color: _P.muted,
+                              color: _Zal.muted,
                               fontSize: s(8),
                               fontWeight: FontWeight.w700,
                             ),
@@ -1149,26 +932,25 @@ class _ProgressScreenState extends State<ProgressScreen>
                   LineChartBarData(
                     spots: spots,
                     isCurved: true,
-                    curveSmoothness: 0.35,
-                    barWidth: 3.5,
+                    curveSmoothness: .35,
+                    barWidth: 3,
                     isStrokeCapRound: true,
-                    gradient: LinearGradient(
-                      colors: [_P.lime2, _P.limeBright],
+                    gradient: const LinearGradient(
+                      colors: [_Zal.sage, _Zal.forest],
                     ),
                     shadow: Shadow(
-                      color: _P.lime.withValues(alpha: 0.55),
-                      blurRadius: 14,
+                      color: _Zal.shadow.withValues(alpha: .18),
+                      blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
                     dotData: FlDotData(
                       show: spots.length < 12,
-                      getDotPainter: (_, __, ___, ____) =>
-                          FlDotCirclePainter(
-                            radius: 4,
-                            color: _P.limeBright,
-                            strokeWidth: 2.5,
-                            strokeColor: _P.surface,
-                          ),
+                      getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
+                        radius: 3.6,
+                        color: _Zal.paper,
+                        strokeWidth: 2.2,
+                        strokeColor: _Zal.sage,
+                      ),
                     ),
                     belowBarData: BarAreaData(
                       show: true,
@@ -1176,9 +958,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          _P.lime.withValues(alpha: 0.28),
-                          _P.lime.withValues(alpha: 0.08),
-                          _P.lime.withValues(alpha: 0.00),
+                          _Zal.sage.withValues(alpha: .20),
+                          _Zal.sage.withValues(alpha: .06),
+                          _Zal.sage.withValues(alpha: 0),
                         ],
                         stops: const [0.0, 0.5, 1.0],
                       ),
@@ -1187,37 +969,35 @@ class _ProgressScreenState extends State<ProgressScreen>
                 ],
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => _P.surface3,
+                    getTooltipColor: (_) => _Zal.forest,
                     tooltipRoundedRadius: 12,
                     tooltipPadding: EdgeInsets.symmetric(
                       horizontal: s(10),
                       vertical: s(8),
                     ),
-                    getTooltipItems: (touched) {
-                      return touched.map((spot) {
-                        final index = spot.x.toInt();
-                        return LineTooltipItem(
-                          '${_compact(spot.y)} кг\n',
-                          GoogleFonts.manrope(
-                            color: _P.lime,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: index >= 0 && index < days.length
-                                  ? _date(days[index].key)
-                                  : '',
-                              style: GoogleFonts.inter(
-                                color: _P.muted,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                              ),
+                    getTooltipItems: (touched) => touched.map((spot) {
+                      final index = spot.x.toInt();
+                      return LineTooltipItem(
+                        '${_fmtCompact(spot.y)} кг\n',
+                        GoogleFonts.manrope(
+                          color: _Zal.lime,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: index >= 0 && index < days.length
+                                ? _dateLong(days[index].key)
+                                : '',
+                            style: GoogleFonts.inter(
+                              color: _Zal.paper.withValues(alpha: .75),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ],
-                        );
-                      }).toList();
-                    },
+                          ),
+                        ],
+                      );
+                    }).toList(),
                   ),
                 ),
               ),
@@ -1228,11 +1008,9 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // BENTO METRIC GRID — asymmetric
-  // ==============================================================
+  // ── БЕНТО-МЕТРИКИ ──────────────────────────────────────────
 
-  Widget _buildBentoMetrics(_Scale s, List<_MetricData> metrics) {
+  Widget _bento(_Scale s, List<_MetricData> metrics) {
     return Column(
       children: [
         Row(
@@ -1256,28 +1034,21 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _featuredMetric(_Scale s, _MetricData item) {
     return Container(
-      height: s(140),
+      height: s(136),
       padding: EdgeInsets.all(s(15)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(s(20)),
+      decoration: _surface(
+        radius: s(_cardR),
+        borderColor: item.color.withValues(alpha: .28),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            item.color.withValues(alpha: 0.14),
-            item.color.withValues(alpha: 0.04),
-            _P.surface,
+            item.color.withValues(alpha: .13),
+            item.color.withValues(alpha: .04),
+            _Zal.paper,
           ],
-          stops: const [0.0, 0.4, 1.0],
+          stops: const [0.0, 0.42, 1.0],
         ),
-        border: Border.all(color: item.color.withValues(alpha: 0.22)),
-        boxShadow: [
-          BoxShadow(
-            color: item.color.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1288,26 +1059,13 @@ class _ProgressScreenState extends State<ProgressScreen>
                 width: s(30),
                 height: s(30),
                 decoration: BoxDecoration(
-                  color: item.color.withValues(alpha: 0.15),
+                  color: item.color.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(s(9)),
                 ),
                 child: Icon(item.icon, color: item.color, size: s(16)),
               ),
               const Spacer(),
-              Container(
-                width: s(6),
-                height: s(6),
-                decoration: BoxDecoration(
-                  color: item.color,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: item.color.withValues(alpha: 0.7),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-              ),
+              _Diamond(size: 5, color: item.color),
             ],
           ),
           const Spacer(),
@@ -1315,25 +1073,15 @@ class _ProgressScreenState extends State<ProgressScreen>
             item.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _Typography.numbers(
-              GoogleFonts.manrope(
-                color: _P.ink,
-                fontSize: s(25),
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1,
-              ),
-            ),
+            style: _num(GoogleFonts.manrope(
+              color: _Zal.ink,
+              fontSize: s(25),
+              fontWeight: FontWeight.w900,
+              letterSpacing: -1,
+            )),
           ),
           SizedBox(height: s(3)),
-          Text(
-            item.label,
-            style: GoogleFonts.inter(
-              color: item.color,
-              fontSize: s(8),
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-            ),
-          ),
+          Text(item.label, style: _labelStyle(color: item.color, size: s(8))),
         ],
       ),
     );
@@ -1341,13 +1089,9 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _compactMetric(_Scale s, _MetricData item) {
     return Container(
-      height: s(140),
+      height: s(136),
       padding: EdgeInsets.all(s(14)),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(20)),
-        border: Border.all(color: _P.line),
-      ),
+      decoration: _surface(radius: s(_cardR)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1357,32 +1101,23 @@ class _ProgressScreenState extends State<ProgressScreen>
             item.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _Typography.numbers(
-              GoogleFonts.manrope(
-                color: _P.ink,
-                fontSize: s(17),
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.6,
-              ),
-            ),
+            style: _num(GoogleFonts.manrope(
+              color: _Zal.ink,
+              fontSize: s(17),
+              fontWeight: FontWeight.w900,
+              letterSpacing: -.6,
+            )),
           ),
           SizedBox(height: s(2)),
-          Text(
-            item.label,
-            style: GoogleFonts.inter(
-              color: item.color,
-              fontSize: s(7.5),
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-            ),
-          ),
+          Text(item.label,
+              style: _labelStyle(color: item.color, size: s(7.5))),
           SizedBox(height: s(3)),
           Text(
             item.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
-              color: _P.muted,
+              color: _Zal.muted,
               fontSize: s(8.5),
               fontWeight: FontWeight.w500,
               height: 1.3,
@@ -1393,11 +1128,9 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // RECORDS — featured #1 + compact list
-  // ==============================================================
+  // ── РЕКОРДЫ ────────────────────────────────────────────────
 
-  Widget _buildRecordsShowcase(_Scale s, List<_RecordItem> records) {
+  Widget _recordsShowcase(_Scale s, List<_RecordItem> records) {
     final featured = records.first;
     final rest = records.skip(1).take(3).toList();
 
@@ -1418,56 +1151,45 @@ class _ProgressScreenState extends State<ProgressScreen>
       onTap: () => _openExercise(exercise),
       child: Container(
         padding: EdgeInsets.all(s(16)),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(s(20)),
+        decoration: _surface(
+          radius: s(_cardR),
+          borderColor: _Zal.gold.withValues(alpha: .35),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              _P.gold.withValues(alpha: 0.18),
-              _P.gold.withValues(alpha: 0.05),
-              _P.surface,
+              _Zal.gold.withValues(alpha: .15),
+              _Zal.gold.withValues(alpha: .04),
+              _Zal.paper,
             ],
             stops: const [0.0, 0.45, 1.0],
           ),
-          border: Border.all(
-            color: _P.gold.withValues(alpha: 0.35),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _P.gold.withValues(alpha: 0.15),
-              blurRadius: 22,
-              offset: const Offset(0, 8),
-            ),
-          ],
         ),
         child: Row(
           children: [
             Stack(
+              clipBehavior: Clip.none,
               children: [
-                _ExerciseImage(exercise: exercise, size: s(60)),
+                _ExerciseImage(exercise: exercise, size: s(58)),
                 Positioned(
-                  top: -s(8),
-                  right: -s(8),
+                  top: -s(7),
+                  right: -s(7),
                   child: Container(
                     padding: EdgeInsets.all(s(5)),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [_P.gold, _P.orange],
-                      ),
+                      color: _Zal.gold,
+                      border: Border.all(color: _Zal.paper, width: 1.6),
                       boxShadow: [
                         BoxShadow(
-                          color: _P.gold.withValues(alpha: 0.6),
-                          blurRadius: 10,
+                          color: _Zal.gold.withValues(alpha: .35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
-                    child: Icon(
-                      Icons.emoji_events_rounded,
-                      color: _P.bg,
-                      size: s(12),
-                    ),
+                    child: Icon(Icons.emoji_events_rounded,
+                        color: _Zal.paper, size: s(11)),
                   ),
                 ),
               ],
@@ -1477,31 +1199,24 @@ class _ProgressScreenState extends State<ProgressScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'ЛИЧНЫЙ РЕКОРД',
-                    style: GoogleFonts.inter(
-                      color: _P.gold,
-                      fontSize: s(8),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
+                  _eyebrow('ЛИЧНЫЙ РЕКОРД', color: _Zal.gold, size: s(8)),
                   SizedBox(height: s(4)),
                   Text(
                     exercise.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
-                      color: _P.ink,
+                      color: _Zal.ink,
                       fontSize: s(15),
                       fontWeight: FontWeight.w900,
+                      letterSpacing: -.3,
                     ),
                   ),
                   SizedBox(height: s(4)),
                   Text(
-                    'Установлен ${_date(record.date)}',
+                    'Установлен ${_dateLong(record.date)}',
                     style: GoogleFonts.inter(
-                      color: _P.muted,
+                      color: _Zal.muted,
                       fontSize: s(10),
                     ),
                   ),
@@ -1513,30 +1228,21 @@ class _ProgressScreenState extends State<ProgressScreen>
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 ShaderMask(
+                  blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) => const LinearGradient(
-                    colors: [_P.gold, _P.orange],
+                    colors: [_Zal.gold, _Zal.peach],
                   ).createShader(bounds),
                   child: Text(
                     record.estimated1RM.toStringAsFixed(0),
-                    style: _Typography.numbers(
-                      GoogleFonts.manrope(
-                        color: Colors.white,
-                        fontSize: s(28),
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1.2,
-                      ),
-                    ),
+                    style: _num(GoogleFonts.manrope(
+                      color: Colors.white,
+                      fontSize: s(28),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1.2,
+                    )),
                   ),
                 ),
-                Text(
-                  'КГ 1RM',
-                  style: GoogleFonts.inter(
-                    color: _P.gold,
-                    fontSize: s(8),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
-                  ),
-                ),
+                _eyebrow('КГ 1RM', color: _Zal.gold, size: s(8)),
               ],
             ),
           ],
@@ -1554,11 +1260,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       child: Container(
         margin: EdgeInsets.only(bottom: s(8)),
         padding: EdgeInsets.all(s(12)),
-        decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(s(15)),
-          border: Border.all(color: _P.line),
-        ),
+        decoration: _surface(radius: s(15), shadow: false),
         child: Row(
           children: [
             _ExerciseImage(exercise: exercise, size: s(44)),
@@ -1572,16 +1274,16 @@ class _ProgressScreenState extends State<ProgressScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
-                      color: _P.ink,
+                      color: _Zal.ink,
                       fontSize: s(13),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   SizedBox(height: s(3)),
                   Text(
-                    _date(record.date),
+                    _dateLong(record.date),
                     style: GoogleFonts.inter(
-                      color: _P.muted,
+                      color: _Zal.muted,
                       fontSize: s(9),
                     ),
                   ),
@@ -1594,64 +1296,54 @@ class _ProgressScreenState extends State<ProgressScreen>
               children: [
                 Text(
                   '${record.estimated1RM.toStringAsFixed(0)} кг',
-                  style: _Typography.numbers(
-                    GoogleFonts.manrope(
-                      color: _P.lime,
-                      fontSize: s(16),
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+                  style: _num(GoogleFonts.manrope(
+                    color: _Zal.sage,
+                    fontSize: s(16),
+                    fontWeight: FontWeight.w900,
+                  )),
                 ),
-                _eyebrow('1RM', color: _P.muted),
+                _eyebrow('1RM', color: _Zal.muted, size: s(7.5)),
               ],
             ),
             SizedBox(width: s(6)),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: _P.faint,
-              size: s(11),
-            ),
+            Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: s(18)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInsightFooter(_Scale s, int exercises, int sessions) {
-    return _glassCard(
+  Widget _insightFooter(_Scale s, _Snapshot snap) {
+    final text = snap.active.isEmpty
+        ? 'Начни тренировочную историю — здесь появится аналитика твоей формы.'
+        : 'В истории ${snap.active.length} '
+        '${_plural(snap.active.length, 'упражнение', 'упражнения', 'упражнений')} '
+        'и ${snap.totalRecords} '
+        '${_plural(snap.totalRecords, 'запись', 'записи', 'записей')}. '
+        'Продолжай фиксировать результаты.';
+
+    return Container(
       padding: EdgeInsets.all(s(16)),
+      decoration: _surface(),
       child: Row(
         children: [
           Container(
-            width: s(38),
-            height: s(38),
+            width: s(36),
+            height: s(36),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  _P.lime.withValues(alpha: 0.18),
-                  _P.lime.withValues(alpha: 0.05),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(s(12)),
-              border: Border.all(
-                color: _P.lime.withValues(alpha: 0.25),
-              ),
+              color: _Zal.sageSoft,
+              borderRadius: BorderRadius.circular(s(11)),
+              border: Border.all(color: _Zal.sage.withValues(alpha: .25)),
             ),
-            child: Icon(
-              Icons.insights_rounded,
-              color: _P.lime,
-              size: s(18),
-            ),
+            child: Icon(Icons.insights_rounded, color: _Zal.sage, size: s(17)),
           ),
           SizedBox(width: s(12)),
           Expanded(
             child: Text(
-              exercises == 0
-                  ? 'Начни тренировочную историю — здесь появится аналитика твоей формы.'
-                  : 'В истории $exercises упражнений и $sessions записей. Продолжай фиксировать результаты.',
+              text,
               style: GoogleFonts.inter(
-                color: _P.muted,
-                fontSize: s(10),
+                color: _Zal.muted,
+                fontSize: s(10.5),
                 height: 1.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -1662,268 +1354,212 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // EXERCISES
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // УПРАЖНЕНИЯ
+  // ══════════════════════════════════════════════════════════
 
-  Widget _buildExercises(_Scale s, FitnessProvider provider) {
-    final exercises = _activeExercises(provider);
+  Widget _exercises(_Scale s, FitnessProvider p, _Snapshot snap) {
+    final list = snap.active.where((e) {
+      if (_query.isEmpty) return true;
+      return e.name.toLowerCase().contains(_query) ||
+          e.muscleGroups
+              .any((m) => m.displayName.toLowerCase().contains(_query));
+    }).toList();
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(s(18), s(7), s(18), s(30)),
+      padding: EdgeInsets.fromLTRB(s(18), s(6), s(18), s(32)),
       children: [
-        _sectionTitle(
-          'Твоя база',
-          '${exercises.length} упражнений с историей',
-          trailing: Icon(
-            Icons.fitness_center_rounded,
-            color: _P.lime,
-            size: s(20),
-          ),
+        _SectionHeader(
+          title: 'Твоя база',
+          subtitle: '${snap.active.length} '
+              '${_plural(snap.active.length, 'упражнение', 'упражнения', 'упражнений')} '
+              'с историей',
+          trailing: _PillBadge(text: '${snap.active.length}'),
         ),
-        SizedBox(height: s(16)),
-        _buildSearchField(s),
-        SizedBox(height: s(13)),
-        if (exercises.isEmpty)
-          _emptyInline(
-            s,
-            'История пока пуста',
+        SizedBox(height: s(14)),
+        _searchField(s),
+        SizedBox(height: s(12)),
+        if (snap.active.isEmpty)
+          const _EmptyState(
+            title: 'История пока пуста',
+            subtitle:
             'После первой тренировки здесь появятся упражнения и их прогресс.',
           )
+        else if (list.isEmpty)
+          const _EmptyState(
+            title: 'Ничего не найдено',
+            subtitle: 'Попробуй другое название или мышечную группу.',
+            icon: Icons.search_off_rounded,
+          )
         else
-          ...exercises
-              .where((e) =>
-          _query.isEmpty ||
-              e.name.toLowerCase().contains(_query) ||
-              e.muscleGroups.any(
-                    (m) => m.displayName.toLowerCase().contains(_query),
-              ))
-              .map((exercise) {
-            final progress = provider.getExerciseProgress(exercise.id);
-            final summary =
-            provider.getExerciseDetailedSummary(exercise.id);
-            final format = _format(exercise);
-            final accent = _exerciseColor(exercise);
-            return _buildExerciseRow(
-                s, exercise, progress, summary, format, accent);
-          }),
+          ...list.map((e) => _exerciseRow(s, p, e, snap.of(e.id))),
       ],
     );
   }
 
-  Widget _buildSearchField(_Scale s) {
+  Widget _searchField(_Scale s) {
     return Container(
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(13)),
-        border: Border.all(color: _P.line),
-      ),
+      decoration: _surface(radius: s(13), shadow: false),
       child: TextField(
         controller: _searchController,
         style: GoogleFonts.inter(
-          color: _P.ink,
-          fontSize: s(12),
+          color: _Zal.ink,
+          fontSize: s(12.5),
           fontWeight: FontWeight.w600,
         ),
-        cursorColor: _P.lime,
+        cursorColor: _Zal.sage,
         decoration: InputDecoration(
           hintText: 'Найти упражнение...',
-          hintStyle: GoogleFonts.inter(color: _P.muted, fontSize: s(12)),
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            color: _P.muted,
-            size: s(19),
-          ),
+          hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: s(12)),
+          prefixIcon:
+          Icon(Icons.search_rounded, color: _Zal.sage, size: s(18)),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
             onPressed: () => _searchController.clear(),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: _P.muted,
-              size: 17,
-            ),
+            icon: Icon(Icons.close_rounded,
+                color: _Zal.muted, size: s(16)),
           )
               : null,
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: s(13)),
+          contentPadding: EdgeInsets.symmetric(vertical: s(14)),
         ),
       ),
     );
   }
 
-  Widget _buildExerciseRow(
+  Widget _exerciseRow(
       _Scale s,
-      Exercise exercise,
+      FitnessProvider p,
+      Exercise e,
       List<ProgressRecord> progress,
-      ExerciseDetailedSummary summary,
-      ExerciseFormat format,
-      Color accent,
       ) {
-    double primaryValue = 0;
-    String unit = '';
-    switch (format) {
-      case ExerciseFormat.setsReps:
-        primaryValue = summary.maxWeight;
-        unit = 'КГ';
-        break;
-      case ExerciseFormat.continuous:
-      case ExerciseFormat.intervals:
-        primaryValue = summary.bestDistance ?? 0;
-        unit = 'КМ';
-        break;
-      case ExerciseFormat.rounds:
-        primaryValue = (summary.bestRounds ?? 0).toDouble();
-        unit = 'РАУНДОВ';
-        break;
-      case ExerciseFormat.hold:
-        primaryValue = (summary.bestHoldSeconds ?? 0).toDouble();
-        unit = 'СЕК';
-        break;
-      case ExerciseFormat.timedSets:
-      case ExerciseFormat.freeform:
-        primaryValue = (summary.bestDuration ?? 0).toDouble();
-        unit = 'СЕК';
-        break;
-    }
-
-    final values = progress
-        .map((record) {
-      switch (format) {
-        case ExerciseFormat.setsReps:
-          return record.estimated1RM;
-        case ExerciseFormat.continuous:
-        case ExerciseFormat.intervals:
-          return record.bestDistance ?? 0;
-        case ExerciseFormat.rounds:
-          return (record.bestRounds ?? 0).toDouble();
-        case ExerciseFormat.hold:
-          return (record.bestHoldSeconds ?? 0).toDouble();
-        case ExerciseFormat.timedSets:
-        case ExerciseFormat.freeform:
-          return (record.bestDuration ?? 0).toDouble();
-      }
-    })
-        .toList();
+    final summary = p.getExerciseDetailedSummary(e.id);
+    final format = e.resolveFormat();
+    final accent = _exerciseColor(e);
+    final primary = _primaryOf(format, summary);
+    final values = progress.map((r) => _recordValue(format, r)).toList();
 
     return GestureDetector(
-      onTap: () => _openExercise(exercise),
+      onTap: () => _openExercise(e),
       child: Container(
         margin: EdgeInsets.only(bottom: s(9)),
-        padding: EdgeInsets.all(s(13)),
-        decoration: BoxDecoration(
-          color: _P.surface,
-          borderRadius: BorderRadius.circular(s(17)),
-          border: Border.all(color: _P.line),
-        ),
-        child: Column(
+        child: Stack(
           children: [
-            Row(
-              children: [
-                _ExerciseImage(exercise: exercise, size: s(49)),
-                SizedBox(width: s(12)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Container(
+              padding: EdgeInsets.fromLTRB(s(15), s(13), s(13), s(13)),
+              decoration: _surface(radius: s(17)),
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        exercise.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
-                          color: _P.ink,
-                          fontSize: s(13),
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
+                      _ExerciseImage(exercise: e, size: s(48)),
+                      SizedBox(width: s(12)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              e.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.manrope(
+                                color: _Zal.ink,
+                                fontSize: s(13),
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.2,
+                              ),
+                            ),
+                            SizedBox(height: s(5)),
+                            Row(
+                              children: [
+                                Text(
+                                  '${format.emoji} ${format.shortName}',
+                                  style: GoogleFonts.inter(
+                                    color: _Zal.blue,
+                                    fontSize: s(9),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(width: s(7)),
+                                Container(
+                                  width: 3,
+                                  height: 3,
+                                  decoration: const BoxDecoration(
+                                    color: _Zal.muted,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                SizedBox(width: s(7)),
+                                Flexible(
+                                  child: Text(
+                                    '${summary.totalWorkouts} '
+                                        '${_plural(summary.totalWorkouts, 'тренировка', 'тренировки', 'тренировок')}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      color: _Zal.muted,
+                                      fontSize: s(9),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: s(5)),
-                      Row(
+                      SizedBox(width: s(8)),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${format.emoji} ${format.shortName}',
-                            style: GoogleFonts.inter(
-                              color: _P.blue,
-                              fontSize: s(9),
-                              fontWeight: FontWeight.w800,
-                            ),
+                            _fmtPrimary(primary.value, primary.unit),
+                            style: _num(GoogleFonts.manrope(
+                              color: accent,
+                              fontSize: s(18),
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.7,
+                            )),
                           ),
-                          SizedBox(width: s(7)),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: const BoxDecoration(
-                              color: _P.faint,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          SizedBox(width: s(7)),
-                          Text(
-                            '${summary.totalWorkouts} тренировок',
-                            style: GoogleFonts.inter(
-                              color: _P.muted,
-                              fontSize: s(9),
-                            ),
-                          ),
+                          _eyebrow(primary.unit, size: s(7.5)),
                         ],
                       ),
                     ],
                   ),
-                ),
-                SizedBox(width: s(8)),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      primaryValue > 0
-                          ? (unit == 'СЕК'
-                          ? _duration(primaryValue)
-                          : primaryValue
-                          .toStringAsFixed(unit == 'КМ' ? 2 : 0))
-                          : '—',
-                      style: _Typography.numbers(
-                        GoogleFonts.manrope(
-                          color: accent,
-                          fontSize: s(18),
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.7,
-                        ),
+                  SizedBox(height: s(12)),
+                  Container(height: 1, color: _Zal.line),
+                  SizedBox(height: s(10)),
+                  Row(
+                    children: [
+                      Expanded(child: _sparkline(s, values, accent)),
+                      SizedBox(width: s(12)),
+                      Text(
+                        '${progress.length} '
+                            '${_plural(progress.length, 'ЗАПИСЬ', 'ЗАПИСИ', 'ЗАПИСЕЙ')}',
+                        style: _labelStyle(size: s(8), spacing: .7),
                       ),
-                    ),
-                    Text(
-                      unit,
-                      style: GoogleFonts.inter(
-                        color: _P.muted,
-                        fontSize: s(8),
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                      SizedBox(width: s(5)),
+                      Icon(Icons.arrow_forward_rounded,
+                          color: _Zal.muted, size: s(14)),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            SizedBox(height: s(13)),
-            Row(
-              children: [
-                Expanded(child: _buildSparkline(s, values, accent)),
-                SizedBox(width: s(12)),
-                Text(
-                  '${progress.length} ЗАП.',
-                  style: GoogleFonts.inter(
-                    color: _P.muted,
-                    fontSize: s(8),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.7,
+            // «Река» в миниатюре — акцентный рельс слева.
+            Positioned(
+              left: 0,
+              top: s(13),
+              bottom: s(13),
+              width: 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .75),
+                  borderRadius: const BorderRadius.horizontal(
+                    right: Radius.circular(3),
                   ),
                 ),
-                SizedBox(width: s(5)),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: _P.faint,
-                  size: s(14),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -1931,7 +1567,7 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildSparkline(_Scale s, List<double> values, Color color) {
+  Widget _sparkline(_Scale s, List<double> values, Color color) {
     if (values.length < 2) {
       return Row(
         children: [
@@ -1941,128 +1577,109 @@ class _ProgressScreenState extends State<ProgressScreen>
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           SizedBox(width: s(6)),
-          Text(
-            'Недостаточно точек для графика',
-            style: GoogleFonts.inter(color: _P.faint, fontSize: s(9)),
+          Flexible(
+            child: Text(
+              'Мало точек для графика',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(color: _Zal.muted, fontSize: s(9)),
+            ),
           ),
         ],
       );
     }
 
-    final maxValue = values.reduce(math.max);
-    final minValue = values.reduce(math.min);
-
     return SizedBox(
       height: s(30),
       child: CustomPaint(
-        painter: _SparklinePainter(
-          values: values,
-          color: color,
-          background: _P.line,
-          normalizedRange: maxValue - minValue,
-        ),
+        painter: _SparklinePainter(values: values, color: color),
         size: Size.infinite,
       ),
     );
   }
 
-  // ==============================================================
-  // VOLUME — podium + leaderboard
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // ОБЪЁМ
+  // ══════════════════════════════════════════════════════════
 
-  Widget _buildVolume(_Scale s, FitnessProvider provider) {
-    final tonnage = provider.getTonnageByExercise();
-    final entries = tonnage.entries.toList();
-
-    double metricValue(ExerciseTonnageInfo info) {
-      switch (_volumeMetric) {
-        case 'km':
-          return info.byMetric['km'] ?? 0;
-        case 'rounds':
-          return info.byMetric['rounds'] ?? 0;
-        case 'sec':
-          return info.byMetric['sec'] ?? 0;
-        case 'reps':
-          return info.byMetric['reps'] ?? 0;
-        default:
-          return info.totalVolume;
-      }
+  double _metricValue(ExerciseTonnageInfo info) {
+    switch (_volumeMetric) {
+      case 'km':
+        return info.byMetric['km'] ?? 0;
+      case 'rounds':
+        return info.byMetric['rounds'] ?? 0;
+      case 'sec':
+        return info.byMetric['sec'] ?? 0;
+      case 'reps':
+        return info.byMetric['reps'] ?? 0;
+      default:
+        return info.totalVolume;
     }
+  }
 
-    entries.removeWhere((entry) => metricValue(entry.value) <= 0);
-    entries
-        .sort((a, b) => metricValue(b.value).compareTo(metricValue(a.value)));
+  String get _metricLabel => switch (_volumeMetric) {
+    'km' => 'КИЛОМЕТРЫ',
+    'rounds' => 'РАУНДЫ',
+    'sec' => 'ВРЕМЯ',
+    'reps' => 'ПОВТОРЕНИЯ',
+    _ => 'КИЛОГРАММЫ',
+  };
 
-    final total = entries.fold<double>(
-      0,
-          (sum, entry) => sum + metricValue(entry.value),
+  Widget _volume(_Scale s, FitnessProvider p, _Snapshot snap) {
+    final entries = snap.tonnage.entries
+        .where((e) => _metricValue(e.value) > 0)
+        .toList()
+      ..sort((a, b) => _metricValue(b.value).compareTo(_metricValue(a.value)));
+
+    final total =
+    entries.fold<double>(0, (sum, e) => sum + _metricValue(e.value));
+
+    Exercise findExercise(String id) => p.exercises.firstWhere(
+          (e) => e.id == id,
+      orElse: () => Exercise(id: '', name: 'Удалено'),
     );
-
-    final metricLabel = switch (_volumeMetric) {
-      'km' => 'КИЛОМЕТРЫ',
-      'rounds' => 'РАУНДЫ',
-      'sec' => 'ВРЕМЯ',
-      'reps' => 'ПОВТОРЕНИЯ',
-      _ => 'КИЛОГРАММЫ',
-    };
-
-    Exercise findExercise(String id) {
-      return provider.exercises.firstWhere(
-            (e) => e.id == id,
-        orElse: () => Exercise(id: '', name: 'Удалено'),
-      );
-    }
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(s(18), s(7), s(18), s(30)),
+      padding: EdgeInsets.fromLTRB(s(18), s(6), s(18), s(32)),
       children: [
-        _sectionTitle(
-            'Тренировочный объём', 'Распределение выполненной работы'),
-        SizedBox(height: s(17)),
-        _buildVolumeHero(s, total, entries.length, metricLabel),
-        SizedBox(height: s(19)),
+        const _SectionHeader(
+          title: 'Тренировочный объём',
+          subtitle: 'Распределение выполненной работы',
+        ),
+        SizedBox(height: s(14)),
+        _volumeHero(s, total, entries.length),
+        SizedBox(height: s(18)),
         _eyebrow('ВЫБЕРИ МЕТРИКУ'),
         SizedBox(height: s(9)),
-        _buildMetricSelector(s),
-        SizedBox(height: s(23)),
+        _metricSelector(s),
+        SizedBox(height: s(20)),
         if (entries.isEmpty)
-          _emptyInline(
-            s,
-            'Нет данных по этой метрике',
+          const _EmptyState(
+            title: 'Нет данных по этой метрике',
+            subtitle:
             'Выбери другую метрику или добавь результаты тренировок.',
           )
         else ...[
-          if (entries.length >= 1)
-            _buildPodium(s, entries.take(3).toList(), metricValue,
-                findExercise, metricLabel),
+          _podium(s, entries.take(3).toList(), findExercise),
           if (entries.length > 3) ...[
             SizedBox(height: s(20)),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Остальные',
-                    style: GoogleFonts.manrope(
-                      color: _P.ink,
-                      fontSize: s(16),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ),
-                _eyebrow(metricLabel, color: _P.lime),
-              ],
+            _SectionHeader(
+              title: 'Остальные',
+              trailing: _PillBadge(text: _metricLabel),
             ),
             SizedBox(height: s(12)),
             ...entries.skip(3).toList().asMap().entries.map((indexed) {
               final entry = indexed.value;
-              final exercise = findExercise(entry.key);
-              final value = metricValue(entry.value);
-              final maxValue = metricValue(entries.first.value);
-              final ratio = maxValue > 0 ? value / maxValue : 0.0;
-              return _buildVolumeRow(s, indexed.key + 4, exercise, value,
-                  ratio, metricLabel);
+              final value = _metricValue(entry.value);
+              final maxValue = _metricValue(entries.first.value);
+              return _volumeRow(
+                s,
+                indexed.key + 4,
+                findExercise(entry.key),
+                value,
+                maxValue > 0 ? value / maxValue : 0,
+              );
             }),
           ],
         ],
@@ -2070,95 +1687,61 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildVolumeHero(_Scale s, double total, int count, String label) {
+  Widget _volumeHero(_Scale s, double total, int count) {
     return Container(
-      padding: EdgeInsets.all(s(20)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(s(24)),
+      padding: EdgeInsets.all(s(18)),
+      decoration: _surface(
+        radius: s(24),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1B2A1D), Color(0xFF0F1A13)],
+          colors: [_Zal.paper, _Zal.sageSoft],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: _P.lime.withValues(alpha: 0.05),
-            blurRadius: 30,
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _eyebrow('TOTAL WORK'),
+              _eyebrow('СУММАРНАЯ РАБОТА'),
               const Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: s(9),
-                  vertical: s(5),
-                ),
-                decoration: BoxDecoration(
-                  color: _P.lime.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _P.lime.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  '$count УПР.',
-                  style: GoogleFonts.inter(
-                    color: _P.lime,
-                    fontSize: s(8),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
-                ),
+              _PillBadge(
+                text: '$count ${_plural(count, 'УПР.', 'УПР.', 'УПР.')}',
               ),
             ],
           ),
-          SizedBox(height: s(14)),
-          ShaderMask(
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [_P.limeBright, _P.lime2],
-            ).createShader(bounds),
-            child: Text(
-              _compact(total),
-              style: _Typography.numbers(
-                GoogleFonts.manrope(
+          SizedBox(height: s(12)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                colors: [_Zal.forest, _Zal.sage],
+              ).createShader(bounds),
+              child: Text(
+                _fmtCompact(total),
+                style: _num(GoogleFonts.manrope(
                   color: Colors.white,
-                  fontSize: s(46),
+                  fontSize: s(44),
                   fontWeight: FontWeight.w900,
                   letterSpacing: -2.2,
                   height: 1,
-                ),
+                )),
               ),
             ),
           ),
-          SizedBox(height: s(5)),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              color: _P.muted,
-              fontSize: s(9),
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.3,
-            ),
-          ),
+          SizedBox(height: s(6)),
+          _Ornament(width: s(40), color: _Zal.sage.withValues(alpha: .45)),
+          SizedBox(height: s(8)),
+          _eyebrow(_metricLabel, color: _Zal.muted, size: s(9)),
         ],
       ),
     );
   }
 
-  Widget _buildMetricSelector(_Scale s) {
-    final options = [
+  Widget _metricSelector(_Scale s) {
+    const options = [
       ('tonnage', 'КГ'),
       ('km', 'КМ'),
       ('rounds', 'РАУНДЫ'),
@@ -2168,6 +1751,7 @@ class _ProgressScreenState extends State<ProgressScreen>
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
       child: Row(
         children: options.map((option) {
           final selected = _volumeMetric == option.$1;
@@ -2177,37 +1761,34 @@ class _ProgressScreenState extends State<ProgressScreen>
               setState(() => _volumeMetric = option.$1);
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: Duration(milliseconds: _reduceMotion ? 0 : 200),
               margin: EdgeInsets.only(right: s(7)),
-              padding: EdgeInsets.symmetric(
-                horizontal: s(14),
-                vertical: s(10),
-              ),
+              padding:
+              EdgeInsets.symmetric(horizontal: s(14), vertical: s(10)),
               decoration: BoxDecoration(
-                gradient: selected
-                    ? const LinearGradient(colors: [_P.lime, _P.lime2])
-                    : null,
-                color: selected ? null : _P.surface,
-                borderRadius: BorderRadius.circular(s(11)),
+                color: selected ? _Zal.lime : _Zal.paper,
+                borderRadius: BorderRadius.circular(s(_chipR)),
                 border: Border.all(
-                  color: selected ? _P.lime : _P.line,
+                  color: selected
+                      ? _Zal.sage.withValues(alpha: .45)
+                      : _Zal.line,
                 ),
                 boxShadow: selected
                     ? [
                   BoxShadow(
-                    color: _P.lime.withValues(alpha: 0.35),
+                    color: _Zal.lime.withValues(alpha: .55),
                     blurRadius: 12,
+                    offset: const Offset(0, 3),
                   ),
                 ]
                     : null,
               ),
               child: Text(
                 option.$2,
-                style: GoogleFonts.inter(
-                  color: selected ? _P.bg : _P.muted,
-                  fontSize: s(9),
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
+                style: _labelStyle(
+                  color: selected ? _Zal.forest : _Zal.muted,
+                  size: s(9),
+                  spacing: .5,
                 ),
               ),
             ),
@@ -2217,23 +1798,17 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // PODIUM
-  // ==============================================================
+  // ── ПОДИУМ ─────────────────────────────────────────────────
 
-  Widget _buildPodium(
+  Widget _podium(
       _Scale s,
       List<MapEntry<String, ExerciseTonnageInfo>> top,
-      double Function(ExerciseTonnageInfo) metricValue,
       Exercise Function(String) findExercise,
-      String label,
       ) {
-    // Order for visual: 2nd, 1st, 3rd
     final first = top.isNotEmpty ? top[0] : null;
     final second = top.length > 1 ? top[1] : null;
     final third = top.length > 2 ? top[2] : null;
-
-    final maxValue = first != null ? metricValue(first.value) : 0.0;
+    final maxValue = first != null ? _metricValue(first.value) : 0.0;
 
     return SizedBox(
       height: s(255),
@@ -2246,11 +1821,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                 s,
                 2,
                 findExercise(second.key),
-                metricValue(second.value),
-                maxValue > 0 ? metricValue(second.value) / maxValue : 0,
-                0.70,
-                _P.silver,
-                label,
+                _metricValue(second.value),
+                .70,
+                _Zal.silver,
               ),
             ),
           SizedBox(width: s(6)),
@@ -2260,11 +1833,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                 s,
                 1,
                 findExercise(first.key),
-                metricValue(first.value),
-                maxValue > 0 ? metricValue(first.value) / maxValue : 0,
+                maxValue,
                 1.0,
-                _P.gold,
-                label,
+                _Zal.gold,
               ),
             ),
           SizedBox(width: s(6)),
@@ -2274,11 +1845,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                 s,
                 3,
                 findExercise(third.key),
-                metricValue(third.value),
-                maxValue > 0 ? metricValue(third.value) / maxValue : 0,
-                0.55,
-                _P.bronze,
-                label,
+                _metricValue(third.value),
+                .55,
+                _Zal.bronze,
               ),
             ),
         ],
@@ -2291,22 +1860,14 @@ class _ProgressScreenState extends State<ProgressScreen>
       int rank,
       Exercise exercise,
       double value,
-      double ratio,
       double heightFactor,
-      Color medalColor,
-      String label,
+      Color medal,
       ) {
-    final barHeight = s(120) * heightFactor;
-
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         if (rank == 1)
-          Icon(
-            Icons.emoji_events_rounded,
-            color: medalColor,
-            size: s(19),
-          ),
+          Icon(Icons.emoji_events_rounded, color: medal, size: s(18)),
         SizedBox(height: s(6)),
         _ExerciseImage(exercise: exercise, size: s(42)),
         SizedBox(height: s(8)),
@@ -2318,7 +1879,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
-              color: _P.ink,
+              color: _Zal.ink,
               fontSize: s(10),
               fontWeight: FontWeight.w800,
               height: 1.3,
@@ -2327,42 +1888,29 @@ class _ProgressScreenState extends State<ProgressScreen>
         ),
         SizedBox(height: s(4)),
         Text(
-          _compact(value),
-          style: _Typography.numbers(
-            GoogleFonts.manrope(
-              color: medalColor,
-              fontSize: s(16),
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
-            ),
-          ),
+          _fmtCompact(value),
+          style: _num(GoogleFonts.manrope(
+            color: medal,
+            fontSize: s(16),
+            fontWeight: FontWeight.w900,
+            letterSpacing: -.5,
+          )),
         ),
         SizedBox(height: s(8)),
         Container(
           width: double.infinity,
-          height: barHeight,
+          height: s(112) * heightFactor,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                medalColor.withValues(alpha: 0.35),
-                medalColor.withValues(alpha: 0.08),
+                medal.withValues(alpha: .26),
+                medal.withValues(alpha: .05),
               ],
             ),
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(s(10)),
-            ),
-            border: Border.all(
-              color: medalColor.withValues(alpha: 0.45),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: medalColor.withValues(alpha: 0.3),
-                blurRadius: 14,
-              ),
-            ],
+            borderRadius: BorderRadius.vertical(top: Radius.circular(s(12))),
+            border: Border.all(color: medal.withValues(alpha: .45), width: 1.4),
           ),
           alignment: Alignment.topCenter,
           padding: EdgeInsets.only(top: s(8)),
@@ -2371,11 +1919,12 @@ class _ProgressScreenState extends State<ProgressScreen>
             height: s(22),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: medalColor,
+              color: medal,
               boxShadow: [
                 BoxShadow(
-                  color: medalColor.withValues(alpha: 0.7),
-                  blurRadius: 10,
+                  color: medal.withValues(alpha: .30),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
@@ -2383,7 +1932,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             child: Text(
               '$rank',
               style: GoogleFonts.manrope(
-                color: _P.bg,
+                color: _onColor(medal),
                 fontSize: s(11),
                 fontWeight: FontWeight.w900,
               ),
@@ -2394,24 +1943,14 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildVolumeRow(
-      _Scale s,
-      int rank,
-      Exercise exercise,
-      double value,
-      double ratio,
-      String label,
-      ) {
-    final color = exercise.id.isEmpty ? _P.muted : _exerciseColor(exercise);
+  Widget _volumeRow(
+      _Scale s, int rank, Exercise exercise, double value, double ratio) {
+    final color = exercise.id.isEmpty ? _Zal.muted : _exerciseColor(exercise);
 
     return Container(
       margin: EdgeInsets.only(bottom: s(8)),
       padding: EdgeInsets.all(s(12)),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(15)),
-        border: Border.all(color: _P.line),
-      ),
+      decoration: _surface(radius: s(15), shadow: false),
       child: Column(
         children: [
           Row(
@@ -2420,11 +1959,11 @@ class _ProgressScreenState extends State<ProgressScreen>
                 width: s(22),
                 child: Text(
                   rank.toString().padLeft(2, '0'),
-                  style: GoogleFonts.manrope(
-                    color: _P.faint,
+                  style: _num(GoogleFonts.manrope(
+                    color: _Zal.muted,
                     fontSize: s(12),
                     fontWeight: FontWeight.w900,
-                  ),
+                  )),
                 ),
               ),
               if (exercise.id.isNotEmpty)
@@ -2434,14 +1973,11 @@ class _ProgressScreenState extends State<ProgressScreen>
                   width: s(38),
                   height: s(38),
                   decoration: BoxDecoration(
-                    color: _P.surface3,
+                    color: _Zal.paperAlt,
                     borderRadius: BorderRadius.circular(s(10)),
                   ),
-                  child: const Icon(
-                    Icons.fitness_center_rounded,
-                    color: _P.muted,
-                    size: 16,
-                  ),
+                  child: const Icon(Icons.fitness_center_rounded,
+                      color: _Zal.muted, size: 16),
                 ),
               SizedBox(width: s(11)),
               Expanded(
@@ -2450,7 +1986,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
-                    color: _P.ink,
+                    color: _Zal.ink,
                     fontSize: s(12),
                     fontWeight: FontWeight.w800,
                   ),
@@ -2458,14 +1994,12 @@ class _ProgressScreenState extends State<ProgressScreen>
               ),
               SizedBox(width: s(8)),
               Text(
-                _compact(value),
-                style: _Typography.numbers(
-                  GoogleFonts.manrope(
-                    color: color,
-                    fontSize: s(15),
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                _fmtCompact(value),
+                style: _num(GoogleFonts.manrope(
+                  color: color,
+                  fontSize: s(15),
+                  fontWeight: FontWeight.w900,
+                )),
               ),
             ],
           ),
@@ -2474,7 +2008,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             borderRadius: BorderRadius.circular(6),
             child: Stack(
               children: [
-                Container(height: s(4), color: _P.line),
+                Container(height: s(4), color: _Zal.track),
                 FractionallySizedBox(
                   widthFactor: ratio.clamp(0.0, 1.0),
                   child: Container(
@@ -2482,12 +2016,6 @@ class _ProgressScreenState extends State<ProgressScreen>
                     decoration: BoxDecoration(
                       color: color,
                       borderRadius: BorderRadius.circular(6),
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.6),
-                          blurRadius: 6,
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -2499,124 +2027,148 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // MUSCLES — radial rings
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // МЫШЦЫ
+  // ══════════════════════════════════════════════════════════
 
-  Widget _buildMuscles(_Scale s, FitnessProvider provider) {
-    final muscleMap = provider.getTonnageByMuscle();
+  double _muscleScore(MuscleTonnageInfo? stats) {
+    if (stats == null) return 0;
+    return stats.totalVolume +
+        (stats.byMetric['km'] ?? 0) * 1000 +
+        (stats.byMetric['rounds'] ?? 0) * 100 +
+        (stats.byMetric['sec'] ?? 0);
+  }
+
+  Widget _muscles(_Scale s, _Snapshot snap) {
+    final muscleMap = snap.muscles;
 
     final muscles = MuscleGroup.values
         .where((m) => m != MuscleGroup.fullBody)
-        .where((m) {
-      final stats = muscleMap[m];
-      if (stats == null) return false;
-      return stats.totalVolume > 0 ||
-          (stats.byMetric['km'] ?? 0) > 0 ||
-          (stats.byMetric['sec'] ?? 0) > 0 ||
-          (stats.byMetric['rounds'] ?? 0) > 0;
-    }).toList();
+        .where((m) => _muscleScore(muscleMap[m]) > 0)
+        .toList()
+      ..sort((a, b) =>
+          _muscleScore(muscleMap[b]).compareTo(_muscleScore(muscleMap[a])));
 
-    double score(MuscleGroup muscle) {
-      final stats = muscleMap[muscle];
-      if (stats == null) return 0;
-      return stats.totalVolume +
-          (stats.byMetric['km'] ?? 0) * 1000 +
-          (stats.byMetric['rounds'] ?? 0) * 100 +
-          (stats.byMetric['sec'] ?? 0);
-    }
-
-    muscles.sort((a, b) => score(b).compareTo(score(a)));
-    final maxScore = muscles.isEmpty ? 0.0 : score(muscles.first);
+    final maxScore =
+    muscles.isEmpty ? 0.0 : _muscleScore(muscleMap[muscles.first]);
     final totalWorkouts = muscles.fold<int>(
       0,
-          (sum, muscle) => sum + (muscleMap[muscle]?.totalWorkouts ?? 0),
+          (sum, m) => sum + (muscleMap[m]?.totalWorkouts ?? 0),
     );
+
+    final slices = muscles
+        .map((m) => _Slice(
+      m.displayName,
+      m.emoji,
+      m.color,
+      _muscleScore(muscleMap[m]),
+    ))
+        .toList();
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(s(18), s(7), s(18), s(30)),
+      padding: EdgeInsets.fromLTRB(s(18), s(6), s(18), s(32)),
       children: [
-        _sectionTitle(
-            'Мышечный баланс', 'Распределение тренировочной нагрузки'),
-        SizedBox(height: s(17)),
-        _buildMuscleHero(s, muscles.length, totalWorkouts),
-        SizedBox(height: s(22)),
-        if (muscles.isNotEmpty) ...[
-          _eyebrow('ТОП АКТИВНЫХ'),
-          SizedBox(height: s(12)),
-          _buildMuscleRingGrid(s, muscles, muscleMap, score, maxScore),
-          SizedBox(height: s(22)),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Детально',
-                  style: GoogleFonts.manrope(
-                    color: _P.ink,
-                    fontSize: s(16),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              _eyebrow('ALL TIME'),
-            ],
-          ),
-          SizedBox(height: s(12)),
-        ],
+        const _SectionHeader(
+          title: 'Мышечный баланс',
+          subtitle: 'Распределение тренировочной нагрузки',
+        ),
+        SizedBox(height: s(14)),
+        _muscleHero(s, muscles.length, totalWorkouts),
+        SizedBox(height: s(18)),
         if (muscles.isEmpty)
-          _emptyInline(
-            s,
-            'Пока нет распределения нагрузки',
+          const _EmptyState(
+            title: 'Пока нет распределения нагрузки',
+            subtitle:
             'Заверши тренировку, чтобы увидеть активность мышечных групп.',
           )
-        else
+        else ...[
+          Container(
+            padding: EdgeInsets.fromLTRB(s(12), s(16), s(12), s(14)),
+            decoration: _surface(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: s(6)),
+                  child: Row(
+                    children: [
+                      _eyebrow('ДОЛЯ НАГРУЗКИ'),
+                      const Spacer(),
+                      Text(
+                        'нажми на сектор',
+                        style: GoogleFonts.inter(
+                          color: _Zal.muted,
+                          fontSize: s(9),
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: s(10)),
+                _BalanceDonut(
+                  slices: slices,
+                  caption: 'АКТИВНЫХ ГРУПП',
+                  reduce: _reduceMotion,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: s(20)),
+          _SectionHeader(
+            title: 'Детально',
+            trailing: _PillBadge(text: 'ALL TIME'),
+          ),
+          SizedBox(height: s(12)),
           ...muscles.asMap().entries.map((entry) {
-            final index = entry.key;
             final muscle = entry.value;
             final stats = muscleMap[muscle]!;
-            final currentScore = score(muscle);
-            final ratio = maxScore > 0 ? currentScore / maxScore : 0.0;
-            return _buildMuscleRow(s, index + 1, muscle, stats, ratio);
+            final ratio =
+            maxScore > 0 ? _muscleScore(stats) / maxScore : 0.0;
+            return _muscleRow(s, entry.key + 1, muscle, stats, ratio);
           }),
+        ],
       ],
     );
   }
 
-  Widget _buildMuscleHero(_Scale s, int muscleCount, int workouts) {
-    return _glassCard(
+  Widget _muscleHero(_Scale s, int muscleCount, int workouts) {
+    return Container(
       padding: EdgeInsets.all(s(18)),
+      decoration: _surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _eyebrow('MUSCLE INTELLIGENCE'),
-          SizedBox(height: s(16)),
+          _eyebrow('АНАЛИЗ НАГРУЗКИ'),
+          SizedBox(height: s(14)),
           Row(
             children: [
               Expanded(
-                child: _heroMetric(s, '$muscleCount', 'АКТИВНЫХ ГРУПП', _P.lime),
+                child: _heroMetric(s, '$muscleCount', 'АКТИВНЫХ ГРУПП', _Zal.sage),
               ),
-              Container(height: s(38), width: 1, color: _P.line),
+              Container(height: s(38), width: 1, color: _Zal.line),
               SizedBox(width: s(16)),
               Expanded(
-                child: _heroMetric(s, '$workouts', 'ЗАПИСЕЙ', _P.blue),
+                child: _heroMetric(s, '$workouts', 'ЗАПИСЕЙ', _Zal.blue),
               ),
             ],
           ),
           SizedBox(height: s(14)),
-          Container(height: 1, color: _P.line),
+          Container(height: 1, color: _Zal.line),
           SizedBox(height: s(12)),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(Icons.info_outline_rounded,
-                  color: _P.muted, size: 15),
+                  color: _Zal.muted, size: 15),
               SizedBox(width: s(7)),
               Expanded(
                 child: Text(
-                  'Нагрузка учитывает доступные метрики. Разные единицы не являются прямым сравнением силы мышц.',
+                  'Нагрузка учитывает доступные метрики. Разные единицы '
+                      'не являются прямым сравнением силы мышц.',
                   style: GoogleFonts.inter(
-                    color: _P.muted,
+                    color: _Zal.muted,
                     fontSize: s(9),
                     height: 1.45,
                   ),
@@ -2629,130 +2181,26 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _heroMetric(
-      _Scale s, String value, String label, Color color) {
+  Widget _heroMetric(_Scale s, String value, String label, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
-          style: _Typography.numbers(
-            GoogleFonts.manrope(
-              color: color,
-              fontSize: s(24),
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1,
-            ),
-          ),
+          style: _num(GoogleFonts.manrope(
+            color: color,
+            fontSize: s(24),
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
+          )),
         ),
         SizedBox(height: s(3)),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            color: _P.muted,
-            fontSize: s(8),
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.8,
-          ),
-        ),
+        _eyebrow(label, size: s(8), spacing: .8),
       ],
     );
   }
 
-  Widget _buildMuscleRingGrid(
-      _Scale s,
-      List<MuscleGroup> muscles,
-      Map<MuscleGroup, MuscleTonnageInfo> muscleMap,
-      double Function(MuscleGroup) score,
-      double maxScore,
-      ) {
-    final top = muscles.take(6).toList();
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: top.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: s(10),
-        mainAxisSpacing: s(10),
-        mainAxisExtent: s(126),
-      ),
-      itemBuilder: (context, i) {
-        final muscle = top[i];
-        final stats = muscleMap[muscle]!;
-        final ratio = maxScore > 0 ? score(muscle) / maxScore : 0.0;
-        return _muscleRingCard(s, muscle, stats, ratio);
-      },
-    );
-  }
-
-  Widget _muscleRingCard(
-      _Scale s, MuscleGroup muscle, MuscleTonnageInfo stats, double ratio) {
-    final color = muscle.color;
-    final size = s(64);
-
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: s(11), horizontal: s(8)),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(16)),
-        border: Border.all(color: _P.line),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: size,
-            height: size,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(
-                  size: Size(size, size),
-                  painter: _RadialRingPainter(
-                    progress: ratio,
-                    color: color,
-                    trackColor: _P.line,
-                    strokeWidth: s(6),
-                  ),
-                ),
-                Text(
-                  muscle.emoji,
-                  style: TextStyle(fontSize: s(22), height: 1),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: s(8)),
-          Text(
-            muscle.displayName,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
-              color: _P.ink,
-              fontSize: s(10),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          SizedBox(height: s(2)),
-          Text(
-            '${(ratio * 100).round()}%',
-            style: _Typography.numbers(
-              GoogleFonts.inter(
-                color: color,
-                fontSize: s(9),
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMuscleRow(
+  Widget _muscleRow(
       _Scale s,
       int rank,
       MuscleGroup muscle,
@@ -2764,11 +2212,7 @@ class _ProgressScreenState extends State<ProgressScreen>
     return Container(
       margin: EdgeInsets.only(bottom: s(10)),
       padding: EdgeInsets.all(s(14)),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(18)),
-        border: Border.all(color: _P.line),
-      ),
+      decoration: _surface(radius: s(18)),
       child: Row(
         children: [
           SizedBox(
@@ -2782,14 +2226,12 @@ class _ProgressScreenState extends State<ProgressScreen>
                   painter: _RadialRingPainter(
                     progress: ratio,
                     color: color,
-                    trackColor: _P.line,
+                    trackColor: _Zal.track,
                     strokeWidth: s(4),
                   ),
                 ),
-                Text(
-                  muscle.emoji,
-                  style: TextStyle(fontSize: s(16), height: 1),
-                ),
+                Text(muscle.emoji,
+                    style: TextStyle(fontSize: s(16), height: 1)),
               ],
             ),
           ),
@@ -2801,32 +2243,35 @@ class _ProgressScreenState extends State<ProgressScreen>
                 Text(
                   muscle.displayName,
                   style: GoogleFonts.manrope(
-                    color: _P.ink,
+                    color: _Zal.ink,
                     fontSize: s(14),
                     fontWeight: FontWeight.w900,
+                    letterSpacing: -.3,
                   ),
                 ),
-                SizedBox(height: s(4)),
+                SizedBox(height: s(5)),
                 Wrap(
                   spacing: s(6),
                   runSpacing: s(4),
                   children: [
                     if (stats.totalVolume > 0)
                       _muscleChip(
-                          s, '${_compact(stats.totalVolume)} кг', _P.lime),
+                          s, '${_fmtCompact(stats.totalVolume)} кг', _Zal.sage),
                     if ((stats.byMetric['km'] ?? 0) > 0)
                       _muscleChip(
-                          s,
-                          '${stats.byMetric['km']!.toStringAsFixed(1)} км',
-                          _P.blue),
+                        s,
+                        '${_fmtDecimal(stats.byMetric['km']!, 1)} км',
+                        _Zal.blue,
+                      ),
                     if ((stats.byMetric['rounds'] ?? 0) > 0)
                       _muscleChip(
-                          s,
-                          '${stats.byMetric['rounds']!.toStringAsFixed(0)} р.',
-                          _P.yellow),
+                        s,
+                        '${stats.byMetric['rounds']!.toStringAsFixed(0)} р.',
+                        _Zal.yellow,
+                      ),
                     if ((stats.byMetric['sec'] ?? 0) > 0)
                       _muscleChip(
-                          s, _duration(stats.byMetric['sec']!), _P.green),
+                          s, _fmtDur(stats.byMetric['sec']!), _Zal.peach),
                   ],
                 ),
               ],
@@ -2838,22 +2283,16 @@ class _ProgressScreenState extends State<ProgressScreen>
             children: [
               Text(
                 '${(ratio * 100).round()}%',
-                style: _Typography.numbers(
-                  GoogleFonts.manrope(
-                    color: color,
-                    fontSize: s(18),
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                style: _num(GoogleFonts.manrope(
+                  color: color,
+                  fontSize: s(18),
+                  fontWeight: FontWeight.w900,
+                )),
               ),
               Text(
-                '${stats.totalWorkouts} ЗАП.',
-                style: GoogleFonts.inter(
-                  color: _P.muted,
-                  fontSize: s(7.5),
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                ),
+                '${stats.totalWorkouts} '
+                    '${_plural(stats.totalWorkouts, 'ЗАПИСЬ', 'ЗАПИСИ', 'ЗАПИСЕЙ')}',
+                style: _labelStyle(size: s(7.5), spacing: .5),
               ),
             ],
           ),
@@ -2864,12 +2303,9 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _muscleChip(_Scale s, String text, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: s(7),
-        vertical: s(4),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: s(7), vertical: s(4)),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(s(6)),
       ),
       child: Text(
@@ -2883,69 +2319,13 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ==============================================================
-  // EMPTY STATE
-  // ==============================================================
+  // ══════════════════════════════════════════════════════════
+  // НАВИГАЦИЯ
+  // ══════════════════════════════════════════════════════════
 
-  Widget _emptyInline(_Scale s, String title, String subtitle) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: s(18),
-        vertical: s(25),
-      ),
-      decoration: BoxDecoration(
-        color: _P.surface,
-        borderRadius: BorderRadius.circular(s(18)),
-        border: Border.all(color: _P.line),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: s(48),
-            height: s(48),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  _P.lime.withValues(alpha: 0.14),
-                  _P.lime.withValues(alpha: 0.04),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(s(15)),
-              border: Border.all(
-                color: _P.lime.withValues(alpha: 0.2),
-              ),
-            ),
-            child: const Icon(
-              Icons.insights_rounded,
-              color: _P.lime,
-              size: 22,
-            ),
-          ),
-          SizedBox(height: s(12)),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
-              color: _P.ink,
-              fontSize: s(14),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          SizedBox(height: s(6)),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: _P.muted,
-              fontSize: s(10),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Color _exerciseColor(Exercise exercise) => exercise.muscleGroups.isNotEmpty
+      ? exercise.muscleGroups.first.color
+      : _Zal.sage;
 
   void _openExercise(Exercise exercise) {
     HapticFeedback.selectionClick();
@@ -2954,44 +2334,735 @@ class _ProgressScreenState extends State<ProgressScreen>
       MaterialPageRoute(
         builder: (_) => ExerciseDetailScreen(
           exercise: exercise,
-          isDark: true,
+          isDark: widget.isDark,
+        ),
+      ),
+    );
+  }
+
+  void _showSearch() {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _SearchSheet(
+        onSelect: (exercise) {
+          Navigator.pop(ctx);
+          _openExercise(exercise);
+        },
+      ),
+    );
+  }
+}
+
+// ============================================================
+// МЕЛКИЕ EDITORIAL-ЭЛЕМЕНТЫ
+// ============================================================
+
+class _Diamond extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _Diamond({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: math.pi / 4,
+    child: Container(width: size, height: size, color: color),
+  );
+}
+
+class _Ornament extends StatelessWidget {
+  final double width;
+  final Color color;
+
+  const _Ornament({required this.width, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: width, height: 1, color: color),
+      const SizedBox(width: 6),
+      _Diamond(size: 4, color: color),
+      const SizedBox(width: 6),
+      Container(width: width * .45, height: 1, color: color),
+    ],
+  );
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  const _SectionHeader({required this.title, this.subtitle, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Container(height: 1, color: _Zal.line)),
+            if (trailing != null) ...[
+              const SizedBox(width: 10),
+              trailing!,
+            ],
+          ],
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: GoogleFonts.inter(
+              color: _Zal.muted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PillBadge extends StatelessWidget {
+  final String text;
+
+  const _PillBadge({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: _Zal.sageSoft,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      text,
+      style: _labelStyle(color: _Zal.sage, size: 8.5, spacing: .8),
+    ),
+  );
+}
+
+class _LinkBtn extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _LinkBtn({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {
+      HapticFeedback.selectionClick();
+      onTap();
+    },
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _eyebrow(label, size: 9, spacing: 1),
+        const SizedBox(width: 4),
+        const Icon(Icons.arrow_forward_rounded,
+            color: _Zal.sage, size: 13),
+      ],
+    ),
+  );
+}
+
+class _CircleBtn extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final double size;
+  final bool filled;
+  final VoidCallback onTap;
+
+  const _CircleBtn({
+    required this.icon,
+    required this.tooltip,
+    required this.size,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: filled ? null : _Zal.paper,
+        shape: CircleBorder(
+          side: BorderSide(
+            color: filled
+                ? _Zal.sage.withValues(alpha: .45)
+                : _Zal.sage.withValues(alpha: .32),
+          ),
+        ),
+        child: Ink(
+          decoration: filled
+              ? BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_Zal.forest, _Zal.sage],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _Zal.sage.withValues(alpha: .28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          )
+              : null,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(
+                icon,
+                size: size * .46,
+                color: filled ? _Zal.lime : _Zal.forest,
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-// ================================================================
-// MESH BACKGROUND PAINTER
-// ================================================================
+class _PulseDot extends StatelessWidget {
+  final AnimationController animation;
+  final bool reduce;
+  final Color color;
+  final double size;
 
-class _MeshBackgroundPainter extends CustomPainter {
+  const _PulseDot({
+    required this.animation,
+    required this.reduce,
+    required this.color,
+    required this.size,
+  });
+
   @override
-  void paint(Canvas canvas, Size size) {
-    // Top-right lime glow
-    _glow(
-      canvas,
-      Offset(size.width * 0.9, -size.height * 0.05),
-      size.width * 0.65,
-      _P.lime.withValues(alpha: 0.055),
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    builder: (_, __) {
+      final t = reduce ? .5 : animation.value;
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: .18 + .2 * t),
+              blurRadius: 4 + 5 * t,
+              spreadRadius: .5 + t,
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 4,
+    decoration: BoxDecoration(
+      color: _Zal.line,
+      borderRadius: BorderRadius.circular(5),
+    ),
+  );
+}
+
+class _EmptyState extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const _EmptyState({
+    required this.title,
+    required this.subtitle,
+    this.icon = Icons.insights_rounded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _DashedBorderPainter(
+        color: _Zal.sage.withValues(alpha: .55),
+        radius: 18,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        decoration: BoxDecoration(
+          color: _Zal.paper,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: _Zal.sageSoft,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
+              ),
+              child: Icon(icon, color: _Zal.sage, size: 21),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.manrope(
+                color: _Zal.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                color: _Zal.muted,
+                fontSize: 10.5,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    // Left-mid blue glow
-    _glow(
-      canvas,
-      Offset(-size.width * 0.1, size.height * 0.35),
-      size.width * 0.7,
-      _P.blue.withValues(alpha: 0.035),
-    );
-    // Bottom-right green glow
-    _glow(
-      canvas,
-      Offset(size.width * 0.95, size.height * 0.9),
-      size.width * 0.6,
-      _P.green.withValues(alpha: 0.04),
+  }
+}
+
+// ============================================================
+// ПОНЧИК БАЛАНСА — тот же язык, что и аналитика дня
+// ============================================================
+
+class _Slice {
+  final String label;
+  final String emoji;
+  final Color color;
+  final double value;
+
+  const _Slice(this.label, this.emoji, this.color, this.value);
+}
+
+class _Arc {
+  final _Slice slice;
+  final double f0;
+  final double f1;
+
+  const _Arc(this.slice, this.f0, this.f1);
+}
+
+class _DonutLabel {
+  final _Slice slice;
+  final int pct;
+  final double angle;
+  final bool right;
+  final double anchorR;
+  double y;
+
+  _DonutLabel(this.slice, this.pct, this.angle, this.right, this.anchorR, this.y);
+}
+
+/// Метод наибольших остатков — сумма всегда ровно 100%.
+List<int> _exactPcts(List<double> values, double total) {
+  if (total <= 0 || values.isEmpty) return List.filled(values.length, 0);
+  final base = values.map((v) => (v * 100) ~/ total).toList();
+  var rem = 100 - base.fold<int>(0, (a, b) => a + b);
+  final order = List.generate(values.length, (i) => i)
+    ..sort((a, b) {
+      final ra = (values[a] * 100) % total;
+      final rb = (values[b] * 100) % total;
+      return rb.compareTo(ra);
+    });
+  for (var k = 0; k < order.length && rem > 0; k++) {
+    base[order[k]]++;
+    rem--;
+  }
+  return base;
+}
+
+List<_Slice> _prepareSlices(List<_Slice> slices, {int minPct = _donutMinPct}) {
+  final sorted = [...slices]..sort((a, b) => b.value.compareTo(a.value));
+  final total = sorted.fold<double>(0, (a, b) => a + b.value);
+  if (total <= 0) return sorted;
+
+  final keep = <_Slice>[];
+  var rest = 0.0;
+  for (final s in sorted) {
+    final pct = s.value * 100 / total;
+    if (pct >= minPct || keep.length < 2) {
+      keep.add(s);
+    } else {
+      rest += s.value;
+    }
+  }
+  if (rest > 0) {
+    final i = keep.indexWhere((e) => e.label == 'Прочее');
+    if (i >= 0) {
+      keep[i] = _Slice('Прочее', '✨', _Zal.muted, keep[i].value + rest);
+    } else {
+      keep.add(_Slice('Прочее', '✨', _Zal.muted, rest));
+    }
+  }
+  return keep..sort((a, b) => b.value.compareTo(a.value));
+}
+
+List<_Arc> _arcsOf(List<_Slice> chart) {
+  final total = chart.fold<double>(0, (a, b) => a + b.value);
+  final denom = total == 0 ? 1.0 : total;
+  final arcs = <_Arc>[];
+  var acc = 0.0;
+  for (final s in chart) {
+    final f0 = acc / denom;
+    acc += s.value;
+    arcs.add(_Arc(s, f0, acc / denom));
+  }
+  return arcs;
+}
+
+class _BalanceDonut extends StatefulWidget {
+  final List<_Slice> slices;
+  final String caption;
+  final bool reduce;
+
+  const _BalanceDonut({
+    required this.slices,
+    required this.caption,
+    this.reduce = false,
+  });
+
+  @override
+  State<_BalanceDonut> createState() => _BalanceDonutState();
+}
+
+class _BalanceDonutState extends State<_BalanceDonut> {
+  String? _selected;
+
+  void _toggle(String label) {
+    HapticFeedback.selectionClick();
+    setState(() => _selected = _selected == label ? null : label);
+  }
+
+  void _onTap(Offset local, double d, double ringW, List<_Arc> arcs) {
+    final v = local - Offset(d / 2, d / 2);
+    final r = v.distance;
+    final midR = d / 2 - 2 - ringW / 2;
+    if (r < midR - ringW / 2 - 4 || r > midR + ringW / 2 + 8) {
+      if (_selected != null) setState(() => _selected = null);
+      return;
+    }
+    var deg = math.atan2(v.dy, v.dx) * 180 / math.pi + 90;
+    var a = deg % 360;
+    if (a < 0) a += 360;
+    final f = a / 360;
+    for (final arc in arcs) {
+      if (f >= arc.f0 && f < arc.f1) {
+        _toggle(arc.slice.label);
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chart = _prepareSlices(widget.slices);
+    if (chart.isEmpty) return const SizedBox.shrink();
+
+    final total = chart.fold<double>(0, (a, b) => a + b.value);
+    final pcts = _exactPcts(chart.map((e) => e.value).toList(), total);
+    final arcs = _arcsOf(chart);
+    final sel = (_selected != null && chart.any((e) => e.label == _selected))
+        ? _selected
+        : null;
+
+    return LayoutBuilder(builder: (ctx, cons) {
+      final w = cons.maxWidth;
+      final d =
+      math.min(_donutMaxD, math.max(140.0, w - 2 * (_donutLabelW + 4)));
+      final ringW = (d * .16).clamp(18.0, 34.0);
+      final outerR = d / 2 - 2;
+      final midR = outerR - ringW / 2;
+      final sideAvail = (w - d) / 2;
+      final labelW = math.max(44.0, math.min(_donutLabelW, sideAvail - 6));
+      final sideGap = math.max(2.0, sideAvail - labelW - 2);
+      final boxH = math.max(d + 84, chart.length * _labelStep + 40).toDouble();
+      final cx = w / 2;
+      final cy = boxH / 2;
+      final edgeR = cx + outerR + sideGap;
+      final edgeL = cx - outerR - sideGap;
+
+      final labels = <_DonutLabel>[];
+      for (var i = 0; i < arcs.length; i++) {
+        final a = arcs[i];
+        final mid = (a.f0 + a.f1) / 2;
+        final rad = (-90 + 360 * mid) * math.pi / 180;
+        final right = math.cos(rad) >= 0;
+        final anchorR = outerR + 5 + (sel == a.slice.label ? 3 : 0);
+        final y = cy + math.sin(rad) * (outerR + 14);
+        labels.add(
+          _DonutLabel(a.slice, pcts[i], rad, right, anchorR, y),
+        );
+      }
+
+      for (final side in [true, false]) {
+        final list = labels.where((l) => l.right == side).toList()
+          ..sort((a, b) => a.y.compareTo(b.y));
+        var prev = -1e9;
+        for (final l in list) {
+          var y = l.y;
+          if (y < 22) y = 22;
+          if (y < prev + _labelStep) y = prev + _labelStep;
+          l.y = y;
+          prev = y;
+        }
+        var next = boxH - 22;
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i].y > next) list[i].y = next;
+          next = list[i].y - _labelStep;
+        }
+      }
+
+      final centerW = (midR - ringW / 2) * 2 * .94;
+      final selIdx =
+      sel == null ? -1 : chart.indexWhere((e) => e.label == sel);
+      final selSlice = selIdx >= 0 ? chart[selIdx] : null;
+      final selPct = selIdx >= 0 ? pcts[selIdx] : null;
+
+      return SizedBox(
+        width: w,
+        height: boxH,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: cx - d / 2,
+              top: cy - d / 2,
+              width: d,
+              height: d,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (det) =>
+                    _onTap(det.localPosition, d, ringW, arcs),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(chart.length),
+                  tween: Tween(begin: 0, end: 1),
+                  duration:
+                  Duration(milliseconds: widget.reduce ? 0 : 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, t, __) => CustomPaint(
+                    painter: _DonutPainter(
+                      arcs: arcs,
+                      progress: t,
+                      ringW: ringW,
+                      selected: sel,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _DonutLeadersPainter(
+                    labels: labels,
+                    cx: cx,
+                    cy: cy,
+                    edgeR: edgeR,
+                    edgeL: edgeL,
+                    selected: sel,
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Center(
+                child: SizedBox(
+                  width: centerW,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (sel != null) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selected = null);
+                      }
+                    },
+                    child: _center(selSlice, selPct),
+                  ),
+                ),
+              ),
+            ),
+            for (final l in labels)
+              Positioned(
+                left: l.right ? edgeR : edgeL - labelW,
+                top: l.y - 15,
+                width: labelW,
+                child: _labelRow(l, sel),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _center(_Slice? s, int? pct) {
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: widget.reduce ? 0 : 220),
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: .92, end: 1.0).animate(a),
+          child: c,
+        ),
+      ),
+      child: Column(
+        key: ValueKey(s?.label ?? 'total'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (s != null) ...[
+            Text(s.emoji, style: const TextStyle(fontSize: 16)),
+            const SizedBox(height: 3),
+          ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              s != null ? '$pct%' : '${widget.slices.length}',
+              style: _num(GoogleFonts.manrope(
+                color: _Zal.ink,
+                fontSize: s != null ? 30 : 34,
+                fontWeight: FontWeight.w900,
+                height: 1,
+                letterSpacing: -1.4,
+              )),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s != null ? s.label.toUpperCase() : widget.caption,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: _labelStyle(size: 9, spacing: 1.2),
+          ),
+        ],
+      ),
     );
   }
 
-  void _glow(Canvas canvas, Offset center, double radius, Color color) {
+  Widget _labelRow(_DonutLabel l, String? sel) {
+    final selected = sel == l.slice.label;
+    final dim = sel != null && !selected;
+
+    final dot = Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(
+        color: l.slice.color,
+        shape: BoxShape.circle,
+        border: selected ? Border.all(color: _Zal.ink, width: 1.5) : null,
+      ),
+    );
+
+    final text = Expanded(
+      child: Column(
+        crossAxisAlignment:
+        l.right ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+        children: [
+          Text(
+            l.slice.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: _Zal.ink,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            '${l.pct}%',
+            maxLines: 1,
+            style: _num(GoogleFonts.inter(
+              color: _Zal.muted,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+            )),
+          ),
+        ],
+      ),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _toggle(l.slice.label),
+      child: AnimatedOpacity(
+        duration: Duration(milliseconds: widget.reduce ? 0 : 200),
+        opacity: dim ? .40 : 1,
+        child: Row(
+          children: [
+            if (l.right) dot,
+            if (l.right) const SizedBox(width: 6),
+            text,
+            if (!l.right) const SizedBox(width: 6),
+            if (!l.right) dot,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// PAINTERS
+// ============================================================
+
+class _PaperWashPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    _wash(canvas, Offset(size.width * .92, -size.height * .04),
+        size.width * .62, _Zal.lime.withValues(alpha: .16));
+    _wash(canvas, Offset(-size.width * .12, size.height * .38),
+        size.width * .66, _Zal.sage.withValues(alpha: .05));
+    _wash(canvas, Offset(size.width * .95, size.height * .92),
+        size.width * .55, _Zal.blue.withValues(alpha: .04));
+  }
+
+  void _wash(Canvas canvas, Offset center, double radius, Color color) {
     canvas.drawCircle(
       center,
       radius,
@@ -3003,12 +3074,8 @@ class _MeshBackgroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PaperWashPainter old) => false;
 }
-
-// ================================================================
-// HERO SPARKLINE PAINTER
-// ================================================================
 
 class _HeroSparklinePainter extends CustomPainter {
   final List<double> values;
@@ -3019,50 +3086,44 @@ class _HeroSparklinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
-
     final maxValue = values.reduce(math.max);
     if (maxValue <= 0) return;
 
     final path = Path();
-    final fillPath = Path();
-
-    for (int i = 0; i < values.length; i++) {
+    final fill = Path();
+    for (var i = 0; i < values.length; i++) {
       final x = size.width * i / (values.length - 1);
-      final normalized = values[i] / maxValue;
-      final y = size.height - normalized * (size.height * 0.85);
-
+      final y = size.height - (values[i] / maxValue) * (size.height * .85);
       if (i == 0) {
         path.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
-        fillPath.lineTo(x, y);
+        fill.moveTo(x, size.height);
+        fill.lineTo(x, y);
       } else {
         path.lineTo(x, y);
-        fillPath.lineTo(x, y);
+        fill.lineTo(x, y);
       }
     }
-
-    fillPath
+    fill
       ..lineTo(size.width, size.height)
       ..close();
 
     canvas.drawPath(
-      fillPath,
+      fill,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            color.withValues(alpha: 0.16),
-            color.withValues(alpha: 0.0),
+            color.withValues(alpha: .14),
+            color.withValues(alpha: 0),
           ],
         ).createShader(Offset.zero & size),
     );
-
     canvas.drawPath(
       path,
       Paint()
-        ..color = color.withValues(alpha: 0.22)
-        ..strokeWidth = 1.6
+        ..color = color.withValues(alpha: .30)
+        ..strokeWidth = 1.4
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
@@ -3071,12 +3132,91 @@ class _HeroSparklinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HeroSparklinePainter old) =>
-      old.values != values || old.color != color;
+      old.color != color || !identical(old.values, values);
 }
 
-// ================================================================
-// RADIAL RING PAINTER
-// ================================================================
+class _SparklinePainter extends CustomPainter {
+  final List<double> values;
+  final Color color;
+
+  _SparklinePainter({required this.values, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+
+    final minValue = values.reduce(math.min);
+    final maxValue = values.reduce(math.max);
+    final range = maxValue - minValue;
+
+    double yOf(double v) {
+      final n = range == 0 ? .5 : (v - minValue) / range;
+      return size.height - 4 - n * (size.height - 8);
+    }
+
+    final path = Path();
+    final fill = Path();
+    for (var i = 0; i < values.length; i++) {
+      final x = size.width * i / (values.length - 1);
+      final y = yOf(values[i]);
+      if (i == 0) {
+        path.moveTo(x, y);
+        fill.moveTo(x, size.height);
+        fill.lineTo(x, y);
+      } else {
+        path.lineTo(x, y);
+        fill.lineTo(x, y);
+      }
+    }
+    fill
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: .16),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..strokeWidth = 1.9
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+
+    final last = Offset(size.width, yOf(values.last));
+    canvas.drawCircle(
+      last,
+      3.4,
+      Paint()
+        ..color = color.withValues(alpha: .22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawCircle(last, 3, Paint()..color = color);
+    canvas.drawCircle(
+      last,
+      3,
+      Paint()
+        ..color = _Zal.paper
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter old) =>
+      old.color != color || !identical(old.values, values);
+}
 
 class _RadialRingPainter extends CustomPainter {
   final double progress;
@@ -3095,8 +3235,9 @@ class _RadialRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = (size.shortestSide - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
 
-    // Track
     canvas.drawCircle(
       center,
       radius,
@@ -3106,25 +3247,20 @@ class _RadialRingPainter extends CustomPainter {
         ..strokeWidth = strokeWidth,
     );
 
-    // Progress arc
-    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
-    final rect = Rect.fromCircle(center: center, radius: radius);
+    if (sweep <= 0) return;
 
-    // Glow
     canvas.drawArc(
       rect,
       -math.pi / 2,
       sweep,
       false,
       Paint()
-        ..color = color.withValues(alpha: 0.55)
+        ..color = color.withValues(alpha: .18)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth * 1.8
+        ..strokeWidth = strokeWidth * 1.7
         ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
-
-    // Arc
     canvas.drawArc(
       rect,
       -math.pi / 2,
@@ -3142,12 +3278,214 @@ class _RadialRingPainter extends CustomPainter {
   bool shouldRepaint(covariant _RadialRingPainter old) =>
       old.progress != progress ||
           old.color != color ||
+          old.trackColor != trackColor ||
           old.strokeWidth != strokeWidth;
 }
 
-// ================================================================
-// SEARCH SHEET
-// ================================================================
+class _DashedLinePainter extends CustomPainter {
+  final Color color;
+  final double dash;
+  final double gap;
+
+  _DashedLinePainter({required this.color, this.dash = 5, this.gap = 4});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, .5), Offset(x + dash, .5), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedLinePainter old) => old.color != color;
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double dash;
+  final double gap;
+
+  _DashedBorderPainter({
+    required this.color,
+    required this.radius,
+    this.dash = 6,
+    this.gap = 4,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Radius.circular(radius),
+      ));
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final length = math.min(dash, metric.length - distance);
+        canvas.drawPath(metric.extractPath(distance, distance + length), paint);
+        distance += length + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
+}
+
+class _DonutPainter extends CustomPainter {
+  final List<_Arc> arcs;
+  final double progress;
+  final double ringW;
+  final String? selected;
+
+  _DonutPainter({
+    required this.arcs,
+    required this.progress,
+    required this.ringW,
+    required this.selected,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final outerR = size.width / 2 - 2;
+    final midR = outerR - ringW / 2;
+    if (midR <= 0) return;
+    final rect = Rect.fromCircle(center: c, radius: midR);
+
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = _Zal.track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringW,
+    );
+
+    if (arcs.isEmpty || progress <= 0) return;
+
+    // Отрицательный зазор = нахлёст, чтобы круглые кэпы не давали швов.
+    final gap = arcs.length > 1 ? -4.0 : 0.0;
+    final limit = 360 * progress;
+
+    for (final a in arcs) {
+      final a0 = a.slice == null ? 0.0 : a.f0 * 360;
+      var a1 = a.f1 * 360;
+      if (a0 >= limit) continue;
+      a1 = math.min(a1, limit);
+      var sweep = a1 - a0;
+      var start = a0;
+      if (sweep > gap + .4) {
+        start += gap / 2;
+        sweep -= gap;
+      }
+      if (sweep <= 0) continue;
+
+      final isSel = selected == a.slice.label;
+      final w = isSel ? ringW + 6 : ringW;
+      final alpha = (selected != null && !isSel) ? .34 : 1.0;
+
+      canvas.drawArc(
+        rect,
+        (start - 90) * math.pi / 180,
+        sweep * math.pi / 180,
+        false,
+        Paint()
+          ..color = a.slice.color.withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DonutPainter old) =>
+      old.progress != progress ||
+          old.ringW != ringW ||
+          old.selected != selected ||
+          !identical(old.arcs, arcs);
+}
+
+class _DonutLeadersPainter extends CustomPainter {
+  final List<_DonutLabel> labels;
+  final double cx;
+  final double cy;
+  final double edgeR;
+  final double edgeL;
+  final String? selected;
+
+  _DonutLeadersPainter({
+    required this.labels,
+    required this.cx,
+    required this.cy,
+    required this.edgeR,
+    required this.edgeL,
+    required this.selected,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final l in labels) {
+      final dim = selected != null && selected != l.slice.label;
+      final col = l.slice.color.withValues(alpha: dim ? .18 : .60);
+      final p1 = Offset(
+        cx + math.cos(l.angle) * (l.anchorR - 3),
+        cy + math.sin(l.angle) * (l.anchorR - 3),
+      );
+      final p2 = Offset(
+        cx + math.cos(l.angle) * (l.anchorR + 7),
+        cy + math.sin(l.angle) * (l.anchorR + 7),
+      );
+      final p3 = Offset(l.right ? edgeR - 5 : edgeL + 5, l.y);
+
+      canvas.drawPath(
+        Path()
+          ..moveTo(p1.dx, p1.dy)
+          ..lineTo(p2.dx, p2.dy)
+          ..lineTo(p3.dx, p3.dy),
+        Paint()
+          ..color = col
+          ..strokeWidth = 1.1
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.drawCircle(
+        p1,
+        2.3,
+        Paint()..color = l.slice.color.withValues(alpha: dim ? .30 : 1),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DonutLeadersPainter old) =>
+      !identical(old.labels, labels) ||
+          old.cx != cx ||
+          old.cy != cy ||
+          old.edgeR != edgeR ||
+          old.edgeL != edgeL ||
+          old.selected != selected;
+}
+
+// ============================================================
+// ШТОРКА ПОИСКА
+// ============================================================
 
 class _SearchSheet extends StatefulWidget {
   final ValueChanged<Exercise> onSelect;
@@ -3171,147 +3509,174 @@ class _SearchSheetState extends State<_SearchSheet> {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<FitnessProvider>();
+    final insets = MediaQuery.viewInsetsOf(context).bottom;
+    final screenH = MediaQuery.sizeOf(context).height;
+    final sheetH = math.min(screenH * .78, math.max(320.0, screenH - insets - 8));
 
-    final results = provider.exercises.where((exercise) {
+    final results = provider.exercises.where((e) {
       if (_query.isEmpty) return false;
-      return exercise.name.toLowerCase().contains(_query) ||
-          exercise.description.toLowerCase().contains(_query) ||
-          exercise.muscleGroups.any(
-                  (m) => m.displayName.toLowerCase().contains(_query));
+      return e.name.toLowerCase().contains(_query) ||
+          e.description.toLowerCase().contains(_query) ||
+          e.muscleGroups
+              .any((m) => m.displayName.toLowerCase().contains(_query));
     }).toList();
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        19,
-        14,
-        19,
-        MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.68,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 37,
-                height: 4,
+      padding: EdgeInsets.only(bottom: insets),
+      child: Container(
+        height: sheetH,
+        decoration: const BoxDecoration(
+          color: _Zal.canvas,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        padding: const EdgeInsets.fromLTRB(19, 12, 19, 14),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: _SheetHandle()),
+              const SizedBox(height: 17),
+              Text(
+                'Найти упражнение',
+                style: GoogleFonts.manrope(
+                  color: _Zal.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.6,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Название, описание или мышечная группа',
+                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5),
+              ),
+              const SizedBox(height: 14),
+              Container(
                 decoration: BoxDecoration(
-                  color: _P.line,
-                  borderRadius: BorderRadius.circular(5),
+                  color: _Zal.paper,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _Zal.line),
                 ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Найти упражнение',
-              style: GoogleFonts.manrope(
-                color: _P.ink,
-                fontSize: 21,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.7,
-              ),
-            ),
-            const SizedBox(height: 13),
-            Container(
-              decoration: BoxDecoration(
-                color: _P.surface2,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: _P.line),
-              ),
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                style: GoogleFonts.inter(color: _P.ink, fontSize: 13),
-                cursorColor: _P.lime,
-                onChanged: (value) {
-                  setState(() => _query = value.trim().toLowerCase());
-                },
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: _P.lime,
-                  ),
-                  hintText: 'Название или мышечная группа',
-                  hintStyle: GoogleFonts.inter(
-                    color: _P.muted,
-                    fontSize: 11,
-                  ),
-                  border: InputBorder.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 15),
-            Expanded(
-              child: _query.isEmpty
-                  ? Center(
-                child: Text(
-                  'Начни вводить название упражнения',
-                  style: GoogleFonts.inter(
-                    color: _P.muted,
-                    fontSize: 11,
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13),
+                  cursorColor: _Zal.sage,
+                  onChanged: (v) =>
+                      setState(() => _query = v.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded,
+                        color: _Zal.sage, size: 19),
+                    hintText: 'Например: жим лёжа',
+                    hintStyle:
+                    GoogleFonts.inter(color: _Zal.muted, fontSize: 11.5),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
-              )
-                  : results.isEmpty
-                  ? Center(
-                child: Text(
-                  'Ничего не найдено',
-                  style: GoogleFonts.inter(
-                    color: _P.muted,
-                    fontSize: 12,
-                  ),
-                ),
-              )
-                  : ListView.builder(
-                physics: const BouncingScrollPhysics(),
-                itemCount: results.length,
-                itemBuilder: (context, index) {
-                  final exercise = results[index];
-                  return ListTile(
-                    contentPadding:
-                    const EdgeInsets.symmetric(vertical: 3),
-                    leading: _ExerciseImage(
-                      exercise: exercise,
-                      size: 42,
-                    ),
-                    title: Text(
-                      exercise.name,
-                      style: GoogleFonts.manrope(
-                        color: _P.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: _query.isEmpty
+                    ? _hint('Начни вводить название упражнения')
+                    : results.isEmpty
+                    ? _hint('Ничего не найдено')
+                    : ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: results.length,
+                  itemBuilder: (context, index) {
+                    final exercise = results[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: _Zal.paper,
+                        borderRadius: BorderRadius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () => widget.onSelect(exercise),
+                          child: Container(
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              borderRadius:
+                              BorderRadius.circular(15),
+                              border: Border.all(color: _Zal.line),
+                            ),
+                            child: Row(
+                              children: [
+                                _ExerciseImage(
+                                    exercise: exercise, size: 42),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        exercise.name,
+                                        maxLines: 1,
+                                        overflow:
+                                        TextOverflow.ellipsis,
+                                        style: GoogleFonts.manrope(
+                                          color: _Zal.ink,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        exercise.muscleGroups
+                                            .map((m) => m.displayName)
+                                            .join(', '),
+                                        maxLines: 1,
+                                        overflow:
+                                        TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          color: _Zal.muted,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: _Zal.muted,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    subtitle: Text(
-                      exercise.muscleGroups
-                          .map((m) => m.displayName)
-                          .join(', '),
-                      style: GoogleFonts.inter(
-                        color: _P.muted,
-                        fontSize: 10,
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: _P.muted,
-                      size: 13,
-                    ),
-                    onTap: () => widget.onSelect(exercise),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _hint(String text) => Center(
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: GoogleFonts.inter(
+        color: _Zal.muted,
+        fontSize: 11.5,
+        height: 1.4,
+      ),
+    ),
+  );
 }
 
-// ================================================================
-// EXERCISE IMAGE
-// ================================================================
+// ============================================================
+// КАРТИНКА УПРАЖНЕНИЯ (с ограничением декодирования)
+// ============================================================
 
 class _ExerciseImage extends StatelessWidget {
   final Exercise exercise;
@@ -3324,16 +3689,15 @@ class _ExerciseImage extends StatelessWidget {
     final path = exercise.imageUrl;
     final color = exercise.muscleGroups.isNotEmpty
         ? exercise.muscleGroups.first.color
-        : _P.lime;
+        : _Zal.sage;
+    final px = (size * 3).round().clamp(48, 420);
 
-    Widget fallback() {
-      return Center(
-        child: Text(
-          exercise.exerciseType.emoji,
-          style: TextStyle(fontSize: size * 0.43, height: 1),
-        ),
-      );
-    }
+    Widget fallback() => Center(
+      child: Text(
+        exercise.exerciseType.emoji,
+        style: TextStyle(fontSize: size * .43, height: 1),
+      ),
+    );
 
     Widget image;
     if (path == null || path.isEmpty) {
@@ -3342,12 +3706,14 @@ class _ExerciseImage extends StatelessWidget {
       image = Image.asset(
         path,
         fit: BoxFit.cover,
+        cacheWidth: px,
         errorBuilder: (_, __, ___) => fallback(),
       );
     } else if (path.startsWith('http://') || path.startsWith('https://')) {
       image = CachedNetworkImage(
         imageUrl: path,
         fit: BoxFit.cover,
+        memCacheWidth: px,
         placeholder: (_, __) => fallback(),
         errorWidget: (_, __, ___) => fallback(),
       );
@@ -3355,6 +3721,8 @@ class _ExerciseImage extends StatelessWidget {
       image = Image.file(
         File(path),
         fit: BoxFit.cover,
+        cacheWidth: px,
+        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallback(),
       );
     }
@@ -3364,112 +3732,18 @@ class _ExerciseImage extends StatelessWidget {
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size * 0.25),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(size * .28),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
       child: image,
     );
   }
 }
 
-// ================================================================
-// SPARKLINE PAINTER
-// ================================================================
-
-class _SparklinePainter extends CustomPainter {
-  final List<double> values;
-  final Color color;
-  final Color background;
-  final double normalizedRange;
-
-  _SparklinePainter({
-    required this.values,
-    required this.color,
-    required this.background,
-    required this.normalizedRange,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-
-    final minValue = values.reduce(math.min);
-    final maxValue = values.reduce(math.max);
-    final range = maxValue - minValue;
-
-    final path = Path();
-    final fillPath = Path();
-
-    for (int i = 0; i < values.length; i++) {
-      final x = size.width * i / (values.length - 1);
-      final normalized =
-      range == 0 ? 0.5 : (values[i] - minValue) / range;
-      final y = size.height - 4 - normalized * (size.height - 8);
-
-      if (i == 0) {
-        path.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
-        fillPath.lineTo(x, y);
-      } else {
-        path.lineTo(x, y);
-        fillPath.lineTo(x, y);
-      }
-    }
-
-    fillPath
-      ..lineTo(size.width, size.height)
-      ..close();
-
-    canvas.drawPath(
-      fillPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.18),
-            color.withValues(alpha: 0),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke,
-    );
-
-    final lastX = size.width;
-    final lastNormalized =
-    range == 0 ? 0.5 : (values.last - minValue) / range;
-    final lastY = size.height - 4 - lastNormalized * (size.height - 8);
-
-    canvas.drawCircle(
-      Offset(lastX, lastY),
-      3.5,
-      Paint()
-        ..color = color.withValues(alpha: 0.4)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    canvas.drawCircle(Offset(lastX, lastY), 3, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparklinePainter oldDelegate) {
-    return oldDelegate.values != values ||
-        oldDelegate.color != color ||
-        oldDelegate.normalizedRange != normalizedRange;
-  }
-}
-
-// ================================================================
-// DATA MODELS — UI ONLY
-// ================================================================
+// ============================================================
+// МОДЕЛИ / СНИМОК ДАННЫХ
+// ============================================================
 
 class _MetricData {
   final String label;
@@ -3487,4 +3761,135 @@ class _RecordItem {
   final ProgressRecord record;
 
   const _RecordItem(this.exercise, this.record);
+}
+
+({double value, String unit}) _primaryOf(
+    ExerciseFormat f, ExerciseDetailedSummary s) {
+  switch (f) {
+    case ExerciseFormat.setsReps:
+      return (value: s.maxWeight, unit: 'КГ');
+    case ExerciseFormat.continuous:
+    case ExerciseFormat.intervals:
+      return (value: (s.bestDistance ?? 0).toDouble(), unit: 'КМ');
+    case ExerciseFormat.rounds:
+      return (value: (s.bestRounds ?? 0).toDouble(), unit: 'РАУНДОВ');
+    case ExerciseFormat.hold:
+      return (value: (s.bestHoldSeconds ?? 0).toDouble(), unit: 'СЕК');
+    case ExerciseFormat.timedSets:
+    case ExerciseFormat.freeform:
+      return (value: (s.bestDuration ?? 0).toDouble(), unit: 'СЕК');
+  }
+}
+
+double _recordValue(ExerciseFormat f, ProgressRecord r) {
+  switch (f) {
+    case ExerciseFormat.setsReps:
+      return r.estimated1RM;
+    case ExerciseFormat.continuous:
+    case ExerciseFormat.intervals:
+      return (r.bestDistance ?? 0).toDouble();
+    case ExerciseFormat.rounds:
+      return (r.bestRounds ?? 0).toDouble();
+    case ExerciseFormat.hold:
+      return (r.bestHoldSeconds ?? 0).toDouble();
+    case ExerciseFormat.timedSets:
+    case ExerciseFormat.freeform:
+      return (r.bestDuration ?? 0).toDouble();
+  }
+}
+
+/// Один проход по провайдеру на билд: раньше getExerciseProgress
+/// дёргался внутри компаратора сортировки — это O(n log n) обращений.
+class _Snapshot {
+  final Map<String, List<ProgressRecord>> progress;
+  final List<Exercise> active;
+  final List<MapEntry<DateTime, double>> daily;
+  final Map<String, ExerciseTonnageInfo> tonnage;
+  final Map<MuscleGroup, MuscleTonnageInfo> muscles;
+  final List<_RecordItem> records;
+  final double totalVolume;
+  final double maxOneRm;
+  final int totalRecords;
+  final int streak;
+
+  const _Snapshot({
+    required this.progress,
+    required this.active,
+    required this.daily,
+    required this.tonnage,
+    required this.muscles,
+    required this.records,
+    required this.totalVolume,
+    required this.maxOneRm,
+    required this.totalRecords,
+    required this.streak,
+  });
+
+  List<ProgressRecord> of(String id) => progress[id] ?? const [];
+
+  factory _Snapshot.of(FitnessProvider p) {
+    final progress = <String, List<ProgressRecord>>{};
+    final active = <Exercise>[];
+    final daily = <DateTime, double>{};
+    final records = <_RecordItem>[];
+    var maxRm = 0.0;
+    var totalRecords = 0;
+
+    for (final e in p.exercises) {
+      final list = p.getExerciseProgress(e.id);
+      progress[e.id] = list;
+      if (list.isEmpty) continue;
+
+      active.add(e);
+      totalRecords += list.length;
+      if (e.resolveFormat() != ExerciseFormat.setsReps) continue;
+
+      ProgressRecord? best;
+      for (final r in list) {
+        final key = DateTime(r.date.year, r.date.month, r.date.day);
+        daily[key] = (daily[key] ?? 0) + r.totalVolume;
+        if (r.estimated1RM > maxRm) maxRm = r.estimated1RM;
+        if (best == null || r.estimated1RM > best.estimated1RM) best = r;
+      }
+      if (best != null) records.add(_RecordItem(e, best));
+    }
+
+    active.sort(
+            (a, b) => progress[b.id]!.length.compareTo(progress[a.id]!.length));
+    records.sort(
+            (a, b) => b.record.estimated1RM.compareTo(a.record.estimated1RM));
+
+    final dailySorted = daily.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+
+    final tonnage = p.getTonnageByExercise();
+    final totalVolume =
+    tonnage.values.fold<double>(0, (sum, i) => sum + i.totalVolume);
+
+    var streak = 0;
+    if (daily.isNotEmpty) {
+      final now = DateTime.now();
+      var cursor = DateTime(now.year, now.month, now.day);
+      if (!daily.containsKey(cursor)) {
+        cursor = cursor.subtract(const Duration(days: 1));
+      }
+      while (daily.containsKey(cursor)) {
+        streak++;
+        cursor = cursor.subtract(const Duration(days: 1));
+      }
+    }
+
+    return _Snapshot(
+      progress: progress,
+      active: active,
+      daily: dailySorted,
+      tonnage: tonnage,
+      muscles: p.getTonnageByMuscle(),
+      records: records,
+      totalVolume: totalVolume,
+      maxOneRm: maxRm,
+      totalRecords: totalRecords,
+      streak: streak,
+    );
+  }
 }

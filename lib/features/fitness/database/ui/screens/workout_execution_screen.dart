@@ -1,9 +1,9 @@
 // features/fitness/database/ui/screens/workout_execution_screen.dart
 //
-// ZAL LIFE — EDITORIAL DARK REDESIGN
+// ZAL LIFE — DAY FEED EDITORIAL REDESIGN
 // — Вся функциональность исходного экрана сохранена полностью.
 // — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра _Zal, Manrope + Inter, тёмные карточки, editorial-заголовки.
+//   палитра Day Feed, Manrope + Inter, свободная композиция и editorial-заголовки.
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:io';
@@ -23,27 +23,28 @@ import '../../../providers/fitness_provider.dart';
 import '../widgets/timer_widget.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон HomeScreen / FitnessDashboard
+//  DESIGN SYSTEM — светлый эталон Day Feed
 // ═══════════════════════════════════════════════════════════════════
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const paper = Color(0xFF141A17);
-  static const ink = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89938D);
-  static const line = Color(0xFF27312B);
-  static const forest = Color(0xFF17211A);
-  static const forest2 = Color(0xFF202B22);
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseSoft = Color(0xFF24191D);
-  static const sage = Color(0xFF8CD9B4);
-  static const sageSoft = Color(0xFF17231D);
-  static const peach = Color(0xFFFFB17A);
-  static const peachSoft = Color(0xFF251D17);
-  static const blue = Color(0xFF8EB8FF);
-  static const yellow = Color(0xFFF0D477);
-  static const dark = Color(0xFF202923);
+  // Светлая editorial-палитра Zal Life — в духе Day Feed.
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF202720);
+  static const muted = Color(0xFF788278);
+  static const line = Color(0xFFE0E6DE);
+  static const forest = Color(0xFF24382B);
+  static const forest2 = Color(0xFFE8F0E8);
+  static const lime = Color(0xFFD8F29A);
+  static const limeDark = Color(0xFF5C9975);
+  static const rose = Color(0xFFC96F7C);
+  static const roseSoft = Color(0xFFF8ECEE);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFEAF2EC);
+  static const peach = Color(0xFFB9794C);
+  static const peachSoft = Color(0xFFF6EEE7);
+  static const blue = Color(0xFF6687B8);
+  static const yellow = Color(0xFFB28B37);
+  static const dark = Color(0xFFE5ECE4);
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -557,9 +558,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _Zal.paper,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-              color: allReady ? _Zal.limeDark.withOpacity(0.4) : _Zal.line),
+              color: allReady ? _Zal.limeDark.withOpacity(0.28) : _Zal.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,9 +771,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: _Zal.paper,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-            color: isReady ? _Zal.limeDark.withOpacity(0.4) : _Zal.line,
+            color: isReady ? _Zal.limeDark.withOpacity(0.28) : _Zal.line,
             width: isReady ? 1.4 : 1),
       ),
       clipBehavior: Clip.antiAlias,
@@ -781,7 +782,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
           dividerColor: Colors.transparent,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
-          colorScheme: ColorScheme.dark(
+          colorScheme: ColorScheme.light(
               primary: _Zal.limeDark, onSurface: _Zal.ink),
         ),
         child: ExpansionTile(
@@ -1903,7 +1904,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   decoration: BoxDecoration(
                     color: _Zal.lime.withOpacity(0.15),
                     shape: BoxShape.circle,
-                    border: Border.all(color: _Zal.limeDark.withOpacity(0.4)),
+                    border: Border.all(color: _Zal.limeDark.withOpacity(0.28)),
                   ),
                   child: const Icon(Icons.check_rounded,
                       color: _Zal.limeDark, size: 42),
@@ -1929,7 +1930,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_Zal.forest, _Zal.paper, _Zal.dark],
+                    colors: [Color(0xFFE7EFE5), Color(0xFFFFFFFF), Color(0xFFE3EBE1)],
                   ),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: _Zal.line),
@@ -3242,8 +3243,8 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
           Container(
             height: 42,
             decoration: BoxDecoration(
-                color: _Zal.forest2,
-                borderRadius: BorderRadius.circular(10),
+                color: _Zal.paper,
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: _Zal.line)),
             child: Row(
               mainAxisSize: MainAxisSize.min,

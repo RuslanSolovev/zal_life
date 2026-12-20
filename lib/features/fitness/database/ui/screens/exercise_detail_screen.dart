@@ -1,10 +1,14 @@
 // features/fitness/database/ui/screens/exercise_detail_screen.dart
 //
-// ZAL LIFE — SIGNATURE DARK EDITION
-// Full-screen photographic hero, graphite surfaces, forest / lime accents.
-// FitnessProvider API, models, editing, image selector, progress and history preserved.
+// ZAL LIFE — LIGHT EDITORIAL EDITION
+// Тот же дизайн-язык, что и DayFeedScreen: палитра _Zal, бумага,
+// хайрлайны, орнаменты, Manrope (заголовки/цифры) + Inter (капс).
+// FitnessProvider API, модели, редактирование, выбор изображения,
+// прогресс и история сохранены полностью.
 
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show FontFeature;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -20,46 +24,41 @@ import '../../../providers/fitness_provider.dart';
 import '../widgets/exercise_image_selector.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-// DESIGN SYSTEM
+// DESIGN SYSTEM — эталон DayFeedScreen (light editorial)
 // ═══════════════════════════════════════════════════════════════════
 
 class _Zal {
-  static const canvas = Color(0xFF090D0B);
-  static const surface = Color(0xFF121914);
-  static const surfaceAlt = Color(0xFF19221B);
-  static const surfaceRaised = Color(0xFF202B23);
+  static const canvas = Color(0xFFF5F5F0);
+  static const paper = Color(0xFFFFFFFF);
+  static const paperAlt = Color(0xFFEEF0E9);
 
-  static const ink = Color(0xFFF2F5EF);
-  static const inkSoft = Color(0xFFB5BFB5);
-  static const muted = Color(0xFF77847A);
+  static const ink = Color(0xFF202720);
+  static const inkSoft = Color(0xFF4C564C);
+  static const muted = Color(0xFF858D83);
 
-  static const line = Color(0xFF263229);
-  static const lineStrong = Color(0xFF354438);
+  static const line = Color(0xFFE2E6DE);
+  static const lineStrong = Color(0xFFCFD6CB);
 
-  static const forest = Color(0xFF20352A);
-  static const forestDeep = Color(0xFF14251C);
-  static const forestSoft = Color(0xFF1B2B20);
+  static const forest = Color(0xFF24382B);
+  static const lime = Color(0xFFD8F29A);
+  static const sage = Color(0xFF5C9975);
+  static const sageSoft = Color(0xFFE8F0E8);
 
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB5E65E);
-  static const limeSoft = Color(0xFF27351C);
+  static const peach = Color(0xFFC98760);
+  static const peachSoft = Color(0xFFF6EBE2);
 
-  static const peach = Color(0xFFE89B67);
-  static const peachSoft = Color(0xFF302219);
+  static const blue = Color(0xFF7296C6);
+  static const blueSoft = Color(0xFFE8EFF8);
 
-  static const sage = Color(0xFF75C49A);
-  static const sageSoft = Color(0xFF192D22);
+  static const rose = Color(0xFFD77D82);
+  static const roseSoft = Color(0xFFF7E9EA);
 
-  static const blue = Color(0xFF80A9E8);
-  static const blueSoft = Color(0xFF1D293A);
+  static const yellow = Color(0xFFC49B42);
+  static const yellowSoft = Color(0xFFF6EFDD);
 
-  static const rose = Color(0xFFE5828D);
-  static const roseSoft = Color(0xFF321F25);
-
-  static const yellow = Color(0xFFE0BD69);
-  static const yellowSoft = Color(0xFF302A1B);
-
-  static const shadow = Color(0x55000000);
+  static const track = Color(0xFFE9ECE6);
+  static const gold = Color(0xFFB98A3E);
+  static const shadow = Color(0xFF344333);
 }
 
 class _R {
@@ -67,7 +66,8 @@ class _R {
 
   _R(BuildContext context)
       : scale = (MediaQuery.sizeOf(context).width / 390)
-      .clamp(0.85, 1.2);
+      .clamp(0.85, 1.2)
+      .toDouble();
 
   double s(double value) => value * scale;
   double fs(double value) => value * scale;
@@ -105,17 +105,127 @@ TextStyle _body({
   );
 }
 
+/// Цифры — Manrope с табличными фигурами (editorial-стиль вместо моно).
 TextStyle _mono({
   double size = 11,
   Color color = _Zal.ink,
   FontWeight weight = FontWeight.w800,
 }) {
-  return GoogleFonts.jetBrainsMono(
+  return GoogleFonts.manrope(
     fontSize: size,
     color: color,
     fontWeight: weight,
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
+    fontFeatures: const [FontFeature.tabularFigures()],
   );
+}
+
+String _fmtDecimal(double v, int digits) =>
+    v.toStringAsFixed(digits).replaceAll('.', ',');
+
+String _fmtWeight(double v) {
+  final s = v.toStringAsFixed(1);
+  final trimmed = s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  return trimmed.replaceAll('.', ',');
+}
+
+String _fmtVolume(double volume) => volume <= 0
+    ? '—'
+    : volume >= 1000
+    ? '${_fmtDecimal(volume / 1000, 1)} т'
+    : '${volume.round()} кг';
+
+String _plural(int n, String one, String few, String many) {
+  final h = n % 100;
+  final t = n % 10;
+  if (h >= 11 && h <= 14) return many;
+  if (t == 1) return one;
+  if (t >= 2 && t <= 4) return few;
+  return many;
+}
+
+BoxDecoration _surface({
+  Color color = _Zal.paper,
+  double radius = 20,
+  Color? borderColor,
+  Gradient? gradient,
+  bool shadow = true,
+}) =>
+    BoxDecoration(
+      color: gradient != null ? null : color,
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: borderColor ?? _Zal.line),
+      boxShadow: shadow
+          ? [
+        BoxShadow(
+          color: _Zal.shadow.withValues(alpha: .045),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        ),
+      ]
+          : null,
+    );
+
+// ═══════════════════════════════════════════════════════════════════
+// EDITORIAL-ЭЛЕМЕНТЫ
+// ═══════════════════════════════════════════════════════════════════
+
+class _Diamond extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _Diamond({this.size = 4, this.color = _Zal.gold});
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: math.pi / 4,
+    child: Container(width: size, height: size, color: color),
+  );
+}
+
+class _Ornament extends StatelessWidget {
+  final double width;
+  final Color color;
+  final String? label;
+  final double fontSize;
+
+  const _Ornament({
+    this.width = 24,
+    this.color = _Zal.sage,
+    this.label,
+    this.fontSize = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(double w) => Container(width: w, height: 1, color: color);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        line(width),
+        SizedBox(width: width * .28),
+        _Diamond(size: 4, color: color),
+        if (label != null) ...[
+          SizedBox(width: width * .28),
+          Text(
+            label!,
+            style: _body(
+              size: fontSize,
+              color: color,
+              weight: FontWeight.w900,
+              spacing: 1.6,
+            ),
+          ),
+          SizedBox(width: width * .28),
+          _Diamond(size: 4, color: color),
+        ],
+        SizedBox(width: width * .28),
+        line(width),
+      ],
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -129,12 +239,11 @@ class ExerciseDetailScreen extends StatefulWidget {
   const ExerciseDetailScreen({
     super.key,
     required this.exercise,
-    this.isDark = true,
+    this.isDark = false,
   });
 
   @override
-  State<ExerciseDetailScreen> createState() =>
-      _ExerciseDetailScreenState();
+  State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
 }
 
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
@@ -161,8 +270,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   }
 
   @override
@@ -182,7 +290,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         final t = ((_entranceController.value - delay) / (1 - delay))
             .clamp(0.0, 1.0)
             .toDouble();
-
         final value = Curves.easeOutCubic.transform(t);
 
         return Opacity(
@@ -203,14 +310,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     final accent = widget.exercise.muscleGroups.isNotEmpty
         ? widget.exercise.muscleGroups.first.color
-        : _Zal.lime;
+        : _Zal.sage;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
+      value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemStatusBarContrastEnforced: false,
         systemNavigationBarColor: _Zal.canvas,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
         backgroundColor: _Zal.canvas,
@@ -218,9 +328,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           physics: const BouncingScrollPhysics(),
           headerSliverBuilder: (context, innerBoxIsScrolled) {
             return [
-              SliverToBoxAdapter(
-                child: _buildHero(r, accent),
-              ),
+              SliverToBoxAdapter(child: _buildHero(r, accent)),
 
               SliverAppBar(
                 pinned: true,
@@ -238,6 +346,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   ),
                   child: _roundAction(
                     icon: Icons.arrow_back_ios_new_rounded,
+                    tooltip: 'Назад',
                     onTap: () {
                       HapticFeedback.selectionClick();
                       Navigator.pop(context);
@@ -249,10 +358,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   widget.exercise.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _display(
-                    size: r.fs(15),
-                    weight: FontWeight.w800,
-                  ),
+                  style: _display(size: r.fs(15), weight: FontWeight.w800),
                 ),
                 centerTitle: true,
                 actions: [
@@ -260,6 +366,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                     padding: EdgeInsets.only(right: r.s(17)),
                     child: _roundAction(
                       icon: Icons.edit_outlined,
+                      tooltip: 'Редактировать',
                       accent: true,
                       onTap: () {
                         HapticFeedback.selectionClick();
@@ -286,11 +393,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               ),
 
               SliverToBoxAdapter(child: SizedBox(height: r.s(26))),
-
-              SliverToBoxAdapter(
-                child: _appear(0.22, _buildTabs(r)),
-              ),
-
+              SliverToBoxAdapter(child: _appear(0.22, _buildTabs(r))),
               SliverToBoxAdapter(child: SizedBox(height: r.s(16))),
             ];
           },
@@ -309,12 +412,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // FULL-BLEED HERO — IMAGE STARTS AT THE TOP EDGE
+  // HERO — бумажная сцена с круглой фотографией
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildHero(_R r, Color accent) {
-    final hasImage = widget.exercise.imageUrl != null &&
-        widget.exercise.imageUrl!.isNotEmpty;
+    final hasImage =
+        widget.exercise.imageUrl != null && widget.exercise.imageUrl!.isNotEmpty;
     final topInset = MediaQuery.of(context).padding.top;
     final heroSize = r.s(244);
 
@@ -325,18 +428,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF17251C),
-            Color(0xFF101812),
-            _Zal.canvas,
-          ],
+          colors: [_Zal.sageSoft, _Zal.paperAlt, _Zal.canvas],
           stops: [0, .56, 1],
         ),
       ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Large, quiet radial light behind the circular exercise image.
+          // Тихое цветное сияние behind круглой фотографии.
           Positioned(
             top: topInset + r.s(20),
             left: 0,
@@ -349,8 +448,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      accent.withOpacity(.22),
-                      accent.withOpacity(.07),
+                      accent.withValues(alpha: .20),
+                      accent.withValues(alpha: .06),
                       Colors.transparent,
                     ],
                     stops: const [0, .58, 1],
@@ -365,28 +464,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
             left: r.s(21),
             child: Row(
               children: [
-                Container(
-                  width: r.s(7),
-                  height: r.s(7),
-                  decoration: const BoxDecoration(
-                    color: _Zal.lime,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: _Zal.lime,
-                        blurRadius: 9,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
+                const _Diamond(size: 5, color: _Zal.gold),
                 SizedBox(width: r.s(8)),
                 Text(
                   'ZAL / MOVEMENT LIBRARY',
                   style: _body(
                     size: r.fs(9),
-                    color: Colors.white.withOpacity(.78),
-                    weight: FontWeight.w800,
+                    color: _Zal.sage,
+                    weight: FontWeight.w900,
                     spacing: 1.5,
                   ),
                 ),
@@ -403,20 +488,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 vertical: r.s(7),
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(.055),
+                color: _Zal.paper,
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: Colors.white.withOpacity(.13),
-                ),
+                border: Border.all(color: _Zal.line),
               ),
               child: Text(
                 '01 / 01',
-                style: _mono(size: r.fs(9), color: Colors.white),
+                style: _mono(size: r.fs(9), color: _Zal.muted),
               ),
             ),
           ),
 
-          // Circular photo with two fine rings and a soft colored halo.
+          // Круглая фотография: бумажное кольцо + акцентное кольцо.
           Positioned(
             top: topInset + r.s(54),
             left: 0,
@@ -428,21 +511,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 padding: EdgeInsets.all(r.s(8)),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(.025),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(.13),
-                    width: 1,
-                  ),
+                  color: _Zal.paper,
+                  border: Border.all(color: _Zal.line),
                   boxShadow: [
                     BoxShadow(
-                      color: accent.withOpacity(.13),
-                      blurRadius: 35,
-                      spreadRadius: 3,
+                      color: accent.withValues(alpha: .16),
+                      blurRadius: 30,
+                      spreadRadius: 2,
                     ),
-                    const BoxShadow(
-                      color: Colors.black54,
-                      blurRadius: 28,
-                      offset: Offset(0, 15),
+                    BoxShadow(
+                      color: _Zal.shadow.withValues(alpha: .10),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
                     ),
                   ],
                 ),
@@ -451,7 +531,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: accent.withOpacity(.55),
+                      color: accent.withValues(alpha: .55),
                       width: 1.2,
                     ),
                   ),
@@ -460,6 +540,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                         ? _AppImage(
                       path: widget.exercise.imageUrl,
                       fit: BoxFit.cover,
+                      cachePx: (heroSize * 3).round(),
                       fallback: _heroFallback(accent, r),
                     )
                         : _heroFallback(accent, r),
@@ -482,13 +563,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   runSpacing: r.s(7),
                   children: [
                     _heroTag(
-                      '${widget.exercise.exerciseType.emoji} ${widget.exercise.exerciseType.displayName}',
+                      '${widget.exercise.exerciseType.emoji} '
+                          '${widget.exercise.exerciseType.displayName}',
                       r,
                     ),
-                    _heroTag(
-                      '${_format.emoji} ${_format.shortName}',
-                      r,
-                    ),
+                    _heroTag('${_format.emoji} ${_format.shortName}', r),
                     if (widget.exercise.isCustom)
                       _heroTag('✦ МОЁ УПРАЖНЕНИЕ', r, lime: true),
                   ],
@@ -501,44 +580,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   overflow: TextOverflow.ellipsis,
                   style: _display(
                     size: r.fs(31),
-                    color: Colors.white,
+                    color: _Zal.ink,
                     weight: FontWeight.w900,
                     height: 1.02,
                     spacing: -1.25,
                   ),
                 ),
-                SizedBox(height: r.s(9)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: r.s(23),
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _Zal.lime,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    SizedBox(width: r.s(8)),
-                    Text(
-                      'TRAIN WITH INTENTION',
-                      style: _body(
-                        size: r.fs(8),
-                        color: Colors.white.withOpacity(.62),
-                        weight: FontWeight.w800,
-                        spacing: 1.6,
-                      ),
-                    ),
-                    SizedBox(width: r.s(8)),
-                    Container(
-                      width: r.s(23),
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _Zal.lime,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
+                SizedBox(height: r.s(11)),
+                _Ornament(
+                  width: r.s(22),
+                  color: _Zal.sage.withValues(alpha: .75),
+                  label: 'TRAIN WITH INTENTION',
+                  fontSize: r.fs(8),
                 ),
               ],
             ),
@@ -550,7 +603,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
   Widget _heroFallback(Color accent, _R r) {
     return Container(
-      color: _Zal.forestDeep,
+      color: _Zal.sageSoft,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -559,19 +612,19 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  accent.withOpacity(.34),
-                  _Zal.forest,
-                  _Zal.forestDeep,
+                  accent.withValues(alpha: .26),
+                  _Zal.sageSoft,
+                  _Zal.paperAlt,
                 ],
               ),
             ),
             child: const SizedBox.expand(),
           ),
-          Text(
-            widget.exercise.exerciseType.emoji,
-            style: TextStyle(
-              fontSize: r.fs(86),
-              color: Colors.white.withOpacity(.35),
+          Opacity(
+            opacity: .55,
+            child: Text(
+              widget.exercise.exerciseType.emoji,
+              style: TextStyle(fontSize: r.fs(86)),
             ),
           ),
         ],
@@ -581,23 +634,20 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
   Widget _heroTag(String text, _R r, {bool lime = false}) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.s(11),
-        vertical: r.s(7),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.s(11), vertical: r.s(7)),
       decoration: BoxDecoration(
-        color: lime ? _Zal.lime : Colors.black.withOpacity(.34),
+        color: lime ? _Zal.lime : _Zal.paper,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: lime ? _Zal.lime : Colors.white.withOpacity(.25),
-          width: .8,
+          color: lime ? _Zal.sage.withValues(alpha: .45) : _Zal.line,
+          width: .9,
         ),
       ),
       child: Text(
         text,
         style: _body(
           size: r.fs(10),
-          color: lime ? _Zal.forestDeep : Colors.white,
+          color: lime ? _Zal.forest : _Zal.ink,
           weight: FontWeight.w800,
         ),
       ),
@@ -608,31 +658,53 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     required IconData icon,
     required VoidCallback onTap,
     required _R r,
+    String? tooltip,
     bool accent = false,
   }) {
-    return Material(
-      color: accent ? _Zal.lime : _Zal.surface,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: r.s(39),
-          height: r.s(39),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: accent ? _Zal.lime : _Zal.line,
-            ),
+    final button = Material(
+      color: accent ? null : _Zal.paper,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: accent
+              ? _Zal.sage.withValues(alpha: .45)
+              : _Zal.sage.withValues(alpha: .32),
+        ),
+      ),
+      child: Ink(
+        decoration: accent
+            ? BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_Zal.forest, _Zal.sage],
           ),
-          child: Icon(
-            icon,
-            size: r.s(17),
-            color: accent ? _Zal.forestDeep : _Zal.ink,
+          boxShadow: [
+            BoxShadow(
+              color: _Zal.sage.withValues(alpha: .28),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        )
+            : null,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: r.s(39),
+            height: r.s(39),
+            child: Icon(
+              icon,
+              size: r.s(17),
+              color: accent ? _Zal.lime : _Zal.forest,
+            ),
           ),
         ),
       ),
     );
+
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 
   // ═════════════════════════════════════════════════════════════════
@@ -640,6 +712,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildMuscleSection(_R r) {
+    final groups = widget.exercise.muscleGroups;
+
     return Padding(
       padding: EdgeInsets.fromLTRB(r.s(21), r.s(20), r.s(21), 0),
       child: Column(
@@ -651,15 +725,33 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 'ЗАДЕЙСТВОВАННЫЕ МЫШЦЫ',
                 style: _body(
                   size: r.fs(9),
-                  color: _Zal.muted,
-                  weight: FontWeight.w800,
+                  color: _Zal.sage,
+                  weight: FontWeight.w900,
                   spacing: 1.35,
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${widget.exercise.muscleGroups.length} ГРУПП',
-                style: _mono(size: r.fs(9), color: _Zal.muted),
+              SizedBox(width: r.s(10)),
+              Expanded(child: Container(height: 1, color: _Zal.line)),
+              SizedBox(width: r.s(10)),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.s(8),
+                  vertical: r.s(4),
+                ),
+                decoration: BoxDecoration(
+                  color: _Zal.sageSoft,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${groups.length} '
+                      '${_plural(groups.length, 'ГРУППА', 'ГРУППЫ', 'ГРУПП')}',
+                  style: _body(
+                    size: r.fs(8),
+                    color: _Zal.sage,
+                    weight: FontWeight.w900,
+                    spacing: .8,
+                  ),
+                ),
               ),
             ],
           ),
@@ -667,24 +759,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           Wrap(
             spacing: r.s(7),
             runSpacing: r.s(8),
-            children: widget.exercise.muscleGroups.map((muscle) {
+            children: groups.map((muscle) {
               return Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: r.s(12),
                   vertical: r.s(9),
                 ),
-                decoration: BoxDecoration(
-                  color: _Zal.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: _Zal.line),
-                ),
+                decoration: _surface(radius: 30, shadow: false),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      muscle.emoji,
-                      style: TextStyle(fontSize: r.fs(13)),
-                    ),
+                    Text(muscle.emoji, style: TextStyle(fontSize: r.fs(13))),
                     SizedBox(width: r.s(6)),
                     Text(
                       muscle.displayName,
@@ -735,14 +820,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       volume += record.totalVolume ?? 0;
     }
 
-    final bestLabel =
-    best > 0 ? best.toStringAsFixed(1).replaceAll('.0', '') : '—';
-
-    final volumeLabel = volume <= 0
-        ? '—'
-        : volume >= 1000
-        ? '${(volume / 1000).toStringAsFixed(1)} т'
-        : '${volume.round()} кг';
+    final bestLabel = best > 0 ? _fmtWeight(best) : '—';
+    final volumeLabel = _fmtVolume(volume);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: r.s(18)),
@@ -755,34 +834,35 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 'ТВОИ РЕЗУЛЬТАТЫ',
                 style: _body(
                   size: r.fs(9),
-                  color: _Zal.muted,
-                  weight: FontWeight.w800,
+                  color: _Zal.sage,
+                  weight: FontWeight.w900,
                   spacing: 1.5,
                 ),
               ),
-              const Spacer(),
+              SizedBox(width: r.s(10)),
+              Expanded(child: Container(height: 1, color: _Zal.line)),
+              SizedBox(width: r.s(10)),
               Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: r.s(9),
                   vertical: r.s(5),
                 ),
                 decoration: BoxDecoration(
-                  color: _Zal.limeSoft,
+                  color: _Zal.lime,
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _Zal.sage.withValues(alpha: .30)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.auto_graph_rounded,
-                      size: 12,
-                      color: _Zal.lime,
-                    ),
+                    const Icon(Icons.auto_graph_rounded,
+                        size: 12, color: _Zal.forest),
                     SizedBox(width: r.s(5)),
                     Text(
-                      '${records.length} ТРЕНИРОВОК',
+                      '${records.length} '
+                          '${_plural(records.length, 'ТРЕНИРОВКА', 'ТРЕНИРОВКИ', 'ТРЕНИРОВОК')}',
                       style: _body(
                         size: r.fs(8),
-                        color: _Zal.lime,
+                        color: _Zal.forest,
                         weight: FontWeight.w900,
                         spacing: .5,
                       ),
@@ -795,151 +875,155 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           SizedBox(height: r.s(12)),
           Container(
             padding: EdgeInsets.all(r.s(18)),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
+            decoration: _surface(
+              radius: r.s(23),
+              borderColor: accent.withValues(alpha: .28),
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF20382A),
-                  Color(0xFF14251B),
-                  Color(0xFF101A14),
+                  accent.withValues(alpha: .13),
+                  _Zal.sageSoft,
+                  _Zal.paper,
                 ],
+                stops: const [0.0, 0.5, 1.0],
               ),
-              borderRadius: BorderRadius.circular(r.s(23)),
-              border: Border.all(
-                color: _Zal.lime.withOpacity(.14),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(.25),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
             ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -r.s(16),
-                  top: -r.s(22),
-                  child: Icon(
-                    Icons.emoji_events_rounded,
-                    size: r.s(112),
-                    color: Colors.white.withOpacity(.035),
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: r.s(32),
-                          height: r.s(32),
-                          decoration: BoxDecoration(
-                            color: _Zal.lime.withOpacity(.13),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events_rounded,
-                            color: _Zal.lime,
-                            size: 17,
-                          ),
-                        ),
-                        SizedBox(width: r.s(9)),
-                        Text(
-                          'ЛУЧШИЙ РЕЗУЛЬТАТ',
-                          style: _body(
-                            size: r.fs(9),
-                            color: Colors.white.withOpacity(.68),
-                            weight: FontWeight.w800,
-                            spacing: 1.2,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          width: r.s(7),
-                          height: r.s(7),
-                          decoration: const BoxDecoration(
-                            color: _Zal.lime,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: _Zal.lime,
-                                blurRadius: 8,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(r.s(22)),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -r.s(16),
+                    top: -r.s(22),
+                    child: Icon(
+                      Icons.emoji_events_rounded,
+                      size: r.s(112),
+                      color: _Zal.gold.withValues(alpha: .09),
                     ),
-                    SizedBox(height: r.s(12)),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          bestLabel,
-                          style: _display(
-                            size: r.fs(49),
-                            color: Colors.white,
-                            weight: FontWeight.w900,
-                            spacing: -2.5,
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: r.s(7),
-                            bottom: r.s(8),
-                          ),
-                          child: Text(
-                            best > 0 ? 'КГ' : 'НЕТ ДАННЫХ',
-                            style: _body(
-                              size: r.fs(10),
-                              color: _Zal.lime,
-                              weight: FontWeight.w900,
-                              spacing: 1,
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: r.s(32),
+                            height: r.s(32),
+                            decoration: BoxDecoration(
+                              color: _Zal.gold.withValues(alpha: .15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.emoji_events_rounded,
+                              color: _Zal.gold,
+                              size: 17,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: r.s(16)),
-                    Container(
-                      height: 1,
-                      color: Colors.white.withOpacity(.13),
-                    ),
-                    SizedBox(height: r.s(15)),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _darkMetric(
-                            value: '$sets',
-                            label: 'ВСЕГО ПОДХОДОВ',
-                            icon: Icons.repeat_rounded,
-                            r: r,
+                          SizedBox(width: r.s(9)),
+                          Expanded(
+                            child: Text(
+                              'ЛУЧШИЙ РЕЗУЛЬТАТ',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _body(
+                                size: r.fs(9),
+                                color: _Zal.muted,
+                                weight: FontWeight.w900,
+                                spacing: 1.2,
+                              ),
+                            ),
+                          ),
+                          const _Diamond(size: 5, color: _Zal.gold),
+                        ],
+                      ),
+                      SizedBox(height: r.s(12)),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: ShaderMask(
+                                blendMode: BlendMode.srcIn,
+                                shaderCallback: (bounds) =>
+                                    const LinearGradient(
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                      colors: [_Zal.forest, _Zal.sage],
+                                    ).createShader(bounds),
+                                child: Text(
+                                  bestLabel,
+                                  style: _mono(
+                                    size: r.fs(49),
+                                    color: Colors.white,
+                                    weight: FontWeight.w900,
+                                  ).copyWith(letterSpacing: -2.5, height: 1),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: r.s(7),
+                              bottom: r.s(8),
+                            ),
+                            child: Text(
+                              best > 0 ? 'КГ' : 'НЕТ ДАННЫХ',
+                              style: _body(
+                                size: r.fs(10),
+                                color: best > 0 ? _Zal.sage : _Zal.muted,
+                                weight: FontWeight.w900,
+                                spacing: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: r.s(16)),
+                      SizedBox(
+                        height: 1,
+                        width: double.infinity,
+                        child: CustomPaint(
+                          painter: _DashedLinePainter(
+                            color: _Zal.muted.withValues(alpha: .35),
                           ),
                         ),
-                        Container(
-                          height: r.s(36),
-                          width: 1,
-                          color: Colors.white.withOpacity(.13),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(left: r.s(16)),
-                            child: _darkMetric(
-                              value: volumeLabel,
-                              label: 'ОБЩИЙ ТОННАЖ',
-                              icon: Icons.fitness_center_rounded,
+                      ),
+                      SizedBox(height: r.s(15)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _paperMetric(
+                              value: '$sets',
+                              label: 'ВСЕГО ПОДХОДОВ',
+                              icon: Icons.repeat_rounded,
                               r: r,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                          Container(
+                            height: r.s(36),
+                            width: 1,
+                            color: _Zal.line,
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(left: r.s(16)),
+                              child: _paperMetric(
+                                value: volumeLabel,
+                                label: 'ОБЩИЙ ТОННАЖ',
+                                icon: Icons.fitness_center_rounded,
+                                r: r,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -947,7 +1031,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     );
   }
 
-  Widget _darkMetric({
+  Widget _paperMetric({
     required String value,
     required String label,
     required IconData icon,
@@ -958,7 +1042,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       children: [
         Row(
           children: [
-            Icon(icon, size: r.s(12), color: _Zal.lime),
+            Icon(icon, size: r.s(12), color: _Zal.sage),
             SizedBox(width: r.s(5)),
             Flexible(
               child: Text(
@@ -967,8 +1051,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 overflow: TextOverflow.ellipsis,
                 style: _body(
                   size: r.fs(8),
-                  color: Colors.white.withOpacity(.58),
-                  weight: FontWeight.w800,
+                  color: _Zal.muted,
+                  weight: FontWeight.w900,
                   spacing: .4,
                 ),
               ),
@@ -978,9 +1062,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         SizedBox(height: r.s(6)),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: _display(
             size: r.fs(20),
-            color: Colors.white,
+            color: _Zal.ink,
             weight: FontWeight.w800,
             spacing: -.8,
           ),
@@ -999,28 +1085,41 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       child: Container(
         padding: EdgeInsets.all(r.s(4)),
         decoration: BoxDecoration(
-          color: _Zal.surface,
+          color: _Zal.paperAlt,
           borderRadius: BorderRadius.circular(r.s(16)),
           border: Border.all(color: _Zal.line),
         ),
         child: TabBar(
           controller: _tabController,
-          labelColor: _Zal.forestDeep,
+          labelColor: _Zal.lime,
           unselectedLabelColor: _Zal.muted,
           indicatorSize: TabBarIndicatorSize.tab,
           dividerColor: Colors.transparent,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: WidgetStateProperty.all(Colors.transparent),
           indicator: BoxDecoration(
-            color: _Zal.lime,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_Zal.forest, _Zal.sage],
+            ),
             borderRadius: BorderRadius.circular(r.s(12)),
+            boxShadow: [
+              BoxShadow(
+                color: _Zal.sage.withValues(alpha: .26),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           labelStyle: _body(
-            size: r.fs(10),
-            color: _Zal.forestDeep,
+            size: r.fs(9.5),
+            color: _Zal.lime,
             weight: FontWeight.w900,
             spacing: .5,
           ),
           unselectedLabelStyle: _body(
-            size: r.fs(10),
+            size: r.fs(9.5),
             color: _Zal.muted,
             weight: FontWeight.w800,
             spacing: .4,
@@ -1036,7 +1135,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // EMPTY STATE
+  // EMPTY STATE — пунктирная рамка, как «День ещё не написан»
   // ═════════════════════════════════════════════════════════════════
 
   Widget _emptyState({
@@ -1046,45 +1145,58 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     required _R r,
   }) {
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(r.s(35)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: r.s(76),
-              height: r.s(76),
-              decoration: BoxDecoration(
-                color: _Zal.forestSoft,
-                borderRadius: BorderRadius.circular(r.s(24)),
-                border: Border.all(color: _Zal.line),
-              ),
-              child: Icon(
-                icon,
-                size: r.s(30),
-                color: _Zal.lime,
-              ),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.all(r.s(28)),
+        child: CustomPaint(
+          painter: _DashedBorderPainter(
+            color: _Zal.sage.withValues(alpha: .55),
+            radius: r.s(22),
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: r.s(22),
+              vertical: r.s(30),
             ),
-            SizedBox(height: r.s(19)),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: _display(
-                size: r.fs(20),
-                weight: FontWeight.w800,
-              ),
+            decoration: BoxDecoration(
+              color: _Zal.paper,
+              borderRadius: BorderRadius.circular(r.s(22)),
             ),
-            SizedBox(height: r.s(7)),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: _body(
-                size: r.fs(12),
-                color: _Zal.muted,
-                height: 1.55,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: r.s(70),
+                  height: r.s(70),
+                  decoration: BoxDecoration(
+                    color: _Zal.sageSoft,
+                    borderRadius: BorderRadius.circular(r.s(22)),
+                    border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
+                  ),
+                  child: Icon(icon, size: r.s(28), color: _Zal.sage),
+                ),
+                SizedBox(height: r.s(17)),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: _display(size: r.fs(19), weight: FontWeight.w800),
+                ),
+                SizedBox(height: r.s(9)),
+                _Ornament(width: r.s(26), color: _Zal.sage.withValues(alpha: .5)),
+                SizedBox(height: r.s(10)),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: _body(
+                    size: r.fs(12),
+                    color: _Zal.muted,
+                    height: 1.55,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1113,12 +1225,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        r.s(19),
-        r.s(3),
-        r.s(19),
-        r.s(45),
-      ),
+      padding: EdgeInsets.fromLTRB(r.s(19), r.s(3), r.s(19), r.s(45)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1131,7 +1238,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               title: 'Описание',
               subtitle: 'ОСНОВНАЯ ИНФОРМАЦИЯ',
               content: widget.exercise.description,
-              accent: _Zal.lime,
+              accent: _Zal.sage,
               r: r,
             ),
           if (hasTips) ...[
@@ -1162,23 +1269,20 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           Container(
             padding: EdgeInsets.all(r.s(16)),
             decoration: BoxDecoration(
-              color: _Zal.limeSoft,
+              color: _Zal.sageSoft,
               borderRadius: BorderRadius.circular(r.s(18)),
-              border: Border.all(
-                color: _Zal.lime.withOpacity(.10),
-              ),
+              border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.tips_and_updates_outlined,
-                  color: _Zal.lime,
-                  size: 21,
-                ),
+                const Icon(Icons.tips_and_updates_outlined,
+                    color: _Zal.sage, size: 21),
                 SizedBox(width: r.s(11)),
                 Expanded(
                   child: Text(
-                    'Качество каждого повторения важнее количества. Сохраняй контроль движения.',
+                    'Качество каждого повторения важнее количества. '
+                        'Сохраняй контроль движения.',
                     style: _body(
                       size: r.fs(11),
                       color: _Zal.inkSoft,
@@ -1202,7 +1306,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           width: r.s(4),
           height: r.s(27),
           decoration: BoxDecoration(
-            color: _Zal.lime,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_Zal.forest, _Zal.sage],
+            ),
             borderRadius: BorderRadius.circular(5),
           ),
         ),
@@ -1215,8 +1323,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 english,
                 style: _body(
                   size: r.fs(8),
-                  color: _Zal.muted,
-                  weight: FontWeight.w800,
+                  color: _Zal.sage,
+                  weight: FontWeight.w900,
                   spacing: 1.3,
                 ),
               ),
@@ -1247,18 +1355,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(r.s(17)),
-      decoration: BoxDecoration(
-        color: _Zal.surface,
-        borderRadius: BorderRadius.circular(r.s(19)),
-        border: Border.all(color: _Zal.line),
-        boxShadow: const [
-          BoxShadow(
-            color: _Zal.shadow,
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _surface(radius: r.s(19)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1268,14 +1365,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 width: r.s(36),
                 height: r.s(36),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(.12),
+                  color: accent.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(r.s(11)),
                 ),
-                child: Icon(
-                  icon,
-                  size: r.s(18),
-                  color: accent,
-                ),
+                child: Icon(icon, size: r.s(18), color: accent),
               ),
               SizedBox(width: r.s(10)),
               Expanded(
@@ -1284,10 +1377,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   children: [
                     Text(
                       subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: _body(
                         size: r.fs(8),
                         color: _Zal.muted,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w900,
                         spacing: .9,
                       ),
                     ),
@@ -1305,10 +1400,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               ),
               Text(
                 number,
-                style: _mono(
-                  size: r.fs(12),
-                  color: _Zal.lineStrong,
-                ),
+                style: _mono(size: r.fs(12), color: _Zal.lineStrong),
               ),
             ],
           ),
@@ -1345,14 +1437,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         icon: Icons.insights_rounded,
         title: 'Прогресс начнётся здесь',
         subtitle:
-        'После первой тренировки здесь появится график изменения рабочего веса и история результатов.',
+        'После первой тренировки здесь появится график изменения '
+            'рабочего веса и история результатов.',
         r: r,
       );
     }
 
-    final validRecords = records
-        .where((record) => (record.bestWeight ?? 0) > 0)
-        .toList();
+    final validRecords =
+    records.where((record) => (record.bestWeight ?? 0) > 0).toList();
 
     final weights = validRecords
         .map((record) => (record.bestWeight ?? 0).toDouble())
@@ -1368,9 +1460,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final difference = lastWeight - firstWeight;
 
     final range = (maxWeight - minWeight).abs();
-    final interval = range <= 0
-        ? (maxWeight <= 0 ? 10.0 : maxWeight / 4)
-        : range / 3;
+    final interval =
+    range <= 0 ? (maxWeight <= 0 ? 10.0 : maxWeight / 4) : range / 3;
 
     final chartMin =
     (minWeight - interval).clamp(0.0, double.infinity).toDouble();
@@ -1378,12 +1469,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        r.s(18),
-        r.s(3),
-        r.s(18),
-        r.s(45),
-      ),
+      padding: EdgeInsets.fromLTRB(r.s(18), r.s(3), r.s(18), r.s(45)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1391,18 +1477,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           SizedBox(height: r.s(14)),
           Container(
             padding: EdgeInsets.all(r.s(17)),
-            decoration: BoxDecoration(
-              color: _Zal.surface,
-              borderRadius: BorderRadius.circular(r.s(22)),
-              border: Border.all(color: _Zal.line),
-              boxShadow: const [
-                BoxShadow(
-                  color: _Zal.shadow,
-                  blurRadius: 16,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
+            decoration: _surface(radius: r.s(22)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1417,7 +1492,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             style: _body(
                               size: r.fs(8),
                               color: _Zal.muted,
-                              weight: FontWeight.w800,
+                              weight: FontWeight.w900,
                               spacing: 1,
                             ),
                           ),
@@ -1425,12 +1500,18 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(
-                                maxWeight.toStringAsFixed(1).replaceAll('.0', ''),
-                                style: _display(
-                                  size: r.fs(36),
-                                  weight: FontWeight.w900,
-                                  spacing: -1.5,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _fmtWeight(maxWeight),
+                                    style: _mono(
+                                      size: r.fs(36),
+                                      color: _Zal.ink,
+                                      weight: FontWeight.w900,
+                                    ).copyWith(letterSpacing: -1.5),
+                                  ),
                                 ),
                               ),
                               Padding(
@@ -1458,10 +1539,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                         vertical: r.s(8),
                       ),
                       decoration: BoxDecoration(
-                        color: difference >= 0
-                            ? _Zal.sageSoft
-                            : _Zal.roseSoft,
+                        color:
+                        difference >= 0 ? _Zal.sageSoft : _Zal.roseSoft,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: (difference >= 0 ? _Zal.sage : _Zal.rose)
+                              .withValues(alpha: .25),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1470,18 +1554,15 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             difference >= 0
                                 ? Icons.trending_up_rounded
                                 : Icons.trending_down_rounded,
-                            color: difference >= 0
-                                ? _Zal.sage
-                                : _Zal.rose,
+                            color: difference >= 0 ? _Zal.sage : _Zal.rose,
                             size: 17,
                           ),
                           Text(
-                            '${difference >= 0 ? '+' : ''}${difference.toStringAsFixed(1)} кг',
+                            '${difference >= 0 ? '+' : '−'}'
+                                '${_fmtDecimal(difference.abs(), 1)} кг',
                             style: _body(
                               size: r.fs(10),
-                              color: difference >= 0
-                                  ? _Zal.sage
-                                  : _Zal.rose,
+                              color: difference >= 0 ? _Zal.sage : _Zal.rose,
                               weight: FontWeight.w900,
                             ),
                           ),
@@ -1495,18 +1576,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 SizedBox(height: r.s(14)),
                 Row(
                   children: [
-                    _chartLegend(
-                      color: accent,
-                      label: 'РАБОЧИЙ ВЕС',
-                      r: r,
-                    ),
+                    _chartLegend(color: accent, label: 'РАБОЧИЙ ВЕС', r: r),
                     const Spacer(),
                     Text(
-                      '${records.length} ЗАПИСЕЙ',
-                      style: _mono(
-                        size: r.fs(8),
-                        color: _Zal.muted,
-                      ),
+                      '${records.length} '
+                          '${_plural(records.length, 'ЗАПИСЬ', 'ЗАПИСИ', 'ЗАПИСЕЙ')}',
+                      style: _mono(size: r.fs(8), color: _Zal.muted),
                     ),
                   ],
                 ),
@@ -1527,9 +1602,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                     child: LineChart(
                       LineChartData(
                         minY: chartMin,
-                        maxY: chartMax <= chartMin
-                            ? chartMin + 10
-                            : chartMax,
+                        maxY: chartMax <= chartMin ? chartMin + 10 : chartMax,
                         minX: 0,
                         maxX: (validRecords.length - 1)
                             .clamp(1, double.infinity)
@@ -1551,19 +1624,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                               showTitles: true,
                               reservedSize: r.s(37),
                               interval: interval > 0 ? interval : 10,
-                              getTitlesWidget: (value, meta) {
-                                return Padding(
-                                  padding: EdgeInsets.only(right: r.s(5)),
-                                  child: Text(
-                                    value.toStringAsFixed(0),
-                                    style: _mono(
-                                      size: r.fs(8),
-                                      color: _Zal.muted,
-                                      weight: FontWeight.w600,
-                                    ),
+                              getTitlesWidget: (value, meta) => Padding(
+                                padding: EdgeInsets.only(right: r.s(5)),
+                                child: Text(
+                                  value.toStringAsFixed(0),
+                                  style: _mono(
+                                    size: r.fs(8),
+                                    color: _Zal.muted,
+                                    weight: FontWeight.w600,
                                   ),
-                                );
-                              },
+                                ),
+                              ),
                             ),
                           ),
                           bottomTitles: AxisTitles(
@@ -1579,9 +1650,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                                     index >= validRecords.length) {
                                   return const SizedBox.shrink();
                                 }
-
                                 final date = validRecords[index].date;
-
                                 return Padding(
                                   padding: EdgeInsets.only(top: r.s(7)),
                                   child: Text(
@@ -1606,20 +1675,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                         borderData: FlBorderData(show: false),
                         lineTouchData: LineTouchData(
                           touchTooltipData: LineTouchTooltipData(
-                            getTooltipColor: (_) => _Zal.surfaceRaised,
+                            getTooltipColor: (_) => _Zal.forest,
                             tooltipRoundedRadius: 10,
-                            getTooltipItems: (spots) {
-                              return spots.map((spot) {
-                                return LineTooltipItem(
-                                  '${spot.y.toStringAsFixed(1)} кг',
-                                  _body(
-                                    size: r.fs(11),
-                                    color: _Zal.ink,
-                                    weight: FontWeight.w800,
-                                  ),
-                                );
-                              }).toList();
-                            },
+                            tooltipPadding: EdgeInsets.symmetric(
+                              horizontal: r.s(10),
+                              vertical: r.s(7),
+                            ),
+                            getTooltipItems: (spots) => spots.map((spot) {
+                              return LineTooltipItem(
+                                '${_fmtDecimal(spot.y, 1)} кг',
+                                _body(
+                                  size: r.fs(11),
+                                  color: _Zal.lime,
+                                  weight: FontWeight.w900,
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ),
                         lineBarsData: [
@@ -1627,28 +1698,30 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             spots: validRecords
                                 .asMap()
                                 .entries
-                                .map(
-                                  (entry) => FlSpot(
-                                entry.key.toDouble(),
-                                (entry.value.bestWeight ?? 0).toDouble(),
-                              ),
-                            )
+                                .map((entry) => FlSpot(
+                              entry.key.toDouble(),
+                              (entry.value.bestWeight ?? 0).toDouble(),
+                            ))
                                 .toList(),
                             isCurved: true,
                             curveSmoothness: .24,
                             color: accent,
                             barWidth: 3,
                             isStrokeCapRound: true,
+                            shadow: Shadow(
+                              color: _Zal.shadow.withValues(alpha: .16),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
                             dotData: FlDotData(
                               show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 3.5,
-                                  color: accent,
-                                  strokeWidth: 2,
-                                  strokeColor: _Zal.surface,
-                                );
-                              },
+                              getDotPainter: (spot, percent, barData, index) =>
+                                  FlDotCirclePainter(
+                                    radius: 3.5,
+                                    color: _Zal.paper,
+                                    strokeWidth: 2.2,
+                                    strokeColor: accent,
+                                  ),
                             ),
                             belowBarData: BarAreaData(
                               show: true,
@@ -1656,15 +1729,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  accent.withOpacity(.22),
-                                  accent.withOpacity(.01),
+                                  accent.withValues(alpha: .20),
+                                  accent.withValues(alpha: .01),
                                 ],
                               ),
                             ),
                           ),
                         ],
                       ),
-                      duration: const Duration(milliseconds: 500),
+                      duration:
+                      Duration(milliseconds: _reduceMotion ? 0 : 500),
                       curve: Curves.easeOutCubic,
                     ),
                   ),
@@ -1694,18 +1768,15 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         Container(
           width: r.s(7),
           height: r.s(7),
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         SizedBox(width: r.s(6)),
         Text(
           label,
           style: _body(
             size: r.fs(8),
-            color: _Zal.inkSoft,
-            weight: FontWeight.w800,
+            color: _Zal.muted,
+            weight: FontWeight.w900,
             spacing: .5,
           ),
         ),
@@ -1720,14 +1791,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       double difference,
       _R r,
       ) {
+    final text = 'Зафиксировано $count '
+        '${_plural(count, 'запись', 'записи', 'записей')}. '
+        '${difference > 0 ? 'Рабочий вес вырос на ${_fmtDecimal(difference, 1)} кг.' : difference < 0 ? 'Последний показатель ниже первого на ${_fmtDecimal(difference.abs(), 1)} кг.' : 'Сохраняй регулярность и продолжай отслеживать результаты.'}';
+
     return Container(
       padding: EdgeInsets.all(r.s(16)),
       decoration: BoxDecoration(
-        color: _Zal.limeSoft,
+        color: _Zal.sageSoft,
         borderRadius: BorderRadius.circular(r.s(18)),
-        border: Border.all(
-          color: _Zal.lime.withOpacity(.10),
-        ),
+        border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1736,14 +1809,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
             width: r.s(34),
             height: r.s(34),
             decoration: BoxDecoration(
-              color: _Zal.surfaceRaised,
+              color: _Zal.paper,
               borderRadius: BorderRadius.circular(r.s(11)),
+              border: Border.all(color: _Zal.sage.withValues(alpha: .25)),
             ),
-            child: const Icon(
-              Icons.insights_rounded,
-              color: _Zal.lime,
-              size: 18,
-            ),
+            child: const Icon(Icons.insights_rounded,
+                color: _Zal.sage, size: 18),
           ),
           SizedBox(width: r.s(11)),
           Expanded(
@@ -1754,14 +1825,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   'ТВОЯ ДИНАМИКА',
                   style: _body(
                     size: r.fs(9),
-                    color: _Zal.lime,
+                    color: _Zal.sage,
                     weight: FontWeight.w900,
                     spacing: .8,
                   ),
                 ),
                 SizedBox(height: r.s(5)),
                 Text(
-                  'Зафиксировано $count записей. ${difference > 0 ? 'Рабочий вес вырос на ${difference.toStringAsFixed(1)} кг.' : difference < 0 ? 'Последний показатель ниже первого на ${difference.abs().toStringAsFixed(1)} кг.' : 'Сохраняй регулярность и продолжай отслеживать результаты.'}',
+                  text,
                   style: _body(
                     size: r.fs(11),
                     color: _Zal.inkSoft,
@@ -1778,7 +1849,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // HISTORY TAB — TIMELINE
+  // HISTORY TAB — TIMELINE С ПУНКТИРНЫМ РЕЛЬСОМ
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildHistoryTab(FitnessProvider provider, _R r) {
@@ -1788,8 +1859,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       return _emptyState(
         icon: Icons.history_rounded,
         title: 'История пока пуста',
-        subtitle:
-        'После тренировок здесь появятся все результаты упражнения.',
+        subtitle: 'После тренировок здесь появятся все результаты упражнения.',
         r: r,
       );
     }
@@ -1799,12 +1869,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        r.s(19),
-        r.s(3),
-        r.s(19),
-        r.s(45),
-      ),
+      padding: EdgeInsets.fromLTRB(r.s(19), r.s(3), r.s(19), r.s(45)),
       itemCount: sortedRecords.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -1820,13 +1885,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
         final record = sortedRecords[index - 1];
         final isLast = index == sortedRecords.length;
+        final isLatest = index == 1;
 
-        final dateLabel =
-            '${record.date.day.toString().padLeft(2, '0')}.${record.date.month.toString().padLeft(2, '0')}.${record.date.year}';
+        final dateLabel = '${record.date.day.toString().padLeft(2, '0')}.'
+            '${record.date.month.toString().padLeft(2, '0')}.'
+            '${record.date.year}';
 
         final weight = record.bestWeight ?? 0;
         final reps = record.bestReps ?? 0;
         final volume = record.totalVolume ?? 0;
+        final oneRm = record.estimated1RM ?? 0;
 
         return IntrinsicHeight(
           child: Row(
@@ -1840,21 +1908,32 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                       width: r.s(13),
                       height: r.s(13),
                       decoration: BoxDecoration(
-                        color: index == 1 ? _Zal.lime : _Zal.surface,
+                        color: isLatest ? _Zal.lime : _Zal.paper,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: index == 1
-                              ? _Zal.lime
-                              : _Zal.lineStrong,
+                          color: isLatest ? _Zal.forest : _Zal.lineStrong,
                           width: 2,
                         ),
+                        boxShadow: isLatest
+                            ? [
+                          BoxShadow(
+                            color: _Zal.lime.withValues(alpha: .65),
+                            blurRadius: 9,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                            : null,
                       ),
                     ),
                     if (!isLast)
                       Expanded(
-                        child: Container(
+                        child: SizedBox(
                           width: 1.2,
-                          color: _Zal.lineStrong,
+                          child: CustomPaint(
+                            painter: _VerticalDashedPainter(
+                              color: _Zal.lineStrong,
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -1864,18 +1943,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 child: Container(
                   margin: EdgeInsets.only(bottom: r.s(11)),
                   padding: EdgeInsets.all(r.s(14)),
-                  decoration: BoxDecoration(
-                    color: _Zal.surface,
-                    borderRadius: BorderRadius.circular(r.s(17)),
-                    border: Border.all(color: _Zal.line),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: _Zal.shadow,
-                        blurRadius: 11,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
+                  decoration: _surface(radius: r.s(17)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1884,28 +1952,31 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           Expanded(
                             child: Text(
                               dateLabel,
-                              style: _display(
+                              style: _mono(
                                 size: r.fs(14),
+                                color: _Zal.ink,
                                 weight: FontWeight.w800,
-                                spacing: -.3,
                               ),
                             ),
                           ),
-                          if (index == 1)
+                          if (isLatest)
                             Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: r.s(8),
                                 vertical: r.s(5),
                               ),
                               decoration: BoxDecoration(
-                                color: _Zal.limeSoft,
+                                color: _Zal.lime,
                                 borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: _Zal.sage.withValues(alpha: .30),
+                                ),
                               ),
                               child: Text(
                                 'ПОСЛЕДНЯЯ',
                                 style: _body(
                                   size: r.fs(8),
-                                  color: _Zal.lime,
+                                  color: _Zal.forest,
                                   weight: FontWeight.w900,
                                   spacing: .5,
                                 ),
@@ -1918,7 +1989,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                         children: [
                           Expanded(
                             child: _historyMetric(
-                              '$weight × $reps',
+                              '${_fmtWeight(weight.toDouble())} × $reps',
                               'ЛУЧШИЙ ПОДХОД',
                               r,
                             ),
@@ -1932,26 +2003,21 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           ),
                           Expanded(
                             child: _historyMetric(
-                              volume >= 1000
-                                  ? '${(volume / 1000).toStringAsFixed(1)} т'
-                                  : '${volume.round()} кг',
+                              _fmtVolume(volume),
                               'ТОННАЖ',
                               r,
                             ),
                           ),
                         ],
                       ),
-                      if ((record.estimated1RM ?? 0) > 0) ...[
+                      if (oneRm > 0) ...[
                         SizedBox(height: r.s(12)),
                         Container(height: 1, color: _Zal.line),
                         SizedBox(height: r.s(10)),
                         Row(
                           children: [
-                            const Icon(
-                              Icons.bolt_rounded,
-                              color: _Zal.peach,
-                              size: 15,
-                            ),
+                            const Icon(Icons.bolt_rounded,
+                                color: _Zal.peach, size: 15),
                             SizedBox(width: r.s(5)),
                             Text(
                               'Расчётный 1RM',
@@ -1963,10 +2029,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             ),
                             const Spacer(),
                             Text(
-                              '${record.estimated1RM!.toStringAsFixed(1).replaceAll('.0', '')} кг',
-                              style: _display(
+                              '${_fmtWeight(oneRm.toDouble())} кг',
+                              style: _mono(
                                 size: r.fs(13),
-                                color: _Zal.lime,
+                                color: _Zal.sage,
                                 weight: FontWeight.w900,
                               ),
                             ),
@@ -1992,10 +2058,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: _display(
+          style: _mono(
             size: r.fs(15),
+            color: _Zal.ink,
             weight: FontWeight.w900,
-            spacing: -.5,
           ),
         ),
         SizedBox(height: r.s(4)),
@@ -2006,7 +2072,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           style: _body(
             size: r.fs(7),
             color: _Zal.muted,
-            weight: FontWeight.w800,
+            weight: FontWeight.w900,
             spacing: .4,
           ),
         ),
@@ -2023,8 +2089,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       FitnessProvider provider,
       _R r,
       ) async {
-    final nameController =
-    TextEditingController(text: widget.exercise.name);
+    final nameController = TextEditingController(text: widget.exercise.name);
     final descController =
     TextEditingController(text: widget.exercise.description);
     final tipsController =
@@ -2044,12 +2109,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       }
     }
 
-    await showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withOpacity(.65),
+      barrierColor: _Zal.ink.withValues(alpha: .32),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -2063,12 +2128,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 top: r.s(12),
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + r.s(22),
               ),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: _Zal.canvas,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(r.s(29)),
-                ),
-                border: Border.all(color: _Zal.line),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -2077,21 +2139,29 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const _SheetHandle(),
-                    SizedBox(height: r.s(22)),
+                    SizedBox(height: r.s(20)),
                     Row(
                       children: [
                         Container(
                           width: r.s(47),
                           height: r.s(47),
                           decoration: BoxDecoration(
-                            color: _Zal.lime,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [_Zal.forest, _Zal.sage],
+                            ),
                             borderRadius: BorderRadius.circular(r.s(15)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _Zal.sage.withValues(alpha: .26),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                          child: const Icon(
-                            Icons.tune_rounded,
-                            color: _Zal.forestDeep,
-                            size: 22,
-                          ),
+                          child: const Icon(Icons.tune_rounded,
+                              color: _Zal.lime, size: 22),
                         ),
                         SizedBox(width: r.s(12)),
                         Expanded(
@@ -2102,8 +2172,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                                 'ZAL / CUSTOMIZE',
                                 style: _body(
                                   size: r.fs(9),
-                                  color: _Zal.muted,
-                                  weight: FontWeight.w800,
+                                  color: _Zal.sage,
+                                  weight: FontWeight.w900,
                                   spacing: 1.4,
                                 ),
                               ),
@@ -2119,30 +2189,32 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           ),
                         ),
                         Material(
-                          color: _Zal.surface,
-                          shape: const CircleBorder(),
+                          color: _Zal.paper,
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: _Zal.sage.withValues(alpha: .28),
+                            ),
+                          ),
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () => Navigator.pop(ctx),
                             child: SizedBox(
                               width: r.s(37),
                               height: r.s(37),
-                              child: const Icon(
-                                Icons.close_rounded,
-                                color: _Zal.inkSoft,
-                                size: 19,
-                              ),
+                              child: const Icon(Icons.close_rounded,
+                                  color: _Zal.muted, size: 19),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: r.s(23)),
-                    _buildField(
-                      nameController,
-                      'НАЗВАНИЕ УПРАЖНЕНИЯ',
-                      r,
+                    SizedBox(height: r.s(14)),
+                    _Ornament(
+                      width: r.s(34),
+                      color: _Zal.sage.withValues(alpha: .45),
                     ),
+                    SizedBox(height: r.s(18)),
+                    _buildField(nameController, 'НАЗВАНИЕ УПРАЖНЕНИЯ', r),
                     SizedBox(height: r.s(15)),
                     _buildImageSelector(
                       r: r,
@@ -2150,12 +2222,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                       onTap: () async {
                         HapticFeedback.selectionClick();
                         final newUrl = await showExerciseImageSelector(
-                          context: context,
+                          context: ctx,
                           currentImageUrl: editImageUrl,
                           isCustom: widget.exercise.isCustom,
                           defaultImageUrl: defaultImg,
                         );
-                        if (newUrl != null) {
+                        if (newUrl != null && ctx.mounted) {
                           setSheetState(() {
                             editImageUrl = newUrl.isEmpty ? null : newUrl;
                           });
@@ -2163,26 +2235,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                       },
                     ),
                     SizedBox(height: r.s(15)),
-                    _buildField(
-                      descController,
-                      'ОПИСАНИЕ',
-                      r,
-                      maxLines: 4,
-                    ),
+                    _buildField(descController, 'ОПИСАНИЕ', r, maxLines: 4),
                     SizedBox(height: r.s(13)),
-                    _buildField(
-                      tipsController,
-                      'СОВЕТЫ ПО ТЕХНИКЕ',
-                      r,
-                      maxLines: 3,
-                    ),
+                    _buildField(tipsController, 'СОВЕТЫ ПО ТЕХНИКЕ', r,
+                        maxLines: 3),
                     SizedBox(height: r.s(13)),
-                    _buildField(
-                      mistakesController,
-                      'ЧАСТЫЕ ОШИБКИ',
-                      r,
-                      maxLines: 3,
-                    ),
+                    _buildField(mistakesController, 'ЧАСТЫЕ ОШИБКИ', r,
+                        maxLines: 3),
                     SizedBox(height: r.s(22)),
                     Row(
                       children: [
@@ -2196,20 +2255,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                               },
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: _Zal.ink,
-                                side: const BorderSide(
-                                  color: _Zal.lineStrong,
-                                ),
+                                side: const BorderSide(color: _Zal.lineStrong),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    r.s(15),
-                                  ),
+                                  borderRadius:
+                                  BorderRadius.circular(r.s(15)),
                                 ),
                               ),
                               child: Text(
                                 'Отмена',
                                 style: _body(
                                   size: r.fs(13),
-                                  color: _Zal.ink,
+                                  color: _Zal.muted,
                                   weight: FontWeight.w700,
                                 ),
                               ),
@@ -2249,62 +2305,35 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                                       : null,
                                   createdAt: widget.exercise.createdAt,
                                   updatedAt: DateTime.now(),
-                                  defaultFormat:
-                                  widget.exercise.defaultFormat,
+                                  defaultFormat: widget.exercise.defaultFormat,
                                 );
 
                                 await provider.updateExercise(updated);
 
-                                if (ctx.mounted) {
-                                  Navigator.pop(ctx);
-                                }
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (!mounted) return;
 
-                                if (!context.mounted) return;
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.check_circle_rounded,
-                                          color: _Zal.lime,
-                                          size: 19,
-                                        ),
-                                        SizedBox(width: r.s(9)),
-                                        Text(
-                                          'Изменения сохранены',
-                                          style: _body(
-                                            color: Colors.white,
-                                            weight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    backgroundColor: _Zal.surfaceRaised,
-                                    behavior: SnackBarBehavior.floating,
-                                    margin: EdgeInsets.all(r.s(15)),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(r.s(15)),
-                                    ),
-                                  ),
+                                _showSnack(
+                                  'Изменения сохранены',
+                                  _Zal.sage,
+                                  r,
+                                  success: true,
                                 );
                               },
                               style: FilledButton.styleFrom(
-                                backgroundColor: _Zal.lime,
-                                foregroundColor: _Zal.forestDeep,
+                                backgroundColor: _Zal.forest,
+                                foregroundColor: _Zal.lime,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    r.s(15),
-                                  ),
+                                  borderRadius:
+                                  BorderRadius.circular(r.s(15)),
                                 ),
                               ),
                               child: Text(
                                 'СОХРАНИТЬ',
                                 style: _body(
                                   size: r.fs(12),
-                                  color: _Zal.forestDeep,
+                                  color: _Zal.lime,
                                   weight: FontWeight.w900,
                                   spacing: .7,
                                 ),
@@ -2322,27 +2351,26 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                         child: TextButton(
                           onPressed: () async {
                             HapticFeedback.mediumImpact();
-                            await provider.deleteExercise(
-                              widget.exercise.id,
-                            );
+                            await provider.deleteExercise(widget.exercise.id);
 
                             if (ctx.mounted) Navigator.pop(ctx);
-                            if (context.mounted) Navigator.pop(context);
+                            if (mounted) Navigator.pop(context);
                           },
                           style: TextButton.styleFrom(
                             foregroundColor: _Zal.rose,
                             backgroundColor: _Zal.roseSoft,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(r.s(14)),
+                              side: BorderSide(
+                                color: _Zal.rose.withValues(alpha: .28),
+                              ),
                             ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 18,
-                              ),
+                              const Icon(Icons.delete_outline_rounded,
+                                  size: 18),
                               SizedBox(width: r.s(7)),
                               Text(
                                 'УДАЛИТЬ УПРАЖНЕНИЕ',
@@ -2373,6 +2401,44 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     mistakesController.dispose();
   }
 
+  void _showSnack(String text, Color color, _R r, {bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              success
+                  ? Icons.check_circle_rounded
+                  : Icons.error_outline_rounded,
+              color: color,
+              size: 19,
+            ),
+            SizedBox(width: r.s(9)),
+            Expanded(
+              child: Text(
+                text,
+                style: _body(
+                  size: 12.5,
+                  color: _Zal.ink,
+                  weight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: _Zal.paper,
+        behavior: SnackBarBehavior.floating,
+        elevation: 2,
+        margin: EdgeInsets.all(r.s(15)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(r.s(15)),
+          side: BorderSide(color: color.withValues(alpha: .35)),
+        ),
+      ));
+  }
+
   // ═════════════════════════════════════════════════════════════════
   // IMAGE SELECTOR
   // ═════════════════════════════════════════════════════════════════
@@ -2385,7 +2451,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
 
     return Material(
-      color: _Zal.surface,
+      color: _Zal.paper,
       borderRadius: BorderRadius.circular(r.s(17)),
       child: InkWell(
         onTap: onTap,
@@ -2398,18 +2464,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           ),
           child: Row(
             children: [
-              ClipOval(
-                child: SizedBox(
-                  width: r.s(60),
-                  height: r.s(60),
-                  child: hasImage
-                      ? _AppImage(
-                    path: imageUrl,
-                    fit: BoxFit.cover,
-                    fallback: _imagePlaceholder(r),
-                  )
-                      : _imagePlaceholder(r),
+              Container(
+                width: r.s(60),
+                height: r.s(60),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _Zal.sage.withValues(alpha: .35)),
                 ),
+                child: hasImage
+                    ? _AppImage(
+                  path: imageUrl,
+                  fit: BoxFit.cover,
+                  cachePx: (r.s(60) * 3).round(),
+                  fallback: _imagePlaceholder(r),
+                )
+                    : _imagePlaceholder(r),
               ),
               SizedBox(width: r.s(12)),
               Expanded(
@@ -2420,16 +2490,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                       'ИЗОБРАЖЕНИЕ',
                       style: _body(
                         size: r.fs(8),
-                        color: _Zal.muted,
+                        color: _Zal.sage,
                         weight: FontWeight.w900,
                         spacing: 1.1,
                       ),
                     ),
                     SizedBox(height: r.s(5)),
                     Text(
-                      hasImage
-                          ? 'Изображение выбрано'
-                          : 'Добавить изображение',
+                      hasImage ? 'Изображение выбрано' : 'Добавить изображение',
                       style: _display(
                         size: r.fs(13),
                         weight: FontWeight.w800,
@@ -2439,10 +2507,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                     SizedBox(height: r.s(3)),
                     Text(
                       'Нажми, чтобы изменить',
-                      style: _body(
-                        size: r.fs(10),
-                        color: _Zal.muted,
-                      ),
+                      style: _body(size: r.fs(10), color: _Zal.muted),
                     ),
                   ],
                 ),
@@ -2451,14 +2516,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 width: r.s(32),
                 height: r.s(32),
                 decoration: BoxDecoration(
-                  color: _Zal.surfaceAlt,
+                  color: _Zal.paperAlt,
                   borderRadius: BorderRadius.circular(r.s(10)),
                 ),
-                child: const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: _Zal.inkSoft,
-                ),
+                child: const Icon(Icons.chevron_right_rounded,
+                    size: 18, color: _Zal.muted),
               ),
             ],
           ),
@@ -2469,12 +2531,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
   Widget _imagePlaceholder(_R r) {
     return Container(
-      color: _Zal.forestSoft,
-      child: const Icon(
-        Icons.add_photo_alternate_outlined,
-        color: _Zal.lime,
-        size: 23,
-      ),
+      color: _Zal.sageSoft,
+      child: const Icon(Icons.add_photo_alternate_outlined,
+          color: _Zal.sage, size: 23),
     );
   }
 
@@ -2492,24 +2551,27 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(
-            left: r.s(3),
-            bottom: r.s(7),
-          ),
-          child: Text(
-            label,
-            style: _body(
-              size: r.fs(9),
-              color: _Zal.muted,
-              weight: FontWeight.w900,
-              spacing: 1.1,
-            ),
+          padding: EdgeInsets.only(left: r.s(3), bottom: r.s(7)),
+          child: Row(
+            children: [
+              const _Diamond(size: 4, color: _Zal.gold),
+              SizedBox(width: r.s(7)),
+              Text(
+                label,
+                style: _body(
+                  size: r.fs(9),
+                  color: _Zal.sage,
+                  weight: FontWeight.w900,
+                  spacing: 1.1,
+                ),
+              ),
+            ],
           ),
         ),
         TextField(
           controller: controller,
           maxLines: maxLines,
-          cursorColor: _Zal.lime,
+          cursorColor: _Zal.sage,
           textCapitalization: TextCapitalization.sentences,
           style: _body(
             size: r.fs(13),
@@ -2519,29 +2581,20 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: _Zal.surface,
+            fillColor: _Zal.paper,
             hintText: 'Введите текст...',
-            hintStyle: _body(
-              size: r.fs(12),
-              color: _Zal.muted,
-            ),
+            hintStyle: _body(size: r.fs(12), color: _Zal.muted),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
-              borderSide: const BorderSide(
-                color: _Zal.line,
-                width: 1,
-              ),
+              borderSide: const BorderSide(color: _Zal.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
-              borderSide: const BorderSide(
-                color: _Zal.lime,
-                width: 1.3,
-              ),
+              borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
             ),
             contentPadding: EdgeInsets.symmetric(
               horizontal: r.s(14),
@@ -2555,28 +2608,29 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// SHARED IMAGE WIDGET
+// SHARED IMAGE WIDGET (с ограничением декодирования)
 // ═══════════════════════════════════════════════════════════════════
 
 class _AppImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
   final Widget? fallback;
+  final int? cachePx;
 
   const _AppImage({
     this.path,
     this.fit = BoxFit.cover,
     this.fallback,
+    this.cachePx,
   });
 
   @override
   Widget build(BuildContext context) {
     final source = path;
     final placeholder = fallback ?? const SizedBox.shrink();
+    final px = cachePx?.clamp(64, 1600);
 
-    if (source == null || source.isEmpty) {
-      return placeholder;
-    }
+    if (source == null || source.isEmpty) return placeholder;
 
     if (source.startsWith('assets/')) {
       return Image.asset(
@@ -2584,17 +2638,19 @@ class _AppImage extends StatelessWidget {
         fit: fit,
         width: double.infinity,
         height: double.infinity,
+        cacheWidth: px,
+        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => placeholder,
       );
     }
 
-    if (source.startsWith('http://') ||
-        source.startsWith('https://')) {
+    if (source.startsWith('http://') || source.startsWith('https://')) {
       return CachedNetworkImage(
         imageUrl: source,
         fit: fit,
         width: double.infinity,
         height: double.infinity,
+        memCacheWidth: px,
         placeholder: (_, __) => placeholder,
         errorWidget: (_, __, ___) => placeholder,
       );
@@ -2605,6 +2661,8 @@ class _AppImage extends StatelessWidget {
       fit: fit,
       width: double.infinity,
       height: double.infinity,
+      cacheWidth: px,
+      gaplessPlayback: true,
       errorBuilder: (_, __, ___) => placeholder,
     );
   }
@@ -2621,13 +2679,105 @@ class _SheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 39,
+        width: 38,
         height: 4,
         decoration: BoxDecoration(
-          color: _Zal.lineStrong,
-          borderRadius: BorderRadius.circular(10),
+          color: _Zal.line,
+          borderRadius: BorderRadius.circular(5),
         ),
       ),
     );
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PAINTERS — пунктиры как в ленте дня
+// ═══════════════════════════════════════════════════════════════════
+
+class _DashedLinePainter extends CustomPainter {
+  final Color color;
+  final double dash;
+  final double gap;
+
+  _DashedLinePainter({required this.color, this.dash = 5, this.gap = 4});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, .5), Offset(x + dash, .5), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedLinePainter old) => old.color != color;
+}
+
+class _VerticalDashedPainter extends CustomPainter {
+  final Color color;
+
+  _VerticalDashedPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    const dashH = 4.0;
+    const gapH = 4.0;
+    var y = 0.0;
+    while (y < size.height) {
+      canvas.drawLine(Offset(0, y), Offset(0, y + dashH), paint);
+      y += dashH + gapH;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VerticalDashedPainter old) =>
+      old.color != color;
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double dash;
+  final double gap;
+
+  _DashedBorderPainter({
+    required this.color,
+    required this.radius,
+    this.dash = 6,
+    this.gap = 4,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Radius.circular(radius),
+      ));
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final length = math.min(dash, metric.length - distance);
+        canvas.drawPath(metric.extractPath(distance, distance + length), paint);
+        distance += length + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
 }
