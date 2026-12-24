@@ -1,7 +1,7 @@
 // features/fitness/database/ui/screens/program_view_screen.dart
 //
 // ZAL LIFE — DAY FEED EDITORIAL
-// Светлая редакционная версия. Логика программы, переходы и действия сохранены.
+// Мигрировано на единый источник темы Zal (zal_theme.dart).
 
 import 'dart:io';
 import 'dart:ui' show FontFeature;
@@ -19,56 +19,49 @@ import '../../../providers/fitness_provider.dart';
 import 'workout_execution_screen.dart';
 import 'program_builder_screen.dart';
 import 'active_program_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D84);
-  static const line = Color(0xFFE5E9E1);
-  static const forest = Color(0xFF24382B);
-  static const forestSoft = Color(0xFFE8F0E8);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFEAF2EB);
-  static const rose = Color(0xFFC96D72);
-  static const roseSoft = Color(0xFFF8EDEE);
-  static const peach = Color(0xFFC98250);
-  static const peachSoft = Color(0xFFF8EEE5);
-  static const blue = Color(0xFF668BAF);
-  static const blueSoft = Color(0xFFEAF0F6);
-  static const yellow = Color(0xFFB18A35);
-  static const yellowSoft = Color(0xFFF7F1E2);
-}
-
+/// Стили — геттеры, чтобы цвета брались из фасада Zal на каждый build.
 class _T {
-  static TextStyle title = GoogleFonts.manrope(
-    fontSize: 25, fontWeight: FontWeight.w800,
-    letterSpacing: -0.9, color: _Zal.ink,
+  static TextStyle get title => GoogleFonts.manrope(
+    fontSize: 25,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.9,
+    color: Zal.ink,
   );
-  static TextStyle title2 = GoogleFonts.manrope(
-    fontSize: 20, fontWeight: FontWeight.w800,
-    letterSpacing: -0.65, color: _Zal.ink,
+  static TextStyle get title2 => GoogleFonts.manrope(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.65,
+    color: Zal.ink,
   );
-  static TextStyle headline = GoogleFonts.manrope(
-    fontSize: 15, fontWeight: FontWeight.w800, color: _Zal.ink,
+  static TextStyle get headline => GoogleFonts.manrope(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: Zal.ink,
   );
-  static TextStyle body = GoogleFonts.inter(
-    fontSize: 13, height: 1.45, fontWeight: FontWeight.w500,
-    color: _Zal.muted,
+  static TextStyle get body => GoogleFonts.inter(
+    fontSize: 13,
+    height: 1.45,
+    fontWeight: FontWeight.w500,
+    color: Zal.muted,
   );
-  static TextStyle caption = GoogleFonts.inter(
-    fontSize: 11, height: 1.35, fontWeight: FontWeight.w600,
-    color: _Zal.muted,
+  static TextStyle get caption => GoogleFonts.inter(
+    fontSize: 11,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
+    color: Zal.muted,
   );
-  static TextStyle overline = GoogleFonts.inter(
-    fontSize: 9, fontWeight: FontWeight.w800,
-    letterSpacing: 1.35, color: _Zal.muted,
+  static TextStyle get overline => GoogleFonts.inter(
+    fontSize: 9,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.35,
+    color: Zal.muted,
   );
-  static TextStyle number = GoogleFonts.manrope(
+  static TextStyle get number => GoogleFonts.manrope(
     fontWeight: FontWeight.w800,
     fontFeatures: const [FontFeature.tabularFigures()],
-    color: _Zal.ink,
+    color: Zal.ink,
   );
 }
 
@@ -96,8 +89,8 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     if (widget.program.type == ProgramType.weekly) {
-      _selectedDayIndex = (DateTime.now().weekday - 1)
-          .clamp(0, widget.program.days.isEmpty ? 0 : widget.program.days.length - 1);
+      _selectedDayIndex = (DateTime.now().weekday - 1).clamp(
+          0, widget.program.days.isEmpty ? 0 : widget.program.days.length - 1);
     }
   }
 
@@ -116,7 +109,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       }) {
     final hasImage = url != null && url.isNotEmpty;
     final fallback = Container(
-      color: _Zal.forestSoft,
+      color: Zal.sageSoft,
       alignment: Alignment.center,
       child: Text(fallbackEmoji, style: TextStyle(fontSize: size * .48)),
     );
@@ -124,17 +117,26 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     if (!hasImage) {
       image = fallback;
     } else if (url.startsWith('assets/')) {
-      image = Image.asset(url, width: size, height: size, fit: BoxFit.cover,
+      image = Image.asset(url,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => fallback);
     } else if (url.startsWith('http')) {
       image = CachedNetworkImage(
-        imageUrl: url, width: size, height: size, fit: BoxFit.cover,
+        imageUrl: url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
         placeholder: (_, __) => fallback,
         errorWidget: (_, __, ___) => fallback,
       );
     } else {
       image = Image.file(
-        File(url), width: size, height: size, fit: BoxFit.cover,
+        File(url),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => fallback,
       );
     }
@@ -146,6 +148,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     WorkoutProgram program;
     try {
@@ -154,15 +157,15 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       program = widget.program;
     }
 
-    final sessions = provider.sessions
-        .where((s) => s.programId == program.id).toList();
+    final sessions =
+    provider.sessions.where((s) => s.programId == program.id).toList();
     final activeSession = sessions
         .where((s) => s.status == ProgramSessionStatus.active)
         .firstOrNull;
     final isActive = activeSession != null;
 
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -208,23 +211,28 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
               children: [
                 Row(children: [
                   Container(
-                    width: 6, height: 6,
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: isProgramActive ? _Zal.sage : _Zal.muted,
+                      color: isProgramActive ? Zal.sage : Zal.muted,
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 7),
                   Text(
-                    isProgramActive ? 'АКТИВНАЯ ПРОГРАММА' : 'ТРЕНИРОВОЧНАЯ ПРОГРАММА',
+                    isProgramActive
+                        ? 'АКТИВНАЯ ПРОГРАММА'
+                        : 'ТРЕНИРОВОЧНАЯ ПРОГРАММА',
                     style: _T.overline.copyWith(
-                      color: isProgramActive ? _Zal.sage : _Zal.muted,
+                      color: isProgramActive ? Zal.sage : Zal.muted,
                       fontSize: 8.5,
                     ),
                   ),
                 ]),
                 const SizedBox(height: 3),
-                Text(program.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                Text(program.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: _T.headline.copyWith(fontSize: 16)),
               ],
             ),
@@ -232,7 +240,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           const SizedBox(width: 8),
           _roundAction(
             Icons.edit_outlined,
-            color: _Zal.peach,
+            color: Zal.peach,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -246,7 +254,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           const SizedBox(width: 7),
           _roundAction(
             Icons.delete_outline_rounded,
-            color: _Zal.rose,
+            color: Zal.rose,
             onTap: () => _confirmDelete(program, provider),
           ),
         ],
@@ -254,32 +262,38 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _roundAction(IconData icon, {Color color = _Zal.ink, required VoidCallback onTap}) {
+  Widget _roundAction(IconData icon,
+      {Color? color, required VoidCallback onTap}) {
+    final fg = color ?? Zal.ink;
     return Material(
-      color: _Zal.paper,
+      color: Zal.paper,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 40, height: 40,
-          child: Icon(icon, size: 18, color: color),
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 18, color: fg),
         ),
       ),
     );
   }
 
-  Widget _buildProgramHeader(WorkoutProgram program, ProgramSession? activeSession) {
+  Widget _buildProgramHeader(
+      WorkoutProgram program, ProgramSession? activeSession) {
     final image = program.backgroundImage;
     final hasBg = image != null && image.isNotEmpty;
     Widget? background;
     if (hasBg) {
       background = image.startsWith('assets/')
-          ? Image.asset(image, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(color: _Zal.forest))
+          ? Image.asset(image,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(color: Zal.forest))
           : CachedNetworkImage(
-          imageUrl: image, fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => Container(color: _Zal.forest));
+          imageUrl: image,
+          fit: BoxFit.cover,
+          errorWidget: (_, __, ___) => Container(color: Zal.forest));
     }
 
     return Container(
@@ -287,7 +301,7 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       height: 174,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: _Zal.forest,
+        color: Zal.forest,
         borderRadius: BorderRadius.circular(26),
       ),
       child: Stack(
@@ -300,18 +314,24 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.black.withOpacity(.08), Colors.black.withOpacity(.78)],
+                  colors: [
+                    Colors.black.withOpacity(.08),
+                    Colors.black.withOpacity(.78),
+                  ],
                 ),
               ),
             )
           else
             Positioned(
-              right: -24, top: -45,
+              right: -24,
+              top: -45,
               child: Container(
-                width: 210, height: 210,
+                width: 210,
+                height: 210,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withOpacity(.08), width: 35),
+                  border: Border.all(
+                      color: Colors.white.withOpacity(.08), width: 35),
                 ),
               ),
             ),
@@ -328,16 +348,18 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                   const Spacer(),
                   if (activeSession != null)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: _Zal.lime,
+                        color: Zal.lime,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.bolt_rounded, size: 13, color: _Zal.forest),
+                        Icon(Icons.bolt_rounded, size: 13, color: Zal.forest),
                         const SizedBox(width: 4),
                         Text('${(activeSession.progressPercent * 100).toInt()}%',
-                            style: _T.number.copyWith(fontSize: 11, color: _Zal.forest)),
+                            style: _T.number
+                                .copyWith(fontSize: 11, color: Zal.forest)),
                       ]),
                     ),
                 ]),
@@ -349,15 +371,22 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
-                        fontSize: 23, height: 1.08, fontWeight: FontWeight.w800,
-                        letterSpacing: -.7, color: Colors.white,
+                        fontSize: 23,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.7,
+                        color: Colors.white,
                       ),
                     ),
-                    if (program.description != null && program.description!.isNotEmpty) ...[
+                    if (program.description != null &&
+                        program.description!.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(program.description!, maxLines: 2,
+                      Text(program.description!,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: _T.body.copyWith(color: Colors.white.withOpacity(.78), fontSize: 11)),
+                          style: _T.body.copyWith(
+                              color: Colors.white.withOpacity(.78),
+                              fontSize: 11)),
                     ],
                   ],
                 ),
@@ -372,10 +401,13 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
   Widget _headerTag(String label, bool onImage) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: onImage ? Colors.white.withOpacity(.17) : Colors.white.withOpacity(.13),
+      color: onImage
+          ? Colors.white.withOpacity(.17)
+          : Colors.white.withOpacity(.13),
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text(label, style: _T.caption.copyWith(color: Colors.white, fontSize: 10)),
+    child: Text(label,
+        style: _T.caption.copyWith(color: Colors.white, fontSize: 10)),
   );
 
   Widget _buildTabBar() {
@@ -385,29 +417,37 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         height: 46,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xFFEAECE6),
+          color: Zal.paperAlt,
           borderRadius: BorderRadius.circular(15),
         ),
         child: TabBar(
           controller: _tabController,
-          labelColor: _Zal.forest,
-          unselectedLabelColor: _Zal.muted,
+          labelColor: Zal.forest,
+          unselectedLabelColor: Zal.muted,
           indicator: BoxDecoration(
-            color: _Zal.paper,
+            color: Zal.paper,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: _Zal.forest.withOpacity(.07), blurRadius: 8, offset: const Offset(0, 2))],
+            boxShadow: [
+              BoxShadow(
+                  color: Zal.forest.withOpacity(.07),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2)),
+            ],
           ),
           indicatorSize: TabBarIndicatorSize.tab,
           dividerColor: Colors.transparent,
-          labelStyle: _T.caption.copyWith(fontWeight: FontWeight.w800, color: _Zal.forest),
-          unselectedLabelStyle: _T.caption.copyWith(fontWeight: FontWeight.w700),
+          labelStyle: _T.caption
+              .copyWith(fontWeight: FontWeight.w800, color: Zal.forest),
+          unselectedLabelStyle:
+          _T.caption.copyWith(fontWeight: FontWeight.w700),
           tabs: const [Tab(text: 'ПО ДНЯМ'), Tab(text: 'СТРУКТУРА')],
         ),
       ),
     );
   }
 
-  Widget _buildDayView(WorkoutProgram program, ProgramSession? activeSession) {
+  Widget _buildDayView(
+      WorkoutProgram program, ProgramSession? activeSession) {
     if (program.days.isEmpty) return _buildEmptyProgram();
     final index = _selectedDayIndex.clamp(0, program.days.length - 1);
     final day = program.days[index];
@@ -429,15 +469,21 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('План тренировки', style: _T.title2.copyWith(fontSize: 18)),
+                      Text('План тренировки',
+                          style: _T.title2.copyWith(fontSize: 18)),
                       const Spacer(),
-                      Text('${day.exercises.length} УПРАЖНЕНИЙ', style: _T.overline.copyWith(fontSize: 8)),
+                      Text('${day.exercises.length} УПРАЖНЕНИЙ',
+                          style: _T.overline.copyWith(fontSize: 8)),
                     ],
                   ),
                   const SizedBox(height: 5),
-                  Text('Последовательность и параметры нагрузки', style: _T.caption),
+                  Text('Последовательность и параметры нагрузки',
+                      style: _T.caption),
                   const SizedBox(height: 15),
-                  ...day.exercises.asMap().entries.map((e) => _buildExerciseCard(e.value, e.key)),
+                  ...day.exercises
+                      .asMap()
+                      .entries
+                      .map((e) => _buildExerciseCard(e.value, e.key)),
                 ],
                 if (day.notes != null && day.notes!.isNotEmpty) ...[
                   const SizedBox(height: 17),
@@ -467,7 +513,9 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           final day = program.days[index];
           final selected = index == _selectedDayIndex;
           final isToday = index == today && program.type == ProgramType.weekly;
-          final label = program.type == ProgramType.weekly ? dayNames[index % 7] : 'ДЕНЬ ${index + 1}';
+          final label = program.type == ProgramType.weekly
+              ? dayNames[index % 7]
+              : 'ДЕНЬ ${index + 1}';
 
           return GestureDetector(
             onTap: () {
@@ -479,29 +527,37 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
               width: program.type == ProgramType.weekly ? 48 : 64,
               margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: selected ? _Zal.forest : Colors.transparent,
+                color: selected ? Zal.forest : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(label, style: _T.caption.copyWith(
-                    fontSize: program.type == ProgramType.weekly ? 10 : 8,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? Colors.white : (isToday ? _Zal.sage : _Zal.muted),
-                  )),
+                  Text(label,
+                      style: _T.caption.copyWith(
+                        fontSize:
+                        program.type == ProgramType.weekly ? 10 : 8,
+                        fontWeight: FontWeight.w800,
+                        color: selected
+                            ? Colors.white
+                            : (isToday ? Zal.sage : Zal.muted),
+                      )),
                   const SizedBox(height: 6),
                   if (day.isRestDay)
-                    Icon(Icons.self_improvement_rounded, size: 17, color: selected ? _Zal.lime : _Zal.blue)
+                    Icon(Icons.self_improvement_rounded,
+                        size: 17, color: selected ? Zal.lime : Zal.blue)
                   else
-                    Text('${day.exercises.length}', style: _T.number.copyWith(
-                        fontSize: 17, color: selected ? Colors.white : _Zal.ink)),
+                    Text('${day.exercises.length}',
+                        style: _T.number.copyWith(
+                            fontSize: 17,
+                            color: selected ? Colors.white : Zal.ink)),
                   if (isToday)
                     Container(
                       margin: const EdgeInsets.only(top: 3),
-                      width: 4, height: 4,
+                      width: 4,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: selected ? _Zal.lime : _Zal.sage,
+                        color: selected ? Zal.lime : Zal.sage,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -516,34 +572,42 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
 
   Widget _buildDayCard(WorkoutDay day) {
     final rest = day.isRestDay;
-    final accent = rest ? _Zal.blue : _Zal.sage;
+    final accent = rest ? Zal.blue : Zal.sage;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
       decoration: BoxDecoration(
-        color: rest ? _Zal.blueSoft : _Zal.forestSoft,
+        color: rest ? Zal.blueSoft : Zal.sageSoft,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(children: [
         Container(
-          width: 48, height: 48,
-          decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(16)),
-          child: Icon(rest ? Icons.spa_rounded : Icons.fitness_center_rounded, color: accent, size: 22),
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+              color: Zal.paper, borderRadius: BorderRadius.circular(16)),
+          child: Icon(rest ? Icons.spa_rounded : Icons.fitness_center_rounded,
+              color: accent, size: 22),
         ),
         const SizedBox(width: 14),
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('День ${day.dayNumber}', style: _T.number.copyWith(fontSize: 19)),
-            const SizedBox(height: 2),
-            Text(rest ? 'Восстановление и отдых' : 'Тренировочный день',
-                style: _T.caption.copyWith(color: accent, fontWeight: FontWeight.w800)),
-          ],
-        )),
+        Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('День ${day.dayNumber}',
+                    style: _T.number.copyWith(fontSize: 19)),
+                const SizedBox(height: 2),
+                Text(rest ? 'Восстановление и отдых' : 'Тренировочный день',
+                    style: _T.caption
+                        .copyWith(color: accent, fontWeight: FontWeight.w800)),
+              ],
+            )),
         if (!rest && day.exercises.isNotEmpty)
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 23, color: _Zal.forest)),
-            Text('УПР.', style: _T.overline.copyWith(fontSize: 8, color: _Zal.sage)),
+            Text('${day.exercises.length}',
+                style: _T.number.copyWith(fontSize: 23, color: Zal.forest)),
+            Text('УПР.',
+                style: _T.overline.copyWith(fontSize: 8, color: Zal.sage)),
           ]),
       ]),
     );
@@ -555,14 +619,17 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           (e) => e.id == exercise.exerciseId,
       orElse: () => Exercise(id: '', name: 'Удалено'),
     );
-    final accent = data.muscleGroups.isNotEmpty ? data.muscleGroups.first.color : _Zal.peach;
-    final format = FitnessHelpers.resolveFormat(exercise, data.id.isEmpty ? null : data);
+    final accent = data.muscleGroups.isNotEmpty
+        ? data.muscleGroups.first.color
+        : Zal.peach;
+    final format =
+    FitnessHelpers.resolveFormat(exercise, data.id.isEmpty ? null : data);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _Zal.line, width: 1)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: Zal.line, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,54 +638,71 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
             SizedBox(
               width: 25,
               child: Text('${(index + 1).toString().padLeft(2, '0')}',
-                  style: _T.number.copyWith(fontSize: 11, color: _Zal.muted)),
+                  style: _T.number.copyWith(fontSize: 11, color: Zal.muted)),
             ),
-            _buildExThumb(data.imageUrl, size: 54, radius: 16,
-                accent: accent, fallbackEmoji: data.exerciseType.emoji),
+            _buildExThumb(data.imageUrl,
+                size: 54,
+                radius: 16,
+                accent: accent,
+                fallbackEmoji: data.exerciseType.emoji),
             const SizedBox(width: 13),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(data.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: _T.headline.copyWith(fontSize: 14)),
-                const SizedBox(height: 5),
-                Row(children: [
-                  Text('${format.emoji} ${format.shortName}',
-                      style: _T.caption.copyWith(color: _Zal.sage, fontSize: 10, fontWeight: FontWeight.w800)),
-                  if (data.muscleGroups.isNotEmpty) ...[
-                    const SizedBox(width: 7),
-                    Flexible(child: Text(
-                      data.muscleGroups.map((m) => m.displayName).join(' · '),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: _T.caption.copyWith(fontSize: 10),
-                    )),
+            Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(data.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _T.headline.copyWith(fontSize: 14)),
+                    const SizedBox(height: 5),
+                    Row(children: [
+                      Text('${format.emoji} ${format.shortName}',
+                          style: _T.caption.copyWith(
+                              color: Zal.sage,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800)),
+                      if (data.muscleGroups.isNotEmpty) ...[
+                        const SizedBox(width: 7),
+                        Flexible(
+                            child: Text(
+                              data.muscleGroups.map((m) => m.displayName).join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _T.caption.copyWith(fontSize: 10),
+                            )),
+                      ],
+                    ]),
                   ],
-                ]),
-              ],
-            )),
+                )),
           ]),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.only(left: 38),
             child: Wrap(
-              spacing: 7, runSpacing: 7,
+              spacing: 7,
+              runSpacing: 7,
               children: exercise.sets.map((set) {
                 final value = FitnessHelpers.formatSetForDisplay(set, format);
                 final warmup = set.isWarmup;
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: warmup ? _Zal.peachSoft : _Zal.paper,
+                    color: warmup ? Zal.peachSoft : Zal.paper,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text('П${set.setNumber}', style: _T.caption.copyWith(
-                        color: warmup ? _Zal.peach : _Zal.muted, fontSize: 9, fontWeight: FontWeight.w800)),
+                    Text('П${set.setNumber}',
+                        style: _T.caption.copyWith(
+                            color: warmup ? Zal.peach : Zal.muted,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800)),
                     const SizedBox(width: 7),
                     Text(value, style: _T.number.copyWith(fontSize: 11)),
                     if (warmup) ...[
                       const SizedBox(width: 4),
-                      const Icon(Icons.local_fire_department_rounded, size: 11, color: _Zal.peach),
+                      Icon(Icons.local_fire_department_rounded,
+                          size: 11, color: Zal.peach),
                     ],
                   ]),
                 );
@@ -634,40 +718,52 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(color: _Zal.yellowSoft, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(
+          color: Zal.yellowSoft, borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.sticky_note_2_outlined, size: 16, color: _Zal.yellow),
+          Icon(Icons.sticky_note_2_outlined, size: 16, color: Zal.yellow),
           const SizedBox(width: 8),
           Text('Заметка к дню', style: _T.headline.copyWith(fontSize: 13)),
         ]),
         const SizedBox(height: 8),
-        Text(notes, style: _T.body.copyWith(color: _Zal.ink)),
+        Text(notes, style: _T.body.copyWith(color: Zal.ink)),
       ]),
     );
   }
 
-  Widget _buildActionButtons(WorkoutProgram program, WorkoutDay day, ProgramSession? activeSession) {
+  Widget _buildActionButtons(
+      WorkoutProgram program, WorkoutDay day, ProgramSession? activeSession) {
     final provider = context.read<FitnessProvider>();
     final hasActive = provider.activeSession != null;
     final thisActive = activeSession != null;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(18, 12, 18, 12 + MediaQuery.of(context).padding.bottom),
+      padding: EdgeInsets.fromLTRB(
+          18, 12, 18, 12 + MediaQuery.of(context).padding.bottom),
       decoration: BoxDecoration(
-        color: _Zal.canvas,
-        boxShadow: [BoxShadow(color: _Zal.ink.withOpacity(.045), blurRadius: 18, offset: const Offset(0, -6))],
+        color: Zal.canvas,
+        boxShadow: [
+          BoxShadow(
+              color: Zal.ink.withOpacity(.045),
+              blurRadius: 18,
+              offset: const Offset(0, -6)),
+        ],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (thisActive && activeSession.currentDayIndex == _selectedDayIndex)
           _buildPrimaryButton(
-            label: 'НАЧАТЬ ДЕНЬ', icon: Icons.play_arrow_rounded,
-            color: _Zal.lime, onTap: () => _startWorkout(day),
+            label: 'НАЧАТЬ ДЕНЬ',
+            icon: Icons.play_arrow_rounded,
+            color: Zal.lime,
+            onTap: () => _startWorkout(day),
           )
         else if (!hasActive && !thisActive) ...[
           _buildPrimaryButton(
-            label: 'НАЧАТЬ ПРОХОЖДЕНИЕ', icon: Icons.flag_rounded,
-            color: _Zal.forest, textColor: Colors.white,
+            label: 'НАЧАТЬ ПРОХОЖДЕНИЕ',
+            icon: Icons.flag_rounded,
+            color: Zal.forest,
+            textColor: Colors.white,
             onTap: () => _showStartProgramDialog(program, provider),
           ),
           const SizedBox(height: 8),
@@ -678,14 +774,18 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           ),
         ] else if (hasActive && !thisActive)
           _buildPrimaryButton(
-            label: 'НАЧАТЬ ТРЕНИРОВКУ', icon: Icons.play_arrow_rounded,
-            color: _Zal.forest, textColor: Colors.white,
+            label: 'НАЧАТЬ ТРЕНИРОВКУ',
+            icon: Icons.play_arrow_rounded,
+            color: Zal.forest,
+            textColor: Colors.white,
             onTap: () => _startWorkout(day),
           )
         else if (thisActive)
             _buildPrimaryButton(
-              label: 'ПЕРЕЙТИ К ПРОГРАММЕ', icon: Icons.route_rounded,
-              color: _Zal.forest, textColor: Colors.white,
+              label: 'ПЕРЕЙТИ К ПРОГРАММЕ',
+              icon: Icons.route_rounded,
+              color: Zal.forest,
+              textColor: Colors.white,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -705,46 +805,61 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     required IconData icon,
     required Color color,
     required VoidCallback onTap,
-    Color textColor = _Zal.forest,
+    Color? textColor,
   }) {
+    final fg = textColor ?? Zal.forest;
     return SizedBox(
-      width: double.infinity, height: 54,
+      width: double.infinity,
+      height: 54,
       child: Material(
         color: color,
         borderRadius: BorderRadius.circular(17),
         child: InkWell(
           borderRadius: BorderRadius.circular(17),
-          onTap: () { HapticFeedback.mediumImpact(); onTap(); },
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            onTap();
+          },
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 19, color: textColor),
+            Icon(icon, size: 19, color: fg),
             const SizedBox(width: 9),
-            Text(label, style: _T.headline.copyWith(color: textColor, fontSize: 12)),
+            Text(label, style: _T.headline.copyWith(color: fg, fontSize: 12)),
           ]),
         ),
       ),
     );
   }
 
-  Widget _buildSecondaryButton({required String label, required IconData icon, required VoidCallback onTap}) {
+  Widget _buildSecondaryButton(
+      {required String label,
+        required IconData icon,
+        required VoidCallback onTap}) {
     return SizedBox(
-      width: double.infinity, height: 46,
+      width: double.infinity,
+      height: 46,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(15),
         child: InkWell(
           borderRadius: BorderRadius.circular(15),
-          onTap: () { HapticFeedback.selectionClick(); onTap(); },
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16, color: _Zal.ink),
+            Icon(icon, size: 16, color: Zal.ink),
             const SizedBox(width: 7),
-            Text(label, style: _T.caption.copyWith(color: _Zal.ink, fontWeight: FontWeight.w800)),
+            Text(label,
+                style: _T.caption
+                    .copyWith(color: Zal.ink, fontWeight: FontWeight.w800)),
           ]),
         ),
       ),
     );
   }
 
-  void _showStartProgramDialog(WorkoutProgram program, FitnessProvider provider) {
+  void _showStartProgramDialog(
+      WorkoutProgram program, FitnessProvider provider) {
     ProgramDifficulty selected = ProgramDifficulty.standard;
     showModalBottomSheet(
       context: context,
@@ -753,84 +868,125 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: _Zal.canvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: Zal.canvas,
+            borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SafeArea(
             top: false,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(width: 38, height: 4,
-                  decoration: BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(3)))),
-              const SizedBox(height: 22),
-              Text('Как будем проходить?', style: _T.title2),
-              const SizedBox(height: 5),
-              Text('Выбери уровень строгости программы', style: _T.body),
-              const SizedBox(height: 19),
-              _buildDifficultyOption('◌', 'Гибкий', 'Можно пропускать дни без штрафов',
-                  selected == ProgramDifficulty.flexible,
-                      () => setSheetState(() => selected = ProgramDifficulty.flexible)),
-              const SizedBox(height: 7),
-              _buildDifficultyOption('◉', 'Стандарт', 'Пропуск сбрасывает серию',
-                  selected == ProgramDifficulty.standard,
-                      () => setSheetState(() => selected = ProgramDifficulty.standard)),
-              const SizedBox(height: 7),
-              _buildDifficultyOption('✦', 'Хардкор', 'Пропуск приводит к сбросу недели',
-                  selected == ProgramDifficulty.hardcore,
-                      () => setSheetState(() => selected = ProgramDifficulty.hardcore)),
-              const SizedBox(height: 22),
-              Row(children: [
-                Expanded(child: SizedBox(height: 51, child: TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAECE6),
-                    foregroundColor: _Zal.ink,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                  ),
-                  child: const Text('Отмена'),
-                ))),
-                const SizedBox(width: 10),
-                Expanded(flex: 2, child: SizedBox(height: 51, child: ElevatedButton(
-                  onPressed: () async {
-                    HapticFeedback.mediumImpact();
-                    Navigator.pop(ctx);
-                    try {
-                      await provider.startProgramSession(program.id, difficulty: selected);
-                      if (context.mounted) {
-                        Navigator.pushReplacement(context, MaterialPageRoute(
-                          builder: (_) => ChangeNotifierProvider.value(
-                            value: provider,
-                            child: ActiveProgramScreen(program: program, isDark: false),
-                          ),
-                        ));
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(e.toString()),
-                          backgroundColor: _Zal.rose,
-                          behavior: SnackBarBehavior.floating,
-                        ));
-                      }
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _Zal.forest, foregroundColor: Colors.white,
-                    elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                  ),
-                  child: const Text('НАЧАТЬ ПРОГРАММУ'),
-                ))),
-              ]),
-            ]),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                      child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                              color: Zal.line,
+                              borderRadius: BorderRadius.circular(3)))),
+                  const SizedBox(height: 22),
+                  Text('Как будем проходить?', style: _T.title2),
+                  const SizedBox(height: 5),
+                  Text('Выбери уровень строгости программы', style: _T.body),
+                  const SizedBox(height: 19),
+                  _buildDifficultyOption(
+                      '◌',
+                      'Гибкий',
+                      'Можно пропускать дни без штрафов',
+                      selected == ProgramDifficulty.flexible,
+                          () => setSheetState(
+                              () => selected = ProgramDifficulty.flexible)),
+                  const SizedBox(height: 7),
+                  _buildDifficultyOption(
+                      '◉',
+                      'Стандарт',
+                      'Пропуск сбрасывает серию',
+                      selected == ProgramDifficulty.standard,
+                          () => setSheetState(
+                              () => selected = ProgramDifficulty.standard)),
+                  const SizedBox(height: 7),
+                  _buildDifficultyOption(
+                      '✦',
+                      'Хардкор',
+                      'Пропуск приводит к сбросу недели',
+                      selected == ProgramDifficulty.hardcore,
+                          () => setSheetState(
+                              () => selected = ProgramDifficulty.hardcore)),
+                  const SizedBox(height: 22),
+                  Row(children: [
+                    Expanded(
+                        child: SizedBox(
+                            height: 51,
+                            child: TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              style: TextButton.styleFrom(
+                                backgroundColor: Zal.paperAlt,
+                                foregroundColor: Zal.ink,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15)),
+                              ),
+                              child: const Text('Отмена'),
+                            ))),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                            height: 51,
+                            child: ElevatedButton(
+                              onPressed: () async {
+                                HapticFeedback.mediumImpact();
+                                Navigator.pop(ctx);
+                                try {
+                                  await provider.startProgramSession(
+                                      program.id,
+                                      difficulty: selected);
+                                  if (context.mounted) {
+                                    Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              ChangeNotifierProvider.value(
+                                                value: provider,
+                                                child: ActiveProgramScreen(
+                                                    program: program,
+                                                    isDark: false),
+                                              ),
+                                        ));
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(e.toString()),
+                                          backgroundColor: Zal.rose,
+                                          behavior: SnackBarBehavior.floating,
+                                        ));
+                                  }
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Zal.forest,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15)),
+                              ),
+                              child: const Text('НАЧАТЬ ПРОГРАММУ'),
+                            ))),
+                  ]),
+                ]),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildDifficultyOption(String symbol, String title, String desc, bool selected, VoidCallback onTap) {
+  Widget _buildDifficultyOption(
+      String symbol, String title, String desc, bool selected, VoidCallback onTap) {
     return Material(
-      color: selected ? _Zal.forestSoft : _Zal.paper,
+      color: selected ? Zal.sageSoft : Zal.paper,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -838,30 +994,43 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
           child: Row(children: [
-            Container(width: 36, height: 36,
-                decoration: BoxDecoration(color: selected ? _Zal.paper : _Zal.canvas, shape: BoxShape.circle),
+            Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: selected ? Zal.paper : Zal.canvas,
+                    shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: Text(symbol, style: TextStyle(fontSize: 18, color: selected ? _Zal.sage : _Zal.muted))),
+                child: Text(symbol,
+                    style: TextStyle(
+                        fontSize: 18,
+                        color: selected ? Zal.sage : Zal.muted))),
             const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: _T.headline.copyWith(fontSize: 13)),
-              const SizedBox(height: 2),
-              Text(desc, style: _T.caption),
-            ])),
-            if (selected) const Icon(Icons.check_circle_rounded, color: _Zal.sage, size: 21),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: _T.headline.copyWith(fontSize: 13)),
+                      const SizedBox(height: 2),
+                      Text(desc, style: _T.caption),
+                    ])),
+            if (selected)
+              Icon(Icons.check_circle_rounded, color: Zal.sage, size: 21),
           ]),
         ),
       ),
     );
   }
 
-  Widget _buildOverviewView(WorkoutProgram program, ProgramSession? activeSession) {
+  Widget _buildOverviewView(
+      WorkoutProgram program, ProgramSession? activeSession) {
     final columns = program.type == ProgramType.monthly ? 7 : 4;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Календарь программы', style: _T.title2.copyWith(fontSize: 18)),
+        Text('Календарь программы',
+            style: _T.title2.copyWith(fontSize: 18)),
         const SizedBox(height: 5),
         Text('Нажми на день, чтобы открыть его план', style: _T.caption),
         const SizedBox(height: 17),
@@ -877,7 +1046,8 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           itemCount: program.days.length,
           itemBuilder: (context, index) {
             final day = program.days[index];
-            final current = activeSession != null && activeSession.currentDayIndex == index;
+            final current = activeSession != null &&
+                activeSession.currentDayIndex == index;
             return _buildOverviewDayCard(day, index, current);
           },
         ),
@@ -887,16 +1057,21 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _buildOverviewDayCard(WorkoutDay day, int index, bool isCurrentDay) {
+  Widget _buildOverviewDayCard(
+      WorkoutDay day, int index, bool isCurrentDay) {
     const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     final today = DateTime.now().weekday - 1;
     final weekly = widget.program.type == ProgramType.weekly;
     final isToday = index == today && weekly;
     final label = weekly ? dayNames[index % 7] : '${index + 1}';
-    final accent = isCurrentDay ? _Zal.sage : (day.isRestDay ? _Zal.blue : (isToday ? _Zal.peach : _Zal.ink));
+    final accent = isCurrentDay
+        ? Zal.sage
+        : (day.isRestDay
+        ? Zal.blue
+        : (isToday ? Zal.peach : Zal.ink));
 
     return Material(
-      color: isCurrentDay ? _Zal.forestSoft : _Zal.paper,
+      color: isCurrentDay ? Zal.sageSoft : Zal.paper,
       borderRadius: BorderRadius.circular(15),
       child: InkWell(
         borderRadius: BorderRadius.circular(15),
@@ -910,24 +1085,37 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (isCurrentDay)
-              const Icon(Icons.bolt_rounded, size: 12, color: _Zal.sage)
+              Icon(Icons.bolt_rounded, size: 12, color: Zal.sage)
             else
-              Text(label, style: _T.caption.copyWith(fontSize: 9, color: accent, fontWeight: FontWeight.w800)),
+              Text(label,
+                  style: _T.caption.copyWith(
+                      fontSize: 9,
+                      color: accent,
+                      fontWeight: FontWeight.w800)),
             if (isCurrentDay) ...[
               const SizedBox(height: 1),
-              Text(label, style: _T.caption.copyWith(fontSize: 9, color: accent, fontWeight: FontWeight.w800)),
+              Text(label,
+                  style: _T.caption.copyWith(
+                      fontSize: 9,
+                      color: accent,
+                      fontWeight: FontWeight.w800)),
             ],
             const SizedBox(height: 7),
             if (day.isRestDay)
-              Icon(Icons.spa_rounded, size: 17, color: _Zal.blue)
+              Icon(Icons.spa_rounded, size: 17, color: Zal.blue)
             else
-              Text('${day.exercises.length}', style: _T.number.copyWith(fontSize: 19, color: accent)),
+              Text('${day.exercises.length}',
+                  style: _T.number.copyWith(fontSize: 19, color: accent)),
             const SizedBox(height: 3),
             Text(day.isRestDay ? 'ОТДЫХ' : 'УПР.',
-                style: _T.overline.copyWith(fontSize: 7, color: _Zal.muted)),
+                style: _T.overline.copyWith(fontSize: 7, color: Zal.muted)),
             if (isToday && !isCurrentDay)
-              Container(margin: const EdgeInsets.only(top: 3), width: 4, height: 4,
-                  decoration: const BoxDecoration(color: _Zal.peach, shape: BoxShape.circle)),
+              Container(
+                  margin: const EdgeInsets.only(top: 3),
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: Zal.peach, shape: BoxShape.circle)),
           ]),
         ),
       ),
@@ -951,9 +1139,11 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
 
     return Container(
       padding: const EdgeInsets.fromLTRB(17, 18, 17, 17),
-      decoration: BoxDecoration(color: _Zal.forest, borderRadius: BorderRadius.circular(23)),
+      decoration: BoxDecoration(
+          color: Zal.forest, borderRadius: BorderRadius.circular(23)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('СОСТАВ ПРОГРАММЫ', style: _T.overline.copyWith(color: Colors.white.withOpacity(.58))),
+        Text('СОСТАВ ПРОГРАММЫ',
+            style: _T.overline.copyWith(color: Colors.white.withOpacity(.58))),
         const SizedBox(height: 17),
         Row(children: [
           _buildSummaryItem('${program.days.length}', 'ДНЕЙ'),
@@ -968,15 +1158,19 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
     );
   }
 
-  Widget _summaryDivider() => Container(width: 1, height: 43, color: Colors.white.withOpacity(.13));
+  Widget _summaryDivider() =>
+      Container(width: 1, height: 43, color: Colors.white.withOpacity(.13));
 
   Widget _buildSummaryItem(String value, String label) {
-    return Expanded(child: Column(children: [
-      Text(value, style: _T.number.copyWith(fontSize: 23, color: Colors.white)),
-      const SizedBox(height: 5),
-      Text(label, textAlign: TextAlign.center,
-          style: _T.overline.copyWith(fontSize: 7, color: Colors.white.withOpacity(.58))),
-    ]));
+    return Expanded(
+        child: Column(children: [
+          Text(value, style: _T.number.copyWith(fontSize: 23, color: Colors.white)),
+          const SizedBox(height: 5),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: _T.overline
+                  .copyWith(fontSize: 7, color: Colors.white.withOpacity(.58))),
+        ]));
   }
 
   Widget _buildEmptyProgram() {
@@ -984,9 +1178,13 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(width: 86, height: 86,
-              decoration: const BoxDecoration(color: _Zal.forestSoft, shape: BoxShape.circle),
-              child: const Icon(Icons.fitness_center_rounded, size: 35, color: _Zal.sage)),
+          Container(
+              width: 86,
+              height: 86,
+              decoration: BoxDecoration(
+                  color: Zal.sageSoft, shape: BoxShape.circle),
+              child: Icon(Icons.fitness_center_rounded,
+                  size: 35, color: Zal.sage)),
           const SizedBox(height: 22),
           Text('Пока нет плана', style: _T.title2),
           const SizedBox(height: 7),
@@ -1000,12 +1198,14 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
   void _startWorkout(WorkoutDay day) {
     final provider = context.read<FitnessProvider>();
     HapticFeedback.mediumImpact();
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => ChangeNotifierProvider.value(
-        value: provider,
-        child: WorkoutExecutionScreen(day: day),
-      ),
-    ));
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider.value(
+            value: provider,
+            child: WorkoutExecutionScreen(day: day),
+          ),
+        ));
   }
 
   void _confirmDelete(WorkoutProgram program, FitnessProvider provider) {
@@ -1016,39 +1216,57 @@ class _ProgramViewScreenState extends State<ProgramViewScreen>
         insetPadding: const EdgeInsets.symmetric(horizontal: 35),
         child: Container(
           padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
-          decoration: BoxDecoration(color: _Zal.paper, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(
+              color: Zal.paper, borderRadius: BorderRadius.circular(24)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 48, height: 48,
-                decoration: const BoxDecoration(color: _Zal.roseSoft, shape: BoxShape.circle),
-                child: const Icon(Icons.delete_outline_rounded, color: _Zal.rose, size: 22)),
+            Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                    color: Zal.roseSoft, shape: BoxShape.circle),
+                child: Icon(Icons.delete_outline_rounded,
+                    color: Zal.rose, size: 22)),
             const SizedBox(height: 16),
-            Text('Удалить программу?', textAlign: TextAlign.center,
+            Text('Удалить программу?',
+                textAlign: TextAlign.center,
                 style: _T.title2.copyWith(fontSize: 18)),
             const SizedBox(height: 7),
-            Text('«${program.name}» будет удалена без возможности восстановления.',
-                textAlign: TextAlign.center, style: _T.body),
+            Text(
+                '«${program.name}» будет удалена без возможности восстановления.',
+                textAlign: TextAlign.center,
+                style: _T.body),
             const SizedBox(height: 22),
             Row(children: [
-              Expanded(child: SizedBox(height: 47, child: TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                style: TextButton.styleFrom(
-                    backgroundColor: _Zal.canvas, foregroundColor: _Zal.ink,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                child: const Text('Оставить'),
-              ))),
+              Expanded(
+                  child: SizedBox(
+                      height: 47,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: TextButton.styleFrom(
+                            backgroundColor: Zal.canvas,
+                            foregroundColor: Zal.ink,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14))),
+                        child: const Text('Оставить'),
+                      ))),
               const SizedBox(width: 9),
-              Expanded(child: SizedBox(height: 47, child: TextButton(
-                onPressed: () async {
-                  HapticFeedback.mediumImpact();
-                  await provider.deleteProgram(program.id);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  if (context.mounted) Navigator.pop(context);
-                },
-                style: TextButton.styleFrom(
-                    backgroundColor: _Zal.roseSoft, foregroundColor: _Zal.rose,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                child: const Text('Удалить'),
-              ))),
+              Expanded(
+                  child: SizedBox(
+                      height: 47,
+                      child: TextButton(
+                        onPressed: () async {
+                          HapticFeedback.mediumImpact();
+                          await provider.deleteProgram(program.id);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted) Navigator.pop(context);
+                        },
+                        style: TextButton.styleFrom(
+                            backgroundColor: Zal.roseSoft,
+                            foregroundColor: Zal.rose,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14))),
+                        child: const Text('Удалить'),
+                      ))),
             ]),
           ]),
         ),

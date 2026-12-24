@@ -690,13 +690,32 @@ class LadderRank {
 }
 
 class LadderForecast {
+  /// Количество ступеней в конечном маршруте.
+  ///
+  /// Для открытого режима [isOpenEnded] значение равно 0:
+  /// заранее определить длину тренировки до отказа невозможно.
   final int rungs;
+
+  /// Теоретическое количество повторений на одного участника.
+  ///
+  /// Для открытого режима [isOpenEnded] значение равно 0.
   final int repsPerPlayer;
+
+  /// Теоретическая длительность конечного маршрута в секундах.
+  ///
+  /// Для открытого режима [isOpenEnded] значение равно 0.
   final int seconds;
+
+  /// true — маршрут не имеет заранее заданного финиша (режим «Вверх»).
+  ///
+  /// Поле не требует миграции БД: LadderForecast не входит в сохранённую
+  /// LadderSession и является производной моделью прогноза.
+  final bool isOpenEnded;
 
   const LadderForecast({
     required this.rungs,
     required this.repsPerPlayer,
     required this.seconds,
+    this.isOpenEnded = false,
   });
 }

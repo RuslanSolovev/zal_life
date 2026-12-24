@@ -1,58 +1,32 @@
-
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 import 'barcode_lookup_service.dart'
     hide BarcodeSource, BarcodeProduct, OnlineHit;
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════
 // ZAL LIFE — BARCODE EXPERIENCE
-// Editorial Nutrition · Premium UI
+// Editorial Nutrition · Premium UI · Мигрировано на Zal
 // ═══════════════════════════════════════════════════════════════════════
-
-class _C {
-  static const bg = Color(0xFFF5F5F1);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202820);
-  static const muted = Color(0xFF858B82);
-  static const line = Color(0xFFE9EAE4);
-
-  static const forest = Color(0xFF315D49);
-  static const forestDark = Color(0xFF203F32);
-  static const mint = Color(0xFFE8F0E9);
-
-  static const orange = Color(0xFFE58B5B);
-  static const orangeSoft = Color(0xFFFAEEE6);
-
-  static const blue = Color(0xFF7798B8);
-  static const blueSoft = Color(0xFFEAF0F6);
-
-  static const purple = Color(0xFF9380B4);
-  static const purpleSoft = Color(0xFFF0ECF6);
-
-  static const yellow = Color(0xFFD6A84F);
-  static const yellowSoft = Color(0xFFF8F1E2);
-
-  static const red = Color(0xFFC87979);
-  static const redSoft = Color(0xFFF8ECEB);
-}
 
 TextStyle _font({
   double size = 14,
   FontWeight weight = FontWeight.w500,
-  Color color = _C.ink,
+  Color? color,
   double spacing = 0,
   double height = 1.2,
 }) {
   return GoogleFonts.inter(
     fontSize: size,
     fontWeight: weight,
-    color: color,
+    color: color ?? Zal.ink,
     letterSpacing: spacing,
     height: height,
   );
@@ -61,7 +35,7 @@ TextStyle _font({
 TextStyle get _eyebrow => _font(
   size: 9,
   weight: FontWeight.w800,
-  color: _C.muted,
+  color: Zal.muted,
   spacing: 1.5,
 );
 
@@ -70,7 +44,7 @@ Widget _grabber() {
     width: 38,
     height: 4,
     decoration: BoxDecoration(
-      color: const Color(0xFFDADDD5),
+      color: Zal.line,
       borderRadius: BorderRadius.circular(10),
     ),
   );
@@ -85,21 +59,21 @@ InputDecoration _dec(
     labelText: label,
     hintText: hint,
     suffixText: suffix,
-    labelStyle: _font(size: 11, color: _C.muted),
-    hintStyle: _font(size: 12, color: _C.muted.withOpacity(0.7)),
+    labelStyle: _font(size: 11, color: Zal.muted),
+    hintStyle: _font(size: 12, color: Zal.muted.withOpacity(0.7)),
     filled: true,
-    fillColor: _C.bg,
+    fillColor: Zal.canvas,
     contentPadding: const EdgeInsets.symmetric(
       horizontal: 14,
       vertical: 15,
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
-      borderSide: const BorderSide(color: _C.line),
+      borderSide: BorderSide(color: Zal.line),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
-      borderSide: const BorderSide(color: _C.forest, width: 1.3),
+      borderSide: BorderSide(color: Zal.sage, width: 1.3),
     ),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(13),
@@ -122,14 +96,15 @@ Widget _sheetHeader({
   required String eyebrow,
   required String title,
   String? subtitle,
-  Color accent = _C.forest,
+  Color? accent,
 }) {
+  final a = accent ?? Zal.sage;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
         eyebrow.toUpperCase(),
-        style: _eyebrow.copyWith(color: accent),
+        style: _eyebrow.copyWith(color: a),
       ),
       const SizedBox(height: 6),
       Text(
@@ -144,7 +119,7 @@ Widget _sheetHeader({
         const SizedBox(height: 5),
         Text(
           subtitle,
-          style: _font(size: 11, color: _C.muted, height: 1.5),
+          style: _font(size: 11, color: Zal.muted, height: 1.5),
         ),
       ],
     ],
@@ -162,10 +137,10 @@ Widget _primaryButton({
     child: ElevatedButton(
       onPressed: onTap,
       style: ElevatedButton.styleFrom(
-        backgroundColor: _C.forestDark,
-        disabledBackgroundColor: const Color(0xFFE3E5DF),
+        backgroundColor: Zal.forest,
+        disabledBackgroundColor: Zal.line,
         foregroundColor: Colors.white,
-        disabledForegroundColor: _C.muted,
+        disabledForegroundColor: Zal.muted,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -409,6 +384,7 @@ class _ResultSheetState extends State<_ResultSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final p = widget.product;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
@@ -422,9 +398,9 @@ class _ResultSheetState extends State<_ResultSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.94,
         ),
-        decoration: const BoxDecoration(
-          color: _C.bg,
-          borderRadius: BorderRadius.vertical(
+        decoration: BoxDecoration(
+          color: Zal.canvas,
+          borderRadius: const BorderRadius.vertical(
             top: Radius.circular(30),
           ),
         ),
@@ -445,34 +421,27 @@ class _ResultSheetState extends State<_ResultSheet> {
                       _sheetHeader(
                         eyebrow: 'ZAL LIFE / PRODUCT SCANNER',
                         title: 'Проверь продукт',
-                        subtitle:
-                        'Уточни информацию, чтобы дневник питания '
+                        subtitle: 'Уточни информацию, чтобы дневник питания '
                             'считал всё точно.',
                       ),
                       const SizedBox(height: 18),
-
                       _ProductHero(
                         product: p,
                         sourceLabel: source.$1,
                         sourceColor: source.$2,
                         hint: widget.hint,
                       ),
-
                       const SizedBox(height: 22),
-
                       if (needsNutrition)
                         _Notice(
                           icon: Icons.auto_awesome_outlined,
-                          color: _C.yellow,
-                          background: _C.yellowSoft,
+                          color: Zal.yellow,
+                          background: Zal.yellowSoft,
                           title: 'Не хватает пищевой ценности',
-                          text:
-                          'Добавь данные с упаковки. Они сохранятся '
+                          text: 'Добавь данные с упаковки. Они сохранятся '
                               'в твоей базе для следующих сканирований.',
                         ),
-
                       if (needsNutrition) const SizedBox(height: 18),
-
                       _sectionLabel('01 / НАЗВАНИЕ ПРОДУКТА'),
                       const SizedBox(height: 9),
                       TextField(
@@ -484,32 +453,27 @@ class _ResultSheetState extends State<_ResultSheet> {
                           hint: 'Например, греческий йогурт',
                         ),
                       ),
-
                       const SizedBox(height: 22),
-
                       _sectionLabel(
                         '02 / ПИЩЕВАЯ ЦЕННОСТЬ',
                         trailing: Text(
                           'НА 100 Г',
-                          style: _eyebrow.copyWith(color: _C.forest),
+                          style: _eyebrow.copyWith(color: Zal.sage),
                         ),
                       ),
                       const SizedBox(height: 10),
-
                       Row(
                         children: [
-                          _macroField(_cal, 'ККАЛ', _C.orange),
+                          _macroField(_cal, 'ККАЛ', Zal.peach),
                           const SizedBox(width: 7),
-                          _macroField(_pro, 'БЕЛКИ', _C.forest),
+                          _macroField(_pro, 'БЕЛКИ', Zal.sage),
                           const SizedBox(width: 7),
-                          _macroField(_fat, 'ЖИРЫ', _C.blue),
+                          _macroField(_fat, 'ЖИРЫ', Zal.blue),
                           const SizedBox(width: 7),
-                          _macroField(_carb, 'УГЛЕВ.', _C.yellow),
+                          _macroField(_carb, 'УГЛЕВ.', Zal.yellow),
                         ],
                       ),
-
                       const SizedBox(height: 10),
-
                       Row(
                         children: [
                           Expanded(
@@ -540,7 +504,6 @@ class _ResultSheetState extends State<_ResultSheet> {
                           ),
                         ],
                       ),
-
                       if (_alternatives.isNotEmpty) ...[
                         const SizedBox(height: 22),
                         _AlternativesSection(
@@ -555,7 +518,6 @@ class _ResultSheetState extends State<_ResultSheet> {
                           onSelect: _selectAlternative,
                         ),
                       ],
-
                       const SizedBox(height: 24),
                       _primaryButton(
                         title: 'Подтвердить продукт',
@@ -566,7 +528,7 @@ class _ResultSheetState extends State<_ResultSheet> {
                       Center(
                         child: Text(
                           'Проверь данные перед сохранением',
-                          style: _font(size: 10, color: _C.muted),
+                          style: _font(size: 10, color: Zal.muted),
                         ),
                       ),
                     ],
@@ -583,11 +545,11 @@ class _ResultSheetState extends State<_ResultSheet> {
 
 (String, Color) _sourceInfo(BarcodeSource source) {
   return switch (source) {
-    BarcodeSource.localDb => ('ТВОЯ БАЗА', _C.orange),
-    BarcodeSource.cache => ('КЭШ', _C.purple),
-    BarcodeSource.openFoodFacts => ('OPEN FOOD FACTS', _C.forest),
-    BarcodeSource.upcItemDb => ('UPC ITEM DB', _C.blue),
-    BarcodeSource.manual => ('ВРУЧНУЮ', _C.orange),
+    BarcodeSource.localDb => ('ТВОЯ БАЗА', Zal.peach),
+    BarcodeSource.cache => ('КЭШ', Zal.violet),
+    BarcodeSource.openFoodFacts => ('OPEN FOOD FACTS', Zal.sage),
+    BarcodeSource.upcItemDb => ('UPC ITEM DB', Zal.blue),
+    BarcodeSource.manual => ('ВРУЧНУЮ', Zal.peach),
   };
 }
 
@@ -611,9 +573,9 @@ class _ProductHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _C.surface,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _C.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         children: [
@@ -624,7 +586,7 @@ class _ProductHero extends StatelessWidget {
                 width: 104,
                 height: 112,
                 decoration: BoxDecoration(
-                  color: _C.bg,
+                  color: Zal.canvas,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -637,9 +599,7 @@ class _ProductHero extends StatelessWidget {
                   },
                   loadingBuilder: (_, child, progress) {
                     if (progress == null) return child;
-                    return const _ProductPlaceholder(
-                      loading: true,
-                    );
+                    return const _ProductPlaceholder(loading: true);
                   },
                 )
                     : const _ProductPlaceholder(),
@@ -690,7 +650,7 @@ class _ProductHero extends StatelessWidget {
                           product.brand!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _font(size: 10, color: _C.muted),
+                          style: _font(size: 10, color: Zal.muted),
                         ),
                       ],
                       const Spacer(),
@@ -701,14 +661,14 @@ class _ProductHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 13),
-          Container(height: 1, color: _C.line),
+          Container(height: 1, color: Zal.line),
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.qr_code_2_rounded,
                 size: 16,
-                color: _C.muted,
+                color: Zal.muted,
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -717,7 +677,7 @@ class _ProductHero extends StatelessWidget {
                   style: _font(
                     size: 10,
                     weight: FontWeight.w600,
-                    color: _C.muted,
+                    color: Zal.muted,
                   ).copyWith(
                     fontFeatures: const [
                       ui.FontFeature.tabularFigures(),
@@ -731,7 +691,7 @@ class _ProductHero extends StatelessWidget {
                     hint!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _font(size: 9, color: _C.muted),
+                    style: _font(size: 9, color: Zal.muted),
                   ),
                 ),
             ],
@@ -751,18 +711,18 @@ class _ProductPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: loading
-          ? const SizedBox(
+          ? SizedBox(
         width: 20,
         height: 20,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          color: _C.forest,
+          color: Zal.sage,
         ),
       )
           : Icon(
         Icons.inventory_2_outlined,
         size: 34,
-        color: _C.forest.withOpacity(0.35),
+        color: Zal.sage.withOpacity(0.35),
       ),
     );
   }
@@ -810,7 +770,7 @@ class _Notice extends StatelessWidget {
                   text,
                   style: _font(
                     size: 10,
-                    color: _C.muted,
+                    color: Zal.muted,
                     height: 1.5,
                   ),
                 ),
@@ -844,9 +804,9 @@ class _AlternativesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: _C.surface,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _C.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         children: [
@@ -861,12 +821,12 @@ class _AlternativesSection extends StatelessWidget {
                     width: 39,
                     height: 39,
                     decoration: BoxDecoration(
-                      color: _C.purpleSoft,
+                      color: Zal.violet.withValues(alpha: .12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.compare_arrows_rounded,
-                      color: _C.purple,
+                      color: Zal.violet,
                       size: 20,
                     ),
                   ),
@@ -880,14 +840,14 @@ class _AlternativesSection extends StatelessWidget {
                           style: _font(
                             size: 9,
                             weight: FontWeight.w800,
-                            color: _C.purple,
+                            color: Zal.violet,
                             spacing: 0.9,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${alternatives.length} варианта из твоей базы',
-                          style: _font(size: 10, color: _C.muted),
+                          style: _font(size: 10, color: Zal.muted),
                         ),
                       ],
                     ),
@@ -895,9 +855,9 @@ class _AlternativesSection extends StatelessWidget {
                   AnimatedRotation(
                     turns: expanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 220),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: _C.purple,
+                      color: Zal.violet,
                       size: 22,
                     ),
                   ),
@@ -909,7 +869,7 @@ class _AlternativesSection extends StatelessWidget {
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Column(
               children: [
-                Container(height: 1, color: _C.line),
+                Container(height: 1, color: Zal.line),
                 ...alternatives.map(
                       (product) => _AlternativeTile(
                     product: product,
@@ -954,7 +914,7 @@ class _AlternativeTile extends StatelessWidget {
               width: 37,
               height: 37,
               decoration: BoxDecoration(
-                color: _C.bg,
+                color: Zal.canvas,
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
@@ -981,19 +941,19 @@ class _AlternativeTile extends StatelessWidget {
                     children: [
                       _miniMacro(
                         '${product.calories.round()} ккал',
-                        _C.orange,
+                        Zal.peach,
                       ),
                       _miniMacro(
                         'Б ${product.protein.toStringAsFixed(0)}',
-                        _C.forest,
+                        Zal.sage,
                       ),
                       _miniMacro(
                         'Ж ${product.fat.toStringAsFixed(0)}',
-                        _C.blue,
+                        Zal.blue,
                       ),
                       _miniMacro(
                         'У ${product.carbs.toStringAsFixed(0)}',
-                        _C.yellow,
+                        Zal.yellow,
                       ),
                     ],
                   ),
@@ -1001,10 +961,10 @@ class _AlternativeTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(
+            Icon(
               Icons.north_east_rounded,
               size: 15,
-              color: _C.purple,
+              color: Zal.violet,
             ),
           ],
         ),
@@ -1078,11 +1038,12 @@ class _NotFoundSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 11, 20, 24),
-      decoration: const BoxDecoration(
-        color: _C.bg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      decoration: BoxDecoration(
+        color: Zal.canvas,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
       ),
       child: SafeArea(
         top: false,
@@ -1096,23 +1057,22 @@ class _NotFoundSheet extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: _C.orangeSoft,
+                color: Zal.peachSoft,
                 borderRadius: BorderRadius.circular(17),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.search_off_rounded,
                 size: 26,
-                color: _C.orange,
+                color: Zal.peach,
               ),
             ),
             const SizedBox(height: 17),
             _sheetHeader(
               eyebrow: 'ZAL LIFE / SCANNER',
               title: 'Пока не нашли',
-              subtitle:
-              'Но это не проблема. Выбери, как добавить продукт, '
+              subtitle: 'Но это не проблема. Выбери, как добавить продукт, '
                   'и мы привяжем его к штрихкоду.',
-              accent: _C.orange,
+              accent: Zal.peach,
             ),
             const SizedBox(height: 16),
             Container(
@@ -1121,16 +1081,16 @@ class _NotFoundSheet extends StatelessWidget {
                 vertical: 11,
               ),
               decoration: BoxDecoration(
-                color: _C.surface,
+                color: Zal.paper,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _C.line),
+                border: Border.all(color: Zal.line),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.qr_code_2_rounded,
                     size: 17,
-                    color: _C.muted,
+                    color: Zal.muted,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1139,14 +1099,14 @@ class _NotFoundSheet extends StatelessWidget {
                       style: _font(
                         size: 11,
                         weight: FontWeight.w700,
-                        color: _C.muted,
+                        color: Zal.muted,
                       ),
                     ),
                   ),
                   if (hint != null)
                     Text(
                       hint!,
-                      style: _font(size: 9, color: _C.muted),
+                      style: _font(size: 9, color: Zal.muted),
                     ),
                 ],
               ),
@@ -1155,7 +1115,7 @@ class _NotFoundSheet extends StatelessWidget {
             _NotFoundAction(
               number: '01',
               icon: Icons.travel_explore_rounded,
-              color: _C.blue,
+              color: Zal.blue,
               title: 'Найти в интернете',
               subtitle: 'Поиск по названию в OpenFoodFacts',
               onTap: () async {
@@ -1185,7 +1145,7 @@ class _NotFoundSheet extends StatelessWidget {
             _NotFoundAction(
               number: '02',
               icon: Icons.inventory_2_outlined,
-              color: _C.forest,
+              color: Zal.sage,
               title: 'Выбрать из моей базы',
               subtitle: '${provider.products.length} продуктов сохранено',
               onTap: () async {
@@ -1210,7 +1170,7 @@ class _NotFoundSheet extends StatelessWidget {
             _NotFoundAction(
               number: '03',
               icon: Icons.edit_note_rounded,
-              color: _C.orange,
+              color: Zal.peach,
               title: 'Ввести вручную',
               subtitle: 'Создать карточку нового продукта',
               onTap: () {
@@ -1224,7 +1184,7 @@ class _NotFoundSheet extends StatelessWidget {
             _NotFoundAction(
               number: '04',
               icon: Icons.refresh_rounded,
-              color: _C.purple,
+              color: Zal.violet,
               title: 'Повторить поиск',
               subtitle: 'Попробовать обратиться к базе ещё раз',
               onTap: () {
@@ -1261,7 +1221,7 @@ class _NotFoundAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _C.surface,
+      color: Zal.paper,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -1270,7 +1230,7 @@ class _NotFoundAction extends StatelessWidget {
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _C.line),
+            border: Border.all(color: Zal.line),
           ),
           child: Row(
             children: [
@@ -1279,7 +1239,7 @@ class _NotFoundAction extends StatelessWidget {
                 style: _font(
                   size: 10,
                   weight: FontWeight.w800,
-                  color: _C.muted,
+                  color: Zal.muted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1304,7 +1264,7 @@ class _NotFoundAction extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: _font(size: 10, color: _C.muted),
+                      style: _font(size: 10, color: Zal.muted),
                     ),
                   ],
                 ),
@@ -1384,15 +1344,16 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.86,
-        decoration: const BoxDecoration(
-          color: _C.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        decoration: BoxDecoration(
+          color: Zal.canvas,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         ),
         child: SafeArea(
           top: false,
@@ -1409,9 +1370,8 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                       _sheetHeader(
                         eyebrow: 'ZAL LIFE / DISCOVER',
                         title: 'Поиск продуктов',
-                        subtitle:
-                        'Найди продукт по названию или бренду.',
-                        accent: _C.blue,
+                        subtitle: 'Найди продукт по названию или бренду.',
+                        accent: Zal.blue,
                       ),
                       const SizedBox(height: 18),
                       Row(
@@ -1435,7 +1395,7 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                             child: ElevatedButton(
                               onPressed: _loading ? null : _search,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _C.forestDark,
+                                backgroundColor: Zal.forest,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 padding: EdgeInsets.zero,
@@ -1464,12 +1424,10 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                       _sectionLabel(
                         'РЕЗУЛЬТАТЫ',
                         trailing: Text(
-                          _hits.isEmpty
-                              ? ''
-                              : '${_hits.length} найдено',
+                          _hits.isEmpty ? '' : '${_hits.length} найдено',
                           style: _font(
                             size: 10,
-                            color: _C.blue,
+                            color: Zal.blue,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -1491,19 +1449,19 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
 
   Widget _buildResults() {
     if (_loading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(
-              color: _C.forest,
+              color: Zal.sage,
               strokeWidth: 2,
             ),
-            SizedBox(height: 14),
+            const SizedBox(height: 14),
             Text(
               'Ищем продукты...',
               style: TextStyle(
-                color: _C.muted,
+                color: Zal.muted,
                 fontSize: 12,
               ),
             ),
@@ -1519,7 +1477,7 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
             : Icons.search_off_rounded,
         title: _error == null ? 'Начни поиск' : 'Ничего не найдено',
         subtitle: _error ?? 'Введи название продукта или его бренд',
-        color: _C.blue,
+        color: Zal.blue,
       );
     }
 
@@ -1531,7 +1489,7 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
         final hit = _hits[index];
 
         return Material(
-          color: _C.surface,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             onTap: () {
@@ -1543,7 +1501,7 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _C.line),
+                border: Border.all(color: Zal.line),
               ),
               child: Row(
                 children: [
@@ -1551,12 +1509,12 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                     width: 43,
                     height: 43,
                     decoration: BoxDecoration(
-                      color: _C.blueSoft,
+                      color: Zal.blueSoft,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.restaurant_rounded,
-                      color: _C.blue,
+                      color: Zal.blue,
                       size: 20,
                     ),
                   ),
@@ -1578,7 +1536,7 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                         Text(
                           '${hit.brand ?? 'Без бренда'} · '
                               '${hit.calories.round()} ккал / 100 г',
-                          style: _font(size: 9, color: _C.muted),
+                          style: _font(size: 9, color: Zal.muted),
                         ),
                       ],
                     ),
@@ -1588,12 +1546,12 @@ class _OnlineSearchSheetState extends State<_OnlineSearchSheet> {
                     width: 31,
                     height: 31,
                     decoration: BoxDecoration(
-                      color: _C.mint,
+                      color: Zal.sageSoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_rounded,
-                      color: _C.forest,
+                      color: Zal.sage,
                       size: 19,
                     ),
                   ),
@@ -1625,15 +1583,16 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final list = _query.trim().isEmpty
         ? widget.provider.products.take(80).toList()
         : widget.provider.searchProducts(_query).take(80).toList();
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.88,
-      decoration: const BoxDecoration(
-        color: _C.bg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      decoration: BoxDecoration(
+        color: Zal.canvas,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
       ),
       child: SafeArea(
         top: false,
@@ -1650,8 +1609,7 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                     _sheetHeader(
                       eyebrow: 'ZAL LIFE / YOUR COLLECTION',
                       title: 'Моя база',
-                      subtitle:
-                      'Выбери продукт — его данные будут '
+                      subtitle: 'Выбери продукт — его данные будут '
                           'использованы для этого штрихкода.',
                     ),
                     const SizedBox(height: 17),
@@ -1664,9 +1622,9 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                         'Поиск по базе',
                         hint: 'Название продукта...',
                       ).copyWith(
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: _C.muted,
+                          color: Zal.muted,
                           size: 19,
                         ),
                       ),
@@ -1679,18 +1637,18 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                         style: _font(
                           size: 9,
                           weight: FontWeight.w700,
-                          color: _C.forest,
+                          color: Zal.sage,
                         ),
                       ),
                     ),
                     const SizedBox(height: 9),
                     Expanded(
                       child: list.isEmpty
-                          ? const _EmptyState(
+                          ? _EmptyState(
                         icon: Icons.inventory_2_outlined,
                         title: 'Пока пусто',
                         subtitle: 'Попробуй другое название',
-                        color: _C.forest,
+                        color: Zal.sage,
                       )
                           : ListView.separated(
                         padding: const EdgeInsets.only(bottom: 15),
@@ -1701,7 +1659,7 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                           final product = list[index];
 
                           return Material(
-                            color: _C.surface,
+                            color: Zal.paper,
                             borderRadius: BorderRadius.circular(15),
                             child: InkWell(
                               onTap: () {
@@ -1712,8 +1670,9 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                               child: Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(15),
-                                  border: Border.all(color: _C.line),
+                                  borderRadius:
+                                  BorderRadius.circular(15),
+                                  border: Border.all(color: Zal.line),
                                 ),
                                 child: Row(
                                   children: [
@@ -1721,7 +1680,7 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                                       width: 40,
                                       height: 40,
                                       decoration: BoxDecoration(
-                                        color: _C.mint,
+                                        color: Zal.sageSoft,
                                         borderRadius:
                                         BorderRadius.circular(12),
                                       ),
@@ -1755,15 +1714,15 @@ class _LocalPickSheetState extends State<_LocalPickSheet> {
                                                 'ккал / 100 г',
                                             style: _font(
                                               size: 9,
-                                              color: _C.muted,
+                                              color: Zal.muted,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const Icon(
+                                    Icon(
                                       Icons.link_rounded,
-                                      color: _C.forest,
+                                      color: Zal.sage,
                                       size: 18,
                                     ),
                                   ],
@@ -1830,7 +1789,7 @@ class _EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: _font(
                 size: 11,
-                color: _C.muted,
+                color: Zal.muted,
                 height: 1.5,
               ),
             ),

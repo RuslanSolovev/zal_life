@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +11,14 @@ import '../ladder_ui.dart';
 import 'ladder_session_screen.dart';
 import 'ladder_stats_screen.dart';
 
+// ═══════════════════════════════════════════════════════════════════════
+// ZAL LIFE — LADDER SETUP
+// THE ASCENT / ISSUE 02
+//
+// Visual redesign only. Keeps the existing LadderProvider.start()
+// contract, models, rules, statistics and navigation.
+// ═══════════════════════════════════════════════════════════════════════
+
 class LadderSetupScreen extends StatefulWidget {
   const LadderSetupScreen({super.key});
 
@@ -20,28 +27,25 @@ class LadderSetupScreen extends StatefulWidget {
 }
 
 class _LadderSetupScreenState extends State<LadderSetupScreen> {
+  static const Color _bg = Color(0xFF0A0C0E);
+  static const Color _panel = Color(0xFF15191D);
+  static const Color _panel2 = Color(0xFF1D2227);
+  static const Color _ink = Color(0xFFF2F0EA);
+  static const Color _muted = Color(0xFF92999B);
+  static const Color _line = Color(0xFF30383D);
+  static const Color _red = Color(0xFFFF594D);
+  static const Color _redDim = Color(0xFF351D1B);
+  static const Color _paper = Color(0xFFF1EFE8);
+  static const Color _paperInk = Color(0xFF171A1C);
+
   static const _playerEmojis = [
     '💪', '🔥', '⚡', '🐺', '🦍', '🚀', '🥊', '🧗',
   ];
 
   static const _playerColors = [
-    0xFF5C9975,
-    0xFFC98760,
-    0xFF7296C6,
-    0xFFC49B42,
-    0xFFD77D82,
-    0xFF9B85C4,
+    0xFF5C9975, 0xFFC98760, 0xFF7296C6,
+    0xFFC49B42, 0xFFD77D82, 0xFF9B85C4,
   ];
-
-  static const Color _bg = Color(0xFF090C0B);
-  static const Color _surface = Color(0xFF141A17);
-  static const Color _surface2 = Color(0xFF1B241F);
-  static const Color _ink = Color(0xFFF2F5EF);
-  static const Color _muted = Color(0xFF87938A);
-  static const Color _line = Color(0xFF29332D);
-  static const Color _lime = Color(0xFFD4FF83);
-  static const Color _sage = Color(0xFF8DAA91);
-  static const Color _coral = Color(0xFFE58C72);
 
   final _uuid = const Uuid();
   final _nameCtrl = TextEditingController();
@@ -60,17 +64,14 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
 
   late List<LadderPlayer> _players;
 
+  bool get _canStart =>
+      !_starting && (_mode == LadderMode.solo || _players.length >= 2);
+
   @override
   void initState() {
     super.initState();
-
     _players = [
-      const LadderPlayer(
-        id: 'owner',
-        name: 'Я',
-        emoji: '💪',
-        order: 0,
-      ),
+      const LadderPlayer(id: 'owner', name: 'Я', emoji: '💪', order: 0),
     ];
   }
 
@@ -82,15 +83,12 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
 
   void _addPlayer() {
     final name = _nameCtrl.text.trim();
-
     if (name.isEmpty) {
       HapticFeedback.mediumImpact();
       return;
     }
-
     setState(() {
       final i = _players.length;
-
       _players.add(
         LadderPlayer(
           id: _uuid.v4(),
@@ -100,19 +98,15 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
           order: i,
         ),
       );
-
       _nameCtrl.clear();
     });
-
     HapticFeedback.selectionClick();
   }
 
   void _removePlayer(String id) {
     HapticFeedback.selectionClick();
-
     setState(() {
-      _players.removeWhere((x) => x.id == id);
-
+      _players.removeWhere((player) => player.id == id);
       for (var i = 0; i < _players.length; i++) {
         _players[i] = _players[i].copyWith(order: i);
       }
@@ -126,18 +120,12 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
           ? LadderFailRule.stop
           : LadderFailRule.eliminate;
     });
-
     HapticFeedback.selectionClick();
   }
 
-  bool get _canStart =>
-      !_starting && (_mode == LadderMode.solo || _players.length >= 2);
-
   Future<void> _start() async {
     if (!_canStart) return;
-
     HapticFeedback.mediumImpact();
-
     setState(() => _starting = true);
 
     try {
@@ -159,49 +147,39 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
       );
 
       if (!mounted) return;
-
       await ladderReplace(
         context,
         LadderSessionScreen(sessionId: session.id),
       );
     } catch (e) {
       if (!mounted) return;
-
       final details = e.toString();
       final message = details.length > 150
           ? '${details.substring(0, 150)}…'
           : details;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Не удалось начать тренировку.\n$message',
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 12,
-              height: 1.4,
-            ),
+            style: const TextStyle(color: _ink, fontSize: 12, height: 1.4),
           ),
-          backgroundColor: const Color(0xFF35231F),
+          backgroundColor: _redDim,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
           margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _starting = false);
-      }
+      if (mounted) setState(() => _starting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final ladder = context.watch<LadderProvider>();
-
     final forecast = LadderRules.forecast(
       ex: _exercise,
       mode: _mode,
@@ -219,268 +197,261 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
       ),
       child: Scaffold(
         backgroundColor: _bg,
+        resizeToAvoidBottomInset: true,
         body: SafeArea(
-          bottom: false,
-          child: Column(
+          bottom: true,
+          child: Stack(
             children: [
-              _header(),
-              Expanded(
-                child: ListView(
-                  keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-                  children: [
-                    _intro(),
-
-                    if (ladder.hasActive) ...[
-                      const SizedBox(height: 22),
-                      _resumeBanner(ladder),
-                    ],
-
-                    const SizedBox(height: 32),
-
-                    _sectionHeading(
-                      number: '01',
-                      title: 'Упражнение',
-                      subtitle: 'Выбери движение',
-                    ),
-                    const SizedBox(height: 15),
-                    _exerciseGrid(ladder),
-
-                    const SizedBox(height: 30),
-
-                    _sectionHeading(
-                      number: '02',
-                      title: 'Формат',
-                      subtitle: 'Как будет проходить тренировка',
-                    ),
-                    const SizedBox(height: 15),
-                    _modeRow(),
-
-                    if (_mode == LadderMode.versus) ...[
-                      const SizedBox(height: 28),
-                      _sectionHeading(
-                        number: '03',
-                        title: 'Участники',
-                        subtitle: 'Кто выходит на старт',
-                        trailing: '${_players.length}',
-                      ),
-                      const SizedBox(height: 15),
-                      _playersBlock(),
-                    ],
-
-                    const SizedBox(height: 30),
-
-                    _sectionHeading(
-                      number: _mode == LadderMode.versus ? '04' : '03',
-                      title: 'Маршрут',
-                      subtitle: 'Настрой рост нагрузки',
-                    ),
-                    const SizedBox(height: 15),
-                    _directionRow(),
-                    const SizedBox(height: 12),
-                    _rungsRow(),
-
-                    const SizedBox(height: 30),
-
-                    _sectionHeading(
-                      number: _mode == LadderMode.versus ? '05' : '04',
-                      title: 'Правила',
-                      subtitle: 'Что произойдёт при неудаче',
-                    ),
-                    const SizedBox(height: 15),
-                    _failRuleBlock(),
-
-                    if (_mode == LadderMode.versus) ...[
-                      const SizedBox(height: 14),
-                      _judgeToggle(),
-                    ],
-
-                    const SizedBox(height: 30),
-                    _forecastCard(forecast),
-                    const SizedBox(height: 16),
+              ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 5, 20, 122),
+                children: [
+                  _header(),
+                  const SizedBox(height: 27),
+                  _hero(),
+                  if (ladder.hasActive) ...[
+                    const SizedBox(height: 25),
+                    _resumeBanner(ladder),
                   ],
-                ),
+                  const SizedBox(height: 36),
+                  _sectionHeader('01', 'Выбери движение', 'УПРАЖНЕНИЕ'),
+                  const SizedBox(height: 17),
+                  _exerciseGrid(ladder),
+                  const SizedBox(height: 37),
+                  _sectionHeader('02', 'Формат испытания', 'РЕЖИМ'),
+                  const SizedBox(height: 17),
+                  _modeSelector(),
+                  if (_mode == LadderMode.versus) ...[
+                    const SizedBox(height: 34),
+                    _sectionHeader(
+                      '03', 'Стартовая линия', 'УЧАСТНИКИ',
+                      trailing: '${_players.length.toString().padLeft(2, '0')}',
+                    ),
+                    const SizedBox(height: 17),
+                    _playersBlock(),
+                  ],
+                  const SizedBox(height: 36),
+                  _sectionHeader(
+                    _mode == LadderMode.versus ? '04' : '03',
+                    'Построй маршрут',
+                    'НАПРАВЛЕНИЕ И ДИСТАНЦИЯ',
+                  ),
+                  const SizedBox(height: 17),
+                  _directionSelector(),
+                  const SizedBox(height: 16),
+                  _rungControls(),
+                  const SizedBox(height: 18),
+                  _routeBlueprint(),
+                  const SizedBox(height: 36),
+                  _sectionHeader(
+                    _mode == LadderMode.versus ? '05' : '04',
+                    'Правила отказа',
+                    'УСЛОВИЯ ИСПЫТАНИЯ',
+                  ),
+                  const SizedBox(height: 17),
+                  _failRuleSelector(),
+                  if (_mode == LadderMode.versus) ...[
+                    const SizedBox(height: 14),
+                    _judgeToggle(),
+                  ],
+                  const SizedBox(height: 34),
+                  _forecast(forecast),
+                  const SizedBox(height: 25),
+                  _closing(),
+                ],
+              ),
+              Positioned(
+                right: 20,
+                bottom: 13,
+                child: _startAction(),
               ),
             ],
           ),
         ),
-
-        // Кнопка запуска больше не находится внутри длинного списка.
-        // Она всегда доступна независимо от позиции прокрутки.
-        bottomNavigationBar: _bottomAction(),
       ),
     );
   }
 
-  // HEADER
+  // ── HEADER ──────────────────────────────────────────────────────────
 
   Widget _header() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-      child: Row(
-        children: [
-          _RoundIconButton(
-            icon: Icons.arrow_back_rounded,
-            onTap: () => Navigator.pop(context),
-            tooltip: 'Назад',
-          ),
-          const Spacer(),
-          const Text(
-            'TRAINING MODE',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2,
+    return Row(
+      children: [
+        _IconControl(
+          icon: Icons.arrow_back_rounded,
+          onTap: () => Navigator.pop(context),
+        ),
+        const Spacer(),
+        const Column(
+          children: [
+            Text(
+              'ZAL / PERFORMANCE',
+              style: TextStyle(
+                color: _muted,
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+              ),
             ),
-          ),
-          const Spacer(),
-          _RoundIconButton(
-            icon: Icons.insights_rounded,
-            onTap: () => ladderPush(
-              context,
-              const LadderStatsScreen(),
+            SizedBox(height: 4),
+            Text(
+              'LADDER PROTOCOL',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
             ),
-            tooltip: 'Статистика',
-            filled: true,
-          ),
-        ],
-      ),
+          ],
+        ),
+        const Spacer(),
+        _IconControl(
+          icon: Icons.insights_rounded,
+          accent: true,
+          onTap: () => ladderPush(context, const LadderStatsScreen()),
+        ),
+      ],
     );
   }
 
-  Widget _intro() {
+  // ── HERO ────────────────────────────────────────────────────────────
+
+  Widget _hero() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Container(
-              width: 7,
-              height: 7,
+              width: 6,
+              height: 6,
               decoration: const BoxDecoration(
-                color: _lime,
+                color: _red,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             const Text(
-              'ZAL / LADDER',
+              'TRAINING CONFIGURATION  /  01',
               style: TextStyle(
-                color: _sage,
-                fontSize: 9,
+                color: _muted,
+                fontSize: 8,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 2,
+                letterSpacing: 1.55,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 21),
         const Text(
-          'Лесенка',
+          'СОБЕРИ',
           style: TextStyle(
             color: _ink,
             fontSize: 43,
+            height: .94,
+            letterSpacing: -2.7,
             fontWeight: FontWeight.w900,
-            height: 1,
-            letterSpacing: -2.2,
           ),
         ),
-        const SizedBox(height: 11),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Expanded(
+              child: Text(
+                'СВОЙ ПРЕДЕЛ.',
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  color: _red,
+                  fontSize: 39,
+                  height: 1.02,
+                  letterSpacing: -2.4,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5, left: 7),
+              child: Text(
+                'L / 02',
+                style: TextStyle(
+                  color: _muted.withValues(alpha: .8),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 15),
         const Text(
-          'Каждая ступень — немного больше работы. '
-              'Настрой свой маршрут и проверь предел.',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 13,
-            height: 1.55,
-          ),
+          'Настрой испытание под себя. Выбери движение, '
+              'определи маршрут и выходи на старт.',
+          style: TextStyle(color: _muted, fontSize: 12, height: 1.55),
         ),
+        const SizedBox(height: 22),
+        _HeroRouteMark(),
       ],
     );
   }
 
-  // RESUME
-
   Widget _resumeBanner(LadderProvider ladder) {
-    final s = ladder.active!;
-
+    final session = ladder.active!;
     return Material(
-      color: _surface,
-      borderRadius: BorderRadius.circular(20),
+      color: _panel,
       child: InkWell(
         onTap: () => ladderPush(
           context,
-          LadderSessionScreen(sessionId: s.id),
+          LadderSessionScreen(sessionId: session.id),
         ),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: _lime.withValues(alpha: .35),
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                _lime.withValues(alpha: .10),
-                _surface,
-              ],
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _lime.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  s.exercise.emoji,
-                  style: const TextStyle(fontSize: 23),
-                ),
+                width: 3,
+                height: 47,
+                color: _red,
               ),
               const SizedBox(width: 13),
+              Text(session.exercise.emoji, style: const TextStyle(fontSize: 25)),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'НЕЗАВЕРШЁННАЯ СЕССИЯ',
+                      'SESSION IN PROGRESS',
                       style: TextStyle(
-                        color: _lime,
+                        color: _red,
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: 1.3,
+                        letterSpacing: 1.4,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${s.exercise.title} · ступень ${s.currentRung}',
+                      '${session.exercise.title}  /  ступень ${session.currentRung}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: _ink,
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Вернуться к незавершённому испытанию',
+                      style: TextStyle(color: _muted, fontSize: 9),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.play_circle_fill_rounded,
-                color: _lime,
-                size: 29,
-              ),
+              const Icon(Icons.arrow_forward_rounded, color: _red, size: 20),
             ],
           ),
         ),
@@ -488,127 +459,116 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
     );
   }
 
-  // SECTION HEADING
+  // ── SECTION HEADER ──────────────────────────────────────────────────
 
-  Widget _sectionHeading({
-    required String number,
-    required String title,
-    required String subtitle,
-    String? trailing,
-  }) {
+  Widget _sectionHeader(
+      String number,
+      String title,
+      String eyebrow, {
+        String? trailing,
+      }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        SizedBox(
-          width: 25,
-          child: Text(
-            number,
-            style: const TextStyle(
-              color: _lime,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: .5,
-            ),
+        Text(
+          number,
+          style: const TextStyle(
+            color: _red,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .7,
           ),
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 13),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+                eyebrow,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 7,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
                 title,
                 style: const TextStyle(
                   color: _ink,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.55,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 10,
-                  height: 1.3,
+                  fontSize: 22,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.8,
                 ),
               ),
             ],
           ),
         ),
         if (trailing != null)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: _lime.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              trailing,
-              style: const TextStyle(
-                color: _lime,
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-              ),
+          Text(
+            trailing,
+            style: const TextStyle(
+              color: _red,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
             ),
           ),
       ],
     );
   }
 
-  // EXERCISES
+  // ── EXERCISES ────────────────────────────────────────────────────────
 
   Widget _exerciseGrid(LadderProvider ladder) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: LadderExercise.values.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        mainAxisExtent: 118,
-      ),
-      itemBuilder: (_, i) {
-        final ex = LadderExercise.values[i];
-        final selected = ex == _exercise;
-        final stats = ladder.statsFor(ex);
-        final accent = lInkAccent(ex.accent);
-
-        return _ExerciseTile(
-          exercise: ex,
-          selected: selected,
-          accent: accent,
-          record: stats.isEmpty
-              ? 'НЕТ РЕКОРДА'
-              : 'РЕКОРД ${stats.bestRung} · ${stats.sessions} '
-              '${lPlural(stats.sessions, "СЕССИЯ", "СЕССИИ", "СЕССИЙ")}',
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _exercise = ex);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 350;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: LadderExercise.values.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 11,
+            mainAxisExtent: compact ? 130 : 139,
+          ),
+          itemBuilder: (_, i) {
+            final exercise = LadderExercise.values[i];
+            final selected = exercise == _exercise;
+            final stats = ladder.statsFor(exercise);
+            final record = stats.isEmpty
+                ? 'НОВЫЙ МАРШРУТ'
+                : 'РЕКОРД  ${stats.bestRung}  /  ${stats.sessions} СЕСС.';
+            return _ExerciseOption(
+              exercise: exercise,
+              selected: selected,
+              record: record,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _exercise = exercise);
+              },
+            );
           },
         );
       },
     );
   }
 
-  // MODE
+  // ── MODE ────────────────────────────────────────────────────────────
 
-  Widget _modeRow() {
+  Widget _modeSelector() {
     return Row(
       children: LadderMode.values.map((mode) {
         final selected = mode == _mode;
-
+        final solo = mode == LadderMode.solo;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: mode == LadderMode.solo ? 10 : 0,
-            ),
-            child: _ModeTile(
+            padding: EdgeInsets.only(right: solo ? 10 : 0),
+            child: _ModeOption(
               mode: mode,
               selected: selected,
               onTap: () => _setMode(mode),
@@ -619,202 +579,272 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
     );
   }
 
-  // PLAYERS
+  // ── PLAYERS ─────────────────────────────────────────────────────────
 
   Widget _playersBlock() {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 9,
-            children: _players.map((player) {
-              return _PlayerChip(
-                player: player,
-                isOwner: player.isOwner,
-                onRemove: player.isOwner
-                    ? null
-                    : () => _removePlayer(player.id),
-              );
-            }).toList(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 15, 14, 14),
+          decoration: const BoxDecoration(
+            color: _panel,
+            border: Border(top: BorderSide(color: _line)),
           ),
-          const SizedBox(height: 16),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _nameCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  onSubmitted: (_) => _addPlayer(),
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  cursorColor: _lime,
-                  decoration: InputDecoration(
-                    hintText: 'Имя участника',
-                    hintStyle: const TextStyle(
-                      color: _muted,
-                      fontSize: 12,
-                    ),
-                    isDense: true,
-                    filled: true,
-                    fillColor: _bg,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 15,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: const BorderSide(color: _line),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: const BorderSide(
-                        color: _lime,
-                        width: 1.2,
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'ПОРЯДОК ВЫХОДА',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              _RoundIconButton(
-                icon: Icons.person_add_alt_rounded,
-                onTap: _addPlayer,
-                filled: true,
-                tooltip: 'Добавить участника',
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                color: _muted,
-                size: 14,
-              ),
-              SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'Первый участник — ты. В дневник тренировок '
-                      'записываются только твои повторы.',
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 10,
-                    height: 1.4,
+                  Text(
+                    '${_players.length} ${lPlural(_players.length, "ИГРОК", "ИГРОКА", "ИГРОКОВ")}',
+                    style: const TextStyle(
+                      color: _red,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                height: 74,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _players.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (_, i) {
+                    final player = _players[i];
+                    final isOwner = player.isOwner;
+                    final color = isOwner ? _red : player.color;
+                    return SizedBox(
+                      width: 54,
+                      child: Column(
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _panel2,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: color,
+                                    width: isOwner ? 2 : 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  player.emoji,
+                                  style: const TextStyle(fontSize: 21),
+                                ),
+                              ),
+                              Positioned(
+                                right: -3,
+                                bottom: -3,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  alignment: Alignment.center,
+                                  decoration: const BoxDecoration(
+                                    color: _bg,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: TextStyle(
+                                      color: color,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (!isOwner)
+                                Positioned(
+                                  right: -8,
+                                  top: -7,
+                                  child: GestureDetector(
+                                    onTap: () => _removePlayer(player.id),
+                                    child: Container(
+                                      width: 19,
+                                      height: 19,
+                                      decoration: const BoxDecoration(
+                                        color: _redDim,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        color: _red,
+                                        size: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            isOwner ? 'ТЫ' : player.name.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: isOwner ? _red : _ink,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nameCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addPlayer(),
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      cursorColor: _red,
+                      decoration: InputDecoration(
+                        hintText: 'Имя нового участника',
+                        hintStyle: const TextStyle(color: _muted, fontSize: 12),
+                        filled: true,
+                        fillColor: _bg,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 15,
+                        ),
+                        enabledBorder: const OutlineInputBorder(
+                          borderSide: BorderSide(color: _line),
+                        ),
+                        focusedBorder: const OutlineInputBorder(
+                          borderSide: BorderSide(color: _red, width: 1.3),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  _SquareAction(
+                    icon: Icons.add_rounded,
+                    onTap: _addPlayer,
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 9),
+        const Text(
+          'Первый участник — ты. В дневник записываются только твои повторы.',
+          style: TextStyle(color: _muted, fontSize: 9, height: 1.45),
+        ),
+      ],
     );
   }
 
-  // ROUTE
+  // ── ROUTE ───────────────────────────────────────────────────────────
 
-  Widget _directionRow() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+  Widget _directionSelector() {
+    return Row(
       children: LadderDirection.values.map((direction) {
-        return _ChoicePill(
-          label: direction.title,
-          selected: direction == _direction,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() {
-              _direction = direction;
-
-              if (_topRung < _startRung) {
-                _topRung = _startRung;
-              }
-            });
-          },
+        final selected = direction == _direction;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              right: direction == LadderDirection.values.last ? 0 : 7,
+            ),
+            child: _DirectionOption(
+              direction: direction,
+              selected: selected,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _direction = direction;
+                  if (_topRung < _startRung) _topRung = _startRung;
+                });
+              },
+            ),
+          ),
         );
       }).toList(),
     );
   }
 
-  Widget _rungsRow() {
-    // Важно: здесь CrossAxisAlignment.start, а не stretch.
-    // ListView не задаёт конечную высоту своим дочерним элементам.
+  Widget _rungControls() {
     if (_direction == LadderDirection.up) {
       return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: _StepperPanel(
-              label: 'СТАРТ',
+            child: _RungStepper(
+              label: 'СТАРТОВАЯ СТУПЕНЬ',
               value: _startRung,
               min: 1,
               max: 20,
-              onChanged: (v) {
-                setState(() {
-                  _startRung = v;
-                  if (_topRung < _startRung) {
-                    _topRung = _startRung;
-                  }
-                });
-              },
+              onChanged: (v) => setState(() {
+                _startRung = v;
+                if (_topRung < v) _topRung = v;
+              }),
             ),
           ),
           const SizedBox(width: 10),
           const Expanded(
-            child: _RouteInfoPanel(
-              label: 'БЕЗ ВЕРШИНЫ',
-              description: 'Идём вверх, пока хватает сил',
-            ),
+            child: _OpenRouteNote(),
           ),
         ],
       );
     }
-
     if (_direction == LadderDirection.down) {
-      return _StepperPanel(
-        label: 'НАЧАТЬ С',
+      return _RungStepper(
+        label: 'ВЕРХНЯЯ СТУПЕНЬ / СТАРТ',
         value: _topRung,
         min: _startRung,
         max: 50,
         onChanged: (v) => setState(() => _topRung = v),
-        fullWidth: true,
+        wide: true,
       );
     }
-
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: _StepperPanel(
-            label: 'СТАРТ',
+          child: _RungStepper(
+            label: 'НИЖНЯЯ',
             value: _startRung,
             min: 1,
             max: 20,
-            onChanged: (v) {
-              setState(() {
-                _startRung = v;
-                if (_topRung < _startRung) {
-                  _topRung = _startRung;
-                }
-              });
-            },
+            onChanged: (v) => setState(() {
+              _startRung = v;
+              if (_topRung < v) _topRung = v;
+            }),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _StepperPanel(
+          child: _RungStepper(
             label: 'ВЕРШИНА',
             value: _topRung,
             min: _startRung,
@@ -826,78 +856,205 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
     );
   }
 
-  // FAIL RULE
+  Widget _routeBlueprint() {
+    final open = _direction == LadderDirection.up;
+    final span = (_topRung - _startRung + 1).clamp(1, 50).toInt();
+    final count = _direction == LadderDirection.pyramid
+        ? span * 2 - 1
+        : span;
 
-  Widget _failRuleBlock() {
-    final rules = LadderFailRule.values.where(
-          (rule) =>
-      _mode == LadderMode.versus ||
-          rule != LadderFailRule.eliminate,
-    );
+    List<int> sequence;
+    if (_direction == LadderDirection.up) {
+      sequence = List.generate(5, (i) => _startRung + i);
+    } else if (_direction == LadderDirection.down) {
+      sequence = List.generate(span.clamp(1, 6), (i) => _topRung - i);
+    } else if (span == 1) {
+      sequence = [_startRung];
+    } else if (span == 2) {
+      sequence = [_startRung, _topRung, _startRung];
+    } else {
+      sequence = [
+        _startRung,
+        _startRung + 1,
+        _topRung,
+        _topRung - 1,
+        _startRung,
+      ];
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: rules.map((rule) {
-            return _ChoicePill(
-              label: rule.title,
-              selected: rule == _failRule,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _failRule = rule);
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: _line),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 15, 15, 16),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              const Icon(
-                Icons.rule_rounded,
-                color: _sage,
-                size: 17,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
+              const Expanded(
                 child: Text(
-                  _failRule.hint,
-                  style: const TextStyle(
+                  'ROUTE BLUEPRINT',
+                  style: TextStyle(
                     color: _muted,
-                    fontSize: 11,
-                    height: 1.45,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.4,
                   ),
+                ),
+              ),
+              Text(
+                open ? 'OPEN END' : '$count СТУПЕНЕЙ',
+                style: const TextStyle(
+                  color: _red,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .8,
                 ),
               ),
             ],
           ),
-        ),
-        if (_failRule == LadderFailRule.lives) ...[
+          const SizedBox(height: 12),
+          Text(
+            open
+                ? 'Подъём без заданной вершины'
+                : _direction == LadderDirection.down
+                ? 'Спуск от $_topRung к $_startRung'
+                : 'Подъём к $_topRung и обратный спуск',
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            open
+                ? 'Каждая ступень добавляет один повтор. Продолжай до отказа.'
+                : 'Предпросмотр последовательности нагрузки.',
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 10,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 94,
+            child: CustomPaint(
+              painter: _RouteLinePainter(
+                values: sequence,
+                direction: _direction,
+                start: _startRung,
+                top: _topRung,
+                open: open,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < sequence.length; i++) ...[
+                    Expanded(
+                      child: _RouteNode(
+                        value: sequence[i],
+                        index: i,
+                        active: i == 0,
+                        peak: _direction == LadderDirection.pyramid &&
+                            sequence[i] == _topRung,
+                        descending: _direction == LadderDirection.down ||
+                            (_direction == LadderDirection.pyramid &&
+                                i >= sequence.length - 2),
+                      ),
+                    ),
+                  ],
+                  if (open || count > sequence.length)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 17),
+                      child: Icon(
+                        Icons.more_horiz_rounded,
+                        color: _red,
+                        size: 19,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 13),
-          _StepperPanel(
-            label: 'ЖИЗНИ НА УЧАСТНИКА',
+          Row(
+            children: [
+              _RouteLegend(color: _red, label: 'СТАРТ'),
+              const SizedBox(width: 16),
+              _RouteLegend(color: const Color(0xFF7C8589), label: 'ПРОДОЛЖЕНИЕ'),
+              if (_direction == LadderDirection.pyramid) ...[
+                const SizedBox(width: 16),
+                _RouteLegend(color: _ink, label: 'ВЕРШИНА'),
+              ],
+            ],
+          ),
+          if (open) ...[
+            const SizedBox(height: 13),
+            const Divider(color: _line, height: 1),
+            const SizedBox(height: 12),
+            const Row(
+              children: [
+                Icon(Icons.all_inclusive_rounded, color: _red, size: 15),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'ФИНИШ ОПРЕДЕЛЯЕТ ТВОЯ ФОРМА',
+                    style: TextStyle(
+                      color: _red,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ── FAILURE RULES ───────────────────────────────────────────────────
+
+  Widget _failRuleSelector() {
+    final rules = LadderFailRule.values.where(
+          (rule) => _mode == LadderMode.versus ||
+          rule != LadderFailRule.eliminate,
+    ).toList();
+
+    return Column(
+      children: [
+        for (final rule in rules)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _FailRuleOption(
+              rule: rule,
+              selected: _failRule == rule,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _failRule = rule);
+              },
+            ),
+          ),
+        if (_failRule == LadderFailRule.lives) ...[
+          const SizedBox(height: 8),
+          _RungStepper(
+            label: 'ЖИЗНЕЙ НА УЧАСТНИКА',
             value: _lives,
             min: 1,
             max: 9,
+            wide: true,
             onChanged: (v) => setState(() => _lives = v),
-            fullWidth: true,
           ),
         ],
       ],
     );
   }
-
-  // JUDGE
 
   Widget _judgeToggle() {
     return GestureDetector(
@@ -906,37 +1063,20 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
         HapticFeedback.selectionClick();
         setState(() => _judged = !_judged);
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: _judged
-              ? _lime.withValues(alpha: .08)
-              : _surface,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(
-            color: _judged
-                ? _lime.withValues(alpha: .35)
-                : _line,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: _line),
+            bottom: BorderSide(color: _line),
           ),
         ),
         child: Row(
           children: [
-            Container(
-              width: 39,
-              height: 39,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _judged
-                    ? _lime.withValues(alpha: .13)
-                    : _surface2,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.gavel_rounded,
-                color: _judged ? _lime : _muted,
-                size: 19,
-              ),
+            Icon(
+              Icons.gavel_rounded,
+              color: _judged ? _red : _muted,
+              size: 20,
             ),
             const SizedBox(width: 12),
             const Expanded(
@@ -944,45 +1084,45 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Судья отмечает повторы',
+                    'Судья фиксирует повторы',
                     style: TextStyle(
                       color: _ink,
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Сессия будет отмечена как проверенная',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 10,
-                      height: 1.35,
-                    ),
+                    'Отметить сессию как проверенную',
+                    style: TextStyle(color: _muted, fontSize: 9),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              width: 23,
+              width: 39,
               height: 23,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: _judged ? _lime : Colors.transparent,
-                borderRadius: BorderRadius.circular(7),
-                border: Border.all(
-                  color: _judged ? _lime : _muted,
-                  width: 1.3,
+                color: _judged ? _red : _panel2,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _judged ? _red : _line),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 180),
+                alignment: _judged
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Container(
+                  width: 15,
+                  height: 15,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
-              child: _judged
-                  ? const Icon(
-                Icons.check_rounded,
-                size: 16,
-                color: _bg,
-              )
-                  : null,
             ),
           ],
         ),
@@ -990,214 +1130,409 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
     );
   }
 
-  // FORECAST
+  // ── FORECAST ────────────────────────────────────────────────────────
 
-  Widget _forecastCard(LadderForecast forecast) {
+  Widget _forecast(LadderForecast forecast) {
+    final open = _direction == LadderDirection.up;
     final players = _mode == LadderMode.solo ? 1 : _players.length;
 
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: _exercise.accent.withValues(alpha: .32),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            _exercise.accent.withValues(alpha: .12),
-            _surface,
-            _surface,
-          ],
-          stops: const [0, .48, 1],
-        ),
-      ),
+      color: _paper,
+      padding: const EdgeInsets.fromLTRB(19, 19, 19, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Text(
-                'ПРОГНОЗ ТРЕНИРОВКИ',
-                style: TextStyle(
-                  color: _sage,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _bg.withValues(alpha: .55),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+              const Expanded(
                 child: Text(
-                  '${forecast.rungs} '
-                      '${lPlural(forecast.rungs, "СТУПЕНЬ", "СТУПЕНИ", "СТУПЕНЕЙ")}',
-                  style: const TextStyle(
-                    color: _ink,
+                  'LOAD REPORT',
+                  style: TextStyle(
+                    color: Color(0xFF77766F),
                     fontSize: 8,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: .6,
+                    letterSpacing: 1.5,
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 19),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: _ForecastValue(
-                  value: '${forecast.repsPerPlayer}',
-                  label: 'ТВОИ ПОВТОРЫ',
-                  color: _exercise.accent,
-                ),
-              ),
-              Expanded(
-                child: _ForecastValue(
-                  value: '≈${(forecast.seconds / 60).round()}',
-                  label: 'МИНУТ',
-                ),
-              ),
-              Expanded(
-                child: _ForecastValue(
-                  value: '${forecast.repsPerPlayer * players}',
-                  label: 'ВСЕГО',
-                ),
+              const Icon(
+                Icons.query_stats_rounded,
+                color: _red,
+                size: 18,
               ),
             ],
           ),
           const SizedBox(height: 18),
-          Container(height: 1, color: _line),
-          const SizedBox(height: 13),
+          Text(
+            open ? 'СТАРТОВАЯ НАГРУЗКА' : 'ОБЩИЙ ОБЪЁМ',
+            style: const TextStyle(
+              color: Color(0xFF77766F),
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 3),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Icon(
-                Icons.insights_rounded,
-                color: _sage,
-                size: 15,
+              Text(
+                open ? '$_startRung' : '${forecast.repsPerPlayer}',
+                style: const TextStyle(
+                  color: _paperInk,
+                  fontSize: 57,
+                  height: .95,
+                  letterSpacing: -3,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-              const SizedBox(width: 9),
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.only(left: 9, bottom: 8),
                 child: Text(
-                  _mode == LadderMode.solo
-                      ? 'Прогноз рассчитан на прохождение выбранного '
-                      'маршрута. Фактическое время зависит от отдыха '
-                      'и скорости выполнения.'
-                      : 'В общей сумме учтены все участники. '
-                      'Пока другие выполняют подход, ты восстанавливаешься.',
+                  open ? 'ПОВТОРОВ В ПЕРВОМ ПОДХОДЕ' : 'ПОВТОРЕНИЙ / ЧЕЛОВЕК',
                   style: const TextStyle(
-                    color: _muted,
-                    fontSize: 10,
-                    height: 1.5,
+                    color: Color(0xFF77766F),
+                    fontSize: 7,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .65,
                   ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          Container(height: 1, color: const Color(0xFFD7D4CC)),
+          const SizedBox(height: 14),
+          if (open)
+            const Text(
+              'Маршрут не имеет фиксированной вершины. Общий объём и длительность зависят от того, сколько ступеней ты пройдёшь.',
+              style: TextStyle(
+                color: Color(0xFF696861),
+                fontSize: 10,
+                height: 1.5,
+              ),
+            )
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _ReportMetric(
+                    value: '${forecast.rungs}',
+                    label: 'СТУПЕНЕЙ',
+                  ),
+                ),
+                if (_mode == LadderMode.versus)
+                  Expanded(
+                    child: _ReportMetric(
+                      value: '${forecast.repsPerPlayer * players}',
+                      label: 'ПОВТОРОВ НА ВСЕХ',
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Text(
+              _mode == LadderMode.solo
+                  ? 'Теоретическая сумма при полном прохождении диапазона. Это план, а не прогноз твоего фактического результата.'
+                  : 'Плановый объём при полном прохождении маршрута всеми участниками.',
+              style: const TextStyle(
+                color: Color(0xFF77766F),
+                fontSize: 9,
+                height: 1.5,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  // FIXED BOTTOM ACTION
+  Widget _closing() {
+    return const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Z / L',
+          style: TextStyle(
+            color: _red,
+            fontSize: 9,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
+          ),
+        ),
+        SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Не соревнуйся с чужими пределами. Поднимай собственную планку.',
+            style: TextStyle(color: _muted, fontSize: 9, height: 1.5),
+          ),
+        ),
+      ],
+    );
+  }
 
-  Widget _bottomAction() {
-    return Container(
-      decoration: BoxDecoration(
-        color: _bg,
-        border: Border(
-          top: BorderSide(
-            color: _line.withValues(alpha: .8),
+  // ── START ACTION ────────────────────────────────────────────────────
+
+  Widget _startAction() {
+    final canShow = _canStart || _starting;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: canShow
+          ? Material(
+        key: const ValueKey('start'),
+        color: _red,
+        child: InkWell(
+          onTap: _starting ? null : _start,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(17, 14, 15, 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_starting)
+                  const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                const SizedBox(width: 7),
+                Text(
+                  _starting ? 'ГОТОВИМ' : 'НАЧАТЬ ИСПЫТАНИЕ',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .9,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 15,
+                ),
+              ],
+            ),
+          ),
+        ),
+      )
+          : _mode == LadderMode.versus
+          ? Container(
+        key: const ValueKey('need-player'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        color: _panel2,
+        child: const Text(
+          'ДОБАВЬ УЧАСТНИКА',
+          style: TextStyle(
+            color: _muted,
+            fontSize: 8,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .8,
+          ),
+        ),
+      )
+          : const SizedBox.shrink(key: ValueKey('empty')),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════
+
+class _IconControl extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool accent;
+
+  const _IconControl({
+    required this.icon,
+    required this.onTap,
+    this.accent = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF15191D),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(
+            icon,
+            size: 18,
+            color: accent ? const Color(0xFFFF594D) : const Color(0xFFF2F0EA),
           ),
         ),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    );
+  }
+}
+
+class _HeroRouteMark extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 67,
+      child: CustomPaint(
+        painter: _HeroMarkPainter(),
+        child: const Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 1),
+            child: Text(
+              'ONE MORE STEP. ONE MORE LIMIT.',
+              style: TextStyle(
+                color: Color(0xFF92999B),
+                fontSize: 7,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final muted = Paint()
+      ..color = const Color(0xFF30383D)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final active = Paint()
+      ..color = const Color(0xFFFF594D)
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    final base = size.height - 8;
+    final stepW = size.width / 9;
+    final stepH = 8.0;
+    final path = Path()..moveTo(0, base);
+    for (var i = 0; i < 8; i++) {
+      path
+        ..lineTo(stepW * (i + 1), base - stepH * i)
+        ..lineTo(stepW * (i + 1), base - stepH * (i + 1));
+    }
+    path.lineTo(size.width, base - stepH * 8);
+    canvas.drawLine(Offset(0, base + 3), Offset(size.width, base + 3), muted);
+    canvas.drawPath(path, active);
+    canvas.drawCircle(
+      Offset(size.width, base - stepH * 8),
+      3.5,
+      Paint()..color = const Color(0xFFFF594D),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroMarkPainter oldDelegate) => false;
+}
+
+class _ExerciseOption extends StatelessWidget {
+  final LadderExercise exercise;
+  final bool selected;
+  final String record;
+  final VoidCallback onTap;
+
+  const _ExerciseOption({
+    required this.exercise,
+    required this.selected,
+    required this.record,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFFF2F0EA);
+    const muted = Color(0xFF92999B);
+    const red = Color(0xFFFF594D);
+
+    return Material(
+      color: selected ? const Color(0xFF211816) : const Color(0xFF15191D),
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 190),
+          padding: const EdgeInsets.fromLTRB(12, 12, 11, 10),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: selected ? red : const Color(0xFF30383D),
+              width: selected ? 1.3 : 1,
+            ),
+          ),
+          child: Row(
             children: [
-              if (!_canStart && !_starting)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 9),
-                  child: Text(
-                    'Для соревнования нужно минимум два участника',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: _coral,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 190),
+                width: 53,
+                height: 53,
+                decoration: BoxDecoration(
+                  color: selected ? red : const Color(0xFF22282D),
+                  shape: BoxShape.circle,
                 ),
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: _canStart ? 1 : .45,
-                child: Material(
-                  color: _lime,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    onTap: _canStart ? _start : null,
-                    borderRadius: BorderRadius.circular(18),
-                    child: SizedBox(
-                      height: 57,
-                      width: double.infinity,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_starting)
-                            const SizedBox(
-                              width: 19,
-                              height: 19,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _bg,
-                              ),
-                            )
-                          else
-                            const Icon(
-                              Icons.play_arrow_rounded,
-                              color: _bg,
-                              size: 23,
-                            ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _starting
-                                ? 'ПОДГОТАВЛИВАЕМ...'
-                                : 'НАЧАТЬ ЛЕСЕНКУ',
-                            style: const TextStyle(
-                              color: _bg,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.1,
-                            ),
-                          ),
-                          if (!_starting) ...[
-                            const SizedBox(width: 10),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: _bg,
-                              size: 18,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                alignment: Alignment.center,
+                child: Text(
+                  exercise.emoji,
+                  style: const TextStyle(fontSize: 24),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      exercise.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 11,
+                        height: 1.15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      record,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected ? red : muted,
+                        fontSize: 6.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Padding(
+                  padding: EdgeInsets.only(left: 3),
+                  child: Icon(Icons.check_circle, color: red, size: 16),
+                ),
             ],
           ),
         ),
@@ -1206,94 +1541,35 @@ class _LadderSetupScreenState extends State<LadderSetupScreen> {
   }
 }
 
-// COMPONENTS
-
-class _RoundIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tooltip;
-  final bool filled;
-
-  const _RoundIconButton({
-    required this.icon,
-    required this.onTap,
-    required this.tooltip,
-    this.filled = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: filled ? const Color(0xFFD4FF83) : const Color(0xFF141A17),
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 43,
-            height: 43,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: filled
-                    ? const Color(0xFFD4FF83)
-                    : const Color(0xFF29332D),
-              ),
-            ),
-            child: Icon(
-              icon,
-              size: 19,
-              color: filled
-                  ? const Color(0xFF090C0B)
-                  : const Color(0xFFF2F5EF),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ExerciseTile extends StatelessWidget {
-  final LadderExercise exercise;
+class _ModeOption extends StatelessWidget {
+  final LadderMode mode;
   final bool selected;
-  final Color accent;
-  final String record;
   final VoidCallback onTap;
 
-  const _ExerciseTile({
-    required this.exercise,
+  const _ModeOption({
+    required this.mode,
     required this.selected,
-    required this.accent,
-    required this.record,
     required this.onTap,
   });
 
-  static const Color _surface = Color(0xFF141A17);
-  static const Color _ink = Color(0xFFF2F5EF);
-  static const Color _muted = Color(0xFF87938A);
-  static const Color _line = Color(0xFF29332D);
-  static const Color _lime = Color(0xFFD4FF83);
-
   @override
   Widget build(BuildContext context) {
+    final solo = mode == LadderMode.solo;
+    const red = Color(0xFFFF594D);
+    const ink = Color(0xFFF2F0EA);
+    const muted = Color(0xFF92999B);
+
     return Material(
-      color: selected ? accent.withValues(alpha: .13) : _surface,
-      borderRadius: BorderRadius.circular(19),
+      color: selected ? const Color(0xFF251916) : const Color(0xFF15191D),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(19),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.all(14),
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(14, 14, 13, 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
             border: Border.all(
-              color: selected ? accent.withValues(alpha: .65) : _line,
-              width: selected ? 1.4 : 1,
+              color: selected ? red : const Color(0xFF30383D),
+              width: selected ? 1.3 : 1,
             ),
           ),
           child: Column(
@@ -1301,52 +1577,99 @@ class _ExerciseTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    exercise.emoji,
-                    style: const TextStyle(fontSize: 24),
+                  Icon(
+                    solo ? Icons.person_outline_rounded : Icons.groups_2_outlined,
+                    color: selected ? red : muted,
+                    size: 21,
                   ),
                   const Spacer(),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 21,
-                    height: 21,
-                    decoration: BoxDecoration(
-                      color: selected ? _lime : Colors.transparent,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? _lime : _line,
-                      ),
-                    ),
-                    child: selected
-                        ? const Icon(
-                      Icons.check_rounded,
-                      color: Color(0xFF090C0B),
-                      size: 14,
-                    )
-                        : null,
-                  ),
+                  if (selected)
+                    const Icon(Icons.check_rounded, color: red, size: 16),
                 ],
               ),
-              const Spacer(),
+              const SizedBox(height: 18),
               Text(
-                exercise.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _ink,
+                mode.title.toUpperCase(),
+                style: TextStyle(
+                  color: selected ? red : ink,
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.3,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .3,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               Text(
-                record,
+                mode.hint,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 9,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                height: 2,
+                width: selected ? 34 : 18,
+                color: selected ? red : const Color(0xFF3A4247),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectionOption extends StatelessWidget {
+  final LadderDirection direction;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DirectionOption({
+    required this.direction,
+    required this.selected,
+    required this.onTap,
+  });
+
+  IconData get _icon {
+    if (direction == LadderDirection.up) return Icons.north_east_rounded;
+    if (direction == LadderDirection.down) return Icons.south_east_rounded;
+    return Icons.change_history_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const red = Color(0xFFFF594D);
+    return Material(
+      color: selected ? const Color(0xFF291A18) : const Color(0xFF15191D),
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: selected ? red : const Color(0xFF30383D),
+              width: selected ? 1.2 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                _icon,
+                color: selected ? red : const Color(0xFF92999B),
+                size: 19,
+              ),
+              const SizedBox(height: 7),
+              Text(
+                direction.title.toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? accent : _muted,
-                  fontSize: 7.5,
+                  color: selected ? red : const Color(0xFFF2F0EA),
+                  fontSize: 8,
                   fontWeight: FontWeight.w900,
                   letterSpacing: .45,
                 ),
@@ -1359,237 +1682,32 @@ class _ExerciseTile extends StatelessWidget {
   }
 }
 
-class _ModeTile extends StatelessWidget {
-  final LadderMode mode;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ModeTile({
-    required this.mode,
-    required this.selected,
-    required this.onTap,
-  });
-
-  static const Color _surface = Color(0xFF141A17);
-  static const Color _ink = Color(0xFFF2F5EF);
-  static const Color _muted = Color(0xFF87938A);
-  static const Color _line = Color(0xFF29332D);
-  static const Color _lime = Color(0xFFD4FF83);
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? const Color(0xFF253329) : _surface,
-      borderRadius: BorderRadius.circular(19),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(19),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(
-              color: selected ? _lime.withValues(alpha: .45) : _line,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    mode.emoji,
-                    style: const TextStyle(fontSize: 23),
-                  ),
-                  const Spacer(),
-                  if (selected)
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: _lime,
-                      size: 17,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                mode.title,
-                style: TextStyle(
-                  color: selected ? _lime : _ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                mode.hint,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 9,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayerChip extends StatelessWidget {
-  final LadderPlayer player;
-  final bool isOwner;
-  final VoidCallback? onRemove;
-
-  const _PlayerChip({
-    required this.player,
-    required this.isOwner,
-    this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isOwner
-        ? const Color(0xFFD4FF83)
-        : player.color;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 9, 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: color.withValues(alpha: .32),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            player.emoji,
-            style: const TextStyle(fontSize: 14),
-          ),
-          const SizedBox(width: 7),
-          Text(
-            isOwner ? '${player.name} · ты' : player.name,
-            style: TextStyle(
-              color: isOwner
-                  ? const Color(0xFFD4FF83)
-                  : const Color(0xFFF2F5EF),
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (onRemove != null) ...[
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: onRemove,
-              child: const Icon(
-                Icons.close_rounded,
-                size: 14,
-                color: Color(0xFFE58C72),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ChoicePill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ChoicePill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const lime = Color(0xFFD4FF83);
-    const ink = Color(0xFFF2F5EF);
-    const muted = Color(0xFF87938A);
-    const line = Color(0xFF29332D);
-    const surface = Color(0xFF141A17);
-
-    return Material(
-      color: selected ? lime.withValues(alpha: .12) : surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 15,
-            vertical: 11,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? lime.withValues(alpha: .55) : line,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (selected) ...[
-                const Icon(
-                  Icons.check_rounded,
-                  size: 13,
-                  color: lime,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? lime : ink,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StepperPanel extends StatelessWidget {
+class _RungStepper extends StatelessWidget {
   final String label;
   final int value;
   final int min;
   final int max;
   final ValueChanged<int> onChanged;
-  final bool fullWidth;
+  final bool wide;
 
-  const _StepperPanel({
+  const _RungStepper({
     required this.label,
     required this.value,
     required this.min,
     required this.max,
     required this.onChanged,
-    this.fullWidth = false,
+    this.wide = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141A17),
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: const Color(0xFF29332D),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+      decoration: const BoxDecoration(
+        color: Color(0xFF15191D),
+        border: Border(
+          top: BorderSide(color: Color(0xFFFF594D), width: 2),
+          bottom: BorderSide(color: Color(0xFF30383D)),
         ),
       ),
       child: Column(
@@ -1597,39 +1715,46 @@ class _StepperPanel extends StatelessWidget {
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Color(0xFF87938A),
-              fontSize: 8,
+              color: Color(0xFF92999B),
+              fontSize: 7,
               fontWeight: FontWeight.w900,
               letterSpacing: .8,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           Row(
             children: [
-              _StepButton(
+              _StepperButton(
                 icon: Icons.remove_rounded,
                 enabled: value > min,
                 onTap: () => onChanged(value - 1),
               ),
               Expanded(
                 child: Center(
-                  child: Text(
-                    '$value',
-                    style: const TextStyle(
-                      color: Color(0xFFF2F5EF),
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 140),
+                    child: Text(
+                      '$value',
+                      key: ValueKey(value),
+                      style: const TextStyle(
+                        color: Color(0xFFF2F0EA),
+                        fontSize: 29,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.5,
+                      ),
                     ),
                   ),
                 ),
               ),
-              _StepButton(
+              _StepperButton(
                 icon: Icons.add_rounded,
                 enabled: value < max,
-                onTap: () => onChanged(value + 1),
                 filled: true,
+                onTap: () => onChanged(value + 1),
               ),
             ],
           ),
@@ -1639,45 +1764,81 @@ class _StepperPanel extends StatelessWidget {
   }
 }
 
-class _RouteInfoPanel extends StatelessWidget {
-  final String label;
-  final String description;
+class _StepperButton extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final bool filled;
+  final VoidCallback onTap;
 
-  const _RouteInfoPanel({
-    required this.label,
-    required this.description,
+  const _StepperButton({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+    this.filled = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141A17),
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: const Color(0xFF29332D),
+    return Material(
+      color: !enabled
+          ? const Color(0xFF20252A)
+          : filled
+          ? const Color(0xFFFF594D)
+          : const Color(0xFF252B30),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(
+            icon,
+            size: 16,
+            color: !enabled
+                ? const Color(0xFF51595D)
+                : filled
+                ? Colors.white
+                : const Color(0xFFF2F0EA),
+          ),
         ),
       ),
-      child: Column(
+    );
+  }
+}
+
+class _OpenRouteNote extends StatelessWidget {
+  const _OpenRouteNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 82),
+      padding: const EdgeInsets.fromLTRB(12, 12, 11, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFF15191D),
+        border: Border(
+          top: BorderSide(color: Color(0xFF30383D)),
+          bottom: BorderSide(color: Color(0xFF30383D)),
+        ),
+      ),
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF8DAA91),
-              fontSize: 8,
+            'OPEN END',
+            style: TextStyle(
+              color: Color(0xFFFF594D),
+              fontSize: 7,
               fontWeight: FontWeight.w900,
               letterSpacing: 1,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
-            description,
-            style: const TextStyle(
-              color: Color(0xFFF2F5EF),
-              fontSize: 11,
-              height: 1.4,
+            'Без заданной вершины. До технического отказа.',
+            style: TextStyle(
+              color: Color(0xFFF2F0EA),
+              fontSize: 9,
+              height: 1.35,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1687,42 +1848,261 @@ class _RouteInfoPanel extends StatelessWidget {
   }
 }
 
-class _StepButton extends StatelessWidget {
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
-  final bool filled;
+class _RouteNode extends StatelessWidget {
+  final int value;
+  final int index;
+  final bool active;
+  final bool peak;
+  final bool descending;
 
-  const _StepButton({
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-    this.filled = false,
+  const _RouteNode({
+    required this.value,
+    required this.index,
+    required this.active,
+    required this.peak,
+    required this.descending,
   });
 
   @override
   Widget build(BuildContext context) {
-    const lime = Color(0xFFD4FF83);
-
-    return Material(
-      color: filled && enabled
-          ? lime
-          : const Color(0xFF1B241F),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
+    final color = active || peak
+        ? const Color(0xFFFF594D)
+        : const Color(0xFF7C8589);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        if (peak)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 5),
+            child: Icon(Icons.flag_rounded, color: Color(0xFFFF594D), size: 12),
+          )
+        else
+          const SizedBox(height: 17),
+        Container(
           width: 34,
           height: 34,
-          child: Icon(
-            icon,
-            size: 17,
-            color: !enabled
-                ? const Color(0xFF465149)
-                : filled
-                ? const Color(0xFF090C0B)
-                : const Color(0xFFF2F5EF),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active || peak
+                ? const Color(0xFF3B211E)
+                : const Color(0xFF22282D),
+            shape: BoxShape.circle,
+            border: Border.all(color: color, width: active || peak ? 1.5 : 1),
+          ),
+          child: Text(
+            '$value',
+            style: TextStyle(
+              color: active || peak
+                  ? const Color(0xFFFF594D)
+                  : const Color(0xFFF2F0EA),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Container(
+          width: 15,
+          height: 2,
+          color: active || peak
+              ? const Color(0xFFFF594D)
+              : const Color(0xFF41494E),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          descending ? '↓' : '↑',
+          style: TextStyle(
+            color: active || peak
+                ? const Color(0xFFFF594D)
+                : const Color(0xFF7C8589),
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RouteLinePainter extends CustomPainter {
+  final List<int> values;
+  final LadderDirection direction;
+  final int start;
+  final int top;
+  final bool open;
+
+  const _RouteLinePainter({
+    required this.values,
+    required this.direction,
+    required this.start,
+    required this.top,
+    required this.open,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final path = Path();
+    final dx = size.width / (values.length - 1);
+    final range = (top - start).abs().clamp(1, 50);
+    final points = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final normalized = (values[i] - start) / range;
+      final y = direction == LadderDirection.down
+          ? 29 + normalized * 32
+          : 61 - normalized * 32;
+      points.add(Offset(dx * i, y.clamp(24, 65).toDouble()));
+    }
+    path.moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
+    }
+    final base = Paint()
+      ..color = const Color(0xFF3B4449)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final active = Paint()
+      ..color = const Color(0xFFFF594D).withValues(alpha: .8)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(0, size.height - 2),
+      Offset(size.width, size.height - 2),
+      base,
+    );
+    canvas.drawPath(path, active);
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(
+        points[i],
+        2.2,
+        Paint()
+          ..color = i == 0
+              ? const Color(0xFFFF594D)
+              : const Color(0xFF899296),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RouteLinePainter oldDelegate) {
+    return oldDelegate.values != values ||
+        oldDelegate.direction != direction ||
+        oldDelegate.start != start ||
+        oldDelegate.top != top ||
+        oldDelegate.open != open;
+  }
+}
+
+class _RouteLegend extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _RouteLegend({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 5, height: 5, color: color),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF92999B),
+            fontSize: 6,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FailRuleOption extends StatelessWidget {
+  final LadderFailRule rule;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FailRuleOption({
+    required this.rule,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFF251A18) : const Color(0xFF15191D),
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 170),
+          padding: const EdgeInsets.fromLTRB(13, 13, 13, 12),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFFFF594D)
+                  : const Color(0xFF30383D),
+              width: selected ? 1.2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 21,
+                height: 21,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFFFF594D)
+                        : const Color(0xFF586166),
+                  ),
+                  color: selected
+                      ? const Color(0xFFFF594D)
+                      : Colors.transparent,
+                ),
+                child: selected
+                    ? const Icon(Icons.check, color: Colors.white, size: 13)
+                    : null,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      rule.title,
+                      style: TextStyle(
+                        color: selected
+                            ? const Color(0xFFFF594D)
+                            : const Color(0xFFF2F0EA),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      rule.hint,
+                      style: const TextStyle(
+                        color: Color(0xFF92999B),
+                        fontSize: 9,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Color(0xFFFF594D),
+                  size: 16,
+                ),
+            ],
           ),
         ),
       ),
@@ -1730,48 +2110,60 @@ class _StepButton extends StatelessWidget {
   }
 }
 
-class _ForecastValue extends StatelessWidget {
+class _ReportMetric extends StatelessWidget {
   final String value;
   final String label;
-  final Color? color;
 
-  const _ForecastValue({
-    required this.value,
-    required this.label,
-    this.color,
-  });
+  const _ReportMetric({required this.value, required this.label});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: TextStyle(
-              color: color ?? const Color(0xFFF2F5EF),
-              fontSize: 27,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1.2,
-            ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Color(0xFF171A1C),
+            fontSize: 24,
+            height: 1,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
           ),
         ),
         const SizedBox(height: 5),
         Text(
           label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Color(0xFF87938A),
-            fontSize: 7,
+            color: Color(0xFF77766F),
+            fontSize: 6.5,
             fontWeight: FontWeight.w900,
-            letterSpacing: .7,
+            letterSpacing: .45,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SquareAction extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _SquareAction({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFF594D),
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, color: Colors.white, size: 23),
+        ),
+      ),
     );
   }
 }

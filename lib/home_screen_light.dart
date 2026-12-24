@@ -1160,7 +1160,7 @@ class _HomeScreenLightState extends State<HomeScreenLight> with TickerProviderSt
         borderRadius: BorderRadius.circular(20),
         onTap: () {
           HapticFeedback.selectionClick();
-          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: fitness, child: FitnessTargetDetailsScreen(target: target, isDark: false))));
+          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: fitness, child: FitnessTargetDetailsScreen(target: target))));
         },
         child: Container(
           padding: const EdgeInsets.all(14),
@@ -1238,7 +1238,7 @@ class _HomeScreenLightState extends State<HomeScreenLight> with TickerProviderSt
         borderRadius: BorderRadius.circular(16),
         onTap: () {
           HapticFeedback.selectionClick();
-          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: fitness, child: FitnessTargetDetailsScreen(target: target, isDark: false))));
+          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: fitness, child: FitnessTargetDetailsScreen(target: target))));
         },
         child: Container(
           padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
@@ -1954,7 +1954,7 @@ class _HomeScreenLightState extends State<HomeScreenLight> with TickerProviderSt
                             }),
                           );
                           Navigator.pop(sheetContext);
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: provider, child: WorkoutExecutionScreen(day: quickDay, isDark: false))));
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: provider, child: WorkoutExecutionScreen(day: quickDay))));
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: _Zal.sage, disabledBackgroundColor: _Zal.paperAlt,
@@ -2006,10 +2006,10 @@ class _HomeScreenLightState extends State<HomeScreenLight> with TickerProviderSt
   }
 
   void _openWorkoutLog() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const WorkoutLogScreen(isDark: false))));
-  void _openTargets() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const FitnessTargetsScreen(isDark: false))));
+  void _openTargets() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const FitnessTargetsScreen())));
   void _openExerciseLibrary() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const ExerciseLibraryScreen(isDark: false))));
   void _openWellbeing() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const WellbeingScreen(isDark: false))));
-  void _openProgress() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const ProgressScreen(isDark: false))));
+  void _openProgress() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<FitnessProvider>(), child: const ProgressScreen())));
   void _openProgramsHub() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<NutritionProvider>(), child: const ProgramsHubScreen())));
   void _openPlanTracker() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: context.read<NutritionProvider>(), child: const PlanTrackerScreen())));
 }

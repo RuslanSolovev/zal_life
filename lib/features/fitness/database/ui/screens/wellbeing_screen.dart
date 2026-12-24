@@ -1,9 +1,8 @@
 // features/fitness/database/ui/screens/wellbeing_screen.dart
 //
 // ZAL LIFE — WELLBEING / DAY FEED EDITORIAL
-// Полная замена экрана. Логика FitnessProvider и все сценарии сохранены.
-// Визуальный язык: светлый Day Feed, свободная композиция, forest + sage,
-// минимум вложенных карточек, акцентные цвета только для показателей.
+// Мигрировано на единый источник темы Zal (zal_theme.dart).
+// Логика FitnessProvider и все сценарии сохранены.
 
 import 'dart:ui' show FontFeature;
 
@@ -14,26 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
-
-class _WellbeingStyle {
-  static const canvas = Color(0xFFF5F5F0);
-  static const white = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const forest = Color(0xFF24382B);
-  static const forestSoft = Color(0xFFE8F0E8);
-  static const sage = Color(0xFF5C9975);
-  static const sageLight = Color(0xFFDCEADF);
-  static const muted = Color(0xFF858D84);
-  static const line = Color(0xFFE5E8E0);
-  static const peach = Color(0xFFC98255);
-  static const peachSoft = Color(0xFFF7EDE5);
-  static const blue = Color(0xFF6689B7);
-  static const blueSoft = Color(0xFFEAF0F8);
-  static const rose = Color(0xFFC76F78);
-  static const roseSoft = Color(0xFFF8EAEB);
-  static const lime = Color(0xFFD8F29A);
-  static const gold = Color(0xFFB18A43);
-}
+import 'package:zal_life/theme/zal_theme.dart';
 
 class WellbeingScreen extends StatefulWidget {
   final bool isDark;
@@ -84,12 +64,14 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Подписка на смену темы — перерисует экран и обновит цвета через Zal.*.
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final todayWellbeing = provider.getTodayWellbeing();
     final notes = provider.wellbeingNotes;
 
     return Scaffold(
-      backgroundColor: _WellbeingStyle.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -140,7 +122,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 Text(
                   'Самочувствие',
                   style: GoogleFonts.manrope(
-                    color: _WellbeingStyle.ink,
+                    color: Zal.ink,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.75,
@@ -152,7 +134,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           _roundButton(
             icon: Icons.info_outline_rounded,
             onTap: () => _showInfoDialog(context),
-            iconColor: _WellbeingStyle.sage,
+            iconColor: Zal.sage,
           ),
         ],
       ),
@@ -162,10 +144,11 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   Widget _roundButton({
     required IconData icon,
     required VoidCallback onTap,
-    Color iconColor = _WellbeingStyle.forest,
+    Color? iconColor,
   }) {
+    final fg = iconColor ?? Zal.forest;
     return Material(
-      color: _WellbeingStyle.white,
+      color: Zal.paper,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -175,15 +158,16 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           height: 42,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: _WellbeingStyle.line),
+            border: Border.all(color: Zal.line),
           ),
-          child: Icon(icon, size: 19, color: iconColor),
+          child: Icon(icon, size: 19, color: fg),
         ),
       ),
     );
   }
 
-  Widget _eyebrow(String text, {Color color = _WellbeingStyle.sage}) {
+  Widget _eyebrow(String text, {Color? color}) {
+    final c = color ?? Zal.sage;
     return Row(
       children: [
         Container(
@@ -191,14 +175,14 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           height: 2,
           margin: const EdgeInsets.only(right: 7),
           decoration: BoxDecoration(
-            color: color,
+            color: c,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
         Text(
           text,
           style: GoogleFonts.inter(
-            color: color,
+            color: c,
             fontSize: 9,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.55,
@@ -225,7 +209,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         Text(
           greeting,
           style: GoogleFonts.manrope(
-            color: _WellbeingStyle.ink,
+            color: Zal.ink,
             fontSize: 31,
             height: 1.05,
             fontWeight: FontWeight.w800,
@@ -236,17 +220,15 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         Row(
           children: [
             if (todayWellbeing != null) ...[
-              const Icon(Icons.check_circle_rounded,
-                  color: _WellbeingStyle.sage, size: 15),
+              Icon(Icons.check_circle_rounded,
+                  color: Zal.sage, size: 15),
               const SizedBox(width: 6),
             ],
             Expanded(
               child: Text(
                 todayWellbeing != null ? 'Сегодня уже есть запись' : quote,
                 style: GoogleFonts.inter(
-                  color: todayWellbeing != null
-                      ? _WellbeingStyle.sage
-                      : _WellbeingStyle.muted,
+                  color: todayWellbeing != null ? Zal.sage : Zal.muted,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   fontStyle: todayWellbeing == null
@@ -263,10 +245,12 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   }
 
   Widget _buildTodayCard(WellbeingNote note) {
+    // Тёмная forest-карточка-акцент — сознательно тёмная в обеих темах,
+    // поэтому текст/иконки поверх неё остаются белыми.
     return Container(
       padding: const EdgeInsets.fromLTRB(19, 18, 19, 19),
       decoration: BoxDecoration(
-        color: _WellbeingStyle.forest,
+        color: Zal.forest,
         borderRadius: BorderRadius.circular(25),
       ),
       child: Column(
@@ -274,10 +258,10 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         children: [
           Row(
             children: [
-              _eyebrow('СЕГОДНЯ', color: _WellbeingStyle.lime),
+              _eyebrow('СЕГОДНЯ', color: Zal.lime),
               const Spacer(),
-              const Icon(Icons.check_circle_rounded,
-                  size: 14, color: _WellbeingStyle.lime),
+              Icon(Icons.check_circle_rounded,
+                  size: 14, color: Zal.lime),
               const SizedBox(width: 6),
               Text(
                 _formatDate(note.date),
@@ -292,12 +276,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           const SizedBox(height: 22),
           Row(
             children: [
-              _buildTodayMetric('Энергия', note.energyLevel,
-                  _WellbeingStyle.peach),
-              _buildTodayMetric('Сон', note.sleepQuality,
-                  const Color(0xFF9BBBE3)),
-              _buildTodayMetric('Мотивация', note.motivationLevel,
-                  _WellbeingStyle.lime),
+              _buildTodayMetric('Энергия', note.energyLevel, Zal.peach),
+              _buildTodayMetric('Сон', note.sleepQuality, Zal.blue),
+              _buildTodayMetric('Мотивация', note.motivationLevel, Zal.lime),
             ],
           ),
           if (note.painAreas.isNotEmpty &&
@@ -377,12 +358,12 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(.09),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _WellbeingStyle.rose.withOpacity(.45)),
+        border: Border.all(color: Zal.rose.withOpacity(.45)),
       ),
       child: Text(
         area,
         style: GoogleFonts.inter(
-          color: const Color(0xFFFFB8BE),
+          color: Zal.rose,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
@@ -406,7 +387,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   Text(
                     hasToday ? 'Обновим состояние?' : 'Как ты сегодня?',
                     style: GoogleFonts.manrope(
-                      color: _WellbeingStyle.ink,
+                      color: Zal.ink,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -.85,
@@ -418,13 +399,13 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: _WellbeingStyle.forestSoft,
+                color: Zal.sageSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 '1—10',
                 style: GoogleFonts.inter(
-                  color: _WellbeingStyle.forest,
+                  color: Zal.forest,
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                 ),
@@ -438,8 +419,8 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           'Насколько ты бодр и активен',
           _energy,
               (v) => setState(() => _energy = v),
-          _WellbeingStyle.peach,
-          _WellbeingStyle.peachSoft,
+          Zal.peach,
+          Zal.peachSoft,
           Icons.bolt_rounded,
         ),
         const SizedBox(height: 18),
@@ -448,8 +429,8 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           'Насколько хорошо удалось отдохнуть',
           _sleep,
               (v) => setState(() => _sleep = v),
-          _WellbeingStyle.blue,
-          _WellbeingStyle.blueSoft,
+          Zal.blue,
+          Zal.blueSoft,
           Icons.nightlight_round,
         ),
         const SizedBox(height: 18),
@@ -458,8 +439,8 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           'Есть ли желание действовать и тренироваться',
           _motivation,
               (v) => setState(() => _motivation = v),
-          _WellbeingStyle.sage,
-          _WellbeingStyle.forestSoft,
+          Zal.sage,
+          Zal.sageSoft,
           Icons.trending_up_rounded,
         ),
         const SizedBox(height: 27),
@@ -505,7 +486,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   Text(
                     label,
                     style: GoogleFonts.manrope(
-                      color: _WellbeingStyle.ink,
+                      color: Zal.ink,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
@@ -514,7 +495,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   Text(
                     subtitle,
                     style: GoogleFonts.inter(
-                      color: _WellbeingStyle.muted,
+                      color: Zal.muted,
                       fontSize: 10.5,
                       height: 1.25,
                     ),
@@ -540,7 +521,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 Text(
                   mood.toLowerCase(),
                   style: GoogleFonts.inter(
-                    color: _WellbeingStyle.muted,
+                    color: Zal.muted,
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
                   ),
@@ -559,9 +540,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             ),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 17),
             overlayColor: accent.withOpacity(.12),
-            thumbColor: _WellbeingStyle.white,
+            thumbColor: Colors.white,
             activeTrackColor: accent,
-            inactiveTrackColor: _WellbeingStyle.line,
+            inactiveTrackColor: Zal.line,
             trackShape: const RoundedRectSliderTrackShape(),
           ),
           child: Slider(
@@ -597,7 +578,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       children: [
         Row(
           children: [
-            _eyebrow('БОЛЕВЫЕ ТОЧКИ', color: _WellbeingStyle.rose),
+            _eyebrow('БОЛЕВЫЕ ТОЧКИ', color: Zal.rose),
             const Spacer(),
             if (_painAreas.isNotEmpty)
               GestureDetector(
@@ -605,7 +586,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 child: Text(
                   'Сбросить',
                   style: GoogleFonts.inter(
-                    color: _WellbeingStyle.rose,
+                    color: Zal.rose,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -616,10 +597,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         const SizedBox(height: 7),
         Text(
           'Отметь зоны, которые сегодня беспокоят',
-          style: GoogleFonts.inter(
-            color: _WellbeingStyle.muted,
-            fontSize: 11,
-          ),
+          style: GoogleFonts.inter(color: Zal.muted, fontSize: 11),
         ),
         const SizedBox(height: 13),
         Wrap(
@@ -628,12 +606,11 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           children: options.map((area) {
             final selected = _painAreas.contains(area);
             final noPain = area == 'Нет болей';
-            final accent = noPain ? _WellbeingStyle.sage : _WellbeingStyle.rose;
-            final tint =
-            noPain ? _WellbeingStyle.forestSoft : _WellbeingStyle.roseSoft;
+            final accent = noPain ? Zal.sage : Zal.rose;
+            final tint = noPain ? Zal.sageSoft : Zal.roseSoft;
 
             return Material(
-              color: selected ? tint : _WellbeingStyle.white,
+              color: selected ? tint : Zal.paper,
               borderRadius: BorderRadius.circular(22),
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
@@ -660,7 +637,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: selected ? accent.withOpacity(.45) : _WellbeingStyle.line,
+                      color: selected ? accent.withOpacity(.45) : Zal.line,
                     ),
                   ),
                   child: Row(
@@ -673,7 +650,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                       Text(
                         area,
                         style: GoogleFonts.inter(
-                          color: selected ? accent : _WellbeingStyle.ink,
+                          color: selected ? accent : Zal.ink,
                           fontSize: 11,
                           fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
@@ -698,42 +675,39 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         const SizedBox(height: 7),
         Text(
           'Что ещё важно зафиксировать?',
-          style: GoogleFonts.inter(
-            color: _WellbeingStyle.muted,
-            fontSize: 11,
-          ),
+          style: GoogleFonts.inter(color: Zal.muted, fontSize: 11),
         ),
         const SizedBox(height: 12),
         TextField(
           maxLines: 3,
           style: GoogleFonts.inter(
-            color: _WellbeingStyle.ink,
+            color: Zal.ink,
             fontSize: 13,
             fontWeight: FontWeight.w500,
             height: 1.45,
           ),
-          cursorColor: _WellbeingStyle.sage,
+          cursorColor: Zal.sage,
           decoration: InputDecoration(
-            hintText: 'Например: чувствую усталость после вчерашней тренировки…',
+            hintText:
+            'Например: чувствую усталость после вчерашней тренировки…',
             hintStyle: GoogleFonts.inter(
-              color: _WellbeingStyle.muted.withOpacity(.8),
+              color: Zal.muted.withOpacity(.8),
               fontSize: 12,
             ),
             filled: true,
-            fillColor: _WellbeingStyle.white,
+            fillColor: Zal.paper,
             contentPadding: const EdgeInsets.all(15),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _WellbeingStyle.line),
+              borderSide: BorderSide(color: Zal.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _WellbeingStyle.line),
+              borderSide: BorderSide(color: Zal.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide:
-              const BorderSide(color: _WellbeingStyle.sage, width: 1.3),
+              borderSide: BorderSide(color: Zal.sage, width: 1.3),
             ),
           ),
           onChanged: (v) => _notes = v.isEmpty ? null : v,
@@ -782,10 +756,10 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           }
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: _WellbeingStyle.forest,
+          backgroundColor: Zal.forest,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _WellbeingStyle.line,
-          disabledForegroundColor: _WellbeingStyle.muted,
+          disabledBackgroundColor: Zal.line,
+          disabledForegroundColor: Zal.muted,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(17),
@@ -840,7 +814,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   Text(
                     'Средние показатели',
                     style: GoogleFonts.manrope(
-                      color: _WellbeingStyle.ink,
+                      color: Zal.ink,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -.7,
@@ -852,7 +826,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             Text(
               '$total записей',
               style: GoogleFonts.inter(
-                color: _WellbeingStyle.muted,
+                color: Zal.muted,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -861,7 +835,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         ),
         const SizedBox(height: 15),
         Material(
-          color: _WellbeingStyle.white,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -870,7 +844,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _WellbeingStyle.line),
+                border: Border.all(color: Zal.line),
               ),
               child: Row(
                 children: [
@@ -878,21 +852,23 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: _WellbeingStyle.forestSoft,
+                      color: Zal.sageSoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.insights_rounded,
-                      color: _WellbeingStyle.sage,
+                      color: Zal.sage,
                       size: 19,
                     ),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
-                      _showStats ? 'Скрыть подробности' : 'Показать средние значения',
+                      _showStats
+                          ? 'Скрыть подробности'
+                          : 'Показать средние значения',
                       style: GoogleFonts.manrope(
-                        color: _WellbeingStyle.ink,
+                        color: Zal.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -901,9 +877,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   AnimatedRotation(
                     turns: _showStats ? .5 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: _WellbeingStyle.muted,
+                      color: Zal.muted,
                     ),
                   ),
                 ],
@@ -919,18 +895,17 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 19),
               decoration: BoxDecoration(
-                color: _WellbeingStyle.white,
+                color: Zal.paper,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _WellbeingStyle.line),
+                border: Border.all(color: Zal.line),
               ),
               child: Row(
                 children: [
-                  _buildAvgStat('Энергия', avgEnergy, _WellbeingStyle.peach),
+                  _buildAvgStat('Энергия', avgEnergy, Zal.peach),
                   _verticalDivider(),
-                  _buildAvgStat('Сон', avgSleep, _WellbeingStyle.blue),
+                  _buildAvgStat('Сон', avgSleep, Zal.blue),
                   _verticalDivider(),
-                  _buildAvgStat(
-                      'Мотивация', avgMotivation, _WellbeingStyle.sage),
+                  _buildAvgStat('Мотивация', avgMotivation, Zal.sage),
                 ],
               ),
             ),
@@ -946,7 +921,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
   Widget _verticalDivider() => Container(
     width: 1,
     height: 42,
-    color: _WellbeingStyle.line,
+    color: Zal.line,
   );
 
   Widget _buildAvgStat(String label, double value, Color accent) {
@@ -966,7 +941,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
           Text(
             label,
             style: GoogleFonts.inter(
-              color: _WellbeingStyle.muted,
+              color: Zal.muted,
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
@@ -993,7 +968,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   Text(
                     'История',
                     style: GoogleFonts.manrope(
-                      color: _WellbeingStyle.ink,
+                      color: Zal.ink,
                       fontSize: 25,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -.8,
@@ -1005,7 +980,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
             Text(
               '${notes.length} всего',
               style: GoogleFonts.inter(
-                color: _WellbeingStyle.muted,
+                color: Zal.muted,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -1032,13 +1007,13 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: _WellbeingStyle.roseSoft,
+          color: Zal.roseSoft,
           borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.centerRight,
-        child: const Icon(
+        child: Icon(
           Icons.delete_outline_rounded,
-          color: _WellbeingStyle.rose,
+          color: Zal.rose,
           size: 21,
         ),
       ),
@@ -1046,9 +1021,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
         decoration: BoxDecoration(
-          color: _WellbeingStyle.white,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _WellbeingStyle.line),
+          border: Border.all(color: Zal.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1059,20 +1034,19 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   child: Text(
                     _formatDate(note.date),
                     style: GoogleFonts.manrope(
-                      color: _WellbeingStyle.ink,
+                      color: Zal.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                _buildMiniMetric(note.energyLevel, _WellbeingStyle.peach,
-                    _WellbeingStyle.peachSoft),
+                _buildMiniMetric(
+                    note.energyLevel, Zal.peach, Zal.peachSoft),
                 const SizedBox(width: 5),
-                _buildMiniMetric(note.sleepQuality, _WellbeingStyle.blue,
-                    _WellbeingStyle.blueSoft),
+                _buildMiniMetric(note.sleepQuality, Zal.blue, Zal.blueSoft),
                 const SizedBox(width: 5),
-                _buildMiniMetric(note.motivationLevel, _WellbeingStyle.sage,
-                    _WellbeingStyle.forestSoft),
+                _buildMiniMetric(
+                    note.motivationLevel, Zal.sage, Zal.sageSoft),
               ],
             ),
             if (note.painAreas.isNotEmpty &&
@@ -1080,13 +1054,13 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.circle, size: 6, color: _WellbeingStyle.rose),
+                  Icon(Icons.circle, size: 6, color: Zal.rose),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       note.painAreas.join(' · '),
                       style: GoogleFonts.inter(
-                        color: _WellbeingStyle.rose,
+                        color: Zal.rose,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1100,7 +1074,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               Text(
                 note.notes!,
                 style: GoogleFonts.inter(
-                  color: _WellbeingStyle.muted,
+                  color: Zal.muted,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -1142,9 +1116,9 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 25),
-        decoration: const BoxDecoration(
-          color: _WellbeingStyle.canvas,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: Zal.canvas,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           top: false,
@@ -1157,7 +1131,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD4D9D0),
+                    color: Zal.line,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -1168,34 +1142,34 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
               Text(
                 'Как это работает',
                 style: GoogleFonts.manrope(
-                  color: _WellbeingStyle.ink,
+                  color: Zal.ink,
                   fontSize: 25,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.8,
                 ),
               ),
               const SizedBox(height: 20),
-              _buildInfoRow('Энергия', 'Уровень бодрости и активности',
-                  _WellbeingStyle.peach),
-              _buildInfoRow('Сон', 'Качество и продолжительность сна',
-                  _WellbeingStyle.blue),
-              _buildInfoRow('Мотивация', 'Желание тренироваться',
-                  _WellbeingStyle.sage),
-              _buildInfoRow('Болевые точки', 'Отметь зоны дискомфорта',
-                  _WellbeingStyle.rose),
-              _buildInfoRow('Заметки', 'Детали и личные наблюдения',
-                  _WellbeingStyle.gold),
+              _buildInfoRow(
+                  'Энергия', 'Уровень бодрости и активности', Zal.peach),
+              _buildInfoRow(
+                  'Сон', 'Качество и продолжительность сна', Zal.blue),
+              _buildInfoRow(
+                  'Мотивация', 'Желание тренироваться', Zal.sage),
+              _buildInfoRow(
+                  'Болевые точки', 'Отметь зоны дискомфорта', Zal.rose),
+              _buildInfoRow(
+                  'Заметки', 'Детали и личные наблюдения', Zal.gold),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: _WellbeingStyle.forestSoft,
+                  color: Zal.sageSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   'Записывай самочувствие регулярно: так будет проще замечать изменения и понимать, как нагрузка влияет на состояние.',
                   style: GoogleFonts.inter(
-                    color: _WellbeingStyle.forest,
+                    color: Zal.forest,
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -1208,7 +1182,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _WellbeingStyle.forest,
+                    backgroundColor: Zal.forest,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -1254,7 +1228,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 Text(
                   label,
                   style: GoogleFonts.manrope(
-                    color: _WellbeingStyle.ink,
+                    color: Zal.ink,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1263,7 +1237,7 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
                 Text(
                   description,
                   style: GoogleFonts.inter(
-                    color: _WellbeingStyle.muted,
+                    color: Zal.muted,
                     fontSize: 11.5,
                   ),
                 ),
@@ -1277,27 +1251,31 @@ class _WellbeingScreenState extends State<WellbeingScreen> {
 
   void _showSnack(String text, {bool success = false}) {
     if (!mounted) return;
+    // Фон — акцентный (sage / rose), текст — тёмный forest:
+    // в светлой теме forest тёмный на среднем акценте, в тёмной —
+    // тёмный на светящемся акценте. Читается в обеих темах.
+    final bg = success ? Zal.sage : Zal.rose;
+    final fg = Zal.forest;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
             if (success) ...[
-              const Icon(Icons.check_rounded, color: Colors.white, size: 16),
+              Icon(Icons.check_rounded, color: fg, size: 16),
               const SizedBox(width: 8),
             ],
             Expanded(
               child: Text(
                 text,
                 style: GoogleFonts.inter(
-                  color: Colors.white,
+                  color: fg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ],
         ),
-        backgroundColor:
-        success ? _WellbeingStyle.forest : _WellbeingStyle.rose,
+        backgroundColor: bg,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(13),

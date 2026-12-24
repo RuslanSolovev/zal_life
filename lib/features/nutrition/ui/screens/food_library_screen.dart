@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
+import 'package:zal_life/theme/zal_theme_switch.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 import 'food_search_screen.dart';
@@ -17,23 +20,25 @@ import 'recipe_editor_screen.dart';
 // ═══════════════════════════════════════════════════════════════════
 
 class _Zal {
-  static const canvas = Color(0xFF090C0B);
-  static const surface = Color(0xFF111713);
-  static const surface2 = Color(0xFF18211B);
-  static const surface3 = Color(0xFF202B23);
-  static const ink = Color(0xFFF3F5EF);
-  static const muted = Color(0xFF89948C);
-  static const faint = Color(0xFF566159);
-  static const line = Color(0xFF28332B);
+  // Единая палитра приложения. Значения обновляются ZalThemeProvider.
+  static Color get canvas => Zal.canvas;
+  static Color get surface => Zal.paper;
+  static Color get surface2 => Zal.paperAlt;
+  static Color get surface3 => Zal.paperSoft;
 
-  static const lime = Color(0xFFD4FF83);
-  static const limeSoft = Color(0xFF202C18);
-  static const orange = Color(0xFFFFB17A);
-  static const orangeSoft = Color(0xFF2A2019);
-  static const green = Color(0xFF91DDB3);
-  static const blue = Color(0xFF91B9FF);
-  static const yellow = Color(0xFFF0D477);
-  static const rose = Color(0xFFFF929E);
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get faint => Zal.muted.withOpacity(0.62);
+  static Color get line => Zal.line;
+
+  static Color get lime => Zal.lime;
+  static Color get limeSoft => Zal.sageSoft;
+  static Color get orange => Zal.peach;
+  static Color get orangeSoft => Zal.peachSoft;
+  static Color get green => Zal.sage;
+  static Color get blue => Zal.blue;
+  static Color get yellow => Zal.yellow;
+  static Color get rose => Zal.rose;
 }
 
 class _Type {
@@ -145,8 +150,10 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
+
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -171,68 +178,67 @@ class _FoodLibraryScreenState extends State<FoodLibraryScreen>
 
   Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 20, 0),
-      child: Row(
-        children: [
-          _Press(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: _Zal.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
-              ),
-              child: const Icon(
-                Icons.arrow_back_rounded,
-                size: 19,
-                color: _Zal.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('ZAL LIFE  /  NUTRITION', style: _Type.label),
-                const SizedBox(height: 3),
-                Text(
-                  'Food library',
-                  style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
+      padding: const EdgeInsets.fromLTRB(18, 3, 18, 0),
+      child: SizedBox(
+        height: 45,
+        child: Row(
+          children: [
+            _Press(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 37,
+                height: 37,
+                decoration: BoxDecoration(
+                  color: Zal.paper,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Zal.line),
                 ),
-              ],
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  size: 17,
+                  color: Zal.ink,
+                ),
+              ),
             ),
-          ),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _Zal.limeSoft,
-              borderRadius: BorderRadius.circular(15),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ZAL LIFE  /  NUTRITION',
+                    style: _Type.label.copyWith(
+                      fontSize: 8,
+                      letterSpacing: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    'Food library',
+                    style: GoogleFonts.manrope(
+                      color: Zal.ink,
+                      fontSize: 17,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              color: _Zal.lime,
-              size: 18,
-            ),
-          ),
-        ],
+            const ZalThemeToggle(size: 37),
+          ],
+        ),
       ),
     );
   }
 
   Widget _tabs() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 5),
       child: Container(
-        height: 56,
+        height: 48,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: _Zal.surface,
@@ -445,6 +451,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<NutritionProvider>();
     final recipes = _filtered(provider);
 
@@ -541,7 +548,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                     Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: _Zal.lime,
                         shape: BoxShape.circle,
                       ),
@@ -586,7 +593,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                       ),
                     ),
                     const Spacer(),
-                    const Icon(
+                    Icon(
                       Icons.arrow_outward_rounded,
                       color: _Zal.lime,
                       size: 18,
@@ -618,7 +625,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.search_rounded,
               color: _Zal.lime,
               size: 20,
@@ -651,7 +658,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                   _searchCtrl.clear();
                   setState(() => _query = '');
                 },
-                child: const Icon(
+                child: Icon(
                   Icons.close_rounded,
                   size: 18,
                   color: _Zal.muted,
@@ -705,7 +712,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.tune_rounded,
                     color: _Zal.lime,
                     size: 15,
@@ -1105,7 +1112,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           decoration: BoxDecoration(
             color: _Zal.canvas.withOpacity(0.94),
-            border: const Border(
+            border: Border(
               top: BorderSide(color: _Zal.line),
             ),
           ),
@@ -1135,7 +1142,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.add_rounded,
                         color: _Zal.canvas,
                         size: 21,
@@ -1151,7 +1158,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_rounded,
                         color: _Zal.canvas,
                         size: 16,
@@ -1193,7 +1200,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
       builder: (sheetContext) {
         return Container(
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 25),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _Zal.surface,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(29),
@@ -1267,7 +1274,7 @@ class _RecipeLibraryTabState extends State<_RecipeLibraryTab> {
                             ),
                           ),
                           if (selected)
-                            const Icon(
+                            Icon(
                               Icons.check_rounded,
                               color: _Zal.lime,
                               size: 17,
@@ -1347,6 +1354,7 @@ class _RecipeDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<NutritionProvider>();
     final macros = _macros(provider);
     final portions = template.portions > 0 ? template.portions : 1;
@@ -1359,7 +1367,7 @@ class _RecipeDetailSheet extends StatelessWidget {
       expand: false,
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _Zal.canvas,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(30),
@@ -1504,7 +1512,7 @@ class _RecipeDetailSheet extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: _Zal.line),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.close_rounded,
               color: _Zal.muted,
               size: 17,
@@ -1540,8 +1548,8 @@ class _RecipeDetailSheet extends StatelessWidget {
                   letterSpacing: -2,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 5, left: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5, left: 8),
                 child: Text(
                   'ККАЛ',
                   style: TextStyle(
@@ -1842,7 +1850,7 @@ class _RecipeDetailSheet extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.timer_outlined,
                       size: 12,
                       color: _Zal.lime,
@@ -1874,7 +1882,7 @@ class _RecipeDetailSheet extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 11, 18, 15),
       decoration: BoxDecoration(
         color: _Zal.canvas,
-        border: const Border(
+        border: Border(
           top: BorderSide(color: _Zal.line),
         ),
       ),
@@ -1905,7 +1913,7 @@ class _RecipeDetailSheet extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.edit_rounded,
                     size: 17,
                     color: _Zal.canvas,
@@ -1995,3 +2003,4 @@ class _PressState extends State<_Press> {
     );
   }
 }
+

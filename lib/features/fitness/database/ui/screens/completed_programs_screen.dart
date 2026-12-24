@@ -1,7 +1,7 @@
 // features/fitness/database/ui/screens/completed_programs_screen.dart
 //
-// ZAL LIFE — DAY FEED EDITORIAL
-// Светлая редакционная история программ. Логика и действия сохранены.
+// ZAL LIFE — COMPLETED PROGRAMS
+// История программ с поддержкой глобальной темы.
 
 import 'dart:io';
 import 'dart:ui' show FontFeature;
@@ -16,50 +16,50 @@ import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
 import '../../../providers/fitness_provider.dart';
 import 'program_summary_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paper2 = Color(0xFFE8F0E8);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF788278);
-  static const line = Color(0xFFE1E7DE);
-  static const forest = Color(0xFF24382B);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFEAF2E9);
-  static const lime = Color(0xFFD8F29A);
-  static const rose = Color(0xFFC96F7C);
-  static const roseSoft = Color(0xFFF8ECEE);
-  static const peach = Color(0xFFB9794C);
-  static const peachSoft = Color(0xFFF6EEE7);
-  static const blue = Color(0xFF6687B8);
-  static const blueSoft = Color(0xFFEDF1F8);
-  static const yellow = Color(0xFFAA8735);
-  static const yellowSoft = Color(0xFFF5F0DF);
-}
-
+/// Стили теперь — геттеры, чтобы цвета брались из фасада Zal на каждый build.
 class _T {
-  static TextStyle title = GoogleFonts.manrope(
-    fontSize: 30, fontWeight: FontWeight.w800,
-    letterSpacing: -1.25, height: 1.05, color: _Zal.ink,
+  static TextStyle get title => GoogleFonts.manrope(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.25,
+    height: 1.05,
+    color: Zal.ink,
   );
-  static TextStyle title2 = GoogleFonts.manrope(
-    fontSize: 21, fontWeight: FontWeight.w800,
-    letterSpacing: -0.7, color: _Zal.ink,
+
+  static TextStyle get title2 => GoogleFonts.manrope(
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.7,
+    color: Zal.ink,
   );
-  static TextStyle headline = GoogleFonts.manrope(
-    fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink,
+
+  static TextStyle get headline => GoogleFonts.manrope(
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    color: Zal.ink,
   );
-  static TextStyle body = GoogleFonts.inter(
-    fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted,
+
+  static TextStyle get body => GoogleFonts.inter(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: Zal.muted,
   );
-  static TextStyle caption = GoogleFonts.inter(
-    fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted,
+
+  static TextStyle get caption => GoogleFonts.inter(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: Zal.muted,
   );
-  static TextStyle overline = GoogleFonts.inter(
-    fontSize: 10, fontWeight: FontWeight.w800,
-    letterSpacing: 1.35, color: _Zal.muted,
+
+  static TextStyle get overline => GoogleFonts.inter(
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.35,
+    color: Zal.muted,
   );
+
   static TextStyle num(TextStyle base) =>
       base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
@@ -82,41 +82,71 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       ) {
     switch (status) {
       case ProgramSessionStatus.completed:
-        return (icon: Icons.check_rounded, label: 'ЗАВЕРШЕНА',
-        color: _Zal.sage, soft: _Zal.sageSoft);
+        return (
+        icon: Icons.check_rounded,
+        label: 'ЗАВЕРШЕНА',
+        color: Zal.sage,
+        soft: Zal.sageSoft
+        );
       case ProgramSessionStatus.abandoned:
-        return (icon: Icons.flag_rounded, label: 'БРОШЕНА',
-        color: _Zal.rose, soft: _Zal.roseSoft);
+        return (
+        icon: Icons.flag_rounded,
+        label: 'БРОШЕНА',
+        color: Zal.rose,
+        soft: Zal.roseSoft
+        );
       case ProgramSessionStatus.paused:
-        return (icon: Icons.pause_rounded, label: 'ПАУЗА',
-        color: _Zal.yellow, soft: _Zal.yellowSoft);
+        return (
+        icon: Icons.pause_rounded,
+        label: 'ПАУЗА',
+        color: Zal.yellow,
+        soft: Zal.yellowSoft
+        );
       case ProgramSessionStatus.active:
-        return (icon: Icons.play_arrow_rounded, label: 'АКТИВНА',
-        color: _Zal.sage, soft: _Zal.sageSoft);
+        return (
+        icon: Icons.play_arrow_rounded,
+        label: 'АКТИВНА',
+        color: Zal.sage,
+        soft: Zal.sageSoft
+        );
     }
   }
 
   IconData _iconForMetric(String key) {
     switch (key) {
-      case 'kg': return Icons.scale_rounded;
-      case 'km': return Icons.route_rounded;
-      case 'rounds': return Icons.sports_mma_rounded;
-      case 'sec': return Icons.schedule_rounded;
-      case 'punches': return Icons.front_hand_rounded;
-      case 'kcal': return Icons.local_fire_department_rounded;
-      default: return Icons.insights_rounded;
+      case 'kg':
+        return Icons.scale_rounded;
+      case 'km':
+        return Icons.route_rounded;
+      case 'rounds':
+        return Icons.sports_mma_rounded;
+      case 'sec':
+        return Icons.schedule_rounded;
+      case 'punches':
+        return Icons.front_hand_rounded;
+      case 'kcal':
+        return Icons.local_fire_department_rounded;
+      default:
+        return Icons.insights_rounded;
     }
   }
 
   Color _colorForMetric(String key) {
     switch (key) {
-      case 'kg': return _Zal.sage;
-      case 'km': return _Zal.blue;
-      case 'rounds': return _Zal.yellow;
-      case 'sec': return _Zal.forest;
-      case 'punches': return _Zal.rose;
-      case 'kcal': return _Zal.peach;
-      default: return _Zal.muted;
+      case 'kg':
+        return Zal.sage;
+      case 'km':
+        return Zal.blue;
+      case 'rounds':
+        return Zal.yellow;
+      case 'sec':
+        return Zal.forest;
+      case 'punches':
+        return Zal.rose;
+      case 'kcal':
+        return Zal.peach;
+      default:
+        return Zal.muted;
     }
   }
 
@@ -128,7 +158,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             : '${v.toStringAsFixed(0)} кг';
       case 'km':
         return '${v.toStringAsFixed(v >= 10 ? 1 : 2)} км';
-      case 'rounds': return '${v.toStringAsFixed(0)} р.';
+      case 'rounds':
+        return '${v.toStringAsFixed(0)} р.';
       case 'sec':
         if (v >= 3600) {
           final h = (v / 3600).floor();
@@ -136,9 +167,12 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
           return '${h}ч ${m}м';
         }
         return '${(v / 60).toStringAsFixed(0)} мин';
-      case 'punches': return v.toStringAsFixed(0);
-      case 'kcal': return '${v.toStringAsFixed(0)} ккал';
-      default: return v.toStringAsFixed(0);
+      case 'punches':
+        return v.toStringAsFixed(0);
+      case 'kcal':
+        return '${v.toStringAsFixed(0)} ккал';
+      default:
+        return v.toStringAsFixed(0);
     }
   }
 
@@ -146,26 +180,38 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       Map<String, double> m,
       ) {
     if ((m['km'] ?? 0) > 0) {
-      return (value: m['km']!.toStringAsFixed(m['km']! >= 10 ? 1 : 2),
-      label: 'КМ', key: 'km');
+      return (
+      value: m['km']!.toStringAsFixed(m['km']! >= 10 ? 1 : 2),
+      label: 'КМ',
+      key: 'km'
+      );
     }
     if ((m['rounds'] ?? 0) > 0) {
-      return (value: m['rounds']!.toStringAsFixed(0),
-      label: 'РАУНДЫ', key: 'rounds');
+      return (
+      value: m['rounds']!.toStringAsFixed(0),
+      label: 'РАУНДЫ',
+      key: 'rounds'
+      );
     }
     if ((m['kg'] ?? 0) > 0) {
       final kg = m['kg']!;
-      return (value: kg >= 1000
+      return (
+      value: kg >= 1000
           ? '${(kg / 1000).toStringAsFixed(1)} т'
-          : kg.toStringAsFixed(0), label: kg >= 1000 ? 'ТОННАЖ' : 'КГ',
-      key: 'kg');
+          : kg.toStringAsFixed(0),
+      label: kg >= 1000 ? 'ТОННАЖ' : 'КГ',
+      key: 'kg'
+      );
     }
     if ((m['sec'] ?? 0) > 0) {
       final sec = m['sec']!;
-      return (value: sec >= 3600
+      return (
+      value: sec >= 3600
           ? (sec / 3600).toStringAsFixed(1)
           : (sec / 60).toStringAsFixed(0),
-      label: sec >= 3600 ? 'ЧАСЫ' : 'МИН', key: 'sec');
+      label: sec >= 3600 ? 'ЧАСЫ' : 'МИН',
+      key: 'sec'
+      );
     }
     return (value: '—', label: '—', key: 'other');
   }
@@ -197,9 +243,11 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final allSessions = provider.sessions
-        .where((s) => s.status != ProgramSessionStatus.active).toList();
+        .where((s) => s.status != ProgramSessionStatus.active)
+        .toList();
 
     final filtered = allSessions.where((s) {
       switch (_filter) {
@@ -216,7 +264,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
 
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -226,13 +274,15 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
           SliverToBoxAdapter(child: _buildFilters(allSessions)),
           const SliverToBoxAdapter(child: SizedBox(height: 22)),
           if (filtered.isEmpty)
-            SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState())
+            SliverFillRemaining(
+                hasScrollBody: false, child: _buildEmptyState())
           else
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
-                      (context, index) => _buildSessionCard(filtered[index], provider),
+                      (context, index) =>
+                      _buildSessionCard(filtered[index], provider),
                   childCount: filtered.length,
                 ),
               ),
@@ -246,45 +296,58 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   Widget _buildAppBar() {
     return SliverAppBar(
       pinned: true,
-      toolbarHeight: 58,
-      backgroundColor: _Zal.canvas.withOpacity(.96),
+      backgroundColor: Zal.canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       leadingWidth: 68,
       leading: Padding(
         padding: const EdgeInsets.only(left: 18, top: 7, bottom: 7),
-        child: Material(
-          color: _Zal.paper,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.pop(context);
-            },
-            child: const Icon(Icons.arrow_back_rounded,
-                color: _Zal.ink, size: 19),
-          ),
+        child: _circleButton(
+          Icons.arrow_back_rounded,
+              () {
+            HapticFeedback.selectionClick();
+            Navigator.pop(context);
+          },
         ),
       ),
-      title: Text('История', style: _T.headline.copyWith(fontSize: 16)),
-      centerTitle: true,
+      title: Text(
+        'История',
+        style: GoogleFonts.manrope(
+          color: Zal.ink,
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      centerTitle: false,
+    );
+  }
+
+  Widget _circleButton(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: Zal.paper,
+          shape: BoxShape.circle,
+          border: Border.all(color: Zal.line),
+        ),
+        child: Icon(icon, color: Zal.ink, size: 19),
+      ),
     );
   }
 
   Widget _buildIntro(List<ProgramSession> sessions) {
     final completed = sessions
-        .where((s) => s.status == ProgramSessionStatus.completed).length;
+        .where((s) => s.status == ProgramSessionStatus.completed)
+        .length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('ТВОЙ ПУТЬ', style: _T.overline.copyWith(color: _Zal.sage)),
-          const SizedBox(height: 9),
-          Text('История\\nпрограмм', style: _T.title),
-          const SizedBox(height: 9),
           Text(
             completed == 0
                 ? 'Здесь собраны твои тренировочные циклы.'
@@ -306,7 +369,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   Widget _buildStatsStrip(List<ProgramSession> sessions) {
     final completed = sessions
-        .where((s) => s.status == ProgramSessionStatus.completed).length;
+        .where((s) => s.status == ProgramSessionStatus.completed)
+        .length;
     final workouts = sessions.fold<int>(
         0, (sum, s) => sum + s.totalWorkoutsCompleted);
     final dominant = _dominantOfTotals(_totalMetricAcrossSessions(sessions));
@@ -314,10 +378,10 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: _Zal.line),
-          bottom: BorderSide(color: _Zal.line),
+          top: BorderSide(color: Zal.line),
+          bottom: BorderSide(color: Zal.line),
         ),
       ),
       child: Row(
@@ -336,33 +400,48 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return Expanded(
       child: Column(
         children: [
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: _T.num(GoogleFonts.manrope(
-                  fontSize: 23, fontWeight: FontWeight.w800,
-                  letterSpacing: -1, color: _Zal.ink))),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _T.num(GoogleFonts.manrope(
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+              color: Zal.ink,
+            )),
+          ),
           const SizedBox(height: 6),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: _T.overline.copyWith(fontSize: 8, letterSpacing: 1)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _T.overline.copyWith(fontSize: 8, letterSpacing: 1),
+          ),
         ],
       ),
     );
   }
 
-  Widget _vDivider() => Container(width: 1, height: 31, color: _Zal.line);
+  Widget _vDivider() => Container(width: 1, height: 31, color: Zal.line);
 
   Widget _buildFilters(List<ProgramSession> sessions) {
     int countOf(String id) {
       switch (id) {
         case 'completed':
-          return sessions.where((s) =>
-          s.status == ProgramSessionStatus.completed).length;
+          return sessions
+              .where((s) => s.status == ProgramSessionStatus.completed)
+              .length;
         case 'abandoned':
-          return sessions.where((s) =>
-          s.status == ProgramSessionStatus.abandoned).length;
+          return sessions
+              .where((s) => s.status == ProgramSessionStatus.abandoned)
+              .length;
         case 'paused':
-          return sessions.where((s) =>
-          s.status == ProgramSessionStatus.paused).length;
-        default: return sessions.length;
+          return sessions
+              .where((s) => s.status == ProgramSessionStatus.paused)
+              .length;
+        default:
+          return sessions.length;
       }
     }
 
@@ -392,21 +471,33 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
               duration: const Duration(milliseconds: 190),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: selected ? _Zal.forest : Colors.transparent,
+                color: selected ? Zal.forest : Colors.transparent,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                    color: selected ? _Zal.forest : _Zal.line),
+                    color: selected ? Zal.forest : Zal.line),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(f.$2, style: GoogleFonts.inter(
-                      fontSize: 12, fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : _Zal.ink)),
+                  Text(
+                    f.$2,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : Zal.ink,
+                    ),
+                  ),
                   const SizedBox(width: 7),
-                  Text('${countOf(f.$1)}', style: _T.num(GoogleFonts.inter(
-                      fontSize: 11, fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white.withOpacity(.7) : _Zal.muted))),
+                  Text(
+                    '${countOf(f.$1)}',
+                    style: _T.num(GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? Colors.white.withOpacity(.7)
+                          : Zal.muted,
+                    )),
+                  ),
                 ],
               ),
             ),
@@ -416,7 +507,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     );
   }
 
-  Widget _buildSessionCard(ProgramSession session, FitnessProvider provider) {
+  Widget _buildSessionCard(
+      ProgramSession session, FitnessProvider provider) {
     WorkoutProgram? program;
     try {
       program = provider.programs.firstWhere((p) => p.id == session.programId);
@@ -430,7 +522,8 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
         ? session.endDate!.difference(session.startDate).inDays
         : DateTime.now().difference(session.startDate).inDays;
     final completedDays = session.daySessions
-        .where((d) => d.status == DaySessionStatus.completed).length;
+        .where((d) => d.status == DaySessionStatus.completed)
+        .length;
     final totalDays = session.daySessions.length;
     final dominant = _dominantOfSession(session);
     final cover = program?.backgroundImage;
@@ -439,14 +532,18 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
-        if (session.status == ProgramSessionStatus.completed && program != null) {
-          Navigator.push(context, MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider.value(
-              value: provider,
-              child: ProgramSummaryScreen(
-                  session: session, program: program!, isDark: false),
+        if (session.status == ProgramSessionStatus.completed &&
+            program != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChangeNotifierProvider.value(
+                value: provider,
+                child: ProgramSummaryScreen(
+                    session: session, program: program!, isDark: false),
+              ),
             ),
-          ));
+          );
         } else {
           _showSessionDetails(session, program);
         }
@@ -454,11 +551,14 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 24),
         decoration: BoxDecoration(
-          color: _Zal.paper,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(23),
           boxShadow: [
-            BoxShadow(color: const Color(0xFF26352A).withOpacity(.055),
-                blurRadius: 22, offset: const Offset(0, 9)),
+            BoxShadow(
+              color: Zal.forest.withOpacity(.06),
+              blurRadius: 22,
+              offset: const Offset(0, 9),
+            ),
           ],
         ),
         clipBehavior: Clip.antiAlias,
@@ -473,12 +573,15 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                 children: [
                   _buildCoverImage(program, hasCover),
                   if (hasCover)
-                    const DecoratedBox(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0x08000000), Color(0xB8000000)],
+                          colors: [
+                            const Color(0x08000000),
+                            const Color(0xB8000000),
+                          ],
                         ),
                       ),
                     )
@@ -488,39 +591,54 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [_Zal.paper2, const Color(0xFFDCE7D9)],
+                          colors: [Zal.paperAlt, Zal.sageSoft],
                         ),
                       ),
                     ),
                   Positioned(
-                    top: 14, left: 15,
-                    child: _buildStatusBadge(session.status, onCover: hasCover),
+                    top: 14,
+                    left: 15,
+                    child:
+                    _buildStatusBadge(session.status, onCover: hasCover),
                   ),
-                  if (!hasCover && program?.emoji != null &&
+                  if (!hasCover &&
+                      program?.emoji != null &&
                       program!.emoji!.isNotEmpty)
                     Positioned(
-                      right: 20, top: 18,
-                      child: Text(program.emoji!,
-                          style: const TextStyle(fontSize: 48)),
+                      right: 20,
+                      top: 18,
+                      child: Text(
+                        program.emoji!,
+                        style: const TextStyle(fontSize: 48),
+                      ),
                     ),
                   Positioned(
-                    left: 18, right: 18, bottom: 17,
+                    left: 18,
+                    right: 18,
+                    bottom: 17,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: _T.title2.copyWith(
-                                color: hasCover ? Colors.white : _Zal.ink,
-                                fontSize: 21, height: 1.12)),
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _T.title2.copyWith(
+                            color: hasCover ? Colors.white : Zal.ink,
+                            fontSize: 21,
+                            height: 1.12,
+                          ),
+                        ),
                         const SizedBox(height: 5),
                         Text(
                           '${_formatDate(session.startDate)}  —  '
                               '${session.endDate != null ? _formatDate(session.endDate!) : 'сейчас'}',
                           style: _T.caption.copyWith(
-                              color: hasCover
-                                  ? Colors.white.withOpacity(.78) : _Zal.muted,
-                              fontSize: 11),
+                            color: hasCover
+                                ? Colors.white.withOpacity(.78)
+                                : Zal.muted,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ),
@@ -536,17 +654,25 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                   if (session.status == ProgramSessionStatus.completed) ...[
                     Row(
                       children: [
-                        Text('ВЫПОЛНЕНО', style: _T.overline.copyWith(
-                            fontSize: 9, letterSpacing: 1.1)),
+                        Text(
+                          'ВЫПОЛНЕНО',
+                          style:
+                          _T.overline.copyWith(fontSize: 9, letterSpacing: 1.1),
+                        ),
                         const SizedBox(width: 8),
-                        Text('$completedDays / $totalDays',
-                            style: _T.num(_T.caption.copyWith(
-                                fontWeight: FontWeight.w800, color: _Zal.ink))),
+                        Text(
+                          '$completedDays / $totalDays',
+                          style: _T.num(_T.caption.copyWith(
+                              fontWeight: FontWeight.w800, color: Zal.ink)),
+                        ),
                         const Spacer(),
-                        Text('${(session.progressPercent * 100).toInt()}%',
-                            style: _T.num(GoogleFonts.manrope(
-                                fontSize: 14, fontWeight: FontWeight.w800,
-                                color: status.color))),
+                        Text(
+                          '${(session.progressPercent * 100).toInt()}%',
+                          style: _T.num(GoogleFonts.manrope(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: status.color)),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -554,7 +680,7 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: session.progressPercent.clamp(0.0, 1.0),
-                        backgroundColor: _Zal.paper2,
+                        backgroundColor: Zal.paperAlt,
                         valueColor: AlwaysStoppedAnimation(status.color),
                         minHeight: 5,
                       ),
@@ -570,19 +696,21 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                           '${session.totalWorkoutsCompleted}', 'трен.'),
                       if (dominant.key != 'other') ...[
                         const SizedBox(width: 17),
-                        Flexible(child: _buildInlineStat(
-                            _iconForMetric(dominant.key),
-                            dominant.value, dominant.label.toLowerCase())),
+                        Flexible(
+                            child: _buildInlineStat(
+                                _iconForMetric(dominant.key),
+                                dominant.value,
+                                dominant.label.toLowerCase())),
                       ],
                       const Spacer(),
-                      const Icon(Icons.arrow_forward_rounded,
-                          size: 17, color: _Zal.muted),
+                      Icon(Icons.arrow_forward_rounded,
+                          size: 17, color: Zal.muted),
                     ],
                   ),
                   if (session.totalByMetricCompleted.length > 1 ||
                       session.totalVolumeCompleted > 0) ...[
                     const SizedBox(height: 15),
-                    Container(height: 1, color: _Zal.line),
+                    Container(height: 1, color: Zal.line),
                     const SizedBox(height: 13),
                     _buildMetricChips(session),
                   ],
@@ -600,23 +728,29 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       return _AppImage(
         path: program!.backgroundImage,
         fit: BoxFit.cover,
-        fallback: const ColoredBox(color: _Zal.paper2),
+        fallback: ColoredBox(color: Zal.paperAlt),
       );
     }
     final emoji = program?.emoji;
     final hasEmoji = emoji != null && emoji.isNotEmpty;
     final initial = (program?.name.isNotEmpty ?? false)
-        ? program!.name.trim()[0].toUpperCase() : '?';
+        ? program!.name.trim()[0].toUpperCase()
+        : '?';
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: _Zal.paper2),
+        ColoredBox(color: Zal.paperAlt),
         Positioned(
-          right: -14, bottom: -62,
-          child: Text(hasEmoji ? emoji! : initial,
-              style: TextStyle(
-                  fontSize: 190, fontWeight: FontWeight.w900,
-                  color: _Zal.forest.withOpacity(.055))),
+          right: -14,
+          bottom: -62,
+          child: Text(
+            hasEmoji ? emoji! : initial,
+            style: TextStyle(
+              fontSize: 190,
+              fontWeight: FontWeight.w900,
+              color: Zal.forest.withOpacity(.055),
+            ),
+          ),
         ),
       ],
     );
@@ -628,15 +762,18 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     final emoji = program?.emoji;
     final hasEmoji = emoji != null && emoji.isNotEmpty;
     final initial = (program?.name.isNotEmpty ?? false)
-        ? program!.name.trim()[0].toUpperCase() : '?';
+        ? program!.name.trim()[0].toUpperCase()
+        : '?';
     Widget content;
     if (hasBg) {
-      content = _AppImage(path: bg, fit: BoxFit.cover,
-          fallback: _thumbFallback(initial));
+      content = _AppImage(
+          path: bg, fit: BoxFit.cover, fallback: _thumbFallback(initial));
     } else if (hasEmoji) {
-      content = Container(color: _Zal.paper2,
-          alignment: Alignment.center,
-          child: Text(emoji, style: const TextStyle(fontSize: 19)));
+      content = Container(
+        color: Zal.paperAlt,
+        alignment: Alignment.center,
+        child: Text(emoji, style: const TextStyle(fontSize: 19)),
+      );
     } else {
       content = _thumbFallback(initial);
     }
@@ -647,11 +784,13 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   }
 
   Widget _thumbFallback(String initial) => Container(
-    color: _Zal.paper2, alignment: Alignment.center,
-    child: Text(initial, style: _T.title2.copyWith(color: _Zal.sage)),
+    color: Zal.paperAlt,
+    alignment: Alignment.center,
+    child: Text(initial, style: _T.title2.copyWith(color: Zal.sage)),
   );
 
-  Widget _buildStatusBadge(ProgramSessionStatus status, {bool onCover = false}) {
+  Widget _buildStatusBadge(ProgramSessionStatus status,
+      {bool onCover = false}) {
     final s = _statusInfo(status);
     final foreground = onCover ? Colors.white : s.color;
     return Container(
@@ -666,19 +805,27 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(s.icon, size: 12, color: foreground),
         const SizedBox(width: 5),
-        Text(s.label, style: GoogleFonts.inter(
-            fontSize: 9, fontWeight: FontWeight.w800,
-            letterSpacing: .65, color: foreground)),
+        Text(
+          s.label,
+          style: GoogleFonts.inter(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: .65,
+              color: foreground),
+        ),
       ]),
     );
   }
 
   Widget _buildInlineStat(IconData icon, String value, String label) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 14, color: _Zal.muted),
+      Icon(icon, size: 14, color: Zal.muted),
       const SizedBox(width: 5),
-      Text(value, style: _T.num(_T.caption.copyWith(
-          fontWeight: FontWeight.w800, color: _Zal.ink))),
+      Text(
+        value,
+        style: _T.num(
+            _T.caption.copyWith(fontWeight: FontWeight.w800, color: Zal.ink)),
+      ),
       const SizedBox(width: 3),
       Text(label, style: _T.caption.copyWith(fontSize: 10)),
     ]);
@@ -699,18 +846,23 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       chips.add(Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: _Zal.canvas,
+          color: Zal.canvas,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(_iconForMetric(key), size: 12, color: color),
           const SizedBox(width: 6),
-          Text(_formatMetricValue(key, value),
-              style: _T.num(_T.caption.copyWith(
-                  fontSize: 11, fontWeight: FontWeight.w700, color: _Zal.ink))),
+          Text(
+            _formatMetricValue(key, value),
+            style: _T.num(_T.caption.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Zal.ink)),
+          ),
         ]),
       ));
     }
+
     for (final key in ['kg', 'km', 'rounds', 'sec', 'punches', 'kcal']) {
       add(key);
     }
@@ -731,9 +883,11 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
       builder: (ctx) => Container(
         constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * .88),
-        decoration: const BoxDecoration(
-            color: _Zal.canvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+        decoration: BoxDecoration(
+          color: Zal.canvas,
+          borderRadius:
+          const BorderRadius.vertical(top: Radius.circular(30)),
+        ),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -741,10 +895,16 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(child: Container(
-                    width: 38, height: 4,
-                    decoration: BoxDecoration(color: _Zal.line,
-                        borderRadius: BorderRadius.circular(4)))),
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Zal.line,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 22),
                 Row(children: [
                   _buildProgramThumb(program),
@@ -752,78 +912,99 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
                   _buildStatusBadge(session.status),
                 ]),
                 const SizedBox(height: 17),
-                Text(program?.name ?? 'Удалённая программа',
-                    style: _T.title2.copyWith(fontSize: 25)),
+                Text(
+                  program?.name ?? 'Удалённая программа',
+                  style: _T.title2.copyWith(fontSize: 25),
+                ),
                 const SizedBox(height: 6),
                 Text(
-                    '${_formatDate(session.startDate)} — '
-                        '${session.endDate != null ? _formatDate(session.endDate!) : 'сейчас'}',
-                    style: _T.caption),
+                  '${_formatDate(session.startDate)} — '
+                      '${session.endDate != null ? _formatDate(session.endDate!) : 'сейчас'}',
+                  style: _T.caption,
+                ),
                 const SizedBox(height: 27),
                 _sectionLabel('ДЕТАЛИ'),
                 const SizedBox(height: 9),
                 _detailGroup([
-                  _detailData(Icons.calendar_today_rounded,
-                      'Дата начала', _formatDate(session.startDate)),
-                  _detailData(Icons.flag_rounded, 'Дата конца',
+                  _detailData(Icons.calendar_today_rounded, 'Дата начала',
+                      _formatDate(session.startDate)),
+                  _detailData(
+                      Icons.flag_rounded,
+                      'Дата конца',
                       session.endDate != null
-                          ? _formatDate(session.endDate!) : '—'),
+                          ? _formatDate(session.endDate!)
+                          : '—'),
                   _detailData(Icons.schedule_rounded, 'Длительность',
                       '${session.durationDays} дн.'),
                   _detailData(Icons.fitness_center_rounded, 'Тренировок',
                       '${session.totalWorkoutsCompleted}'),
-                  _detailData(Icons.remove_circle_outline_rounded, 'Пропущено',
-                      '${session.totalWorkoutsSkipped}'),
-                  _detailData(Icons.speed_rounded, 'Средний RPE',
+                  _detailData(Icons.remove_circle_outline_rounded,
+                      'Пропущено', '${session.totalWorkoutsSkipped}'),
+                  _detailData(
+                      Icons.speed_rounded,
+                      'Средний RPE',
                       session.averageRpe > 0
-                          ? session.averageRpe.toStringAsFixed(1) : '—'),
-                  _detailData(Icons.local_fire_department_rounded, 'Макс. серия',
-                      '${session.longestStreak} дн.'),
+                          ? session.averageRpe.toStringAsFixed(1)
+                          : '—'),
+                  _detailData(Icons.local_fire_department_rounded,
+                      'Макс. серия', '${session.longestStreak} дн.'),
                 ]),
                 if (metrics.isNotEmpty) ...[
                   const SizedBox(height: 23),
                   _sectionLabel('МЕТРИКИ'),
                   const SizedBox(height: 9),
-                  _detailGroup(metrics.entries.map((e) =>
-                      _detailData(_iconForMetric(e.key), _metricLabel(e.key),
-                          _formatMetricValue(e.key, e.value))).toList()),
+                  _detailGroup(metrics.entries
+                      .map((e) => _detailData(
+                    _iconForMetric(e.key),
+                    _metricLabel(e.key),
+                    _formatMetricValue(e.key, e.value),
+                  ))
+                      .toList()),
                 ],
                 const SizedBox(height: 22),
                 if (session.status == ProgramSessionStatus.paused)
                   SizedBox(
-                    width: double.infinity, height: 54,
+                    width: double.infinity,
+                    height: 54,
                     child: ElevatedButton(
                       onPressed: () async {
                         HapticFeedback.mediumImpact();
                         Navigator.pop(ctx);
-                        await context.read<FitnessProvider>()
+                        await context
+                            .read<FitnessProvider>()
                             .resumeProgramSession(session.id);
                       },
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: _Zal.forest,
+                          backgroundColor: Zal.forest,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(17))),
-                      child: Text('ВОЗОБНОВИТЬ',
-                          style: GoogleFonts.inter(fontSize: 12,
-                              fontWeight: FontWeight.w800, letterSpacing: 1)),
+                      child: Text(
+                        'ВОЗОБНОВИТЬ',
+                        style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1),
+                      ),
                     ),
                   ),
                 if (session.status == ProgramSessionStatus.abandoned)
                   Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                        color: status.soft,
-                        borderRadius: BorderRadius.circular(16)),
+                      color: status.soft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Row(children: [
                       Icon(Icons.info_outline_rounded,
                           color: status.color, size: 18),
                       const SizedBox(width: 10),
-                      Expanded(child: Text(
-                          'Программа была брошена. Начните новую, чтобы продолжить.',
-                          style: _T.caption.copyWith(height: 1.45,
-                              color: _Zal.ink))),
+                      Expanded(
+                          child: Text(
+                              'Программа была брошена. Начните новую, чтобы продолжить.',
+                              style: _T.caption.copyWith(
+                                  height: 1.45, color: Zal.ink))),
                     ]),
                   ),
               ],
@@ -835,11 +1016,11 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
   }
 
   Widget _sectionLabel(String value) =>
-      Text(value, style: _T.overline.copyWith(color: _Zal.sage));
+      Text(value, style: _T.overline.copyWith(color: Zal.sage));
 
   ({IconData icon, String label, String value}) _detailData(
-      IconData icon, String label, String value,
-      ) => (icon: icon, label: label, value: value);
+      IconData icon, String label, String value) =>
+      (icon: icon, label: label, value: value);
 
   Widget _detailGroup(
       List<({IconData icon, String label, String value})> rows,
@@ -847,14 +1028,14 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15),
       decoration: BoxDecoration(
-          color: _Zal.paper,
-          borderRadius: BorderRadius.circular(19)),
+        color: Zal.paper,
+        borderRadius: BorderRadius.circular(19),
+      ),
       child: Column(
         children: [
           for (int i = 0; i < rows.length; i++) ...[
             _buildDetailRow(rows[i].icon, rows[i].label, rows[i].value),
-            if (i != rows.length - 1)
-              Container(height: 1, color: _Zal.line),
+            if (i != rows.length - 1) Container(height: 1, color: Zal.line),
           ],
         ],
       ),
@@ -863,13 +1044,20 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   String _metricLabel(String key) {
     switch (key) {
-      case 'kg': return 'Тоннаж';
-      case 'km': return 'Дистанция';
-      case 'rounds': return 'Раунды';
-      case 'sec': return 'Время';
-      case 'punches': return 'Удары';
-      case 'kcal': return 'Калории';
-      default: return key;
+      case 'kg':
+        return 'Тоннаж';
+      case 'km':
+        return 'Дистанция';
+      case 'rounds':
+        return 'Раунды';
+      case 'sec':
+        return 'Время';
+      case 'punches':
+        return 'Удары';
+      case 'kcal':
+        return 'Калории';
+      default:
+        return key;
     }
   }
 
@@ -877,12 +1065,17 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(children: [
-        Icon(icon, size: 16, color: _Zal.sage),
+        Icon(icon, size: 16, color: Zal.sage),
         const SizedBox(width: 11),
-        Expanded(child: Text(label, style: _T.caption.copyWith(
-            color: _Zal.muted, fontWeight: FontWeight.w600))),
-        Text(value, style: _T.num(_T.caption.copyWith(
-            fontSize: 13, fontWeight: FontWeight.w800, color: _Zal.ink))),
+        Expanded(
+            child: Text(label,
+                style: _T.caption.copyWith(
+                    color: Zal.muted, fontWeight: FontWeight.w600))),
+        Text(
+          value,
+          style: _T.num(_T.caption.copyWith(
+              fontSize: 13, fontWeight: FontWeight.w800, color: Zal.ink)),
+        ),
       ]),
     );
   }
@@ -894,20 +1087,25 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 76, height: 76,
-            decoration: const BoxDecoration(
-                color: _Zal.paper2, shape: BoxShape.circle),
-            child: const Icon(Icons.auto_graph_rounded,
-                size: 30, color: _Zal.sage),
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+                color: Zal.paperAlt, shape: BoxShape.circle),
+            child: Icon(Icons.auto_graph_rounded,
+                size: 30, color: Zal.sage),
           ),
           const SizedBox(height: 22),
-          Text('История начнётся здесь',
-              textAlign: TextAlign.center,
-              style: _T.title2.copyWith(fontSize: 20)),
+          Text(
+            'История начнётся здесь',
+            textAlign: TextAlign.center,
+            style: _T.title2.copyWith(fontSize: 20),
+          ),
           const SizedBox(height: 8),
-          Text('Завершённые и приостановленные программы появятся здесь.',
-              textAlign: TextAlign.center,
-              style: _T.body.copyWith(height: 1.5)),
+          Text(
+            'Завершённые и приостановленные программы появятся здесь.',
+            textAlign: TextAlign.center,
+            style: _T.body.copyWith(height: 1.5),
+          ),
         ],
       ),
     );
@@ -915,8 +1113,18 @@ class _CompletedProgramsScreenState extends State<CompletedProgramsScreen> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'янв', 'фев', 'мар', 'апр', 'май', 'июн',
-      'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+      'янв',
+      'фев',
+      'мар',
+      'апр',
+      'май',
+      'июн',
+      'июл',
+      'авг',
+      'сен',
+      'окт',
+      'ноя',
+      'дек',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
@@ -943,16 +1151,25 @@ class _AppImage extends StatelessWidget {
     final fb = fallback ?? const SizedBox.shrink();
     if (p == null || p.isEmpty) return fb;
     if (p.startsWith('assets/')) {
-      return Image.asset(p, fit: fit, width: width, height: height,
+      return Image.asset(p,
+          fit: fit,
+          width: width,
+          height: height,
           errorBuilder: (_, __, ___) => fb);
     }
     if (p.startsWith('http')) {
       return CachedNetworkImage(
-          imageUrl: p, fit: fit, width: width, height: height,
+          imageUrl: p,
+          fit: fit,
+          width: width,
+          height: height,
           placeholder: (_, __) => fb,
           errorWidget: (_, __, ___) => fb);
     }
-    return Image.file(File(p), fit: fit, width: width, height: height,
+    return Image.file(File(p),
+        fit: fit,
+        width: width,
+        height: height,
         errorBuilder: (_, __, ___) => fb);
   }
 }

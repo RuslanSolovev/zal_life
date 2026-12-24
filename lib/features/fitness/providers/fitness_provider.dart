@@ -2,6 +2,7 @@
 // 🆕 v17: format-aware агрегация + format-aware addExerciseToDay + startDate support
 // 🆕 v18: ПЛАНЫ ДОСТИЖЕНИЯ ЦЕЛЕЙ — темп, прогноз 2.0 (МНК), офлайн-коуч,
 //         replan с историей, автопрогресс кардио + автозаписи в журнал целей.
+// 🆕 v18.1: добавлена поддержка poseCategory (ракурса) для фото
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -1357,6 +1358,7 @@ class FitnessProvider extends ChangeNotifier {
   // ФОТО / САМОЧУВСТВИЕ
   // ============================================================
 
+  /// 🆕 v18.1: добавлен параметр poseCategory для ракурса фото
   Future<FitnessPhoto> addPhoto({
     required String imageUrl,
     String? label,
@@ -1370,6 +1372,7 @@ class FitnessProvider extends ChangeNotifier {
     double? calf,
     double? neck,
     double? forearm,
+    String? poseCategory, // 🆕 Ракурс: 'front', 'back', 'right', 'left', 'arms', 'legs'
   }) async {
     final photo = FitnessPhoto(
       id: _uuid.v4(),
@@ -1386,6 +1389,7 @@ class FitnessProvider extends ChangeNotifier {
       calf: calf,
       neck: neck,
       forearm: forearm,
+      poseCategory: poseCategory, // 🆕 Передаём ракурс в модель
     );
     await _db.insert('fitness_photos', photo.toMap());
     _photos.insert(0, photo);

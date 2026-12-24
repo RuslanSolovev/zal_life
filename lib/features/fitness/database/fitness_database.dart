@@ -1,7 +1,7 @@
 // features/fitness/database/fitness_database.dart
 //
 // ZAL LIFE — FITNESS DATABASE
-// v23: 🪜 лесенка (ladder_sessions) — разовые тренировки-игры
+// v24: 📸 poseCategory (ракурс) в fitness_photos
 //      + восстановление незавершённой сессии после перезапуска.
 
 import 'dart:io';
@@ -108,7 +108,7 @@ CREATE TABLE ladder_sessions (
 
     return await openDatabase(
       path,
-      version: 23, // 🆕 v23: лесенка
+      version: 24, // 🆕 v24: poseCategory в fitness_photos
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -251,7 +251,8 @@ CREATE TABLE fitness_photos (
   thigh REAL,
   calf REAL,
   neck REAL,
-  forearm REAL
+  forearm REAL,
+  poseCategory TEXT
 )''');
 
     await db.execute('''
@@ -743,6 +744,12 @@ CREATE TABLE fitness_targets (
           await db.execute(_createLadderSessions);
           debugPrint('  ✅ ladder_sessions создана');
         }
+      }
+
+      // 🆕 v24: Ракурс фото (poseCategory)
+      if (oldVersion < 24) {
+        debugPrint('🔧 v24: poseCategory в fitness_photos');
+        await _safeAddColumn(db, 'fitness_photos', 'poseCategory', 'TEXT');
       }
     } catch (e) {
       debugPrint('⚠️ Ошибка миграции фитнес БД: $e');

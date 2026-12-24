@@ -1,4 +1,6 @@
 // features/fitness/ui/screens/progress_screen.dart
+//
+// ZAL LIFE — PERFORMANCE · мигрировано на единый источник темы Zal
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
@@ -15,36 +17,37 @@ import '../../../models/enums.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
 import 'exercise_detail_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ============================================================
-// ZAL LIFE — LIGHT EDITORIAL · PERFORMANCE
-// Тот же дизайн-язык, что и лента дня: бумага, хайрлайны,
-// орнаменты, Manrope (цифры/заголовки) + Inter (капс-подписи).
+//  DESIGN SYSTEM — шим над единым фасадом Zal
 // ============================================================
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-  static const rose = Color(0xFFD77D82);
-  static const blue = Color(0xFF7296C6);
-  static const yellow = Color(0xFFC49B42);
-  static const peach = Color(0xFFC98760);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  static Color get forest => Zal.forest;
+  static Color get lime => Zal.lime;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get rose => Zal.rose;
+  static Color get blue => Zal.blue;
+  static Color get yellow => Zal.yellow;
+  static Color get peach => Zal.peach;
+  static Color get track => Zal.track;
+  static Color get gold => Zal.gold;
+  static Color get shadow =>
+      Zal.isDark ? const Color(0xFF000000) : const Color(0xFF344333);
+  // Медали — не из темы, они семантические.
   static const silver = Color(0xFF7F8C93);
   static const bronze = Color(0xFFB0714A);
-  static const shadow = Color(0xFF344333);
 }
 
-// ── Геометрия: крутить здесь, а не по виджетам ────────────────
+// ── Геометрия ────────────────────────────────────────────────
 const _cardR = 20.0;
 const _tileR = 16.0;
 const _heroR = 26.0;
@@ -100,7 +103,7 @@ String _fmtPrimary(double v, String unit) {
   return v.toStringAsFixed(0);
 }
 
-/// Контрастный текст поверх цветной плашки (медали, чипы).
+/// Контрастный текст поверх цветной плашки — зависит от цвета плашки, не от темы.
 Color _onColor(Color c) =>
     ThemeData.estimateBrightnessForColor(c) == Brightness.dark
         ? _Zal.paper
@@ -112,7 +115,6 @@ Color _onColor(Color c) =>
 
 class _Typography {
   static const features = [FontFeature.tabularFigures()];
-
   static TextStyle numbers(TextStyle style) =>
       style.copyWith(fontFeatures: features);
 }
@@ -120,13 +122,13 @@ class _Typography {
 TextStyle _num(TextStyle style) => _Typography.numbers(style);
 
 TextStyle _labelStyle({
-  Color color = _Zal.muted,
+  Color? color,
   double size = 9,
   double spacing = 1.3,
   FontWeight weight = FontWeight.w900,
 }) =>
     GoogleFonts.inter(
-      color: color,
+      color: color ?? _Zal.muted,
       fontSize: size,
       fontWeight: weight,
       letterSpacing: spacing,
@@ -134,29 +136,28 @@ TextStyle _labelStyle({
     );
 
 Widget _eyebrow(String text,
-    {Color color = _Zal.sage, double size = 8.5, double spacing = 1.35}) =>
-    Text(text, style: _labelStyle(color: color, size: size, spacing: spacing));
+    {Color? color, double size = 8.5, double spacing = 1.35}) =>
+    Text(text,
+        style: _labelStyle(color: color ?? _Zal.sage, size: size, spacing: spacing));
 
 class _Scale {
   final double factor;
-
   _Scale(BuildContext context)
       : factor = (MediaQuery.sizeOf(context).width / 390)
       .clamp(0.85, 1.15)
       .toDouble();
-
   double call(double value) => value * factor;
 }
 
 BoxDecoration _surface({
-  Color color = _Zal.paper,
+  Color? color,
   double radius = _cardR,
   Color? borderColor,
   Gradient? gradient,
   bool shadow = true,
 }) =>
     BoxDecoration(
-      color: gradient != null ? null : color,
+      color: gradient != null ? null : (color ?? _Zal.paper),
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: borderColor ?? _Zal.line),
@@ -176,14 +177,9 @@ BoxDecoration _surface({
 // ============================================================
 
 class ProgressScreen extends StatefulWidget {
-  final bool isDark;
   final bool isCompact;
 
-  const ProgressScreen({
-    super.key,
-    this.isDark = false,
-    this.isCompact = false,
-  });
+  const ProgressScreen({super.key, this.isCompact = false});
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -241,17 +237,17 @@ class _ProgressScreenState extends State<ProgressScreen>
     super.dispose();
   }
 
-  // ══════════════════════════════════════════════════════════
-  // BUILD
-  // ══════════════════════════════════════════════════════════
-
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final s = _Scale(context);
     final snap = _Snapshot.of(provider);
 
-    final overlay = SystemUiOverlayStyle.dark.copyWith(
+    final overlay = (Zal.isDark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark)
+        .copyWith(
       statusBarColor: Colors.transparent,
       systemStatusBarContrastEnforced: false,
       systemNavigationBarColor: Colors.transparent,
@@ -267,7 +263,9 @@ class _ProgressScreenState extends State<ProgressScreen>
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _PaperWashPainter()),
+                child: CustomPaint(
+                  painter: _PaperWashPainter(isDark: Zal.isDark),
+                ),
               ),
             ),
             SafeArea(
@@ -327,7 +325,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   children: [
                     Container(width: s(14), height: 1, color: _Zal.sage),
                     SizedBox(width: s(6)),
-                    const _Diamond(size: 4, color: _Zal.gold),
+                    _Diamond(size: 4, color: _Zal.gold),
                     SizedBox(width: s(6)),
                     Flexible(
                       child: _eyebrow('ZAL / PERFORMANCE', size: s(8.5)),
@@ -340,11 +338,11 @@ class _ProgressScreenState extends State<ProgressScreen>
                   alignment: Alignment.centerLeft,
                   child: ShaderMask(
                     blendMode: BlendMode.srcIn,
-                    shaderCallback: (bounds) => const LinearGradient(
+                    shaderCallback: (bounds) => LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [_Zal.forest, _Zal.sage, _Zal.gold],
-                      stops: [0.0, 0.62, 1.0],
+                      stops: const [0.0, 0.62, 1.0],
                     ).createShader(bounds),
                     child: Text(
                       'Твоя форма',
@@ -426,7 +424,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   }
 
   // ══════════════════════════════════════════════════════════
-  // ТАБЫ-ПИЛЮЛИ (forest + lime, как переключатель периода)
+  // ТАБЫ
   // ══════════════════════════════════════════════════════════
 
   Widget _tabsBar(_Scale s) {
@@ -454,12 +452,13 @@ class _ProgressScreenState extends State<ProgressScreen>
                       _tabs.animateTo(i);
                     },
                     child: AnimatedContainer(
-                      duration: Duration(milliseconds: _reduceMotion ? 0 : 260),
+                      duration:
+                      Duration(milliseconds: _reduceMotion ? 0 : 260),
                       curve: Curves.easeOutCubic,
                       padding: EdgeInsets.symmetric(vertical: s(10)),
                       decoration: BoxDecoration(
                         gradient: selected
-                            ? const LinearGradient(
+                            ? LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [_Zal.forest, _Zal.sage],
@@ -575,13 +574,11 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ── HERO ───────────────────────────────────────────────────
-
   Widget _hero(_Scale s, _Snapshot snap) {
     return Container(
       decoration: _surface(
         radius: s(_heroR),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_Zal.paper, _Zal.sageSoft, _Zal.paperAlt],
@@ -664,7 +661,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ],
                   ),
                   SizedBox(height: s(12)),
-                  _Ornament(width: s(46), color: _Zal.sage.withValues(alpha: .5)),
+                  _Ornament(
+                      width: s(46), color: _Zal.sage.withValues(alpha: .5)),
                   SizedBox(height: s(16)),
                   Text(
                     'Суммарный объём',
@@ -684,7 +682,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                           alignment: Alignment.centerLeft,
                           child: ShaderMask(
                             blendMode: BlendMode.srcIn,
-                            shaderCallback: (bounds) => const LinearGradient(
+                            shaderCallback: (bounds) => LinearGradient(
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
                               colors: [_Zal.forest, _Zal.sage],
@@ -704,7 +702,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                       ),
                       Padding(
                         padding: EdgeInsets.only(left: s(8), bottom: s(9)),
-                        child: _eyebrow('КГ', color: _Zal.muted, size: s(10)),
+                        child:
+                        _eyebrow('КГ', color: _Zal.muted, size: s(10)),
                       ),
                     ],
                   ),
@@ -806,8 +805,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ── ГРАФИК ─────────────────────────────────────────────────
-
   Widget _volumeChart(_Scale s, List<MapEntry<DateTime, double>> days) {
     if (days.length < 2) {
       return const _EmptyState(
@@ -819,7 +816,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     final maxValue = days.map((e) => e.value).fold<double>(0, math.max);
     final total = days.fold<double>(0, (a, b) => a + b.value);
     final spots = <FlSpot>[
-      for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].value),
+      for (var i = 0; i < days.length; i++)
+        FlSpot(i.toDouble(), days[i].value),
     ];
 
     return Container(
@@ -854,7 +852,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                 decoration: BoxDecoration(
                   color: _Zal.sageSoft,
                   shape: BoxShape.circle,
-                  border: Border.all(color: _Zal.sage.withValues(alpha: .30)),
+                  border:
+                  Border.all(color: _Zal.sage.withValues(alpha: .30)),
                 ),
                 child: Icon(Icons.show_chart_rounded,
                     color: _Zal.sage, size: s(17)),
@@ -935,7 +934,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                     curveSmoothness: .35,
                     barWidth: 3,
                     isStrokeCapRound: true,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [_Zal.sage, _Zal.forest],
                     ),
                     shadow: Shadow(
@@ -945,12 +944,13 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ),
                     dotData: FlDotData(
                       show: spots.length < 12,
-                      getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
-                        radius: 3.6,
-                        color: _Zal.paper,
-                        strokeWidth: 2.2,
-                        strokeColor: _Zal.sage,
-                      ),
+                      getDotPainter: (_, __, ___, ____) =>
+                          FlDotCirclePainter(
+                            radius: 3.6,
+                            color: _Zal.paper,
+                            strokeWidth: 2.2,
+                            strokeColor: _Zal.sage,
+                          ),
                     ),
                     belowBarData: BarAreaData(
                       show: true,
@@ -1007,8 +1007,6 @@ class _ProgressScreenState extends State<ProgressScreen>
       ),
     );
   }
-
-  // ── БЕНТО-МЕТРИКИ ──────────────────────────────────────────
 
   Widget _bento(_Scale s, List<_MetricData> metrics) {
     return Column(
@@ -1081,7 +1079,8 @@ class _ProgressScreenState extends State<ProgressScreen>
             )),
           ),
           SizedBox(height: s(3)),
-          Text(item.label, style: _labelStyle(color: item.color, size: s(8))),
+          Text(item.label,
+              style: _labelStyle(color: item.color, size: s(8))),
         ],
       ),
     );
@@ -1127,8 +1126,6 @@ class _ProgressScreenState extends State<ProgressScreen>
       ),
     );
   }
-
-  // ── РЕКОРДЫ ────────────────────────────────────────────────
 
   Widget _recordsShowcase(_Scale s, List<_RecordItem> records) {
     final featured = records.first;
@@ -1179,7 +1176,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: _Zal.gold,
-                      border: Border.all(color: _Zal.paper, width: 1.6),
+                      border:
+                      Border.all(color: _Zal.paper, width: 1.6),
                       boxShadow: [
                         BoxShadow(
                           color: _Zal.gold.withValues(alpha: .35),
@@ -1199,7 +1197,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _eyebrow('ЛИЧНЫЙ РЕКОРД', color: _Zal.gold, size: s(8)),
+                  _eyebrow('ЛИЧНЫЙ РЕКОРД',
+                      color: _Zal.gold, size: s(8)),
                   SizedBox(height: s(4)),
                   Text(
                     exercise.name,
@@ -1229,7 +1228,7 @@ class _ProgressScreenState extends State<ProgressScreen>
               children: [
                 ShaderMask(
                   blendMode: BlendMode.srcIn,
-                  shaderCallback: (bounds) => const LinearGradient(
+                  shaderCallback: (bounds) => LinearGradient(
                     colors: [_Zal.gold, _Zal.peach],
                   ).createShader(bounds),
                   child: Text(
@@ -1306,7 +1305,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               ],
             ),
             SizedBox(width: s(6)),
-            Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: s(18)),
+            Icon(Icons.chevron_right_rounded,
+                color: _Zal.muted, size: s(18)),
           ],
         ),
       ),
@@ -1333,9 +1333,11 @@ class _ProgressScreenState extends State<ProgressScreen>
             decoration: BoxDecoration(
               color: _Zal.sageSoft,
               borderRadius: BorderRadius.circular(s(11)),
-              border: Border.all(color: _Zal.sage.withValues(alpha: .25)),
+              border:
+              Border.all(color: _Zal.sage.withValues(alpha: .25)),
             ),
-            child: Icon(Icons.insights_rounded, color: _Zal.sage, size: s(17)),
+            child: Icon(Icons.insights_rounded,
+                color: _Zal.sage, size: s(17)),
           ),
           SizedBox(width: s(12)),
           Expanded(
@@ -1411,9 +1413,10 @@ class _ProgressScreenState extends State<ProgressScreen>
         cursorColor: _Zal.sage,
         decoration: InputDecoration(
           hintText: 'Найти упражнение...',
-          hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: s(12)),
-          prefixIcon:
-          Icon(Icons.search_rounded, color: _Zal.sage, size: s(18)),
+          hintStyle:
+          GoogleFonts.inter(color: _Zal.muted, fontSize: s(12)),
+          prefixIcon: Icon(Icons.search_rounded,
+              color: _Zal.sage, size: s(18)),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
             onPressed: () => _searchController.clear(),
@@ -1447,7 +1450,8 @@ class _ProgressScreenState extends State<ProgressScreen>
         child: Stack(
           children: [
             Container(
-              padding: EdgeInsets.fromLTRB(s(15), s(13), s(13), s(13)),
+              padding:
+              EdgeInsets.fromLTRB(s(15), s(13), s(13), s(13)),
               decoration: _surface(radius: s(17)),
               child: Column(
                 children: [
@@ -1457,7 +1461,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                       SizedBox(width: s(12)),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
                           children: [
                             Text(
                               e.name,
@@ -1485,7 +1490,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                                 Container(
                                   width: 3,
                                   height: 3,
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     color: _Zal.muted,
                                     shape: BoxShape.circle,
                                   ),
@@ -1531,12 +1536,14 @@ class _ProgressScreenState extends State<ProgressScreen>
                   SizedBox(height: s(10)),
                   Row(
                     children: [
-                      Expanded(child: _sparkline(s, values, accent)),
+                      Expanded(
+                          child: _sparkline(s, values, accent)),
                       SizedBox(width: s(12)),
                       Text(
                         '${progress.length} '
                             '${_plural(progress.length, 'ЗАПИСЬ', 'ЗАПИСИ', 'ЗАПИСЕЙ')}',
-                        style: _labelStyle(size: s(8), spacing: .7),
+                        style:
+                        _labelStyle(size: s(8), spacing: .7),
                       ),
                       SizedBox(width: s(5)),
                       Icon(Icons.arrow_forward_rounded,
@@ -1546,7 +1553,6 @@ class _ProgressScreenState extends State<ProgressScreen>
                 ],
               ),
             ),
-            // «Река» в миниатюре — акцентный рельс слева.
             Positioned(
               left: 0,
               top: s(13),
@@ -1574,7 +1580,8 @@ class _ProgressScreenState extends State<ProgressScreen>
           Container(
             width: s(5),
             height: s(5),
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration:
+            BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           SizedBox(width: s(6)),
           Flexible(
@@ -1582,7 +1589,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               'Мало точек для графика',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(color: _Zal.muted, fontSize: s(9)),
+              style: GoogleFonts.inter(
+                  color: _Zal.muted, fontSize: s(9)),
             ),
           ),
         ],
@@ -1629,7 +1637,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     final entries = snap.tonnage.entries
         .where((e) => _metricValue(e.value) > 0)
         .toList()
-      ..sort((a, b) => _metricValue(b.value).compareTo(_metricValue(a.value)));
+      ..sort((a, b) =>
+          _metricValue(b.value).compareTo(_metricValue(a.value)));
 
     final total =
     entries.fold<double>(0, (sum, e) => sum + _metricValue(e.value));
@@ -1692,7 +1701,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       padding: EdgeInsets.all(s(18)),
       decoration: _surface(
         radius: s(24),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_Zal.paper, _Zal.sageSoft],
@@ -1706,7 +1715,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               _eyebrow('СУММАРНАЯ РАБОТА'),
               const Spacer(),
               _PillBadge(
-                text: '$count ${_plural(count, 'УПР.', 'УПР.', 'УПР.')}',
+                text:
+                '$count ${_plural(count, 'УПР.', 'УПР.', 'УПР.')}',
               ),
             ],
           ),
@@ -1716,7 +1726,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             alignment: Alignment.centerLeft,
             child: ShaderMask(
               blendMode: BlendMode.srcIn,
-              shaderCallback: (bounds) => const LinearGradient(
+              shaderCallback: (bounds) => LinearGradient(
                 colors: [_Zal.forest, _Zal.sage],
               ).createShader(bounds),
               child: Text(
@@ -1732,7 +1742,8 @@ class _ProgressScreenState extends State<ProgressScreen>
             ),
           ),
           SizedBox(height: s(6)),
-          _Ornament(width: s(40), color: _Zal.sage.withValues(alpha: .45)),
+          _Ornament(
+              width: s(40), color: _Zal.sage.withValues(alpha: .45)),
           SizedBox(height: s(8)),
           _eyebrow(_metricLabel, color: _Zal.muted, size: s(9)),
         ],
@@ -1761,10 +1772,11 @@ class _ProgressScreenState extends State<ProgressScreen>
               setState(() => _volumeMetric = option.$1);
             },
             child: AnimatedContainer(
-              duration: Duration(milliseconds: _reduceMotion ? 0 : 200),
+              duration:
+              Duration(milliseconds: _reduceMotion ? 0 : 200),
               margin: EdgeInsets.only(right: s(7)),
-              padding:
-              EdgeInsets.symmetric(horizontal: s(14), vertical: s(10)),
+              padding: EdgeInsets.symmetric(
+                  horizontal: s(14), vertical: s(10)),
               decoration: BoxDecoration(
                 color: selected ? _Zal.lime : _Zal.paper,
                 borderRadius: BorderRadius.circular(s(_chipR)),
@@ -1776,7 +1788,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                 boxShadow: selected
                     ? [
                   BoxShadow(
-                    color: _Zal.lime.withValues(alpha: .55),
+                    color:
+                    _Zal.lime.withValues(alpha: .55),
                     blurRadius: 12,
                     offset: const Offset(0, 3),
                   ),
@@ -1786,7 +1799,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               child: Text(
                 option.$2,
                 style: _labelStyle(
-                  color: selected ? _Zal.forest : _Zal.muted,
+                  color:
+                  selected ? _Zal.forest : _Zal.muted,
                   size: s(9),
                   spacing: .5,
                 ),
@@ -1798,8 +1812,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  // ── ПОДИУМ ─────────────────────────────────────────────────
-
   Widget _podium(
       _Scale s,
       List<MapEntry<String, ExerciseTonnageInfo>> top,
@@ -1808,7 +1820,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     final first = top.isNotEmpty ? top[0] : null;
     final second = top.length > 1 ? top[1] : null;
     final third = top.length > 2 ? top[2] : null;
-    final maxValue = first != null ? _metricValue(first.value) : 0.0;
+    final maxValue =
+    first != null ? _metricValue(first.value) : 0.0;
 
     return SizedBox(
       height: s(255),
@@ -1867,7 +1880,8 @@ class _ProgressScreenState extends State<ProgressScreen>
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         if (rank == 1)
-          Icon(Icons.emoji_events_rounded, color: medal, size: s(18)),
+          Icon(Icons.emoji_events_rounded,
+              color: medal, size: s(18)),
         SizedBox(height: s(6)),
         _ExerciseImage(exercise: exercise, size: s(42)),
         SizedBox(height: s(8)),
@@ -1909,8 +1923,11 @@ class _ProgressScreenState extends State<ProgressScreen>
                 medal.withValues(alpha: .05),
               ],
             ),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(s(12))),
-            border: Border.all(color: medal.withValues(alpha: .45), width: 1.4),
+            borderRadius: BorderRadius.vertical(
+                top: Radius.circular(s(12))),
+            border: Border.all(
+                color: medal.withValues(alpha: .45),
+                width: 1.4),
           ),
           alignment: Alignment.topCenter,
           padding: EdgeInsets.only(top: s(8)),
@@ -1943,9 +1960,10 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _volumeRow(
-      _Scale s, int rank, Exercise exercise, double value, double ratio) {
-    final color = exercise.id.isEmpty ? _Zal.muted : _exerciseColor(exercise);
+  Widget _volumeRow(_Scale s, int rank, Exercise exercise,
+      double value, double ratio) {
+    final color =
+    exercise.id.isEmpty ? _Zal.muted : _exerciseColor(exercise);
 
     return Container(
       margin: EdgeInsets.only(bottom: s(8)),
@@ -1967,17 +1985,21 @@ class _ProgressScreenState extends State<ProgressScreen>
                 ),
               ),
               if (exercise.id.isNotEmpty)
-                _ExerciseImage(exercise: exercise, size: s(38))
+                _ExerciseImage(
+                    exercise: exercise, size: s(38))
               else
                 Container(
                   width: s(38),
                   height: s(38),
                   decoration: BoxDecoration(
                     color: _Zal.paperAlt,
-                    borderRadius: BorderRadius.circular(s(10)),
+                    borderRadius:
+                    BorderRadius.circular(s(10)),
                   ),
-                  child: const Icon(Icons.fitness_center_rounded,
-                      color: _Zal.muted, size: 16),
+                  child: Icon(
+                      Icons.fitness_center_rounded,
+                      color: _Zal.muted,
+                      size: 16),
                 ),
               SizedBox(width: s(11)),
               Expanded(
@@ -2046,11 +2068,12 @@ class _ProgressScreenState extends State<ProgressScreen>
         .where((m) => m != MuscleGroup.fullBody)
         .where((m) => _muscleScore(muscleMap[m]) > 0)
         .toList()
-      ..sort((a, b) =>
-          _muscleScore(muscleMap[b]).compareTo(_muscleScore(muscleMap[a])));
+      ..sort((a, b) => _muscleScore(muscleMap[b])
+          .compareTo(_muscleScore(muscleMap[a])));
 
-    final maxScore =
-    muscles.isEmpty ? 0.0 : _muscleScore(muscleMap[muscles.first]);
+    final maxScore = muscles.isEmpty
+        ? 0.0
+        : _muscleScore(muscleMap[muscles.first]);
     final totalWorkouts = muscles.fold<int>(
       0,
           (sum, m) => sum + (muscleMap[m]?.totalWorkouts ?? 0),
@@ -2090,7 +2113,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: s(6)),
+                  padding:
+                  EdgeInsets.symmetric(horizontal: s(6)),
                   child: Row(
                     children: [
                       _eyebrow('ДОЛЯ НАГРУЗКИ'),
@@ -2124,9 +2148,11 @@ class _ProgressScreenState extends State<ProgressScreen>
           ...muscles.asMap().entries.map((entry) {
             final muscle = entry.value;
             final stats = muscleMap[muscle]!;
-            final ratio =
-            maxScore > 0 ? _muscleScore(stats) / maxScore : 0.0;
-            return _muscleRow(s, entry.key + 1, muscle, stats, ratio);
+            final ratio = maxScore > 0
+                ? _muscleScore(stats) / maxScore
+                : 0.0;
+            return _muscleRow(
+                s, entry.key + 1, muscle, stats, ratio);
           }),
         ],
       ],
@@ -2145,12 +2171,15 @@ class _ProgressScreenState extends State<ProgressScreen>
           Row(
             children: [
               Expanded(
-                child: _heroMetric(s, '$muscleCount', 'АКТИВНЫХ ГРУПП', _Zal.sage),
+                child: _heroMetric(s, '$muscleCount',
+                    'АКТИВНЫХ ГРУПП', _Zal.sage),
               ),
-              Container(height: s(38), width: 1, color: _Zal.line),
+              Container(
+                  height: s(38), width: 1, color: _Zal.line),
               SizedBox(width: s(16)),
               Expanded(
-                child: _heroMetric(s, '$workouts', 'ЗАПИСЕЙ', _Zal.blue),
+                child: _heroMetric(
+                    s, '$workouts', 'ЗАПИСЕЙ', _Zal.blue),
               ),
             ],
           ),
@@ -2160,7 +2189,7 @@ class _ProgressScreenState extends State<ProgressScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline_rounded,
+              Icon(Icons.info_outline_rounded,
                   color: _Zal.muted, size: 15),
               SizedBox(width: s(7)),
               Expanded(
@@ -2181,7 +2210,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _heroMetric(_Scale s, String value, String label, Color color) {
+  Widget _heroMetric(
+      _Scale s, String value, String label, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2231,7 +2261,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                   ),
                 ),
                 Text(muscle.emoji,
-                    style: TextStyle(fontSize: s(16), height: 1)),
+                    style: TextStyle(
+                        fontSize: s(16), height: 1)),
               ],
             ),
           ),
@@ -2256,7 +2287,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                   children: [
                     if (stats.totalVolume > 0)
                       _muscleChip(
-                          s, '${_fmtCompact(stats.totalVolume)} кг', _Zal.sage),
+                          s,
+                          '${_fmtCompact(stats.totalVolume)} кг',
+                          _Zal.sage),
                     if ((stats.byMetric['km'] ?? 0) > 0)
                       _muscleChip(
                         s,
@@ -2270,8 +2303,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                         _Zal.yellow,
                       ),
                     if ((stats.byMetric['sec'] ?? 0) > 0)
-                      _muscleChip(
-                          s, _fmtDur(stats.byMetric['sec']!), _Zal.peach),
+                      _muscleChip(s,
+                          _fmtDur(stats.byMetric['sec']!), _Zal.peach),
                   ],
                 ),
               ],
@@ -2303,7 +2336,8 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _muscleChip(_Scale s, String text, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: s(7), vertical: s(4)),
+      padding:
+      EdgeInsets.symmetric(horizontal: s(7), vertical: s(4)),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(s(6)),
@@ -2323,19 +2357,17 @@ class _ProgressScreenState extends State<ProgressScreen>
   // НАВИГАЦИЯ
   // ══════════════════════════════════════════════════════════
 
-  Color _exerciseColor(Exercise exercise) => exercise.muscleGroups.isNotEmpty
-      ? exercise.muscleGroups.first.color
-      : _Zal.sage;
+  Color _exerciseColor(Exercise exercise) =>
+      exercise.muscleGroups.isNotEmpty
+          ? exercise.muscleGroups.first.color
+          : _Zal.sage;
 
   void _openExercise(Exercise exercise) {
     HapticFeedback.selectionClick();
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ExerciseDetailScreen(
-          exercise: exercise,
-          isDark: widget.isDark,
-        ),
+        builder: (_) => ExerciseDetailScreen(exercise: exercise),
       ),
     );
   }
@@ -2397,7 +2429,8 @@ class _SectionHeader extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
 
-  const _SectionHeader({required this.title, this.subtitle, this.trailing});
+  const _SectionHeader(
+      {required this.title, this.subtitle, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -2420,7 +2453,8 @@ class _SectionHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Container(height: 1, color: _Zal.line)),
+            Expanded(
+                child: Container(height: 1, color: _Zal.line)),
             if (trailing != null) ...[
               const SizedBox(width: 10),
               trailing!,
@@ -2450,14 +2484,16 @@ class _PillBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    padding:
+    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: _Zal.sageSoft,
       borderRadius: BorderRadius.circular(8),
     ),
     child: Text(
       text,
-      style: _labelStyle(color: _Zal.sage, size: 8.5, spacing: .8),
+      style: _labelStyle(
+          color: _Zal.sage, size: 8.5, spacing: .8),
     ),
   );
 }
@@ -2480,7 +2516,7 @@ class _LinkBtn extends StatelessWidget {
       children: [
         _eyebrow(label, size: 9, spacing: 1),
         const SizedBox(width: 4),
-        const Icon(Icons.arrow_forward_rounded,
+        Icon(Icons.arrow_forward_rounded,
             color: _Zal.sage, size: 13),
       ],
     ),
@@ -2519,7 +2555,7 @@ class _CircleBtn extends StatelessWidget {
           decoration: filled
               ? BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [_Zal.forest, _Zal.sage],
@@ -2623,7 +2659,8 @@ class _EmptyState extends StatelessWidget {
       ),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        padding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
         decoration: BoxDecoration(
           color: _Zal.paper,
           borderRadius: BorderRadius.circular(18),
@@ -2636,7 +2673,8 @@ class _EmptyState extends StatelessWidget {
               decoration: BoxDecoration(
                 color: _Zal.sageSoft,
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
+                border: Border.all(
+                    color: _Zal.sage.withValues(alpha: .22)),
               ),
               child: Icon(icon, color: _Zal.sage, size: 21),
             ),
@@ -2668,7 +2706,7 @@ class _EmptyState extends StatelessWidget {
 }
 
 // ============================================================
-// ПОНЧИК БАЛАНСА — тот же язык, что и аналитика дня
+// ПОНЧИК БАЛАНСА
 // ============================================================
 
 class _Slice {
@@ -2696,12 +2734,14 @@ class _DonutLabel {
   final double anchorR;
   double y;
 
-  _DonutLabel(this.slice, this.pct, this.angle, this.right, this.anchorR, this.y);
+  _DonutLabel(
+      this.slice, this.pct, this.angle, this.right, this.anchorR, this.y);
 }
 
-/// Метод наибольших остатков — сумма всегда ровно 100%.
 List<int> _exactPcts(List<double> values, double total) {
-  if (total <= 0 || values.isEmpty) return List.filled(values.length, 0);
+  if (total <= 0 || values.isEmpty) {
+    return List.filled(values.length, 0);
+  }
   final base = values.map((v) => (v * 100) ~/ total).toList();
   var rem = 100 - base.fold<int>(0, (a, b) => a + b);
   final order = List.generate(values.length, (i) => i)
@@ -2717,8 +2757,10 @@ List<int> _exactPcts(List<double> values, double total) {
   return base;
 }
 
-List<_Slice> _prepareSlices(List<_Slice> slices, {int minPct = _donutMinPct}) {
-  final sorted = [...slices]..sort((a, b) => b.value.compareTo(a.value));
+List<_Slice> _prepareSlices(List<_Slice> slices,
+    {int minPct = _donutMinPct}) {
+  final sorted = [...slices]
+    ..sort((a, b) => b.value.compareTo(a.value));
   final total = sorted.fold<double>(0, (a, b) => a + b.value);
   if (total <= 0) return sorted;
 
@@ -2735,7 +2777,8 @@ List<_Slice> _prepareSlices(List<_Slice> slices, {int minPct = _donutMinPct}) {
   if (rest > 0) {
     final i = keep.indexWhere((e) => e.label == 'Прочее');
     if (i >= 0) {
-      keep[i] = _Slice('Прочее', '✨', _Zal.muted, keep[i].value + rest);
+      keep[i] = _Slice('Прочее', '✨', _Zal.muted,
+          keep[i].value + rest);
     } else {
       keep.add(_Slice('Прочее', '✨', _Zal.muted, rest));
     }
@@ -2776,18 +2819,24 @@ class _BalanceDonutState extends State<_BalanceDonut> {
 
   void _toggle(String label) {
     HapticFeedback.selectionClick();
-    setState(() => _selected = _selected == label ? null : label);
+    setState(() =>
+    _selected = _selected == label ? null : label);
   }
 
-  void _onTap(Offset local, double d, double ringW, List<_Arc> arcs) {
+  void _onTap(Offset local, double d, double ringW,
+      List<_Arc> arcs) {
     final v = local - Offset(d / 2, d / 2);
     final r = v.distance;
     final midR = d / 2 - 2 - ringW / 2;
-    if (r < midR - ringW / 2 - 4 || r > midR + ringW / 2 + 8) {
-      if (_selected != null) setState(() => _selected = null);
+    if (r < midR - ringW / 2 - 4 ||
+        r > midR + ringW / 2 + 8) {
+      if (_selected != null) {
+        setState(() => _selected = null);
+      }
       return;
     }
-    var deg = math.atan2(v.dy, v.dx) * 180 / math.pi + 90;
+    var deg =
+        math.atan2(v.dy, v.dx) * 180 / math.pi + 90;
     var a = deg % 360;
     if (a < 0) a += 360;
     final f = a / 360;
@@ -2801,27 +2850,38 @@ class _BalanceDonutState extends State<_BalanceDonut> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final chart = _prepareSlices(widget.slices);
     if (chart.isEmpty) return const SizedBox.shrink();
 
-    final total = chart.fold<double>(0, (a, b) => a + b.value);
-    final pcts = _exactPcts(chart.map((e) => e.value).toList(), total);
+    final total =
+    chart.fold<double>(0, (a, b) => a + b.value);
+    final pcts =
+    _exactPcts(chart.map((e) => e.value).toList(), total);
     final arcs = _arcsOf(chart);
-    final sel = (_selected != null && chart.any((e) => e.label == _selected))
+    final sel = (_selected != null &&
+        chart.any((e) => e.label == _selected))
         ? _selected
         : null;
 
     return LayoutBuilder(builder: (ctx, cons) {
       final w = cons.maxWidth;
-      final d =
-      math.min(_donutMaxD, math.max(140.0, w - 2 * (_donutLabelW + 4)));
-      final ringW = (d * .16).clamp(18.0, 34.0);
+      final d = math.min(
+          _donutMaxD,
+          math.max(
+              140.0, w - 2 * (_donutLabelW + 4)));
+      final ringW =
+      (d * .16).clamp(18.0, 34.0);
       final outerR = d / 2 - 2;
       final midR = outerR - ringW / 2;
       final sideAvail = (w - d) / 2;
-      final labelW = math.max(44.0, math.min(_donutLabelW, sideAvail - 6));
-      final sideGap = math.max(2.0, sideAvail - labelW - 2);
-      final boxH = math.max(d + 84, chart.length * _labelStep + 40).toDouble();
+      final labelW = math.max(
+          44.0, math.min(_donutLabelW, sideAvail - 6));
+      final sideGap =
+      math.max(2.0, sideAvail - labelW - 2);
+      final boxH = math.max(d + 84,
+          chart.length * _labelStep + 40)
+          .toDouble();
       final cx = w / 2;
       final cy = boxH / 2;
       final edgeR = cx + outerR + sideGap;
@@ -2831,23 +2891,31 @@ class _BalanceDonutState extends State<_BalanceDonut> {
       for (var i = 0; i < arcs.length; i++) {
         final a = arcs[i];
         final mid = (a.f0 + a.f1) / 2;
-        final rad = (-90 + 360 * mid) * math.pi / 180;
+        final rad =
+            (-90 + 360 * mid) * math.pi / 180;
         final right = math.cos(rad) >= 0;
-        final anchorR = outerR + 5 + (sel == a.slice.label ? 3 : 0);
-        final y = cy + math.sin(rad) * (outerR + 14);
+        final anchorR =
+            outerR + 5 + (sel == a.slice.label ? 3 : 0);
+        final y = cy +
+            math.sin(rad) * (outerR + 14);
         labels.add(
-          _DonutLabel(a.slice, pcts[i], rad, right, anchorR, y),
+          _DonutLabel(
+              a.slice, pcts[i], rad, right, anchorR, y),
         );
       }
 
       for (final side in [true, false]) {
-        final list = labels.where((l) => l.right == side).toList()
+        final list = labels
+            .where((l) => l.right == side)
+            .toList()
           ..sort((a, b) => a.y.compareTo(b.y));
         var prev = -1e9;
         for (final l in list) {
           var y = l.y;
           if (y < 22) y = 22;
-          if (y < prev + _labelStep) y = prev + _labelStep;
+          if (y < prev + _labelStep) {
+            y = prev + _labelStep;
+          }
           l.y = y;
           prev = y;
         }
@@ -2859,9 +2927,11 @@ class _BalanceDonutState extends State<_BalanceDonut> {
       }
 
       final centerW = (midR - ringW / 2) * 2 * .94;
-      final selIdx =
-      sel == null ? -1 : chart.indexWhere((e) => e.label == sel);
-      final selSlice = selIdx >= 0 ? chart[selIdx] : null;
+      final selIdx = sel == null
+          ? -1
+          : chart.indexWhere((e) => e.label == sel);
+      final selSlice =
+      selIdx >= 0 ? chart[selIdx] : null;
       final selPct = selIdx >= 0 ? pcts[selIdx] : null;
 
       return SizedBox(
@@ -2882,8 +2952,9 @@ class _BalanceDonutState extends State<_BalanceDonut> {
                 child: TweenAnimationBuilder<double>(
                   key: ValueKey(chart.length),
                   tween: Tween(begin: 0, end: 1),
-                  duration:
-                  Duration(milliseconds: widget.reduce ? 0 : 700),
+                  duration: Duration(
+                      milliseconds:
+                      widget.reduce ? 0 : 700),
                   curve: Curves.easeOutCubic,
                   builder: (_, t, __) => CustomPaint(
                     painter: _DonutPainter(
@@ -2929,7 +3000,9 @@ class _BalanceDonutState extends State<_BalanceDonut> {
             ),
             for (final l in labels)
               Positioned(
-                left: l.right ? edgeR : edgeL - labelW,
+                left: l.right
+                    ? edgeR
+                    : edgeL - labelW,
                 top: l.y - 15,
                 width: labelW,
                 child: _labelRow(l, sel),
@@ -2942,7 +3015,8 @@ class _BalanceDonutState extends State<_BalanceDonut> {
 
   Widget _center(_Slice? s, int? pct) {
     return AnimatedSwitcher(
-      duration: Duration(milliseconds: widget.reduce ? 0 : 220),
+      duration: Duration(
+          milliseconds: widget.reduce ? 0 : 220),
       transitionBuilder: (c, a) => FadeTransition(
         opacity: a,
         child: ScaleTransition(
@@ -2955,13 +3029,16 @@ class _BalanceDonutState extends State<_BalanceDonut> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (s != null) ...[
-            Text(s.emoji, style: const TextStyle(fontSize: 16)),
+            Text(s.emoji,
+                style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 3),
           ],
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              s != null ? '$pct%' : '${widget.slices.length}',
+              s != null
+                  ? '$pct%'
+                  : '${widget.slices.length}',
               style: _num(GoogleFonts.manrope(
                 color: _Zal.ink,
                 fontSize: s != null ? 30 : 34,
@@ -2973,7 +3050,9 @@ class _BalanceDonutState extends State<_BalanceDonut> {
           ),
           const SizedBox(height: 4),
           Text(
-            s != null ? s.label.toUpperCase() : widget.caption,
+            s != null
+                ? s.label.toUpperCase()
+                : widget.caption,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -2994,14 +3073,17 @@ class _BalanceDonutState extends State<_BalanceDonut> {
       decoration: BoxDecoration(
         color: l.slice.color,
         shape: BoxShape.circle,
-        border: selected ? Border.all(color: _Zal.ink, width: 1.5) : null,
+        border: selected
+            ? Border.all(color: _Zal.ink, width: 1.5)
+            : null,
       ),
     );
 
     final text = Expanded(
       child: Column(
-        crossAxisAlignment:
-        l.right ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+        crossAxisAlignment: l.right
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
         children: [
           Text(
             l.slice.label,
@@ -3031,7 +3113,8 @@ class _BalanceDonutState extends State<_BalanceDonut> {
       behavior: HitTestBehavior.opaque,
       onTap: () => _toggle(l.slice.label),
       child: AnimatedOpacity(
-        duration: Duration(milliseconds: widget.reduce ? 0 : 200),
+        duration: Duration(
+            milliseconds: widget.reduce ? 0 : 200),
         opacity: dim ? .40 : 1,
         child: Row(
           children: [
@@ -3052,36 +3135,52 @@ class _BalanceDonutState extends State<_BalanceDonut> {
 // ============================================================
 
 class _PaperWashPainter extends CustomPainter {
+  final bool isDark;
+  _PaperWashPainter({required this.isDark});
+
   @override
   void paint(Canvas canvas, Size size) {
-    _wash(canvas, Offset(size.width * .92, -size.height * .04),
-        size.width * .62, _Zal.lime.withValues(alpha: .16));
-    _wash(canvas, Offset(-size.width * .12, size.height * .38),
-        size.width * .66, _Zal.sage.withValues(alpha: .05));
-    _wash(canvas, Offset(size.width * .95, size.height * .92),
-        size.width * .55, _Zal.blue.withValues(alpha: .04));
+    _wash(
+        canvas,
+        Offset(size.width * .92, -size.height * .04),
+        size.width * .62,
+        _Zal.lime.withValues(alpha: .16));
+    _wash(
+        canvas,
+        Offset(-size.width * .12, size.height * .38),
+        size.width * .66,
+        _Zal.sage.withValues(alpha: .05));
+    _wash(
+        canvas,
+        Offset(size.width * .95, size.height * .92),
+        size.width * .55,
+        _Zal.blue.withValues(alpha: .04));
   }
 
-  void _wash(Canvas canvas, Offset center, double radius, Color color) {
+  void _wash(
+      Canvas canvas, Offset center, double radius, Color color) {
     canvas.drawCircle(
       center,
       radius,
       Paint()
         ..shader = RadialGradient(
           colors: [color, color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+        ).createShader(
+            Rect.fromCircle(center: center, radius: radius)),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _PaperWashPainter old) => false;
+  bool shouldRepaint(covariant _PaperWashPainter old) =>
+      old.isDark != isDark;
 }
 
 class _HeroSparklinePainter extends CustomPainter {
   final List<double> values;
   final Color color;
 
-  _HeroSparklinePainter({required this.values, required this.color});
+  _HeroSparklinePainter(
+      {required this.values, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3093,7 +3192,8 @@ class _HeroSparklinePainter extends CustomPainter {
     final fill = Path();
     for (var i = 0; i < values.length; i++) {
       final x = size.width * i / (values.length - 1);
-      final y = size.height - (values[i] / maxValue) * (size.height * .85);
+      final y = size.height -
+          (values[i] / maxValue) * (size.height * .85);
       if (i == 0) {
         path.moveTo(x, y);
         fill.moveTo(x, size.height);
@@ -3139,7 +3239,8 @@ class _SparklinePainter extends CustomPainter {
   final List<double> values;
   final Color color;
 
-  _SparklinePainter({required this.values, required this.color});
+  _SparklinePainter(
+      {required this.values, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3200,7 +3301,8 @@ class _SparklinePainter extends CustomPainter {
       3.4,
       Paint()
         ..color = color.withValues(alpha: .22)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..maskFilter =
+        const MaskFilter.blur(BlurStyle.normal, 3),
     );
     canvas.drawCircle(last, 3, Paint()..color = color);
     canvas.drawCircle(
@@ -3235,8 +3337,10 @@ class _RadialRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = (size.shortestSide - strokeWidth) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
+    final rect =
+    Rect.fromCircle(center: center, radius: radius);
+    final sweep =
+        2 * math.pi * progress.clamp(0.0, 1.0);
 
     canvas.drawCircle(
       center,
@@ -3259,7 +3363,8 @@ class _RadialRingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth * 1.7
         ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..maskFilter =
+        const MaskFilter.blur(BlurStyle.normal, 3),
     );
     canvas.drawArc(
       rect,
@@ -3287,7 +3392,8 @@ class _DashedLinePainter extends CustomPainter {
   final double dash;
   final double gap;
 
-  _DashedLinePainter({required this.color, this.dash = 5, this.gap = 4});
+  _DashedLinePainter(
+      {required this.color, this.dash = 5, this.gap = 4});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3297,13 +3403,15 @@ class _DashedLinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     var x = 0.0;
     while (x < size.width) {
-      canvas.drawLine(Offset(x, .5), Offset(x + dash, .5), paint);
+      canvas.drawLine(
+          Offset(x, .5), Offset(x + dash, .5), paint);
       x += dash + gap;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DashedLinePainter old) => old.color != color;
+  bool shouldRepaint(covariant _DashedLinePainter old) =>
+      old.color != color;
 }
 
 class _DashedBorderPainter extends CustomPainter {
@@ -3333,15 +3441,20 @@ class _DashedBorderPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final length = math.min(dash, metric.length - distance);
-        canvas.drawPath(metric.extractPath(distance, distance + length), paint);
+        final length =
+        math.min(dash, metric.length - distance);
+        canvas.drawPath(
+            metric.extractPath(
+                distance, distance + length),
+            paint);
         distance += length + gap;
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DashedBorderPainter old) =>
+  bool shouldRepaint(
+      covariant _DashedBorderPainter old) =>
       old.color != color || old.radius != radius;
 }
 
@@ -3364,7 +3477,8 @@ class _DonutPainter extends CustomPainter {
     final outerR = size.width / 2 - 2;
     final midR = outerR - ringW / 2;
     if (midR <= 0) return;
-    final rect = Rect.fromCircle(center: c, radius: midR);
+    final rect =
+    Rect.fromCircle(center: c, radius: midR);
 
     canvas.drawArc(
       rect,
@@ -3379,7 +3493,6 @@ class _DonutPainter extends CustomPainter {
 
     if (arcs.isEmpty || progress <= 0) return;
 
-    // Отрицательный зазор = нахлёст, чтобы круглые кэпы не давали швов.
     final gap = arcs.length > 1 ? -4.0 : 0.0;
     final limit = 360 * progress;
 
@@ -3398,7 +3511,8 @@ class _DonutPainter extends CustomPainter {
 
       final isSel = selected == a.slice.label;
       final w = isSel ? ringW + 6 : ringW;
-      final alpha = (selected != null && !isSel) ? .34 : 1.0;
+      final alpha =
+      (selected != null && !isSel) ? .34 : 1.0;
 
       canvas.drawArc(
         rect,
@@ -3406,7 +3520,8 @@ class _DonutPainter extends CustomPainter {
         sweep * math.pi / 180,
         false,
         Paint()
-          ..color = a.slice.color.withValues(alpha: alpha)
+          ..color =
+          a.slice.color.withValues(alpha: alpha)
           ..style = PaintingStyle.stroke
           ..strokeWidth = w
           ..strokeCap = StrokeCap.round,
@@ -3442,8 +3557,10 @@ class _DonutLeadersPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final l in labels) {
-      final dim = selected != null && selected != l.slice.label;
-      final col = l.slice.color.withValues(alpha: dim ? .18 : .60);
+      final dim =
+          selected != null && selected != l.slice.label;
+      final col = l.slice.color
+          .withValues(alpha: dim ? .18 : .60);
       final p1 = Offset(
         cx + math.cos(l.angle) * (l.anchorR - 3),
         cy + math.sin(l.angle) * (l.anchorR - 3),
@@ -3452,7 +3569,8 @@ class _DonutLeadersPainter extends CustomPainter {
         cx + math.cos(l.angle) * (l.anchorR + 7),
         cy + math.sin(l.angle) * (l.anchorR + 7),
       );
-      final p3 = Offset(l.right ? edgeR - 5 : edgeL + 5, l.y);
+      final p3 = Offset(
+          l.right ? edgeR - 5 : edgeL + 5, l.y);
 
       canvas.drawPath(
         Path()
@@ -3468,13 +3586,16 @@ class _DonutLeadersPainter extends CustomPainter {
       canvas.drawCircle(
         p1,
         2.3,
-        Paint()..color = l.slice.color.withValues(alpha: dim ? .30 : 1),
+        Paint()
+          ..color = l.slice.color
+              .withValues(alpha: dim ? .30 : 1),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DonutLeadersPainter old) =>
+  bool shouldRepaint(
+      covariant _DonutLeadersPainter old) =>
       !identical(old.labels, labels) ||
           old.cx != cx ||
           old.cy != cy ||
@@ -3497,7 +3618,8 @@ class _SearchSheet extends StatefulWidget {
 }
 
 class _SearchSheetState extends State<_SearchSheet> {
-  final TextEditingController _controller = TextEditingController();
+  final TextEditingController _controller =
+  TextEditingController();
   String _query = '';
 
   @override
@@ -3508,28 +3630,33 @@ class _SearchSheetState extends State<_SearchSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.read<FitnessProvider>();
     final insets = MediaQuery.viewInsetsOf(context).bottom;
     final screenH = MediaQuery.sizeOf(context).height;
-    final sheetH = math.min(screenH * .78, math.max(320.0, screenH - insets - 8));
+    final sheetH = math.min(
+        screenH * .78,
+        math.max(320.0, screenH - insets - 8));
 
     final results = provider.exercises.where((e) {
       if (_query.isEmpty) return false;
       return e.name.toLowerCase().contains(_query) ||
           e.description.toLowerCase().contains(_query) ||
-          e.muscleGroups
-              .any((m) => m.displayName.toLowerCase().contains(_query));
+          e.muscleGroups.any((m) =>
+              m.displayName.toLowerCase().contains(_query));
     }).toList();
 
     return Padding(
       padding: EdgeInsets.only(bottom: insets),
       child: Container(
         height: sheetH,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: _Zal.canvas,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(30)),
         ),
-        padding: const EdgeInsets.fromLTRB(19, 12, 19, 14),
+        padding:
+        const EdgeInsets.fromLTRB(19, 12, 19, 14),
         child: SafeArea(
           top: false,
           child: Column(
@@ -3549,7 +3676,8 @@ class _SearchSheetState extends State<_SearchSheet> {
               const SizedBox(height: 3),
               Text(
                 'Название, описание или мышечная группа',
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5),
+                style: GoogleFonts.inter(
+                    color: _Zal.muted, fontSize: 10.5),
               ),
               const SizedBox(height: 14),
               Container(
@@ -3561,43 +3689,69 @@ class _SearchSheetState extends State<_SearchSheet> {
                 child: TextField(
                   controller: _controller,
                   autofocus: true,
-                  style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13),
+                  style: GoogleFonts.inter(
+                      color: _Zal.ink, fontSize: 13),
                   cursorColor: _Zal.sage,
-                  onChanged: (v) =>
-                      setState(() => _query = v.trim().toLowerCase()),
+                  onChanged: (v) => setState(() =>
+                  _query = v.trim().toLowerCase()),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: _Zal.sage, size: 19),
+                    prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: _Zal.sage,
+                        size: 19),
                     hintText: 'Например: жим лёжа',
-                    hintStyle:
-                    GoogleFonts.inter(color: _Zal.muted, fontSize: 11.5),
+                    hintStyle: GoogleFonts.inter(
+                        color: _Zal.muted,
+                        fontSize: 11.5),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    contentPadding:
+                    const EdgeInsets.symmetric(
+                        vertical: 14),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
               Expanded(
                 child: _query.isEmpty
-                    ? _hint('Начни вводить название упражнения')
+                    ? _hint(
+                    'Начни вводить название упражнения')
                     : results.isEmpty
                     ? _hint('Ничего не найдено')
                     : ListView.builder(
-                  physics: const BouncingScrollPhysics(),
+                  physics:
+                  const BouncingScrollPhysics(),
                   itemCount: results.length,
-                  itemBuilder: (context, index) {
-                    final exercise = results[index];
+                  itemBuilder:
+                      (context, index) {
+                    final exercise =
+                    results[index];
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding:
+                      const EdgeInsets
+                          .only(
+                          bottom: 8),
                       child: Material(
                         color: _Zal.paper,
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius:
+                        BorderRadius
+                            .circular(
+                            15),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(15),
-                          onTap: () => widget.onSelect(exercise),
+                          borderRadius:
+                          BorderRadius
+                              .circular(
+                              15),
+                          onTap: () =>
+                              widget
+                                  .onSelect(
+                                  exercise),
                           child: Container(
-                            padding: const EdgeInsets.all(11),
-                            decoration: BoxDecoration(
+                            padding:
+                            const EdgeInsets
+                                .all(
+                                11),
+                            decoration:
+                            BoxDecoration(
                               borderRadius:
                               BorderRadius.circular(15),
                               border: Border.all(color: _Zal.line),
@@ -3605,45 +3759,67 @@ class _SearchSheetState extends State<_SearchSheet> {
                             child: Row(
                               children: [
                                 _ExerciseImage(
-                                    exercise: exercise, size: 42),
-                                const SizedBox(width: 12),
+                                    exercise:
+                                    exercise,
+                                    size:
+                                    42),
+                                const SizedBox(
+                                    width:
+                                    12),
                                 Expanded(
-                                  child: Column(
+                                  child:
+                                  Column(
                                     crossAxisAlignment:
                                     CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         exercise.name,
-                                        maxLines: 1,
+                                        maxLines:
+                                        1,
                                         overflow:
                                         TextOverflow.ellipsis,
                                         style: GoogleFonts.manrope(
-                                          color: _Zal.ink,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
+                                          color:
+                                          _Zal.ink,
+                                          fontSize:
+                                          13,
+                                          fontWeight:
+                                          FontWeight.w800,
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
+                                      const SizedBox(
+                                          height:
+                                          3),
                                       Text(
-                                        exercise.muscleGroups
-                                            .map((m) => m.displayName)
+                                        exercise
+                                            .muscleGroups
+                                            .map((m) =>
+                                        m.displayName)
                                             .join(', '),
-                                        maxLines: 1,
+                                        maxLines:
+                                        1,
                                         overflow:
                                         TextOverflow.ellipsis,
                                         style: GoogleFonts.inter(
-                                          color: _Zal.muted,
-                                          fontSize: 10,
+                                          color:
+                                          _Zal.muted,
+                                          fontSize:
+                                          10,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: _Zal.muted,
-                                  size: 18,
+                                const SizedBox(
+                                    width:
+                                    8),
+                                Icon(
+                                  Icons
+                                      .chevron_right_rounded,
+                                  color:
+                                  _Zal.muted,
+                                  size:
+                                  18,
                                 ),
                               ],
                             ),
@@ -3675,14 +3851,15 @@ class _SearchSheetState extends State<_SearchSheet> {
 }
 
 // ============================================================
-// КАРТИНКА УПРАЖНЕНИЯ (с ограничением декодирования)
+// КАРТИНКА УПРАЖНЕНИЯ
 // ============================================================
 
 class _ExerciseImage extends StatelessWidget {
   final Exercise exercise;
   final double size;
 
-  const _ExerciseImage({required this.exercise, required this.size});
+  const _ExerciseImage(
+      {required this.exercise, required this.size});
 
   @override
   Widget build(BuildContext context) {
@@ -3690,12 +3867,14 @@ class _ExerciseImage extends StatelessWidget {
     final color = exercise.muscleGroups.isNotEmpty
         ? exercise.muscleGroups.first.color
         : _Zal.sage;
-    final px = (size * 3).round().clamp(48, 420);
+    final px =
+    (size * 3).round().clamp(48, 420);
 
     Widget fallback() => Center(
       child: Text(
         exercise.exerciseType.emoji,
-        style: TextStyle(fontSize: size * .43, height: 1),
+        style: TextStyle(
+            fontSize: size * .43, height: 1),
       ),
     );
 
@@ -3709,7 +3888,8 @@ class _ExerciseImage extends StatelessWidget {
         cacheWidth: px,
         errorBuilder: (_, __, ___) => fallback(),
       );
-    } else if (path.startsWith('http://') || path.startsWith('https://')) {
+    } else if (path.startsWith('http://') ||
+        path.startsWith('https://')) {
       image = CachedNetworkImage(
         imageUrl: path,
         fit: BoxFit.cover,
@@ -3733,8 +3913,10 @@ class _ExerciseImage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(size * .28),
-        border: Border.all(color: color.withValues(alpha: .28)),
+        borderRadius:
+        BorderRadius.circular(size * .28),
+        border: Border.all(
+            color: color.withValues(alpha: .28)),
       ),
       child: image,
     );
@@ -3742,7 +3924,7 @@ class _ExerciseImage extends StatelessWidget {
 }
 
 // ============================================================
-// МОДЕЛИ / СНИМОК ДАННЫХ
+// МОДЕЛИ / СНИМОК
 // ============================================================
 
 class _MetricData {
@@ -3752,8 +3934,8 @@ class _MetricData {
   final IconData icon;
   final Color color;
 
-  const _MetricData(
-      this.label, this.value, this.description, this.icon, this.color);
+  const _MetricData(this.label, this.value,
+      this.description, this.icon, this.color);
 }
 
 class _RecordItem {
@@ -3770,14 +3952,26 @@ class _RecordItem {
       return (value: s.maxWeight, unit: 'КГ');
     case ExerciseFormat.continuous:
     case ExerciseFormat.intervals:
-      return (value: (s.bestDistance ?? 0).toDouble(), unit: 'КМ');
+      return (
+      value: (s.bestDistance ?? 0).toDouble(),
+      unit: 'КМ'
+      );
     case ExerciseFormat.rounds:
-      return (value: (s.bestRounds ?? 0).toDouble(), unit: 'РАУНДОВ');
+      return (
+      value: (s.bestRounds ?? 0).toDouble(),
+      unit: 'РАУНДОВ'
+      );
     case ExerciseFormat.hold:
-      return (value: (s.bestHoldSeconds ?? 0).toDouble(), unit: 'СЕК');
+      return (
+      value: (s.bestHoldSeconds ?? 0).toDouble(),
+      unit: 'СЕК'
+      );
     case ExerciseFormat.timedSets:
     case ExerciseFormat.freeform:
-      return (value: (s.bestDuration ?? 0).toDouble(), unit: 'СЕК');
+      return (
+      value: (s.bestDuration ?? 0).toDouble(),
+      unit: 'СЕК'
+      );
   }
 }
 
@@ -3798,8 +3992,6 @@ double _recordValue(ExerciseFormat f, ProgressRecord r) {
   }
 }
 
-/// Один проход по провайдеру на билд: раньше getExerciseProgress
-/// дёргался внутри компаратора сортировки — это O(n log n) обращений.
 class _Snapshot {
   final Map<String, List<ProgressRecord>> progress;
   final List<Exercise> active;
@@ -3825,7 +4017,8 @@ class _Snapshot {
     required this.streak,
   });
 
-  List<ProgressRecord> of(String id) => progress[id] ?? const [];
+  List<ProgressRecord> of(String id) =>
+      progress[id] ?? const [];
 
   factory _Snapshot.of(FitnessProvider p) {
     final progress = <String, List<ProgressRecord>>{};
@@ -3842,40 +4035,55 @@ class _Snapshot {
 
       active.add(e);
       totalRecords += list.length;
-      if (e.resolveFormat() != ExerciseFormat.setsReps) continue;
+      if (e.resolveFormat() !=
+          ExerciseFormat.setsReps) {
+        continue;
+      }
 
       ProgressRecord? best;
       for (final r in list) {
-        final key = DateTime(r.date.year, r.date.month, r.date.day);
-        daily[key] = (daily[key] ?? 0) + r.totalVolume;
-        if (r.estimated1RM > maxRm) maxRm = r.estimated1RM;
-        if (best == null || r.estimated1RM > best.estimated1RM) best = r;
+        final key = DateTime(
+            r.date.year, r.date.month, r.date.day);
+        daily[key] =
+            (daily[key] ?? 0) + r.totalVolume;
+        if (r.estimated1RM > maxRm) {
+          maxRm = r.estimated1RM;
+        }
+        if (best == null ||
+            r.estimated1RM > best.estimated1RM) {
+          best = r;
+        }
       }
-      if (best != null) records.add(_RecordItem(e, best));
+      if (best != null) {
+        records.add(_RecordItem(e, best));
+      }
     }
 
-    active.sort(
-            (a, b) => progress[b.id]!.length.compareTo(progress[a.id]!.length));
-    records.sort(
-            (a, b) => b.record.estimated1RM.compareTo(a.record.estimated1RM));
+    active.sort((a, b) => progress[b.id]!.length
+        .compareTo(progress[a.id]!.length));
+    records.sort((a, b) => b.record.estimated1RM
+        .compareTo(a.record.estimated1RM));
 
     final dailySorted = daily.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
 
     final tonnage = p.getTonnageByExercise();
-    final totalVolume =
-    tonnage.values.fold<double>(0, (sum, i) => sum + i.totalVolume);
+    final totalVolume = tonnage.values
+        .fold<double>(0, (sum, i) => sum + i.totalVolume);
 
     var streak = 0;
     if (daily.isNotEmpty) {
       final now = DateTime.now();
-      var cursor = DateTime(now.year, now.month, now.day);
+      var cursor =
+      DateTime(now.year, now.month, now.day);
       if (!daily.containsKey(cursor)) {
-        cursor = cursor.subtract(const Duration(days: 1));
+        cursor =
+            cursor.subtract(const Duration(days: 1));
       }
       while (daily.containsKey(cursor)) {
         streak++;
-        cursor = cursor.subtract(const Duration(days: 1));
+        cursor = cursor
+            .subtract(const Duration(days: 1));
       }
     }
 

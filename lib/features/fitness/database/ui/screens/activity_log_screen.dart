@@ -1,95 +1,103 @@
 // features/fitness/database/ui/screens/activity_log_screen.dart
 //
-// ZAL LIFE — DAY FEED EDITORIAL
-// Светлая редакционная подача: свободная композиция, крупная типографика,
-// мягкие поверхности и сдержанные акценты. Вся логика журнала сохранена.
+// ZAL LIFE — ACTIVITY LOG (EDITORIAL)
+// Светлая и тёмная редакционная подача: свободная композиция, крупная
+// типографика, мягкие поверхности и сдержанные акценты. Вся логика журнала
+// сохранена. Палитра берётся из глобального ZalThemeProvider через фасад Zal.
 
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart'
     show StepDay, Achievement;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DESIGN SYSTEM — Day Feed
+// DESIGN SYSTEM — Activity Log (Proxy to Global Theme)
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paper2 = Color(0xFFE8F0E8);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF788278);
-  static const line = Color(0xFFE2E7DF);
-  static const forest = Color(0xFF24382B);
-  static const forestSoft = Color(0xFFEDF2EA);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFEAF2EB);
-  static const rose = Color(0xFFC96F7C);
-  static const roseSoft = Color(0xFFF8ECEE);
-  static const peach = Color(0xFFB9794C);
-  static const peachSoft = Color(0xFFF6EEE7);
-  static const blue = Color(0xFF6687B8);
-  static const blueSoft = Color(0xFFEDF1F8);
-  static const yellow = Color(0xFFB18A35);
-  static const yellowSoft = Color(0xFFF7F1DF);
+  static Color get canvas   => Zal.canvas;
+  static Color get paper    => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink      => Zal.ink;
+  static Color get muted    => Zal.muted;
+  static Color get line     => Zal.line;
+  static Color get track    => Zal.track;
+  static Color get forest   => Zal.forest;
+  static Color get lime     => Zal.lime;
+  static Color get sage     => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get rose     => Zal.rose;
+  static Color get peach    => Zal.peach;
+  static Color get blue     => Zal.blue;
+  static Color get yellow   => Zal.yellow;
+  static Color get yellowSoft => Zal.yellowSoft;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// TYPOGRAPHY — Dynamic getters for theme reactivity
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _T {
-  static TextStyle title = GoogleFonts.manrope(
+  static TextStyle get title => GoogleFonts.manrope(
     fontSize: 27,
     fontWeight: FontWeight.w800,
     letterSpacing: -1.1,
     height: 1.05,
     color: _Zal.ink,
   );
-  static TextStyle title2 = GoogleFonts.manrope(
+  static TextStyle get title2 => GoogleFonts.manrope(
     fontSize: 21,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.7,
     color: _Zal.ink,
   );
-  static TextStyle title3 = GoogleFonts.manrope(
+  static TextStyle get title3 => GoogleFonts.manrope(
     fontSize: 18,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.45,
     color: _Zal.ink,
   );
-  static TextStyle headline = GoogleFonts.manrope(
+  static TextStyle get headline => GoogleFonts.manrope(
     fontSize: 15,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.25,
     color: _Zal.ink,
   );
-  static TextStyle body = GoogleFonts.inter(
+  static TextStyle get body => GoogleFonts.inter(
     fontSize: 13,
     fontWeight: FontWeight.w500,
     color: _Zal.ink,
   );
-  static TextStyle caption = GoogleFonts.inter(
+  static TextStyle get caption => GoogleFonts.inter(
     fontSize: 12,
     fontWeight: FontWeight.w500,
-    color: _Zal.muted,
+    color: _Zal.ink,
   );
-  static TextStyle caption2 = GoogleFonts.inter(
+  static TextStyle get caption2 => GoogleFonts.inter(
     fontSize: 10.5,
     fontWeight: FontWeight.w600,
     color: _Zal.muted,
   );
-  static TextStyle overline = GoogleFonts.inter(
+  static TextStyle get overline => GoogleFonts.inter(
     fontSize: 10,
     fontWeight: FontWeight.w800,
     letterSpacing: 1.35,
     color: _Zal.muted,
   );
-  static TextStyle number = GoogleFonts.manrope(
+  static TextStyle get number => GoogleFonts.manrope(
     fontWeight: FontWeight.w800,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
 
 class ActivityLogScreen extends StatefulWidget {
   final List<StepDay> history;
@@ -151,7 +159,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     return list;
   }
 
-  int get _totalSteps => widget.history.fold<int>(0, (sum, day) => sum + day.steps);
+  int get _totalSteps =>
+      widget.history.fold<int>(0, (sum, day) => sum + day.steps);
   double get _totalKm => _km(_totalSteps);
   double get _totalKcal => _kcal(_totalSteps);
   int get _activeDays => widget.history.where((day) => day.steps > 0).length;
@@ -229,6 +238,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
 
   @override
   Widget build(BuildContext context) {
+    // 🆕 Подписка на глобальную тему — пересборка при переключении.
+    context.watch<ZalThemeProvider>();
+
     return Scaffold(
       backgroundColor: _Zal.canvas,
       body: SafeArea(
@@ -286,8 +298,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.directions_walk_rounded,
-                    size: 14, color: _Zal.sage),
+                Icon(Icons.directions_walk_rounded, size: 14, color: _Zal.sage),
                 const SizedBox(width: 6),
                 Text(
                   _fmtSteps(_totalSteps),
@@ -330,7 +341,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
       margin: const EdgeInsets.fromLTRB(20, 2, 20, 14),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFECEFE9),
+        color: _Zal.track,
         borderRadius: BorderRadius.circular(30),
       ),
       child: TabBar(
@@ -341,10 +352,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
           color: _Zal.forest,
           borderRadius: BorderRadius.circular(25),
         ),
-        labelColor: Colors.white,
+        labelColor: Zal.isDark ? _Zal.lime : Colors.white,
         unselectedLabelColor: _Zal.muted,
         labelStyle: _T.caption2.copyWith(
-          color: Colors.white,
+          color: Zal.isDark ? _Zal.lime : Colors.white,
           fontSize: 11,
           fontWeight: FontWeight.w800,
         ),
@@ -391,7 +402,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
         border: Border.all(color: _Zal.line.withOpacity(0.75)),
         boxShadow: [
           BoxShadow(
-            color: _Zal.forest.withOpacity(0.035),
+            color: Zal.cardShadow,
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -437,8 +448,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
     );
   }
 
-  Widget _summaryDivider() =>
-      Container(width: 1, height: 52, color: _Zal.line);
+  Widget _summaryDivider() => Container(width: 1, height: 52, color: _Zal.line);
 
   Widget _summaryItem(
       IconData icon, String value, String label, Color color) {
@@ -523,9 +533,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                       const SizedBox(width: 5),
                       Text('шагов', style: _T.caption2),
                       const Spacer(),
-                      if (isToday) _smallPill('СЕГОДНЯ', _Zal.sageSoft, _Zal.sage)
+                      if (isToday)
+                        _smallPill('СЕГОДНЯ', _Zal.sageSoft, _Zal.sage)
                       else if (reached)
-                        const Icon(Icons.check_circle_rounded,
+                        Icon(Icons.check_circle_rounded,
                             color: _Zal.sage, size: 17),
                     ],
                   ),
@@ -540,7 +551,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 5,
-                      backgroundColor: _Zal.paper2,
+                      backgroundColor: _Zal.track,
                       valueColor: AlwaysStoppedAnimation(
                         reached ? _Zal.sage : _Zal.forest,
                       ),
@@ -733,7 +744,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                     value: widget.levelProgress.clamp(0.0, 1.0),
                     minHeight: 6,
                     backgroundColor: Colors.white.withOpacity(0.14),
-                    valueColor: const AlwaysStoppedAnimation(_Zal.lime),
+                    valueColor: AlwaysStoppedAnimation(_Zal.lime),
                   ),
                 ),
               ),
@@ -819,7 +830,9 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
             ),
             const SizedBox(width: 8),
             Icon(
-              unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
+              unlocked
+                  ? Icons.check_circle_rounded
+                  : Icons.lock_outline_rounded,
               color: unlocked ? _Zal.sage : _Zal.muted.withOpacity(0.55),
               size: 21,
             ),
@@ -930,7 +943,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen>
                   color: Colors.white.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.workspace_premium_rounded,
                   color: _Zal.lime,
                   size: 22,

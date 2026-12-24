@@ -3,7 +3,7 @@
 // ZAL LIFE — TRAINING JOURNAL · EDITORIAL PERFORMANCE
 // — Месячная сводка, чистая сетка активности и быстрый просмотр дня
 // — Сохранены история, программы, питание, шаги и подробности тренировки
-// ═══════════════════════════════════════════════════════════════════
+// 🆕 Адаптировано под глобальную тему ZalThemeProvider (без фонового изображения в шапке).
 
 import 'dart:io';
 import 'dart:ui' show FontFeature;
@@ -15,6 +15,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
 import '../../../../nutrition/providers/nutrition_provider.dart';
 import '../../../../nutrition/models/nutrition_models.dart';
 import '../../../../nutrition/ui/screens/fuel_dashboard_screen.dart';
@@ -25,45 +26,44 @@ import '../../../providers/fitness_provider.dart';
 import 'active_program_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM
+//  DESIGN SYSTEM — Proxy to Global Theme
 // ═══════════════════════════════════════════════════════════════════
 class _Zal {
-  // LIGHT EDITORIAL — warm paper, graphite typography, restrained accents.
-  static const canvas = Color(0xFFF6F7F3);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202923);
-  static const muted = Color(0xFF7C877F);
-  static const line = Color(0xFFE2E8E1);
-  static const forest = Color(0xFFEAF1E9);
-  static const forest2 = Color(0xFFDCE7DD);
-  static const lime = Color(0xFFE5F0D5);
-  static const limeDark = Color(0xFF668B45);
-  static const rose = Color(0xFFD96F7D);
-  static const roseSoft = Color(0xFFFBECEF);
-  static const sage = Color(0xFF4F9870);
-  static const sageSoft = Color(0xFFE8F3EC);
-  static const peach = Color(0xFFE99560);
-  static const peachSoft = Color(0xFFFCF0E7);
-  static const blue = Color(0xFF648FC5);
-  static const blueSoft = Color(0xFFEAF1FA);
-  static const yellow = Color(0xFFB58B36);
-  static const dark = Color(0xFF35443A);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  static Color get forest => Zal.forest;
+  static Color get forest2 => Zal.paperAlt;
+  static Color get lime => Zal.lime;
+  static Color get limeDark => Zal.limeDark;
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get dark => Zal.dark;
 }
 
 class _T {
-  static TextStyle title1 = GoogleFonts.manrope(
+  static TextStyle get title1 => GoogleFonts.manrope(
       fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: _Zal.ink);
-  static TextStyle title2 = GoogleFonts.manrope(
+  static TextStyle get title2 => GoogleFonts.manrope(
       fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: _Zal.ink);
-  static TextStyle headline =
-  GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
-  static TextStyle body =
-  GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle caption =
-  GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle overline = GoogleFonts.inter(
+  static TextStyle get headline =>
+      GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
+  static TextStyle get body =>
+      GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle get caption =>
+      GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
+  static TextStyle get overline => GoogleFonts.inter(
       fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: _Zal.muted);
-  static TextStyle number = GoogleFonts.manrope(
+  static TextStyle get number => GoogleFonts.manrope(
       fontWeight: FontWeight.w800,
       fontFeatures: const [FontFeature.tabularFigures()]);
 }
@@ -423,6 +423,9 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
 
   @override
   Widget build(BuildContext context) {
+    // 🆕 Подписка на глобальную тему — пересборка при переключении.
+    context.watch<ZalThemeProvider>();
+
     final provider = context.watch<FitnessProvider>();
     final logs = _getLogsForMonth(provider);
     final route = _resolveRoute(provider);
@@ -458,7 +461,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   }
 
   // =====================================================================
-  // HEADER
+  // HEADER (Clean, no background image)
   // =====================================================================
   Widget _buildHeader(FitnessProvider provider) {
     const monthNames = [
@@ -527,7 +530,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
   }
 
   Widget _circleButton(IconData icon, VoidCallback onTap,
-      {Color iconColor = _Zal.ink, double size = 22}) {
+      {Color iconColor = const Color(0xFF202923), double size = 22}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -744,7 +747,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                     const Padding(
                       padding: EdgeInsets.only(left: 4),
                       child: Icon(Icons.arrow_outward_rounded,
-                          size: 14, color: _Zal.muted),
+                          size: 14, color: Color(0xFF7C877F)),
                     ),
                 ],
               ),
@@ -817,7 +820,6 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Monthly performance summary — one clear hierarchy, no decorative clutter.
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -1047,7 +1049,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(children: [
-              const Icon(Icons.event_available_rounded, color: _Zal.muted, size: 18),
+              const Icon(Icons.event_available_rounded, color: Color(0xFF7C877F), size: 18),
               const SizedBox(width: 10),
               Expanded(child: Text('В этот день пока нет тренировок.', style: _T.body.copyWith(fontSize: 12))),
             ]),
@@ -1057,7 +1059,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(children: [
-                const Icon(Icons.route_rounded, size: 15, color: _Zal.blue),
+                Icon(Icons.route_rounded, size: 15, color: _Zal.blue),
                 const SizedBox(width: 8),
                 Text(routeDay.isRest ? 'День отдыха по программе' : 'День ${routeDay.number} по программе',
                     style: _T.caption.copyWith(color: _Zal.muted)),
@@ -1085,7 +1087,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                   if (m != null)
                     Text('${m.value} ${m.label}', style: _T.number.copyWith(fontSize: 11, color: m.color)),
                   const SizedBox(width: 5),
-                  const Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 18),
+                  const Icon(Icons.chevron_right_rounded, color: Color(0xFF7C877F), size: 18),
                 ]),
               ),
             );
@@ -1113,8 +1115,6 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
     );
   }
 
-
-
   // =====================================================================
   // BOTTOM SHEET
   // =====================================================================
@@ -1133,9 +1133,9 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
         snapSizes: const [0.40, 0.60, 0.90],
         builder: (context, scrollController) {
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _Zal.canvas,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               children: [
@@ -1180,7 +1180,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
           return const Center(
               child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(_Zal.limeDark)));
+                  valueColor: AlwaysStoppedAnimation(Color(0xFF668B45))));
         }
         final stepsData = snapshot.data![0] as Map<String, int>;
         final nutrition = snapshot.data![1] as NutritionProvider;
@@ -1338,7 +1338,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                 color: _Zal.paper,
                 shape: BoxShape.circle,
                 border: Border.all(color: _Zal.line)),
-            child: const Icon(Icons.close_rounded, color: _Zal.ink, size: 17),
+            child: const Icon(Icons.close_rounded, color: Color(0xFF202923), size: 17),
           ),
         ),
       ],
@@ -1480,7 +1480,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                 border: Border.all(color: _Zal.line)),
             alignment: Alignment.center,
             child: const Icon(Icons.self_improvement_rounded,
-                size: 30, color: _Zal.muted),
+                size: 30, color: Color(0xFF7C877F)),
           ),
           const SizedBox(height: 18),
           Text('Пустой день', style: _T.title2.copyWith(fontSize: 18)),
@@ -1504,7 +1504,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.favorite_rounded, color: _Zal.sage, size: 14),
+            const Icon(Icons.favorite_rounded, color: Color(0xFF4F9870), size: 14),
             const SizedBox(width: 8),
             Text('Самочувствие',
                 style: _T.headline.copyWith(fontSize: 13)),
@@ -1565,7 +1565,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.photo_camera_rounded, color: _Zal.rose, size: 14),
+            const Icon(Icons.photo_camera_rounded, color: Color(0xFFD96F7D), size: 14),
             const SizedBox(width: 8),
             Text('Фото дня', style: _T.headline.copyWith(fontSize: 13)),
             const Spacer(),
@@ -1752,7 +1752,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
               ),
             ),
             const Icon(Icons.chevron_right_rounded,
-                color: _Zal.muted, size: 19),
+                color: Color(0xFF7C877F), size: 19),
           ],
         ),
       ),
@@ -1770,9 +1770,9 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _Zal.canvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SafeArea(
             top: false,
@@ -1801,7 +1801,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                           width: 36,
                           height: 36,
                           child: Icon(Icons.chevron_left_rounded,
-                              color: _Zal.muted, size: 22)),
+                              color: Color(0xFF7C877F), size: 22)),
                     ),
                     Expanded(
                       child: Center(
@@ -1820,7 +1820,7 @@ class _WorkoutLogScreenState extends State<WorkoutLogScreen>
                           width: 36,
                           height: 36,
                           child: Icon(Icons.chevron_right_rounded,
-                              color: _Zal.muted, size: 22)),
+                              color: Color(0xFF7C877F), size: 22)),
                     ),
                   ],
                 ),
@@ -1939,6 +1939,9 @@ class WorkoutLogDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 🆕 Подписка на глобальную тему.
+    context.watch<ZalThemeProvider>();
+
     final provider = context.watch<FitnessProvider>();
     final isCompleted = log.status == WorkoutDayStatus.completed;
     final dominant = isCompleted ? _dominantDayMetricGlobal([log]) : null;
@@ -1955,7 +1958,7 @@ class WorkoutLogDetailScreen extends StatelessWidget {
         backgroundColor: _Zal.canvas,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: _Zal.ink),
+          icon: const Icon(Icons.close_rounded, color: Color(0xFF202923)),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('${log.date.day} ${months[log.date.month - 1]}',
@@ -2021,7 +2024,7 @@ class WorkoutLogDetailScreen extends StatelessWidget {
                   border: Border.all(color: _Zal.line)),
               child: Row(children: [
                 const Icon(Icons.info_outline_rounded,
-                    color: _Zal.muted, size: 16),
+                    color: Color(0xFF7C877F), size: 16),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text('Тренировка была пропущена',
@@ -2082,11 +2085,11 @@ class _LogMoodSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.mood_rounded, color: _Zal.rose, size: 14),
+            const Icon(Icons.mood_rounded, color: Color(0xFFD96F7D), size: 14),
             const SizedBox(width: 8),
             Text('Настроение',
                 style: _T.caption
-                    .copyWith(color: _Zal.rose, fontWeight: FontWeight.w700)),
+                    .copyWith(color: Color(0xFFD96F7D), fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 12),
           Row(children: [
@@ -2270,10 +2273,10 @@ class _LogCommentFieldState extends State<_LogCommentField> {
             borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: _Zal.line)),
+            borderSide: BorderSide(color: _Zal.line)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: _Zal.limeDark, width: 1.2)),
+            borderSide: BorderSide(color: _Zal.limeDark, width: 1.2)),
         contentPadding: const EdgeInsets.all(14),
       ),
       onSubmitted: (value) {

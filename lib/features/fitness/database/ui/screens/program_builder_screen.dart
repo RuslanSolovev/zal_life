@@ -1,148 +1,128 @@
 // features/fitness/database/ui/screens/program_builder_screen.dart
 //
-// ZAL LIFE — LIGHT EDITORIAL REDESIGN
+// ZAL LIFE — EDITORIAL REDESIGN (мигрировано на единый источник темы Zal)
 // — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону ленты дня: палитра _Zal,
-//   Manrope + Inter, бумага, хайрлайны, орнаменты, пунктирные пустые состояния.
+// — Локальный _Zal — шим над фасадом Zal: цвет берётся на каждый вызов.
+// — _T — геттеры, чтобы стили не замерзали при смене темы.
 // ═══════════════════════════════════════════════════════════════════
-
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-
 import '../../../models/fitness_models.dart';
 import '../../../models/enums.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — эталон DayFeedScreen (light editorial)
+//  DESIGN SYSTEM — шим над единым фасадом Zal
 // ═══════════════════════════════════════════════════════════════════
-
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-  static const rose = Color(0xFFD77D82);
-  static const roseSoft = Color(0xFFF7E9EA);
-  static const blue = Color(0xFF7296C6);
-  static const blueSoft = Color(0xFFE8EFF8);
-  static const yellow = Color(0xFFC49B42);
-  static const peach = Color(0xFFC98760);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
-  static const shadow = Color(0xFF344333);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  static Color get forest => Zal.forest;
+  static Color get lime => Zal.lime;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get peach => Zal.peach;
+  static Color get track => Zal.track;
+  static Color get gold => Zal.gold;
+  static Color get shadow =>
+      Zal.isDark ? const Color(0xFF000000) : const Color(0xFF344333);
 }
 
 class _T {
-  static TextStyle title1 = GoogleFonts.manrope(
-      fontSize: 24,
-      fontWeight: FontWeight.w900,
-      letterSpacing: -0.8,
-      color: _Zal.ink);
-  static TextStyle title2 = GoogleFonts.manrope(
-      fontSize: 20,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.6,
-      color: _Zal.ink);
-  static TextStyle headline = GoogleFonts.manrope(
+  static TextStyle get title1 => GoogleFonts.manrope(
+      fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: _Zal.ink);
+  static TextStyle get title2 => GoogleFonts.manrope(
+      fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: _Zal.ink);
+  static TextStyle get headline => GoogleFonts.manrope(
       fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink);
-  static TextStyle body = GoogleFonts.inter(
+  static TextStyle get body => GoogleFonts.inter(
       fontSize: 14, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle caption = GoogleFonts.inter(
+  static TextStyle get caption => GoogleFonts.inter(
       fontSize: 12, fontWeight: FontWeight.w500, color: _Zal.muted);
-  static TextStyle overline = GoogleFonts.inter(
-      fontSize: 10,
-      fontWeight: FontWeight.w900,
-      letterSpacing: 1.5,
-      color: _Zal.muted);
-  static TextStyle number = GoogleFonts.manrope(
-      fontWeight: FontWeight.w800,
-      fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle get overline => GoogleFonts.inter(
+      fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: _Zal.muted);
+  static TextStyle get number => GoogleFonts.manrope(
+      fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 BoxDecoration _surface({
-  Color color = _Zal.paper,
+  Color? color,
   double radius = 20,
   Color? borderColor,
   Gradient? gradient,
   bool shadow = true,
 }) =>
     BoxDecoration(
-      color: gradient != null ? null : color,
+      color: gradient != null ? null : (color ?? _Zal.paper),
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: borderColor ?? _Zal.line),
       boxShadow: shadow
-          ? [
-        BoxShadow(
-          color: _Zal.shadow.withValues(alpha: .045),
-          blurRadius: 18,
-          offset: const Offset(0, 7),
-        ),
-      ]
+          ? [BoxShadow(color: _Zal.shadow.withValues(alpha: .045), blurRadius: 18, offset: const Offset(0, 7))]
           : null,
     );
 
-/// Контрастный текст поверх цветной плашки.
+/// Контраст считаем относительно цвета плашки, а не темы:
+/// фиксированные белый/тёмный, иначе в dark paper станет тёмным и текст исчезнет.
 Color _onColor(Color c) =>
     ThemeData.estimateBrightnessForColor(c) == Brightness.dark
-        ? _Zal.paper
-        : _Zal.forest;
+        ? Colors.white
+        : const Color(0xFF24382B);
 
 // ═══════════════════════════════════════════════════════════════════
 //  EDITORIAL-ЭЛЕМЕНТЫ
 // ═══════════════════════════════════════════════════════════════════
-
 class _Diamond extends StatelessWidget {
   final double size;
-  final Color color;
-
-  const _Diamond({this.size = 4, this.color = _Zal.gold});
-
+  final Color? color;
+  const _Diamond({this.size = 4, this.color});
   @override
   Widget build(BuildContext context) => Transform.rotate(
     angle: math.pi / 4,
-    child: Container(width: size, height: size, color: color),
+    child: Container(width: size, height: size, color: color ?? Zal.gold),
   );
 }
 
 class _Ornament extends StatelessWidget {
   final double width;
-  final Color color;
-
-  const _Ornament({this.width = 40, this.color = _Zal.sage});
-
+  final Color? color;
+  const _Ornament({this.width = 40, this.color});
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(width: width, height: 1, color: color),
-      const SizedBox(width: 6),
-      _Diamond(color: color),
-      const SizedBox(width: 6),
-      Container(width: width * .45, height: 1, color: color),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final c = color ?? Zal.sage;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: width, height: 1, color: c),
+        const SizedBox(width: 6),
+        _Diamond(color: c),
+        const SizedBox(width: 6),
+        Container(width: width * .45, height: 1, color: c),
+      ],
+    );
+  }
 }
 
 class _SheetHandle extends StatelessWidget {
   const _SheetHandle();
-
   @override
   Widget build(BuildContext context) => Container(
     width: 38,
@@ -161,19 +141,16 @@ class _Pressable extends StatefulWidget {
     this.scale = 0.97,
     this.haptic = true,
   });
-
   final Widget child;
   final VoidCallback onTap;
   final double scale;
   final bool haptic;
-
   @override
   State<_Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<_Pressable> {
   bool _pressed = false;
-
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -199,53 +176,34 @@ class _PressableState extends State<_Pressable> {
 // ═══════════════════════════════════════════════════════════════════
 //  PROGRAM BUILDER
 // ═══════════════════════════════════════════════════════════════════
-
 class ProgramBuilderScreen extends StatefulWidget {
   final WorkoutProgram? existingProgram;
-  final bool isDark;
-
-  const ProgramBuilderScreen({
-    super.key,
-    this.existingProgram,
-    this.isDark = false,
-  });
-
+  const ProgramBuilderScreen({super.key, this.existingProgram});
   @override
   State<ProgramBuilderScreen> createState() => _ProgramBuilderScreenState();
 }
 
 class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     with TickerProviderStateMixin {
-  static const _accentPalette = <Color>[
-    _Zal.sage,
-    _Zal.forest,
-    _Zal.blue,
-    _Zal.peach,
-    _Zal.rose,
-    _Zal.yellow,
-    _Zal.gold,
+  static List<Color> get _accentPalette => <Color>[
+    Zal.sage, Zal.forest, Zal.blue, Zal.peach, Zal.rose, Zal.yellow, Zal.gold,
   ];
 
   int _currentStep = 0;
   late AnimationController _stepController;
   late Animation<double> _stepAnimation;
-
   ProgramType _programType = ProgramType.weekly;
   List<WorkoutDay> _days = [];
   int _editingDayIndex = 0;
-
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _durationController =
-  TextEditingController(text: '60');
-
+  final TextEditingController _durationController = TextEditingController(text: '60');
   String _selectedEmoji = '💪';
-  Color _accentColor = _Zal.sage;
+  Color _accentColor = Zal.sage;
   String _difficulty = 'medium';
   String _goal = 'general';
   String? _backgroundImage;
   DateTime? _startDate; // null = плавающий режим (от «сегодня»)
-
   bool _anatomyShowBack = false;
   int _focusedExerciseIndex = 0;
   int _exercisePickerMode = 0; // 0 — анатомия, 1 — поиск/категории
@@ -253,26 +211,20 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   int? _pickerMuscleZone;
   int? _pickerCategoryZone;
   String _pickerSearchQuery = '';
-
   final TextEditingController _pickerSearchController = TextEditingController();
   final Map<String, Set<MuscleGroup>> _exerciseMuscleSelections = {};
   final ImagePicker _imagePicker = ImagePicker();
-
   String? _expandedSection;
-
   final Map<String, TextEditingController> _repsControllers = {};
   final Map<String, TextEditingController> _weightControllers = {};
   final Map<String, TextEditingController> _metricControllers = {};
-
   final List<String> _steps = ['ОСНОВЫ', 'ДНИ', 'ПОДХОДЫ', 'ИТОГ'];
-
   final List<String> _presetBackgrounds = List.generate(
     45,
         (i) => 'assets/exercise_presets/${i + 1}.jpg',
   );
 
   bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
   Duration _dur(int ms) => Duration(milliseconds: _reduce ? 0 : ms);
 
   @override
@@ -283,14 +235,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     _stepAnimation =
         CurvedAnimation(parent: _stepController, curve: Curves.easeOutCubic);
     _stepController.forward();
-
     if (widget.existingProgram != null) {
       _loadExistingProgram();
     } else {
       _initDays(_programType);
     }
     _initControllers();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final provider = context.read<FitnessProvider>();
@@ -321,7 +271,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // ДАННЫЕ / КОНТРОЛЛЕРЫ
   // ═══════════════════════════════════════════════════════════════
-
   ExerciseFormat _resolveFormat(WorkoutExercise we, [FitnessProvider? provider]) {
     Exercise? exercise;
     if (provider != null) {
@@ -335,7 +284,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       exercise == null || exercise.id.isEmpty ? null : exercise,
     );
     if (resolved != ExerciseFormat.timedSets) return resolved;
-
     final supported = exercise?.exerciseType.availableFormats
         .where((f) => f != ExerciseFormat.timedSets)
         .toList() ??
@@ -390,7 +338,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           .toList(),
     ))
         .toList();
-
     _nameController.text = p.name;
     _descriptionController.text = p.description ?? '';
     _durationController.text = (p.sessionDurationMinutes ?? 60).toString();
@@ -442,8 +389,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
             _metricControllers[mKey] = TextEditingController(
               text: v != null && v != 0
                   ? (m.isDecimal
-                  ? v.toStringAsFixed(
-                  m == ExerciseMetric.distance ? 2 : 1)
+                  ? v.toStringAsFixed(m == ExerciseMetric.distance ? 2 : 1)
                   : v.toStringAsFixed(0))
                   : '',
             );
@@ -520,16 +466,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // BUILD
   // ═══════════════════════════════════════════════════════════════
-
   @override
   Widget build(BuildContext context) {
-    final overlay = SystemUiOverlayStyle.dark.copyWith(
+    context.watch<ZalThemeProvider>();
+    final overlay = (Zal.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+        .copyWith(
       statusBarColor: Colors.transparent,
       systemStatusBarContrastEnforced: false,
       systemNavigationBarColor: Colors.transparent,
       systemNavigationBarContrastEnforced: false,
     );
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,
       child: Scaffold(
@@ -539,7 +485,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _PaperWashPainter()),
+                child: CustomPaint(painter: _PaperWashPainter(isDark: Zal.isDark)),
               ),
             ),
             SafeArea(
@@ -575,7 +521,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // HEADER & NAV
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildStepHeader() {
     const stepTitles = [
       'ПЕРВЫЙ ШАГ',
@@ -583,7 +528,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       'ТРЕТИЙ ШАГ',
       'ЧЕТВЁРТЫЙ ШАГ',
     ];
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Row(
@@ -607,9 +551,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 border: Border.all(color: _Zal.sage.withValues(alpha: .32)),
               ),
               child: Icon(
-                _currentStep > 0
-                    ? Icons.chevron_left_rounded
-                    : Icons.close_rounded,
+                _currentStep > 0 ? Icons.chevron_left_rounded : Icons.close_rounded,
                 color: _Zal.forest,
                 size: 20,
               ),
@@ -623,7 +565,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
               children: [
                 Row(
                   children: [
-                    const _Diamond(size: 4, color: _Zal.gold),
+                    const _Diamond(size: 4),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -647,13 +589,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                       child: AnimatedContainer(
                         duration: _dur(260),
                         height: 3,
-                        margin: EdgeInsets.only(
-                            right: i == _steps.length - 1 ? 0 : 5),
+                        margin: EdgeInsets.only(right: i == _steps.length - 1 ? 0 : 5),
                         decoration: BoxDecoration(
                           gradient: active
-                              ? const LinearGradient(
-                            colors: [_Zal.forest, _Zal.sage],
-                          )
+                              ? LinearGradient(colors: [_Zal.forest, _Zal.sage])
                               : null,
                           color: active ? null : _Zal.track,
                           borderRadius: BorderRadius.circular(4),
@@ -680,7 +619,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     final isLast = _currentStep == 3;
     final enabled = canProceed || isLast;
     final label = isLast ? 'Сохранить' : 'Продолжить';
-
     return AnimatedOpacity(
       duration: _dur(160),
       opacity: enabled ? 1 : .55,
@@ -701,7 +639,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
             gradient: enabled
-                ? const LinearGradient(
+                ? LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [_Zal.forest, _Zal.sage],
@@ -710,9 +648,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
             color: enabled ? null : _Zal.paper,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: enabled
-                  ? _Zal.sage.withValues(alpha: .45)
-                  : _Zal.line,
+              color: enabled ? _Zal.sage.withValues(alpha: .45) : _Zal.line,
             ),
             boxShadow: [
               BoxShadow(
@@ -764,7 +700,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // STEP 0: BASICS
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildStep0_Basics() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -784,12 +719,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
             children: [
               Expanded(
                 child: _buildAccordionIcon(
-                  icon: Text(_selectedEmoji,
-                      style: const TextStyle(fontSize: 22)),
+                  icon: Text(_selectedEmoji, style: const TextStyle(fontSize: 22)),
                   label: 'ИКОНКА',
                   isExpanded: _expandedSection == 'emoji',
-                  onTap: () => setState(() => _expandedSection =
-                  _expandedSection == 'emoji' ? null : 'emoji'),
+                  onTap: () => setState(() =>
+                  _expandedSection = _expandedSection == 'emoji' ? null : 'emoji'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -798,20 +732,18 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   icon: Container(
                     width: 22,
                     height: 22,
-                    decoration: BoxDecoration(
-                        color: _accentColor, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: _accentColor, shape: BoxShape.circle),
                   ),
                   label: 'ЦВЕТ',
                   isExpanded: _expandedSection == 'color',
-                  onTap: () => setState(() => _expandedSection =
-                  _expandedSection == 'color' ? null : 'color'),
+                  onTap: () => setState(() =>
+                  _expandedSection = _expandedSection == 'color' ? null : 'color'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _buildAccordionIcon(
-                  icon: Text(_difficultyEmoji,
-                      style: const TextStyle(fontSize: 20)),
+                  icon: Text(_difficultyEmoji, style: const TextStyle(fontSize: 20)),
                   label: 'СЛОЖНОСТЬ',
                   isExpanded: _expandedSection == 'difficulty',
                   onTap: () => setState(() => _expandedSection =
@@ -821,12 +753,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
               const SizedBox(width: 10),
               Expanded(
                 child: _buildAccordionIcon(
-                  icon:
-                  Text(_goalEmoji, style: const TextStyle(fontSize: 20)),
+                  icon: Text(_goalEmoji, style: const TextStyle(fontSize: 20)),
                   label: 'ЦЕЛЬ',
                   isExpanded: _expandedSection == 'goal',
-                  onTap: () => setState(() => _expandedSection =
-                  _expandedSection == 'goal' ? null : 'goal'),
+                  onTap: () => setState(() =>
+                  _expandedSection = _expandedSection == 'goal' ? null : 'goal'),
                 ),
               ),
             ],
@@ -877,7 +808,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
 
   Widget _buildBackgroundPicker() {
     final hasImage = _backgroundImage != null && _backgroundImage!.isNotEmpty;
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _surface(),
@@ -898,7 +828,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                     height: 120,
                     width: double.infinity,
                     alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image, color: _Zal.muted),
+                    child: Icon(Icons.broken_image, color: _Zal.muted),
                   ),
                 ),
               ),
@@ -953,8 +883,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           children: [
             Icon(icon, color: _Zal.sage, size: 20),
             const SizedBox(height: 4),
-            Text(label,
-                style: _T.caption.copyWith(color: _Zal.ink, fontSize: 10)),
+            Text(label, style: _T.caption.copyWith(color: _Zal.ink, fontSize: 10)),
           ],
         ),
       ),
@@ -962,8 +891,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   }
 
   Future<void> _pickImageFromGallery() async {
-    final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery, imageQuality: 80);
+    final XFile? image =
+    await _imagePicker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (image != null && mounted) {
       setState(() => _backgroundImage = image.path);
     }
@@ -975,47 +904,49 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     );
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _Zal.paper,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Ссылка на фото', style: _T.headline),
-        content: TextField(
-          controller: controller,
-          style: _T.body.copyWith(color: _Zal.ink),
-          cursorColor: _Zal.sage,
-          decoration: InputDecoration(
-            hintText: 'https://...',
-            hintStyle: _T.caption,
-            filled: true,
-            fillColor: _Zal.paperAlt,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: _Zal.line)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: _Zal.sage)),
+      builder: (ctx) {
+        ctx.watch<ZalThemeProvider>();
+        return AlertDialog(
+          backgroundColor: _Zal.paper,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Ссылка на фото', style: _T.headline),
+          content: TextField(
+            controller: controller,
+            style: _T.body.copyWith(color: _Zal.ink),
+            cursorColor: _Zal.sage,
+            decoration: InputDecoration(
+              hintText: 'https://...',
+              hintStyle: _T.caption,
+              filled: true,
+              fillColor: _Zal.paperAlt,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: _Zal.line)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: _Zal.sage)),
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Отмена', style: _T.caption),
-          ),
-          TextButton(
-            onPressed: () {
-              final url = controller.text.trim();
-              if (url.isNotEmpty) setState(() => _backgroundImage = url);
-              Navigator.pop(ctx);
-            },
-            child: Text('Сохранить',
-                style: _T.headline.copyWith(color: _Zal.sage, fontSize: 14)),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Отмена', style: _T.caption),
+            ),
+            TextButton(
+              onPressed: () {
+                final url = controller.text.trim();
+                if (url.isNotEmpty) setState(() => _backgroundImage = url);
+                Navigator.pop(ctx);
+              },
+              child: Text('Сохранить',
+                  style: _T.headline.copyWith(color: _Zal.sage, fontSize: 14)),
+            ),
+          ],
+        );
+      },
     ).then((_) => controller.dispose());
   }
 
@@ -1024,104 +955,102 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(ctx).size.height * 0.78,
-        padding: const EdgeInsets.fromLTRB(19, 12, 19, 10),
-        decoration: const BoxDecoration(
-          color: _Zal.canvas,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Center(child: _SheetHandle()),
-              const SizedBox(height: 18),
-              Text('Готовые обои', style: _T.title2),
-              const SizedBox(height: 4),
-              Text('${_presetBackgrounds.length} сюжетов для обложки программы',
-                  style: _T.caption.copyWith(fontSize: 10.5)),
-              const SizedBox(height: 14),
-              const _Ornament(width: 44),
-              const SizedBox(height: 14),
-              Expanded(
-                child: GridView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 18),
-                  gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 16 / 9,
-                  ),
-                  itemCount: _presetBackgrounds.length,
-                  itemBuilder: (context, index) {
-                    final url = _presetBackgrounds[index];
-                    final isSelected = _backgroundImage == url;
-                    return _Pressable(
-                      onTap: () {
-                        setState(() => _backgroundImage = url);
-                        Navigator.pop(ctx);
-                      },
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: _AppImage(
-                              path: url,
-                              fit: BoxFit.cover,
-                              cacheWidth: 480,
-                              fallback: Container(
-                                color: _Zal.sageSoft,
-                                alignment: Alignment.center,
-                                child: const Icon(Icons.broken_image,
-                                    color: _Zal.muted),
-                              ),
-                            ),
-                          ),
-                          if (isSelected)
-                            Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: _Zal.lime, width: 3),
-                              ),
-                              alignment: Alignment.topRight,
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: const BoxDecoration(
-                                    color: _Zal.forest,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.check_rounded,
-                                      color: _Zal.lime, size: 14),
+      builder: (ctx) {
+        ctx.watch<ZalThemeProvider>();
+        return Container(
+          height: MediaQuery.of(ctx).size.height * 0.78,
+          padding: const EdgeInsets.fromLTRB(19, 12, 19, 10),
+          decoration: BoxDecoration(
+            color: _Zal.canvas,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Center(child: _SheetHandle()),
+                const SizedBox(height: 18),
+                Text('Готовые обои', style: _T.title2),
+                const SizedBox(height: 4),
+                Text('${_presetBackgrounds.length} сюжетов для обложки программы',
+                    style: _T.caption.copyWith(fontSize: 10.5)),
+                const SizedBox(height: 14),
+                const _Ornament(width: 44),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: GridView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 18),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    itemCount: _presetBackgrounds.length,
+                    itemBuilder: (context, index) {
+                      final url = _presetBackgrounds[index];
+                      final isSelected = _backgroundImage == url;
+                      return _Pressable(
+                        onTap: () {
+                          setState(() => _backgroundImage = url);
+                          Navigator.pop(ctx);
+                        },
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: _AppImage(
+                                path: url,
+                                fit: BoxFit.cover,
+                                cacheWidth: 480,
+                                fallback: Container(
+                                  color: _Zal.sageSoft,
+                                  alignment: Alignment.center,
+                                  child: Icon(Icons.broken_image, color: _Zal.muted),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    );
-                  },
+                            if (isSelected)
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: _Zal.lime, width: 3),
+                                ),
+                                alignment: Alignment.topRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: BoxDecoration(
+                                      color: _Zal.forest,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(Icons.check_rounded, color: _Zal.lime, size: 14),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   String get _difficultyEmoji =>
       _difficulty == 'easy' ? '🟢' : (_difficulty == 'hardcore' ? '🔴' : '🟡');
-
   String get _goalEmoji => _goal == 'lose'
       ? '🔥'
       : (_goal == 'gain' ? '💪' : (_goal == 'strength' ? '🏋️' : '🎯'));
-
   String get _difficultyLabel {
     switch (_difficulty) {
       case 'easy':
@@ -1217,10 +1146,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       padding: const EdgeInsets.only(left: 2, bottom: 2),
       child: Row(
         children: [
-          const _Diamond(size: 4, color: _Zal.gold),
+          const _Diamond(size: 4),
           const SizedBox(width: 7),
-          Text(label,
-              style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9)),
+          Text(label, style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9)),
           const SizedBox(width: 9),
           Expanded(child: Container(height: 1, color: _Zal.line)),
         ],
@@ -1250,16 +1178,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         filled: true,
         fillColor: _Zal.paper,
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _Zal.line)),
+            borderSide: BorderSide(color: _Zal.line)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _Zal.sage, width: 1.5)),
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            borderSide: BorderSide(color: _Zal.sage, width: 1.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
@@ -1270,7 +1196,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       {'type': ProgramType.weekly, 'label': 'НЕДЕЛЯ'},
       {'type': ProgramType.monthly, 'label': 'МЕСЯЦ'},
     ];
-
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -1296,7 +1221,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
                   gradient: isSelected
-                      ? const LinearGradient(
+                      ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [_Zal.forest, _Zal.sage],
@@ -1325,7 +1250,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   Widget _buildStartDaySelector() {
     const dayNames = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
     final currentWeekday = (_startDate ?? DateTime.now()).weekday;
-
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -1461,8 +1385,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 decoration: BoxDecoration(
                   color: isSelected ? _Zal.lime : _Zal.paperAlt,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: isSelected ? _Zal.sage : _Zal.line),
+                  border: Border.all(color: isSelected ? _Zal.sage : _Zal.line),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -1497,13 +1420,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         return GestureDetector(
           onTap: () => setState(() => _goal = g['v']!),
           child: Container(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isSelected ? _Zal.lime : _Zal.paperAlt,
               borderRadius: BorderRadius.circular(12),
-              border:
-              Border.all(color: isSelected ? _Zal.sage : _Zal.line),
+              border: Border.all(color: isSelected ? _Zal.sage : _Zal.line),
             ),
             child: Text(
               g['l']!,
@@ -1523,11 +1444,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // STEP 1: DAYS
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildStep1_Days() {
     final provider = context.watch<FitnessProvider>();
     final day = _days[_editingDayIndex];
-
     return Column(
       children: [
         _buildDaysRow(),
@@ -1565,8 +1484,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           ),
           child: Container(
             width: double.infinity,
-            padding:
-            const EdgeInsets.symmetric(vertical: 21, horizontal: 18),
+            padding: const EdgeInsets.symmetric(vertical: 21, horizontal: 18),
             decoration: BoxDecoration(
               color: _Zal.paper,
               borderRadius: BorderRadius.circular(20),
@@ -1576,10 +1494,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
-                      color: _Zal.forest, shape: BoxShape.circle),
-                  child: const Icon(Icons.add_rounded,
-                      color: _Zal.lime, size: 22),
+                  decoration: BoxDecoration(color: _Zal.forest, shape: BoxShape.circle),
+                  child: Icon(Icons.add_rounded, color: _Zal.lime, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1594,8 +1510,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded,
-                    color: _Zal.sage, size: 18),
+                Icon(Icons.arrow_forward_rounded, color: _Zal.sage, size: 18),
               ],
             ),
           ),
@@ -1621,15 +1536,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                    color: _Zal.forest, shape: BoxShape.circle),
-                child: const Icon(Icons.add_rounded, color: _Zal.lime),
+                decoration: BoxDecoration(color: _Zal.forest, shape: BoxShape.circle),
+                child: Icon(Icons.add_rounded, color: _Zal.lime),
               ),
               const SizedBox(width: 16),
               Text('ДОБАВИТЬ УПРАЖНЕНИЯ',
                   style: _T.headline.copyWith(color: _Zal.forest, fontSize: 14)),
               const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: _Zal.sage),
+              Icon(Icons.chevron_right_rounded, color: _Zal.sage),
             ],
           ),
         ),
@@ -1645,18 +1559,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-                color: _Zal.blueSoft, shape: BoxShape.circle),
-            child: const Icon(Icons.bedtime_rounded,
-                size: 20, color: _Zal.blue),
+            decoration: BoxDecoration(color: _Zal.blueSoft, shape: BoxShape.circle),
+            child: Icon(Icons.bedtime_rounded, size: 20, color: _Zal.blue),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Восстановление',
-                    style: _T.headline.copyWith(fontSize: 14)),
+                Text('Восстановление', style: _T.headline.copyWith(fontSize: 14)),
                 const SizedBox(height: 3),
                 Text('Мышцы растут, пока вы отдыхаете',
                     style: _T.caption.copyWith(fontSize: 10)),
@@ -1681,10 +1592,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
             final day = _days[index];
             final isSelected = index == _editingDayIndex;
             final hasExercises = day.exercises.isNotEmpty;
-            final label = _programType == ProgramType.weekly
-                ? _dayLabelFor(day)
-                : 'Д${index + 1}';
-
+            final label =
+            _programType == ProgramType.weekly ? _dayLabelFor(day) : 'Д${index + 1}';
             return GestureDetector(
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -1702,9 +1611,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   color: isSelected ? _Zal.lime : _Zal.paper,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected
-                        ? _Zal.sage.withValues(alpha: .55)
-                        : _Zal.line,
+                    color: isSelected ? _Zal.sage.withValues(alpha: .55) : _Zal.line,
                   ),
                   boxShadow: isSelected
                       ? [
@@ -1724,15 +1631,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                       style: _T.caption.copyWith(
                         fontSize: 9,
                         color: isSelected ? _Zal.forest : _Zal.muted,
-                        fontWeight:
-                        isSelected ? FontWeight.w900 : FontWeight.w700,
+                        fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),
                     if (day.isRestDay)
                       Icon(Icons.bedtime_rounded,
-                          size: 12,
-                          color: isSelected ? _Zal.forest : _Zal.blue)
+                          size: 12, color: isSelected ? _Zal.forest : _Zal.blue)
                     else
                       Text(
                         '${day.exercises.length}',
@@ -1775,8 +1680,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bedtime_rounded,
-                size: 13, color: active ? _Zal.blue : _Zal.muted),
+            Icon(Icons.bedtime_rounded, size: 13, color: active ? _Zal.blue : _Zal.muted),
             const SizedBox(width: 6),
             Text(
               'Выходной',
@@ -1798,14 +1702,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
               child: AnimatedAlign(
                 duration: _dur(200),
                 curve: Curves.easeOutCubic,
-                alignment:
-                active ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: active ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
                   width: 12,
                   height: 12,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: const BoxDecoration(
-                      color: _Zal.paper, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: _Zal.paper, shape: BoxShape.circle),
                 ),
               ),
             ),
@@ -1842,10 +1744,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   (e) => e.id == we.exerciseId,
               orElse: () => Exercise(id: '', name: '???'),
             );
-            final hasImage =
-                exData.imageUrl != null && exData.imageUrl!.isNotEmpty;
+            final hasImage = exData.imageUrl != null && exData.imageUrl!.isNotEmpty;
             final isFocused = _focusedExerciseIndex == index;
-
             return GestureDetector(
               key: ValueKey(we.id),
               onTap: () {
@@ -1860,8 +1760,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 margin: const EdgeInsets.only(right: 10),
                 decoration: _surface(
                   radius: 16,
-                  borderColor:
-                  isFocused ? _Zal.sage.withValues(alpha: .75) : _Zal.line,
+                  borderColor: isFocused ? _Zal.sage.withValues(alpha: .75) : _Zal.line,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -1908,12 +1807,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                                   decoration: BoxDecoration(
                                     color: _Zal.paper,
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color:
-                                        _Zal.rose.withValues(alpha: .45)),
+                                    border: Border.all(color: _Zal.rose.withValues(alpha: .45)),
                                   ),
-                                  child: const Icon(Icons.close_rounded,
-                                      size: 13, color: _Zal.rose),
+                                  child: Icon(Icons.close_rounded, size: 13, color: _Zal.rose),
                                 ),
                               ),
                             ),
@@ -1962,7 +1858,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // EXERCISE ACTIONS
   // ═══════════════════════════════════════════════════════════════
-
   void _showExerciseSearch(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -1971,8 +1866,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       builder: (ctx) => _ExerciseSearchSheet(
         onAdd: _addExerciseToDay,
         onRemove: _removeExerciseFromDay,
-        addedIds:
-        _days[_editingDayIndex].exercises.map((e) => e.exerciseId).toList(),
+        addedIds: _days[_editingDayIndex].exercises.map((e) => e.exerciseId).toList(),
       ),
     );
   }
@@ -1985,8 +1879,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       builder: (ctx) => _ExerciseListSheet(
         onAdd: _addExerciseToDay,
         onRemove: _removeExerciseFromDay,
-        addedIds:
-        _days[_editingDayIndex].exercises.map((e) => e.exerciseId).toList(),
+        addedIds: _days[_editingDayIndex].exercises.map((e) => e.exerciseId).toList(),
       ),
     );
   }
@@ -1995,24 +1888,20 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     setState(() {
       final day = _days[_editingDayIndex];
       if (day.exercises.any((e) => e.exerciseId == exercise.id)) return;
-
       final format = exercise.resolveFormat();
       final initialSet = ExerciseSet(
         setNumber: 1,
         reps: format == ExerciseFormat.setsReps ? 10 : 0,
         weight: 0,
-        duration: (format == ExerciseFormat.timedSets ||
-            format == ExerciseFormat.freeform)
+        duration: (format == ExerciseFormat.timedSets || format == ExerciseFormat.freeform)
             ? 60
             : null,
         roundDuration: format == ExerciseFormat.rounds ? 180 : null,
         rounds: format == ExerciseFormat.rounds ? 3 : null,
         holdSeconds: format == ExerciseFormat.hold ? 30 : null,
-        restSeconds: format.usesRest
-            ? FitnessHelpers.getRecommendedRestSeconds(format)
-            : null,
+        restSeconds:
+        format.usesRest ? FitnessHelpers.getRecommendedRestSeconds(format) : null,
       );
-
       _days[_editingDayIndex] = day.copyWith(exercises: [
         ...day.exercises,
         WorkoutExercise(
@@ -2033,8 +1922,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     setState(() {
       final day = _days[_editingDayIndex];
       _days[_editingDayIndex] = day.copyWith(
-        exercises:
-        day.exercises.where((e) => e.exerciseId != exercise.id).toList(),
+        exercises: day.exercises.where((e) => e.exerciseId != exercise.id).toList(),
       );
       _focusedExerciseIndex = _days[_editingDayIndex].exercises.isEmpty
           ? 0
@@ -2048,11 +1936,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // STEP 2: SETS
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildStep2_Sets() {
     final provider = context.watch<FitnessProvider>();
     final day = _days[_editingDayIndex];
-
     return Column(
       children: [
         _buildDaysRow(),
@@ -2068,8 +1954,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   ),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 22, vertical: 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
                     decoration: BoxDecoration(
                       color: _Zal.paper,
                       borderRadius: BorderRadius.circular(22),
@@ -2083,8 +1968,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                           decoration: BoxDecoration(
                             color: _Zal.sageSoft,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                                color: _Zal.sage.withValues(alpha: .25)),
+                            border: Border.all(color: _Zal.sage.withValues(alpha: .25)),
                           ),
                           child: Icon(
                             day.isRestDay
@@ -2096,11 +1980,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          day.isRestDay
-                              ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ'
-                              : 'ПОКА ПУСТО',
-                          style: _T.overline
-                              .copyWith(color: _Zal.sage, fontSize: 9),
+                          day.isRestDay ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ' : 'ПОКА ПУСТО',
+                          style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9),
                         ),
                         const SizedBox(height: 7),
                         Text(
@@ -2143,8 +2024,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('ШАГ 03 · НАСТРОЙКА',
-                                style: _T.overline
-                                    .copyWith(color: _Zal.sage, fontSize: 9)),
+                                style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9)),
                             const SizedBox(height: 3),
                             Text('Подходы и нагрузка',
                                 style: _T.title2.copyWith(fontSize: 18)),
@@ -2152,19 +2032,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: _Zal.sageSoft,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${day.exercises.length} '
-                              '${_exerciseWord(day.exercises.length)}',
+                          '${day.exercises.length} ${_exerciseWord(day.exercises.length)}',
                           style: _T.caption.copyWith(
-                              color: _Zal.sage,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800),
+                              color: _Zal.sage, fontSize: 9.5, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -2177,8 +2053,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         (e) => e.id == we.exerciseId,
                     orElse: () => Exercise(id: '', name: 'Упражнение'),
                   );
-                  return _buildExerciseConfigCard(
-                      exIndex, we, exData, provider);
+                  return _buildExerciseConfigCard(exIndex, we, exData, provider);
                 }),
               ],
             ),
@@ -2189,9 +2064,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
 
   String _exerciseWord(int count) {
     if (count % 10 == 1 && count % 100 != 11) return 'упражнение';
-    if (count % 10 >= 2 &&
-        count % 10 <= 4 &&
-        (count % 100 < 12 || count % 100 > 14)) {
+    if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) {
       return 'упражнения';
     }
     return 'упражнений';
@@ -2218,15 +2091,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           key.contains('arm') ||
           key.contains('forearm')) {
         result.add(3);
-      } else if (key.contains('ab') ||
-          key.contains('oblique') ||
-          key.contains('core')) {
+      } else if (key.contains('ab') || key.contains('oblique') || key.contains('core')) {
         result.add(4);
       } else if (key.contains('glute')) {
         result.add(5);
-      } else if (key.contains('quad') ||
-          key.contains('hamstring') ||
-          key.contains('thigh')) {
+      } else if (key.contains('quad') || key.contains('hamstring') || key.contains('thigh')) {
         result.add(6);
       } else if (key.contains('calf') || key.contains('calves')) {
         result.add(7);
@@ -2249,13 +2118,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         key.contains('tricep') ||
         key.contains('arm') ||
         key.contains('forearm')) return _MuscleAnatomyPainter._colors[3];
-    if (key.contains('ab') ||
-        key.contains('oblique') ||
-        key.contains('core')) return _MuscleAnatomyPainter._colors[4];
+    if (key.contains('ab') || key.contains('oblique') || key.contains('core')) {
+      return _MuscleAnatomyPainter._colors[4];
+    }
     if (key.contains('glute')) return _MuscleAnatomyPainter._colors[5];
-    if (key.contains('quad') ||
-        key.contains('hamstring') ||
-        key.contains('thigh')) return _MuscleAnatomyPainter._colors[6];
+    if (key.contains('quad') || key.contains('hamstring') || key.contains('thigh')) {
+      return _MuscleAnatomyPainter._colors[6];
+    }
     if (key.contains('calf')) return _MuscleAnatomyPainter._colors[7];
     return _Zal.sage;
   }
@@ -2338,9 +2207,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           const SizedBox(width: 9),
           Text('Удерживай, чтобы менять порядок',
               style: _T.caption.copyWith(
-                  fontSize: 9,
-                  fontStyle: FontStyle.italic,
-                  color: _Zal.muted)),
+                  fontSize: 9, fontStyle: FontStyle.italic, color: _Zal.muted)),
         ],
       ),
     );
@@ -2349,15 +2216,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // ПАНЕЛЬ ПОДБОРА УПРАЖНЕНИЙ
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildExercisePickerPanel(WorkoutDay day, FitnessProvider provider) {
-    final selectedGroups = _pickerMuscleZone == null
-        ? <MuscleGroup>{}
-        : _groupsForAnatomyZone(_pickerMuscleZone!);
-    final categoryGroups = _pickerCategoryZone == null
-        ? <MuscleGroup>{}
-        : _groupsForAnatomyZone(_pickerCategoryZone!);
-
+    final selectedGroups =
+    _pickerMuscleZone == null ? <MuscleGroup>{} : _groupsForAnatomyZone(_pickerMuscleZone!);
+    final categoryGroups =
+    _pickerCategoryZone == null ? <MuscleGroup>{} : _groupsForAnatomyZone(_pickerCategoryZone!);
     final available = provider.exercises.where((exercise) {
       if (day.exercises.any((item) => item.exerciseId == exercise.id)) {
         return false;
@@ -2374,15 +2237,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       if (q.isEmpty) return true;
       return exercise.name.toLowerCase().contains(q) ||
           exercise.description.toLowerCase().contains(q) ||
-          exercise.muscleGroups
-              .any((m) => m.displayName.toLowerCase().contains(q));
+          exercise.muscleGroups.any((m) => m.displayName.toLowerCase().contains(q));
     }).toList();
-
     final activeZone = _pickerMuscleZone;
     final activeZones = activeZone == null ? <int>{} : <int>{activeZone};
-    final values =
-    List<double>.generate(8, (i) => activeZones.contains(i) ? 1 : 0);
-
+    final values = List<double>.generate(8, (i) => activeZones.contains(i) ? 1 : 0);
     return Container(
       decoration: _surface(radius: 24),
       child: Column(
@@ -2398,9 +2257,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        day.isRestDay
-                            ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ'
-                            : 'ДОБАВИТЬ УПРАЖНЕНИЕ',
+                        day.isRestDay ? 'ДЕНЬ ВОССТАНОВЛЕНИЯ' : 'ДОБАВИТЬ УПРАЖНЕНИЕ',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _T.overline.copyWith(
@@ -2484,8 +2341,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                           child: Align(
                             alignment: Alignment.topLeft,
                             child: Padding(
-                              padding:
-                              const EdgeInsets.only(left: 4, top: 2),
+                              padding: const EdgeInsets.only(left: 4, top: 2),
                               child: SizedBox(
                                 width: 186,
                                 height: 396,
@@ -2493,38 +2349,31 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                                   builder: (context, constraints) {
                                     final w = constraints.maxWidth;
                                     final h = constraints.maxHeight;
-
-                                    Widget hit(int zone, double x, double y,
-                                        double width, double height) =>
+                                    Widget hit(int zone, double x, double y, double width,
+                                        double height) =>
                                         Positioned(
                                           left: w * x,
                                           top: h * y,
                                           width: w * width,
                                           height: h * height,
                                           child: GestureDetector(
-                                            behavior:
-                                            HitTestBehavior.translucent,
+                                            behavior: HitTestBehavior.translucent,
                                             onTap: () {
                                               HapticFeedback.selectionClick();
                                               setState(() {
                                                 _pickerMuscleZone =
-                                                _pickerMuscleZone == zone
-                                                    ? null
-                                                    : zone;
+                                                _pickerMuscleZone == zone ? null : zone;
                                               });
                                             },
                                             child: const SizedBox.expand(),
                                           ),
                                         );
-
                                     return ClipRRect(
-                                      borderRadius:
-                                      BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(14),
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
-                                          const ColoredBox(
-                                              color: _Zal.paperAlt),
+                                          ColoredBox(color: _Zal.paperAlt),
                                           Image.asset(
                                             _anatomyShowBack
                                                 ? 'assets/images/zal_anatomy_back.png'
@@ -2532,11 +2381,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                                             fit: BoxFit.fill,
                                             filterQuality: FilterQuality.high,
                                             cacheWidth: 560,
-                                            errorBuilder: (_, __, ___) =>
-                                            const Center(
+                                            errorBuilder: (_, __, ___) => Center(
                                               child: Icon(
-                                                Icons
-                                                    .accessibility_new_rounded,
+                                                Icons.accessibility_new_rounded,
                                                 color: _Zal.muted,
                                                 size: 96,
                                               ),
@@ -2592,21 +2439,17 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            activeZone == null
-                                ? 'МЫШЦЫ'
-                                : _anatomyZoneName(activeZone),
+                            activeZone == null ? 'МЫШЦЫ' : _anatomyZoneName(activeZone),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _T.overline
-                                .copyWith(color: _Zal.sage, fontSize: 9),
+                            style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9),
                           ),
                           const SizedBox(height: 5),
                           Text(
                             activeZone == null
                                 ? 'Нажми на область тела'
                                 : 'Подходящие упражнения',
-                            style: _T.caption
-                                .copyWith(fontSize: 10, color: _Zal.muted),
+                            style: _T.caption.copyWith(fontSize: 10, color: _Zal.muted),
                           ),
                           const SizedBox(height: 9),
                           Expanded(
@@ -2615,8 +2458,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                               child: Text(
                                 'Выбери мышечную\nгруппу на манекене',
                                 textAlign: TextAlign.center,
-                                style: _T.caption.copyWith(
-                                    height: 1.5, fontSize: 10),
+                                style: _T.caption.copyWith(height: 1.5, fontSize: 10),
                               ),
                             )
                                 : _buildPickerExerciseList(available),
@@ -2664,19 +2506,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   if (_searchPanelMode == 0) ...[
                     TextField(
                       controller: _pickerSearchController,
-                      onChanged: (value) =>
-                          setState(() => _pickerSearchQuery = value),
+                      onChanged: (value) => setState(() => _pickerSearchQuery = value),
                       style: _T.body.copyWith(color: _Zal.ink),
                       cursorColor: _Zal.sage,
                       decoration: InputDecoration(
                         hintText: 'Название упражнения или мышца…',
                         hintStyle: _T.caption.copyWith(fontSize: 11),
-                        prefixIcon: const Icon(Icons.search_rounded,
-                            color: _Zal.sage, size: 19),
+                        prefixIcon: Icon(Icons.search_rounded, color: _Zal.sage, size: 19),
                         filled: true,
                         fillColor: _Zal.paperAlt,
-                        contentPadding:
-                        const EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(15),
                           borderSide: BorderSide.none,
@@ -2694,28 +2533,20 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         _searchPanelMode == 1
                             ? (_pickerCategoryZone == null
                             ? 'ВСЕ УПРАЖНЕНИЯ'
-                            : _anatomyZoneName(_pickerCategoryZone!)
-                            .toUpperCase())
+                            : _anatomyZoneName(_pickerCategoryZone!).toUpperCase())
                             : 'РЕЗУЛЬТАТЫ',
                         style: _T.overline.copyWith(
-                            fontSize: 8,
-                            color: _Zal.sage,
-                            letterSpacing: 1.1),
+                            fontSize: 8, color: _Zal.sage, letterSpacing: 1.1),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                          child: Container(height: 1, color: _Zal.line)),
+                      Expanded(child: Container(height: 1, color: _Zal.line)),
                       const SizedBox(width: 8),
                       Text('${available.length}',
-                          style: _T.number.copyWith(
-                              fontSize: 11, color: _Zal.muted)),
+                          style: _T.number.copyWith(fontSize: 11, color: _Zal.muted)),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  SizedBox(
-                    height: 252,
-                    child: _buildPickerExerciseList(available),
-                  ),
+                  SizedBox(height: 252, child: _buildPickerExerciseList(available)),
                 ],
               ),
             ),
@@ -2724,8 +2555,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     );
   }
 
-  Widget _pickerModeTab(
-      String label, IconData icon, bool active, VoidCallback onTap) {
+  Widget _pickerModeTab(String label, IconData icon, bool active, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -2733,7 +2563,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
         decoration: BoxDecoration(
           gradient: active
-              ? const LinearGradient(
+              ? LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [_Zal.forest, _Zal.sage],
@@ -2762,8 +2592,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     );
   }
 
-  Widget _searchPanelTab(
-      String label, IconData icon, bool active, VoidCallback onTap) {
+  Widget _searchPanelTab(String label, IconData icon, bool active, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -2803,13 +2632,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         return GestureDetector(
           onTap: () {
             HapticFeedback.selectionClick();
-            setState(() => _pickerCategoryZone =
-            _pickerCategoryZone == zone ? null : zone);
+            setState(() =>
+            _pickerCategoryZone = _pickerCategoryZone == zone ? null : zone);
           },
           child: AnimatedContainer(
             duration: _dur(180),
-            padding:
-            const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
             decoration: BoxDecoration(
               color: active ? _Zal.lime : _Zal.paperAlt,
               borderRadius: BorderRadius.circular(20),
@@ -2821,8 +2649,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: BoxDecoration(
-                      color: zoneColor, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: zoneColor, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -2845,16 +2672,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     if (exercises.isEmpty) {
       return Center(
         child: Text('Упражнений не найдено',
-            textAlign: TextAlign.center,
-            style: _T.caption.copyWith(fontSize: 10)),
+            textAlign: TextAlign.center, style: _T.caption.copyWith(fontSize: 10)),
       );
     }
     return ListView.separated(
       padding: EdgeInsets.zero,
       physics: const BouncingScrollPhysics(),
       itemCount: exercises.length,
-      separatorBuilder: (_, __) =>
-          Container(height: 1, color: _Zal.line),
+      separatorBuilder: (_, __) => Container(height: 1, color: _Zal.line),
       itemBuilder: (context, index) {
         final exercise = exercises[index];
         return InkWell(
@@ -2878,27 +2703,20 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: _T.caption.copyWith(
-                            fontSize: 10,
-                            color: _Zal.ink,
-                            fontWeight: FontWeight.w700),
+                            fontSize: 10, color: _Zal.ink, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        exercise.muscleGroups
-                            .map((m) => m.displayName)
-                            .take(2)
-                            .join(' · '),
+                        exercise.muscleGroups.map((m) => m.displayName).take(2).join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _T.caption
-                            .copyWith(fontSize: 8, color: _Zal.muted),
+                        style: _T.caption.copyWith(fontSize: 8, color: _Zal.muted),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.add_circle_outline_rounded,
-                    size: 17, color: _Zal.sage),
+                Icon(Icons.add_circle_outline_rounded, size: 17, color: _Zal.sage),
               ],
             ),
           ),
@@ -2918,8 +2736,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     'Икры',
   ][zone];
 
-  Widget _anatomySideToggle(
-      String label, bool active, VoidCallback onTap) {
+  Widget _anatomySideToggle(String label, bool active, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -2948,7 +2765,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // КАРТОЧКА НАСТРОЙКИ УПРАЖНЕНИЯ
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildExerciseConfigCard(
       int exIndex, WorkoutExercise we, Exercise exData, FitnessProvider provider) {
     final rawFormat = _resolveFormat(we, provider);
@@ -2956,29 +2772,21 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         .where((f) => f != ExerciseFormat.timedSets)
         .toList();
     final format = rawFormat == ExerciseFormat.timedSets
-        ? (availableFormats.isNotEmpty
-        ? availableFormats.first
-        : ExerciseFormat.setsReps)
+        ? (availableFormats.isNotEmpty ? availableFormats.first : ExerciseFormat.setsReps)
         : rawFormat;
     final isFocused = _focusedExerciseIndex == exIndex;
-
     return AnimatedContainer(
       duration: _dur(220),
       margin: const EdgeInsets.only(bottom: 11),
       decoration: _surface(
         radius: 22,
-        borderColor:
-        isFocused ? _Zal.sage.withValues(alpha: .55) : _Zal.line,
+        borderColor: isFocused ? _Zal.sage.withValues(alpha: .55) : _Zal.line,
       ),
       child: Theme(
         data: Theme.of(context).copyWith(
           dividerColor: Colors.transparent,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
-          colorScheme: const ColorScheme.light(
-            primary: _Zal.sage,
-            onSurface: _Zal.ink,
-          ),
         ),
         child: ExpansionTile(
           initiallyExpanded: isFocused,
@@ -3033,8 +2841,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                               letterSpacing: .6)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _Zal.sage,
-                        side: BorderSide(
-                            color: _Zal.sage.withValues(alpha: .48)),
+                        side: BorderSide(color: _Zal.sage.withValues(alpha: .48)),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
@@ -3051,11 +2858,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         icon: const Icon(Icons.copy_rounded, size: 15),
                         label: Text('КОПИРОВАТЬ',
                             style: _T.caption.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: .6)),
+                                fontWeight: FontWeight.w900, letterSpacing: .6)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _Zal.muted,
-                          side: const BorderSide(color: _Zal.line),
+                          side: BorderSide(color: _Zal.line),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
                         ),
@@ -3073,9 +2879,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
 
   String _setWord(int count) {
     if (count % 10 == 1 && count % 100 != 11) return 'подход';
-    if (count % 10 >= 2 &&
-        count % 10 <= 4 &&
-        (count % 100 < 12 || count % 100 > 14)) return 'подхода';
+    if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) {
+      return 'подхода';
+    }
     return 'подходов';
   }
 
@@ -3089,13 +2895,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         return GestureDetector(
           onTap: () => _changeFormat(exIndex, f),
           child: Container(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: isSelected ? _Zal.lime : _Zal.paperAlt,
               borderRadius: BorderRadius.circular(10),
-              border:
-              Border.all(color: isSelected ? _Zal.sage : _Zal.line),
+              border: Border.all(color: isSelected ? _Zal.sage : _Zal.line),
             ),
             child: Text(
               f.shortName,
@@ -3123,16 +2927,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           return _Pressable(
             onTap: () => _applyPreset(exIndex, format, p['id']!),
             child: Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: _Zal.paperAlt,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: _Zal.line),
               ),
               child: Text(p['label']!,
-                  style: _T.caption
-                      .copyWith(color: _Zal.ink, fontWeight: FontWeight.w700)),
+                  style: _T.caption.copyWith(color: _Zal.ink, fontWeight: FontWeight.w700)),
             ),
           );
         }).toList(),
@@ -3158,13 +2960,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                 width: 24,
                 height: 24,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: _Zal.lime,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: _Zal.lime, shape: BoxShape.circle),
                 child: Text('${setIndex + 1}',
-                    style:
-                    _T.number.copyWith(fontSize: 11, color: _Zal.forest)),
+                    style: _T.number.copyWith(fontSize: 11, color: _Zal.forest)),
               ),
               const SizedBox(width: 9),
               Text('ПОДХОД',
@@ -3196,8 +2994,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     );
   }
 
-  Widget _buildLegacySetsRepsRow(
-      int exIndex, int setIndex, ExerciseSet set) {
+  Widget _buildLegacySetsRepsRow(int exIndex, int setIndex, ExerciseSet set) {
     final key = '${_editingDayIndex}_${exIndex}_$setIndex';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3222,8 +3019,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
             isDecimal: false,
             controller: _repsControllers[key],
             quickValues: const [8, 10, 12],
-            onChanged: (v) =>
-                _updateSet(exIndex, setIndex, reps: v.toInt()),
+            onChanged: (v) => _updateSet(exIndex, setIndex, reps: v.toInt()),
           ),
         ),
       ],
@@ -3250,20 +3046,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                   children: [
                     Text('ИНТЕНСИВНОСТЬ',
                         style: _T.overline.copyWith(
-                            fontSize: 8,
-                            letterSpacing: 1.1,
-                            color: _Zal.muted)),
+                            fontSize: 8, letterSpacing: 1.1, color: _Zal.muted)),
                     const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: _Zal.lime,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text('${v.toInt()} / 10',
-                          style: _T.number
-                              .copyWith(fontSize: 11, color: _Zal.forest)),
+                          style: _T.number.copyWith(fontSize: 11, color: _Zal.forest)),
                     ),
                   ],
                 ),
@@ -3274,27 +3066,22 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                     inactiveTrackColor: _Zal.track,
                     thumbColor: _Zal.forest,
                     overlayColor: _Zal.sage.withValues(alpha: .12),
-                    thumbShape:
-                    const RoundSliderThumbShape(enabledThumbRadius: 8),
-                    overlayShape:
-                    const RoundSliderOverlayShape(overlayRadius: 16),
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
                   ),
                   child: Slider(
                     value: v,
                     min: 1,
                     max: 10,
                     divisions: 9,
-                    onChanged: (nv) =>
-                        _updateSetMetric(exIndex, setIndex, m, nv),
+                    onChanged: (nv) => _updateSetMetric(exIndex, setIndex, m, nv),
                   ),
                 ),
               ],
             ),
           );
         }
-
         if (m == ExerciseMetric.tempo) return const SizedBox.shrink();
-
         final mKey = '${_editingDayIndex}_${exIndex}_${setIndex}_${m.name}';
         final value = FitnessHelpers.metricValue(set, m) ?? 0;
         return Padding(
@@ -3394,7 +3181,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // STEP 3: SUMMARY
   // ═══════════════════════════════════════════════════════════════
-
   Widget _buildStep3_Summary() {
     final totalExercises = _days.fold<int>(
       0,
@@ -3404,13 +3190,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     final restDays = _days.length - trainingDays;
     final totalSets = _days.fold<int>(
       0,
-          (sum, d) =>
-      sum +
-          (d.isRestDay
-              ? 0
-              : d.exercises.fold<int>(0, (s, e) => s + e.sets.length)),
+          (sum, d) => sum +
+          (d.isRestDay ? 0 : d.exercises.fold<int>(0, (s, e) => s + e.sets.length)),
     );
-
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 92),
@@ -3449,7 +3231,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
 
   Widget _buildSummaryHero() {
     final hasCover = _backgroundImage != null && _backgroundImage!.isNotEmpty;
-
     return SizedBox(
       height: 346,
       width: double.infinity,
@@ -3512,9 +3293,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: hasCover
-                            ? Colors.white.withValues(alpha: .18)
-                            : _Zal.paper,
+                        color: hasCover ? Colors.white.withValues(alpha: .18) : _Zal.paper,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: hasCover
@@ -3524,8 +3303,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: Text(_selectedEmoji,
-                          style: const TextStyle(fontSize: 27)),
+                      child: Text(_selectedEmoji, style: const TextStyle(fontSize: 27)),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -3589,9 +3367,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: onDark
-            ? Colors.white.withValues(alpha: .16)
-            : _Zal.lime,
+        color: onDark ? Colors.white.withValues(alpha: .16) : _Zal.lime,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: onDark
@@ -3616,20 +3392,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         children: [
           Text(
             value,
-            style: _T.number.copyWith(
-              fontSize: 24,
-              color: _Zal.ink,
-              letterSpacing: -0.8,
-            ),
+            style: _T.number.copyWith(fontSize: 24, color: _Zal.ink, letterSpacing: -0.8),
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            style: _T.overline.copyWith(
-              fontSize: 8,
-              color: _Zal.muted,
-              letterSpacing: 1.3,
-            ),
+            style: _T.overline.copyWith(fontSize: 8, color: _Zal.muted, letterSpacing: 1.3),
           ),
         ],
       ),
@@ -3641,13 +3409,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   }
 
   Widget _buildDaySummaryRow(WorkoutDay day) {
-    final label = _programType == ProgramType.weekly
-        ? _dayLabelFor(day)
-        : 'День ${day.dayNumber}';
+    final label =
+    _programType == ProgramType.weekly ? _dayLabelFor(day) : 'День ${day.dayNumber}';
     final provider = context.read<FitnessProvider>();
     final previews = day.exercises.take(3).toList();
     final setsCount = day.exercises.fold<int>(0, (s, e) => s + e.sets.length);
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
@@ -3674,8 +3440,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
                     );
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: _ExerciseThumb(
-                          exercise: exData, size: 30, radius: 9),
+                      child: _ExerciseThumb(exercise: exData, size: 30, radius: 9),
                     );
                   }),
                   if (day.exercises.length > 3)
@@ -3695,8 +3460,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
               child: Row(
                 children: [
                   if (day.isRestDay) ...[
-                    const Icon(Icons.bedtime_rounded,
-                        size: 14, color: _Zal.blue),
+                    Icon(Icons.bedtime_rounded, size: 14, color: _Zal.blue),
                     const SizedBox(width: 6),
                   ],
                   Text(
@@ -3729,7 +3493,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
   // ═══════════════════════════════════════════════════════════════
   // LOGIC & HELPERS
   // ═══════════════════════════════════════════════════════════════
-
   double _stepForMetric(ExerciseMetric m) {
     switch (m) {
       case ExerciseMetric.weight:
@@ -3810,7 +3573,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
     final day = _days[_editingDayIndex];
     final we = day.exercises[exIndex];
     final hasData = _hasAnySetData(we.sets);
-
     void apply() {
       setState(() {
         final exercises = List<WorkoutExercise>.from(day.exercises);
@@ -3818,16 +3580,15 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           setNumber: 1,
           reps: newFormat == ExerciseFormat.setsReps ? 10 : 0,
           weight: 0,
-          duration: (newFormat == ExerciseFormat.timedSets ||
-              newFormat == ExerciseFormat.freeform)
+          duration:
+          (newFormat == ExerciseFormat.timedSets || newFormat == ExerciseFormat.freeform)
               ? 60
               : null,
           roundDuration: newFormat == ExerciseFormat.rounds ? 180 : null,
           rounds: newFormat == ExerciseFormat.rounds ? 3 : null,
           holdSeconds: newFormat == ExerciseFormat.hold ? 30 : null,
-          restSeconds: newFormat.usesRest
-              ? FitnessHelpers.getRecommendedRestSeconds(newFormat)
-              : null,
+          restSeconds:
+          newFormat.usesRest ? FitnessHelpers.getRecommendedRestSeconds(newFormat) : null,
         );
         exercises[exIndex] = we.copyWith(format: newFormat, sets: [newSet]);
         _days[_editingDayIndex] = day.copyWith(exercises: exercises);
@@ -3839,30 +3600,32 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       apply();
       return;
     }
-
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _Zal.paper,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Сменить формат?', style: _T.headline),
-        content: Text('Заполненные подходы будут сброшены.', style: _T.caption),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Отмена', style: _T.caption),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              apply();
-            },
-            child: Text('Сбросить',
-                style: _T.headline.copyWith(color: _Zal.rose, fontSize: 14)),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        ctx.watch<ZalThemeProvider>();
+        return AlertDialog(
+          backgroundColor: _Zal.paper,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Сменить формат?', style: _T.headline),
+          content: Text('Заполненные подходы будут сброшены.', style: _T.caption),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Отмена', style: _T.caption),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                apply();
+              },
+              child: Text('Сбросить',
+                  style: _T.headline.copyWith(color: _Zal.rose, fontSize: 14)),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -3871,7 +3634,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       final day = _days[_editingDayIndex];
       final config = day.exercises[exIndex];
       final oldLength = config.sets.length;
-
       for (int j = 0; j < oldLength; j++) {
         final key = '${_editingDayIndex}_${exIndex}_$j';
         _repsControllers[key]?.dispose();
@@ -3884,13 +3646,10 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           _metricControllers.remove(mKey);
         }
       }
-
       final newSets = _buildPresetSets(format, presetId, config.sets);
-      final exercises =
-      List<WorkoutExercise>.from(_days[_editingDayIndex].exercises);
+      final exercises = List<WorkoutExercise>.from(_days[_editingDayIndex].exercises);
       exercises[exIndex] = config.copyWith(sets: newSets);
-      _days[_editingDayIndex] =
-          _days[_editingDayIndex].copyWith(exercises: exercises);
+      _days[_editingDayIndex] = _days[_editingDayIndex].copyWith(exercises: exercises);
       _initControllers(context.read<FitnessProvider>());
     });
   }
@@ -3920,9 +3679,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         final d = presetId == '8x400m' ? 0.4 : (presetId == '4x1000m' ? 1.0 : 0.8);
         final c = presetId == '8x400m' ? 8 : (presetId == '4x1000m' ? 4 : 6);
         return List.generate(
-            c,
-                (i) => ExerciseSet(
-                setNumber: i + 1, distance: d, restSeconds: 90));
+            c, (i) => ExerciseSet(setNumber: i + 1, distance: d, restSeconds: 90));
       case ExerciseFormat.rounds:
         final rd = presetId == '3x3m' ? 180 : (presetId == '5x2m' ? 120 : 300);
         final c = presetId == '3x3m' ? 3 : (presetId == '5x2m' ? 5 : 3);
@@ -3990,14 +3747,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       final config = _days[_editingDayIndex].exercises[exIndex];
       final newIndex = config.sets.length;
       final lastSet = config.sets.isNotEmpty ? config.sets.last : null;
-
       final newSet = ExerciseSet(
         setNumber: newIndex + 1,
         reps: format == ExerciseFormat.setsReps ? (lastSet?.reps ?? 10) : 0,
         weight: format == ExerciseFormat.setsReps ? (lastSet?.weight ?? 0) : 0,
         duration: lastSet?.duration ??
-            ((format == ExerciseFormat.timedSets ||
-                format == ExerciseFormat.freeform)
+            ((format == ExerciseFormat.timedSets || format == ExerciseFormat.freeform)
                 ? 60
                 : null),
         distance: lastSet?.distance,
@@ -4016,7 +3771,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         restSeconds: lastSet?.restSeconds,
       );
       config.sets.add(newSet);
-
       final key = '${_editingDayIndex}_${exIndex}_$newIndex';
       _repsControllers[key] =
           TextEditingController(text: newSet.reps > 0 ? '${newSet.reps}' : '');
@@ -4045,7 +3799,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       final config = _days[_editingDayIndex].exercises[exIndex];
       if (config.sets.length <= 1) return;
       config.sets.removeAt(setIndex);
-
       final key = '${_editingDayIndex}_${exIndex}_$setIndex';
       _repsControllers[key]?.dispose();
       _repsControllers.remove(key);
@@ -4056,7 +3809,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         _metricControllers[mKey]?.dispose();
         _metricControllers.remove(mKey);
       }
-
       for (int i = setIndex; i < config.sets.length; i++) {
         final oldKey = '${_editingDayIndex}_${exIndex}_${i + 1}';
         final newKey = '${_editingDayIndex}_${exIndex}_$i';
@@ -4083,8 +3835,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       final exercises = List<WorkoutExercise>.from(day.exercises);
       final sets = List<ExerciseSet>.from(exercises[exIndex].sets);
       final old = sets[setIndex];
-      sets[setIndex] =
-          old.copyWith(reps: reps ?? old.reps, weight: weight ?? old.weight);
+      sets[setIndex] = old.copyWith(reps: reps ?? old.reps, weight: weight ?? old.weight);
       exercises[exIndex] = exercises[exIndex].copyWith(sets: sets);
       _days[_editingDayIndex] = day.copyWith(exercises: exercises);
     });
@@ -4181,7 +3932,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       _showSnack('Добавьте хотя бы одно упражнение', _Zal.rose);
       return;
     }
-
     final provider = context.read<FitnessProvider>();
     final daysData = _days
         .map((d) => {
@@ -4190,8 +3940,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
       'notes': d.notes,
       'exercises': d.exercises
           .map((e) => WorkoutExercise(
-        id:
-        'ex_${DateTime.now().microsecondsSinceEpoch}_${e.order}',
+        id: 'ex_${DateTime.now().microsecondsSinceEpoch}_${e.order}',
         exerciseId: e.exerciseId,
         order: e.order,
         sets: e.sets
@@ -4227,7 +3976,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
           .toList(),
     })
         .toList();
-
     try {
       if (widget.existingProgram != null) {
         await provider.updateProgram(widget.existingProgram!.copyWith(
@@ -4275,17 +4023,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
         content: Row(
           children: [
             Icon(
-              success
-                  ? Icons.check_circle_rounded
-                  : Icons.error_outline_rounded,
+              success ? Icons.check_circle_rounded : Icons.error_outline_rounded,
               color: color,
               size: 18,
             ),
             const SizedBox(width: 9),
             Expanded(
               child: Text(text,
-                  style: GoogleFonts.inter(
-                      color: _Zal.ink, fontSize: 12, height: 1.35)),
+                  style: GoogleFonts.inter(color: _Zal.ink, fontSize: 12, height: 1.35)),
             ),
           ],
         ),
@@ -4303,7 +4048,6 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen>
 // ═══════════════════════════════════════════════════════════════════
 //  QUICK FIELD — крупное поле ввода + капсулы быстрого ввода
 // ═══════════════════════════════════════════════════════════════════
-
 class _QuickField extends StatelessWidget {
   final String label;
   final String? unit;
@@ -4312,7 +4056,6 @@ class _QuickField extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<double> onChanged;
   final List<double> quickValues;
-
   const _QuickField({
     required this.label,
     this.unit,
@@ -4323,9 +4066,7 @@ class _QuickField extends StatelessWidget {
     this.quickValues = const [],
   });
 
-  String _fmt(double v) =>
-      isDecimal ? v.toStringAsFixed(1) : v.toStringAsFixed(0);
-
+  String _fmt(double v) => isDecimal ? v.toStringAsFixed(1) : v.toStringAsFixed(0);
   String _capsuleLabel(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
@@ -4342,7 +4083,6 @@ class _QuickField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
       decoration: BoxDecoration(
@@ -4374,10 +4114,8 @@ class _QuickField extends StatelessWidget {
           ),
           TextField(
             controller: controller,
-            keyboardType:
-            TextInputType.numberWithOptions(decimal: isDecimal),
-            style: _T.number
-                .copyWith(fontSize: 22, color: _Zal.ink, letterSpacing: -0.5),
+            keyboardType: TextInputType.numberWithOptions(decimal: isDecimal),
+            style: _T.number.copyWith(fontSize: 22, color: _Zal.ink, letterSpacing: -0.5),
             cursorColor: _Zal.sage,
             decoration: InputDecoration(
               isDense: true,
@@ -4448,18 +4186,15 @@ class _QuickField extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 //  BOTTOM SHEETS (SEARCH & LIST)
 // ═══════════════════════════════════════════════════════════════════
-
 class _ExerciseSearchSheet extends StatefulWidget {
   final Function(Exercise) onAdd;
   final Function(Exercise) onRemove;
   final List<String> addedIds;
-
   const _ExerciseSearchSheet({
     required this.onAdd,
     required this.onRemove,
     required this.addedIds,
   });
-
   @override
   State<_ExerciseSearchSheet> createState() => _ExerciseSearchSheetState();
 }
@@ -4468,7 +4203,6 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   late Set<String> _addedIdsSet;
-
   @override
   void initState() {
     super.initState();
@@ -4483,15 +4217,15 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final exercises =
     _query.isEmpty ? provider.exercises : provider.searchExercises(_query);
-
     return Container(
       height: MediaQuery.of(context).size.height * 0.78,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
       ),
       child: SafeArea(
         top: false,
@@ -4505,8 +4239,7 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('БЫСТРЫЙ ПОИСК',
-                      style: _T.overline
-                          .copyWith(color: _Zal.sage, fontSize: 9)),
+                      style: _T.overline.copyWith(color: _Zal.sage, fontSize: 9)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _searchController,
@@ -4517,8 +4250,7 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
                     decoration: InputDecoration(
                       hintText: 'Поиск…',
                       hintStyle: _T.caption,
-                      prefixIcon:
-                      const Icon(Icons.search_rounded, color: _Zal.sage),
+                      prefixIcon: Icon(Icons.search_rounded, color: _Zal.sage),
                       filled: true,
                       fillColor: _Zal.paper,
                       border: OutlineInputBorder(
@@ -4526,10 +4258,10 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
                           borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: _Zal.line)),
+                          borderSide: BorderSide(color: _Zal.line)),
                       focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: _Zal.sage)),
+                          borderSide: BorderSide(color: _Zal.sage)),
                     ),
                   ),
                 ],
@@ -4547,10 +4279,8 @@ class _ExerciseSearchSheetState extends State<_ExerciseSearchSheet> {
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: _surface(radius: 16, shadow: false),
                     child: ListTile(
-                      leading:
-                      _ExerciseThumb(exercise: ex, size: 42, radius: 12),
-                      title: Text(ex.name,
-                          style: _T.headline.copyWith(fontSize: 14)),
+                      leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12),
+                      title: Text(ex.name, style: _T.headline.copyWith(fontSize: 14)),
                       subtitle: Text(
                         ex.muscleGroups.map((m) => m.displayName).join(' • '),
                         maxLines: 1,
@@ -4586,14 +4316,12 @@ class _ExerciseListSheet extends StatefulWidget {
   final Function(Exercise) onRemove;
   final List<String> addedIds;
   final MuscleGroup? filterMuscle;
-
   const _ExerciseListSheet({
     required this.onAdd,
     required this.onRemove,
     required this.addedIds,
     this.filterMuscle,
   });
-
   @override
   State<_ExerciseListSheet> createState() => _ExerciseListSheetState();
 }
@@ -4601,7 +4329,6 @@ class _ExerciseListSheet extends StatefulWidget {
 class _ExerciseListSheetState extends State<_ExerciseListSheet> {
   MuscleGroup? _selectedGroup;
   late Set<String> _addedIdsSet;
-
   @override
   void initState() {
     super.initState();
@@ -4611,21 +4338,20 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     var exercises = provider.exercises.toList();
     if (_selectedGroup != null) {
-      exercises = exercises
-          .where((e) => e.muscleGroups.contains(_selectedGroup))
-          .toList();
+      exercises =
+          exercises.where((e) => e.muscleGroups.contains(_selectedGroup)).toList();
     }
     final groups =
     MuscleGroup.values.where((g) => g != MuscleGroup.fullBody).toList();
-
     return Container(
       height: MediaQuery.of(context).size.height * 0.82,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
       ),
       child: SafeArea(
         top: false,
@@ -4656,8 +4382,8 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
                 itemBuilder: (context, index) {
                   final isAll = index == 0;
                   final group = isAll ? null : groups[index - 1];
-                  final isSelected = (isAll && _selectedGroup == null) ||
-                      (!isAll && _selectedGroup == group);
+                  final isSelected =
+                      (isAll && _selectedGroup == null) || (!isAll && _selectedGroup == group);
                   return GestureDetector(
                     onTap: () {
                       HapticFeedback.selectionClick();
@@ -4671,17 +4397,14 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
                         color: isSelected ? _Zal.lime : _Zal.paper,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: isSelected
-                              ? _Zal.sage.withValues(alpha: .5)
-                              : _Zal.line,
+                          color: isSelected ? _Zal.sage.withValues(alpha: .5) : _Zal.line,
                         ),
                       ),
                       child: Text(
                         isAll ? 'Все' : group!.displayName,
                         style: _T.caption.copyWith(
                           color: isSelected ? _Zal.forest : _Zal.muted,
-                          fontWeight:
-                          isSelected ? FontWeight.w900 : FontWeight.w600,
+                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
                         ),
                       ),
                     ),
@@ -4702,10 +4425,8 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: _surface(radius: 16, shadow: false),
                     child: ListTile(
-                      leading:
-                      _ExerciseThumb(exercise: ex, size: 42, radius: 12),
-                      title: Text(ex.name,
-                          style: _T.headline.copyWith(fontSize: 14)),
+                      leading: _ExerciseThumb(exercise: ex, size: 42, radius: 12),
+                      title: Text(ex.name, style: _T.headline.copyWith(fontSize: 14)),
                       subtitle: Text(
                         ex.muscleGroups.map((m) => m.displayName).join(' • '),
                         maxLines: 1,
@@ -4739,9 +4460,7 @@ class _ExerciseListSheetState extends State<_ExerciseListSheet> {
 class _AddToggle extends StatelessWidget {
   final bool added;
   final VoidCallback onTap;
-
   const _AddToggle({required this.added, required this.onTap});
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -4771,13 +4490,11 @@ class _AddToggle extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 //  АНАТОМИЯ — те же координаты, editorial-палитра под бумагу
 // ═══════════════════════════════════════════════════════════════════
-
 class _MuscleAnatomyPainter extends CustomPainter {
   final List<double> values;
   final Set<int> selectedIndices;
   final bool showBack;
   final bool hasData;
-
   _MuscleAnatomyPainter({
     required this.values,
     required this.selectedIndices,
@@ -4803,7 +4520,6 @@ class _MuscleAnatomyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / (showBack ? 490 : 480), size.height / 1024);
-
     Color fillColor(int index) {
       final load = hasData ? _value(index) : 0.0;
       final opacity = selectedIndices.contains(index)
@@ -4964,7 +4680,6 @@ class _MuscleAnatomyPainter extends CustomPainter {
         ..quadraticBezierTo(290, 747, 258, 710)
         ..close());
     }
-
     zone(7, Path()
       ..moveTo(153, 718)
       ..quadraticBezierTo(185, 727, 201, 770)
@@ -4978,7 +4693,6 @@ class _MuscleAnatomyPainter extends CustomPainter {
       ..quadraticBezierTo(344, 790, 329, 866)
       ..quadraticBezierTo(310, 899, 290, 875)
       ..close());
-
     canvas.restore();
   }
 
@@ -4994,16 +4708,18 @@ class _MuscleAnatomyPainter extends CustomPainter {
 // ═══════════════════════════════════════════════════════════════════
 //  PAINTERS — бумага и пунктир
 // ═══════════════════════════════════════════════════════════════════
-
 class _PaperWashPainter extends CustomPainter {
+  final bool isDark;
+  _PaperWashPainter({required this.isDark});
+
   @override
   void paint(Canvas canvas, Size size) {
-    _wash(canvas, Offset(size.width * .92, -size.height * .04),
-        size.width * .62, _Zal.lime.withValues(alpha: .14));
-    _wash(canvas, Offset(-size.width * .12, size.height * .40),
-        size.width * .66, _Zal.sage.withValues(alpha: .05));
-    _wash(canvas, Offset(size.width * .95, size.height * .95),
-        size.width * .55, _Zal.blue.withValues(alpha: .04));
+    _wash(canvas, Offset(size.width * .92, -size.height * .04), size.width * .62,
+        _Zal.lime.withValues(alpha: .14));
+    _wash(canvas, Offset(-size.width * .12, size.height * .40), size.width * .66,
+        _Zal.sage.withValues(alpha: .05));
+    _wash(canvas, Offset(size.width * .95, size.height * .95), size.width * .55,
+        _Zal.blue.withValues(alpha: .04));
   }
 
   void _wash(Canvas canvas, Offset center, double radius, Color color) {
@@ -5018,7 +4734,7 @@ class _PaperWashPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PaperWashPainter old) => false;
+  bool shouldRepaint(covariant _PaperWashPainter old) => old.isDark != isDark;
 }
 
 class _DashedBorderPainter extends CustomPainter {
@@ -5026,14 +4742,12 @@ class _DashedBorderPainter extends CustomPainter {
   final double radius;
   final double dash;
   final double gap;
-
   _DashedBorderPainter({
     required this.color,
     required this.radius,
     this.dash = 6,
     this.gap = 4,
   });
-
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -5063,7 +4777,6 @@ class _DashedBorderPainter extends CustomPainter {
 // ═══════════════════════════════════════════════════════════════════
 //  UNIFIED IMAGE HELPERS
 // ═══════════════════════════════════════════════════════════════════
-
 class _AppImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
@@ -5073,7 +4786,6 @@ class _AppImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   final int? cacheWidth;
   final int? cacheHeight;
-
   const _AppImage({
     this.path,
     this.fit = BoxFit.cover,
@@ -5084,17 +4796,14 @@ class _AppImage extends StatelessWidget {
     this.cacheWidth,
     this.cacheHeight,
   });
-
   @override
   Widget build(BuildContext context) {
     final p = path;
     final fb = fallback ?? const SizedBox.shrink();
-
     final cw = cacheWidth ??
         (width != null && width!.isFinite ? (width! * 3).round() : null);
     final ch = cacheHeight ??
         (height != null && height!.isFinite ? (height! * 3).round() : null);
-
     Widget child;
     if (p == null || p.isEmpty) {
       child = fb;
@@ -5132,7 +4841,6 @@ class _AppImage extends StatelessWidget {
         errorBuilder: (_, __, ___) => fb,
       );
     }
-
     if (borderRadius != null) {
       return ClipRRect(borderRadius: borderRadius!, child: child);
     }
@@ -5145,14 +4853,12 @@ class _ExerciseThumb extends StatelessWidget {
   final double size;
   final double radius;
   final Color? bg;
-
   const _ExerciseThumb({
     required this.exercise,
     this.size = 44,
     this.radius = 14,
     this.bg,
   });
-
   @override
   Widget build(BuildContext context) {
     final hasImage = exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
@@ -5160,7 +4866,6 @@ class _ExerciseThumb extends StatelessWidget {
       exercise.exerciseType.emoji,
       style: TextStyle(fontSize: size * 0.45),
     );
-
     return Container(
       width: size,
       height: size,

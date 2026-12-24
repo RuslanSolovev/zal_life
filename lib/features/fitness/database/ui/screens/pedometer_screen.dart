@@ -1,16 +1,12 @@
 // features/fitness/database/ui/screens/pedometer_screen.dart
 //
-// ZAL LIFE — LIGHT EDITORIAL (Pedometer)
-// — Полная смена композиции: измерительный прибор, editorial grid, топографический маршрут.
-// — Визуальный язык приведён к эталону светлой ленты дня:
-//   светлая палитра _Zal, Manrope + Inter, нумерованные секции,
-//   _PressCard / _ProgressTrack / _AppImage / _SheetFrame.
-// — Фото-hero с настраиваемым фоном (21 сюжет), белые карточки, мульти-кольца.
-// — Конфетти собственным CustomPainter (как в эталоне, без внешних пакетов).
+// ZAL LIFE — PEDOMETER / EDITORIAL (глобальная тема Zal)
+//   · Hero — затемнение в тёмной теме и забеление в светлой.
+//   · Статистика опущена ниже; переключатель темы вынесен с экрана.
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' show FontFeature;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -20,6 +16,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
+
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/journey_view.dart'
     show JourneyView;
@@ -27,43 +25,58 @@ import 'package:zal_life/features/fitness/database/ui/screens/activity_log_scree
     show ActivityLogScreen;
 
 // ═══════════════════════════════════════════════════════════════════
-//  LIGHT EDITORIAL PALETTE
+// ПАЛИТРА — фасады к глобальному Zal
 // ═══════════════════════════════════════════════════════════════════
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const forest2 = Color(0xFF2F4A38);
-  static const cobalt = Color(0xFF7296C6);
-  static const cobaltSoft = Color(0xFFE8EEF6);
-  static const cyan = Color(0xFF6BB5C4);
-  static const cyanSoft = Color(0xFFE5F2F4);
-  static const amber = Color(0xFFC49B42);
-  static const amberSoft = Color(0xFFF5EFE0);
-  static const coral = Color(0xFFD77D82);
-  static const coralSoft = Color(0xFFF5E8E9);
-  static const violet = Color(0xFF9B83D8);
-  static const violetSoft = Color(0xFFEDE8F6);
-  static const lime = Color(0xFFD8F29A);
-  static const limeDark = Color(0xFF9BC95C);
-  static const rose = Color(0xFFD77D82);
-  static const roseSoft = Color(0xFFF5E8E9);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-  static const peach = Color(0xFFC98760);
-  static const peachSoft = Color(0xFFF5ECE6);
-  static const blue = Color(0xFF7296C6);
-  static const blueSoft = Color(0xFFE8EEF6);
-  static const yellow = Color(0xFFC49B42);
-  static const yellowSoft = Color(0xFFF5EFE0);
-  static const dark = Color(0xFF202720);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  static Color get forest => Zal.forest;
+  static Color get forest2 => Zal.forest2;
+  static Color get cobalt => Zal.cobalt;
+  static Color get cobaltSoft => Zal.blueSoft;
+  static Color get cyan => Zal.cyan;
+  static Color get cyanSoft => Zal.blueSoft;
+  static Color get amber => Zal.amber;
+  static Color get amberSoft => Zal.yellowSoft;
+  static Color get coral => Zal.coral;
+  static Color get coralSoft => Zal.roseSoft;
+  static Color get violet => Zal.violet;
+  static Color get violetSoft => Zal.paperAlt;
+  static Color get lime => Zal.lime;
+  static Color get limeDark => Zal.limeDark;
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get yellowSoft => Zal.yellowSoft;
+  static Color get dark => Zal.dark;
+  static Color get track => Zal.track;
+  static Color get gold => Zal.gold;
 }
+
+/// Высота нижнего градиента: фотография растворяется в канве под статистикой.
+const double _heroFadeTail = 300.0;
+
+/// Компактный интервал между шапкой и главным показателем.
+const double _heroBreath = 48.0;
+
+/// Тень под глифами поверх фото — вместо затемняющего/забеляющего слоя.
+List<Shadow> _photoShadow({double opacity = .58, double blur = 7}) => [
+  Shadow(
+    color: Colors.black.withOpacity(opacity),
+    blurRadius: blur,
+    offset: const Offset(0, 1),
+  ),
+];
 
 String _rankForLevel(int level) {
   if (level <= 1) return 'Новичок';
@@ -110,56 +123,34 @@ class _PedometerScreenState extends State<PedometerScreen>
   int _knownLevel = 0;
   bool _levelBaselineSet = false;
   PedometerProvider? _provider;
-  String _heroBgImage = 'assets/images/nature_hero.jpg';
+  String _heroBgImage = 'assets/images/nature_hero4.jpg';
+  final Map<bool, String> _heroImagesByTheme = <bool, String>{};
+  bool? _lastHeroThemeDark;
+  bool _heroPrefsLoading = false;
+  bool _heroInitialLoadStarted = false;
 
   static const _heroBackgrounds = [
     'assets/images/nature_hero.jpg',
-    'assets/images/nature_hero2.jpg',
-    'assets/images/nature_hero3.jpg',
-    'assets/images/nature_hero4.jpg',
-    'assets/images/nature_hero5.jpg',
-    'assets/images/nature_hero6.jpg',
-    'assets/images/nature_hero7.jpg',
-    'assets/images/nature_hero8.jpg',
-    'assets/images/nature_hero9.jpg',
-    'assets/images/nature_hero10.jpg',
-    'assets/images/nature_hero11.jpg',
-    'assets/images/nature_hero12.jpg',
-    'assets/images/nature_hero13.jpg',
-    'assets/images/nature_hero14.jpg',
-    'assets/images/nature_hero15.jpg',
-    'assets/images/nature_hero16.jpg',
-    'assets/images/nature_hero17.jpg',
-    'assets/images/nature_hero18.jpg',
-    'assets/images/nature_hero19.jpg',
-    'assets/images/nature_hero20.jpg',
-    'assets/images/nature_hero21.jpg',
+
     'assets/images/put.jpg',
     'assets/images/put2.jpg',
+    'assets/images/shagi.jpg',
+    'assets/images/shagi2.jpg',
+    'assets/images/shagi3.jpg',
+    'assets/images/shagi4.jpg',
+    'assets/images/shagi5.jpg',
+    'assets/images/shagi6.jpg',
+    'assets/images/shagi7.jpg',
+    'assets/images/shagi8.jpg',
+
+
   ];
 
   static const _heroBgLabels = {
     'assets/images/nature_hero.jpg': 'Тропа',
-    'assets/images/nature_hero2.jpg': 'Закат 1',
-    'assets/images/nature_hero3.jpg': 'Закат 2',
-    'assets/images/nature_hero4.jpg': 'Закат 3',
-    'assets/images/nature_hero5.jpg': 'Лес',
-    'assets/images/nature_hero6.jpg': 'Горы',
-    'assets/images/nature_hero7.jpg': 'Закат 4',
-    'assets/images/nature_hero8.jpg': 'Рассвет',
-    'assets/images/nature_hero9.jpg': 'Поле',
-    'assets/images/nature_hero10.jpg': 'Река',
-    'assets/images/nature_hero11.jpg': 'Озеро',
-    'assets/images/nature_hero12.jpg': 'Море',
-    'assets/images/nature_hero13.jpg': 'Пляж',
-    'assets/images/nature_hero14.jpg': 'Пустыня',
-    'assets/images/nature_hero15.jpg': 'Водопад',
-    'assets/images/nature_hero16.jpg': 'Каньон',
-    'assets/images/nature_hero17.jpg': 'Степь',
-    'assets/images/nature_hero18.jpg': 'Тайга',
-    'assets/images/nature_hero19.jpg': 'Луг',
-    'assets/images/nature_hero20.jpg': 'Дюны',
-    'assets/images/nature_hero21.jpg': 'Утёс',
+
+    'assets/images/put.jpg': 'Путь 1',
+    'assets/images/put2.jpg': 'Путь 2',
   };
 
   Color get _timeAccent {
@@ -206,7 +197,6 @@ class _PedometerScreenState extends State<PedometerScreen>
     _confettiController = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 2200));
     _confettiParticles = _makeConfetti();
-    _loadHeroBg();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final p = context.read<PedometerProvider>();
@@ -220,14 +210,49 @@ class _PedometerScreenState extends State<PedometerScreen>
     });
   }
 
+  String _heroBackgroundKey(bool isDark) =>
+      'pedometer_hero_bg_${isDark ? 'dark' : 'light'}';
+
+  String _defaultHeroBackground(bool isDark) => isDark
+      ? 'assets/images/nature_hero4.jpg'
+      : 'assets/images/nature_hero3.jpg';
+
   Future<void> _loadHeroBg() async {
+    if (_heroPrefsLoading) return;
+    _heroPrefsLoading = true;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
+    final legacy = prefs.getString('pedometer_hero_bg');
+    final darkImage = prefs.getString(_heroBackgroundKey(true)) ??
+        (isDark ? legacy : null) ?? _defaultHeroBackground(true);
+    final lightImage = prefs.getString(_heroBackgroundKey(false)) ??
+        (!isDark ? legacy : null) ?? _defaultHeroBackground(false);
     setState(() {
-      _heroBgImage =
-          prefs.getString('pedometer_hero_bg') ?? 'assets/images/nature_hero.jpg';
+      _heroImagesByTheme[true] = darkImage;
+      _heroImagesByTheme[false] = lightImage;
+      _heroBgImage = isDark ? darkImage : lightImage;
+      _lastHeroThemeDark = isDark;
       _journeyBackgroundIndex =
           (prefs.getInt('pedometer_journey_bg_index') ?? 0).clamp(0, 1).toInt();
+    });
+    _heroPrefsLoading = false;
+  }
+
+  Future<void> _syncHeroBackgroundForTheme() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (_lastHeroThemeDark == isDark) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || (Theme.of(context).brightness == Brightness.dark) != isDark) {
+      return;
+    }
+    final image = prefs.getString(_heroBackgroundKey(isDark)) ??
+        _defaultHeroBackground(isDark);
+    if (!mounted) return;
+    setState(() {
+      _heroImagesByTheme[isDark] = image;
+      _heroBgImage = image;
+      _lastHeroThemeDark = isDark;
     });
   }
 
@@ -235,6 +260,12 @@ class _PedometerScreenState extends State<PedometerScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!_heroInitialLoadStarted) {
+      _heroInitialLoadStarted = true;
+      _loadHeroBg();
+    } else {
+      _syncHeroBackgroundForTheme();
+    }
   }
 
   @override
@@ -291,7 +322,7 @@ class _PedometerScreenState extends State<PedometerScreen>
 
   List<_ConfettiParticle> _makeConfetti() {
     final random = math.Random(73);
-    const colors = [
+    final colors = [
       _Zal.limeDark, _Zal.peach, _Zal.rose,
       _Zal.blue, _Zal.yellow, _Zal.sage,
     ];
@@ -360,6 +391,22 @@ class _PedometerScreenState extends State<PedometerScreen>
   // ═════════════════════════════════════════════════════════
   //  SETTINGS + BACKGROUND PICKER
   // ═════════════════════════════════════════════════════════
+  String _heroImageForTheme(bool isDark) =>
+      _heroImagesByTheme[isDark] ?? _defaultHeroBackground(isDark);
+
+  Widget _heroPreview(String path) => ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: SizedBox(
+      width: 44,
+      height: 44,
+      child: _AppImage(
+        path: path,
+        fit: BoxFit.cover,
+        fallback: ColoredBox(color: _Zal.sageSoft),
+      ),
+    ),
+  );
+
   Future<void> _openSettings() async {
     HapticFeedback.selectionClick();
     final action = await showModalBottomSheet<String>(
@@ -367,7 +414,7 @@ class _PedometerScreenState extends State<PedometerScreen>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => _SheetFrame(
-        heightFactor: 0.48,
+        heightFactor: 0.68,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -385,22 +432,19 @@ class _PedometerScreenState extends State<PedometerScreen>
                     color: _Zal.ink, fontSize: 21, fontWeight: FontWeight.w900)),
             const SizedBox(height: 18),
             _SettingsAction(
-              icon: Icons.wallpaper_rounded,
-              title: 'Фон шапки',
-              subtitle: 'Текущий: ${_heroBgLabels[_heroBgImage] ?? 'Тропа'}',
-              trailing: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: _AppImage(
-                    path: _heroBgImage,
-                    fit: BoxFit.cover,
-                    fallback: const ColoredBox(color: _Zal.sageSoft),
-                  ),
-                ),
-              ),
-              onTap: () => Navigator.pop(ctx, 'background'),
+              icon: Icons.dark_mode_rounded,
+              title: 'Фон тёмной темы',
+              subtitle: 'Сейчас: ${_heroBgLabels[_heroImageForTheme(true)] ?? 'Закат 3'}',
+              trailing: _heroPreview(_heroImageForTheme(true)),
+              onTap: () => Navigator.pop(ctx, 'background_dark'),
+            ),
+            const SizedBox(height: 9),
+            _SettingsAction(
+              icon: Icons.light_mode_rounded,
+              title: 'Фон светлой темы',
+              subtitle: 'Сейчас: ${_heroBgLabels[_heroImageForTheme(false)] ?? 'Закат 2'}',
+              trailing: _heroPreview(_heroImageForTheme(false)),
+              onTap: () => Navigator.pop(ctx, 'background_light'),
             ),
             const SizedBox(height: 9),
             _SettingsAction(
@@ -414,30 +458,45 @@ class _PedometerScreenState extends State<PedometerScreen>
       ),
     );
     if (!mounted) return;
-    if (action == 'background') {
-      await _openBackgroundPicker();
+    if (action == 'background_dark') {
+      await _openBackgroundPicker(true);
+    } else if (action == 'background_light') {
+      await _openBackgroundPicker(false);
     } else if (action == 'calibration') {
       final p = _provider;
       if (p != null) _showCalibration(p);
     }
   }
 
-  Future<void> _openBackgroundPicker() async {
+  Future<void> _openBackgroundPicker(bool isDark) async {
     HapticFeedback.selectionClick();
+    final currentImage = _heroImageForTheme(isDark);
     final result = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => _BackgroundPickerSheet(
-        selected: _heroBgImage,
+        selected: currentImage,
         backgrounds: _heroBackgrounds,
         labels: _heroBgLabels,
+        title: isDark ? 'Фон тёмной темы' : 'Фон светлой темы',
       ),
     );
-    if (result != null && result != _heroBgImage) {
+    if (result != null && result != currentImage) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('pedometer_hero_bg', result);
-      if (mounted) setState(() => _heroBgImage = result);
+      await prefs.setString(_heroBackgroundKey(isDark), result);
+      // Legacy key оставляем для совместимости со старыми версиями экрана.
+      if (isDark == (Theme.of(context).brightness == Brightness.dark)) {
+        await prefs.setString('pedometer_hero_bg', result);
+      }
+      if (mounted) {
+        setState(() {
+          _heroImagesByTheme[isDark] = result;
+          if (isDark == (Theme.of(context).brightness == Brightness.dark)) {
+            _heroBgImage = result;
+          }
+        });
+      }
       HapticFeedback.lightImpact();
     }
   }
@@ -447,6 +506,9 @@ class _PedometerScreenState extends State<PedometerScreen>
   // ═════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
+    // Подписка на глобальную тему — весь экран пересобирается.
+    context.watch<ZalThemeProvider>();
+
     final pedo = context.watch<PedometerProvider>();
     final accent = pedo.goalReached ? _Zal.limeDark : _timeAccent;
 
@@ -488,7 +550,10 @@ class _PedometerScreenState extends State<PedometerScreen>
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 36, 20, 132),
                         child: Row(children: [
-                          Container(width: 24, height: 1, color: _Zal.sage.withOpacity(.55)),
+                          Container(
+                              width: 24,
+                              height: 1,
+                              color: _Zal.sage.withOpacity(.55)),
                           const SizedBox(width: 10),
                           Text('MOVE WITH INTENTION',
                               style: GoogleFonts.inter(
@@ -548,184 +613,347 @@ class _PedometerScreenState extends State<PedometerScreen>
   }
 
   // ═════════════════════════════════════════════════════════
-  //  HERO — фото + editorial light
+  //  HERO
+  //  Фото остаётся натуральным. В канву растворяется только нижний край.
   // ═════════════════════════════════════════════════════════
   Widget _hero(PedometerProvider pedo, Color accent) {
     final pct = (pedo.progress * 100).round();
     final ratio = pedo.progress.clamp(0.0, 1.0).toDouble();
-    final screenH = MediaQuery.sizeOf(context).height;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final heroText = isDark ? Colors.white : const Color(0xFF17231D);
+    final heroMuted = isDark
+        ? Colors.white.withOpacity(.78)
+        : const Color(0xFF263B30).withOpacity(.72);
+    final heroLine = isDark
+        ? Colors.white.withOpacity(.30)
+        : const Color(0xFF263B30).withOpacity(.22);
+    final heroShadow = isDark
+        ? _photoShadow(opacity: .48, blur: 8)
+        : _photoShadow(opacity: .42, blur: 7);
 
     return SizedBox(
-      height: (screenH * .50).clamp(380.0, 500.0).toDouble(),
-      child: Stack(fit: StackFit.expand, children: [
-        _AppImage(
-            path: _heroBgImage,
-            fit: BoxFit.cover,
-            fallback: const ColoredBox(color: _Zal.sageSoft)),
-        DecoratedBox(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
+      width: double.infinity,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: _AppImage(
+              path: _heroBgImage,
+              fit: BoxFit.cover,
+              fallback: ColoredBox(color: _Zal.forest),
+            ),
+          ),
+          // Нижний градиент расположен ПОВЕРХ фото и проходит за метриками:
+          // последняя строка статистики визуально стоит у нижнего края шапки.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _heroFadeTail,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [.0, .34, .72, 1],
                     colors: [
-                      Colors.black.withOpacity(.18),
-                      Colors.black.withOpacity(.25),
-                      _Zal.canvas.withOpacity(.92),
+                      _Zal.canvas.withOpacity(0),
+                      _Zal.canvas.withOpacity(.12),
+                      _Zal.canvas.withOpacity(.34),
+                      _Zal.canvas.withOpacity(.66),
+                      _Zal.canvas.withOpacity(.88),
                       _Zal.canvas,
-                    ]))),
-        Positioned(
-            right: -68,
+                    ],
+                    stops: const [0, .12, .32, .56, .80, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -72,
             top: 105,
             child: IgnorePointer(
-                child: CustomPaint(
-                    size: const Size(300, 300),
-                    painter: _TopographicPainter(
-                        color: Colors.white.withOpacity(.10))))),
-        SafeArea(
+              child: CustomPaint(
+                size: const Size(300, 300),
+                painter: _TopographicPainter(
+                  color: heroText.withOpacity(isDark ? .10 : .075),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
             bottom: false,
             child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text('ШАГОМЕР',
-                        style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2.2)),
-                    const Spacer(),
-                    _glassBtn(Icons.tune_rounded, _openSettings),
-                  ]),
-                  const Spacer(),
-                  Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                    Expanded(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 34),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'ZAL / MOVEMENT',
+                            style: GoogleFonts.inter(
+                              color: heroMuted,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2.0,
+                              shadows: heroShadow,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'ШАГОМЕР',
+                            style: GoogleFonts.manrope(
+                              color: heroText,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.8,
+                              shadows: heroShadow,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      _glassBtn(Icons.tune_rounded, _openSettings),
+                    ],
+                  ),
+                  SizedBox(height: _heroBreath),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
                         flex: 7,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('ШАГИ СЕГОДНЯ',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'ШАГИ СЕГОДНЯ',
                               style: GoogleFonts.inter(
-                                  color: Colors.white.withOpacity(.72),
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.8)),
-                          const SizedBox(height: 2),
-                          FittedBox(
+                                color: heroMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.8,
+                                shadows: heroShadow,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text(_fmt(pedo.steps),
-                                  style: GoogleFonts.manrope(
-                                      color: Colors.white,
-                                      fontSize: 58,
-                                      height: 1.0,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -3.8,
-                                      fontFeatures: const [FontFeature.tabularFigures()]))),
-                          const SizedBox(height: 9),
-                          Row(children: [
-                            Text('${_fmt(pedo.goal)}',
-                                style: GoogleFonts.inter(
-                                    color: Colors.white.withOpacity(.78),
+                              child: Text(
+                                _fmt(pedo.steps),
+                                style: GoogleFonts.manrope(
+                                  color: heroText,
+                                  fontSize: 58,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -3.8,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  shadows: heroShadow,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 9),
+                            Row(
+                              children: [
+                                Text(
+                                  _fmt(pedo.goal),
+                                  style: GoogleFonts.inter(
+                                    color: heroText.withOpacity(.94),
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: const [FontFeature.tabularFigures()])),
-                            const SizedBox(width: 6),
-                            Text('ЦЕЛЬ',
-                                style: GoogleFonts.inter(
-                                    color: Colors.white.withOpacity(.58),
-                                    fontSize: 9,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.1)),
-                          ]),
-                        ])),
-                    const SizedBox(width: 12),
-                    Expanded(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    shadows: heroShadow,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  'ДНЕВНАЯ ЦЕЛЬ',
+                                  style: GoogleFonts.inter(
+                                    color: heroMuted,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                    shadows: heroShadow,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
                         flex: 4,
                         child: SizedBox(
-                            height: 154,
-                            child: CustomPaint(
-                                painter: _SwissGaugePainter(
-                                    progress: ratio,
-                                    track: Colors.white.withOpacity(.20),
-                                    active: _Zal.lime),
-                                child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text('$pct%',
-                                          style: GoogleFonts.manrope(
-                                              color: Colors.white,
-                                              fontSize: 30,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: -1.5,
-                                              fontFeatures: const [FontFeature.tabularFigures()])),
-                                      Text(pedo.goalReached ? 'ГОТОВО' : 'ВЫПОЛНЕНО',
-                                          style: GoogleFonts.inter(
-                                              color: Colors.white.withOpacity(.72),
-                                              fontSize: 8,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 1.2)),
-                                    ])))),
-                  ]),
-                  const SizedBox(height: 22),
-                  Container(height: 1, color: Colors.white.withOpacity(.25)),
-                  const SizedBox(height: 12),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _heroMeta('01', '${pedo.activeMinutes} МИН', 'АКТИВНОЕ ВРЕМЯ')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _heroMeta('02', '${pedo.distanceKm.toStringAsFixed(2)} КМ', 'ДИСТАНЦИЯ')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _heroMeta('03', '${pedo.calories.round()} ККАЛ', 'ЭНЕРГИЯ')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _heroMeta('04', '${pedo.averageSpeed.toStringAsFixed(1)} КМ/Ч', 'ТЕМП')),
-                  ]),
-                ]))),
-      ]),
+                          height: 142,
+                          child: CustomPaint(
+                            painter: _SwissGaugePainter(
+                              progress: ratio,
+                              track: heroText.withOpacity(.22),
+                              active: _Zal.lime,
+                              tickColor: heroText.withOpacity(.58),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '$pct%',
+                                  style: GoogleFonts.manrope(
+                                    color: heroText,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -1.5,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    shadows: heroShadow,
+                                  ),
+                                ),
+                                Text(
+                                  pedo.goalReached ? 'ГОТОВО' : 'ВЫПОЛНЕНО',
+                                  style: GoogleFonts.inter(
+                                    color: heroMuted,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.1,
+                                    shadows: heroShadow,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  Container(height: 1, color: heroLine),
+                  const SizedBox(height: 13),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _heroMeta(
+                          '01', '${pedo.activeMinutes} МИН',
+                          'АКТИВНОЕ ВРЕМЯ', isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: _heroMeta(
+                          '02', '${pedo.distanceKm.toStringAsFixed(2)} КМ',
+                          'ДИСТАНЦИЯ', isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: _heroMeta(
+                          '03', '${pedo.calories.round()} ККАЛ',
+                          'ЭНЕРГИЯ', isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: _heroMeta(
+                          '04', '${pedo.averageSpeed.toStringAsFixed(1)} КМ/Ч',
+                          'СРЕДНИЙ ТЕМП', isDark: isDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _heroMeta(String index, String value, String label) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(index,
+  Widget _heroMeta(
+      String index,
+      String value,
+      String label, {
+        required bool isDark,
+      }) {
+    final primary = isDark ? Colors.white : _Zal.ink;
+    final secondary = isDark
+        ? Colors.white.withOpacity(.72)
+        : _Zal.ink.withOpacity(.66);
+    final shadows = isDark ? _photoShadow(opacity: .38, blur: 5) : <Shadow>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          index,
           style: GoogleFonts.inter(
-              color: _Zal.lime, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
-      const SizedBox(height: 5),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(value,
+            color: _Zal.lime,
+            fontSize: 8,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+            shadows: shadows,
+          ),
+        ),
+        const SizedBox(height: 5),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
             maxLines: 1,
             style: GoogleFonts.manrope(
-              color: Colors.white,
+              color: primary,
               fontSize: 13,
               fontWeight: FontWeight.w800,
               fontFeatures: const [FontFeature.tabularFigures()],
-            )),
-      ),
-      const SizedBox(height: 3),
-      Text(label,
+              shadows: shadows,
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
           maxLines: 2,
           style: GoogleFonts.inter(
-            color: Colors.white.withOpacity(.55),
+            color: secondary,
             fontSize: 7,
             fontWeight: FontWeight.w700,
             letterSpacing: .65,
             height: 1.2,
-          )),
-    ],
-  );
+            shadows: shadows,
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _glassBtn(IconData icon, VoidCallback onTap) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = isDark ? Colors.white : _Zal.ink;
     return Material(
-        color: Colors.black.withOpacity(.28),
-        child: InkWell(
-            onTap: onTap,
-            child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white.withOpacity(.28))),
-                alignment: Alignment.center,
-                child: Icon(icon, color: Colors.white, size: 17))));
+      color: (isDark ? Colors.black : Colors.white).withOpacity(.22),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            border: Border.all(color: foreground.withOpacity(.28)),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, color: foreground, size: 17),
+        ),
+      ),
+    );
   }
 
   Widget _heroRing(PedometerProvider pedo, Color accent, int goalPct) {
@@ -742,7 +970,8 @@ class _PedometerScreenState extends State<PedometerScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withOpacity(0.05),
-              border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.2),
+              border:
+              Border.all(color: Colors.white.withOpacity(0.12), width: 1.2),
             ),
           ),
           TweenAnimationBuilder<double>(
@@ -753,9 +982,12 @@ class _PedometerScreenState extends State<PedometerScreen>
               size: const Size(size, size),
               painter: _MultiRingPainter(
                 stepProgress: pedo.progress * v,
-                distanceProgress: (pedo.distanceKm / 8.0).clamp(0.0, 1.0).toDouble() * v,
-                calorieProgress: (pedo.calories / 500.0).clamp(0.0, 1.0).toDouble() * v,
-                activeProgress: (pedo.activeMinutes / 30.0).clamp(0.0, 1.0).toDouble() * v,
+                distanceProgress:
+                (pedo.distanceKm / 8.0).clamp(0.0, 1.0).toDouble() * v,
+                calorieProgress:
+                (pedo.calories / 500.0).clamp(0.0, 1.0).toDouble() * v,
+                activeProgress:
+                (pedo.activeMinutes / 30.0).clamp(0.0, 1.0).toDouble() * v,
                 stepColor: accent,
               ),
             ),
@@ -783,7 +1015,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                         height: 1,
                         fontFeatures: const [FontFeature.tabularFigures()],
                         shadows: [
-                          Shadow(color: Colors.black.withOpacity(0.45), blurRadius: 12),
+                          Shadow(
+                              color: Colors.black.withOpacity(0.45),
+                              blurRadius: 12),
                         ],
                       ),
                     ),
@@ -828,7 +1062,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                 boxShadow: active
                     ? [
                   BoxShadow(
-                    color: _Zal.lime.withOpacity(0.35 + _pulseController.value * 0.35),
+                    color: _Zal.lime.withOpacity(
+                        0.35 + _pulseController.value * 0.35),
                     blurRadius: 8,
                     spreadRadius: 1,
                   )
@@ -889,8 +1124,8 @@ class _PedometerScreenState extends State<PedometerScreen>
   //  METRIC STRIP + EDITORIAL ACTIONS
   // ═════════════════════════════════════════════════════════
   Widget _metricStrip(PedometerProvider pedo) {
-    const leftColor = _Zal.lime;
-    const rightColor = _Zal.paper;
+    final leftColor = _Zal.lime;
+    final rightColor = _Zal.paper;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
       child: SizedBox(
@@ -917,7 +1152,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.menu_book_rounded,
+                            Icon(Icons.menu_book_rounded,
                                 color: _Zal.forest, size: 18),
                             const SizedBox(width: 9),
                             Flexible(
@@ -949,15 +1184,15 @@ class _PedometerScreenState extends State<PedometerScreen>
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          borderRadius:
-                          const BorderRadius.horizontal(right: Radius.circular(15)),
+                          borderRadius: const BorderRadius.horizontal(
+                              right: Radius.circular(15)),
                           border: Border.all(color: _Zal.line),
                         ),
                         padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.tune_rounded, color: _Zal.ink, size: 18),
+                            Icon(Icons.tune_rounded, color: _Zal.ink, size: 18),
                             const SizedBox(width: 9),
                             Flexible(
                                 child: Text('ИЗМЕНИТЬ ЦЕЛЬ',
@@ -985,9 +1220,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                   shape: BoxShape.circle,
                   border: Border.all(color: _Zal.line, width: 1),
                   boxShadow: [
-                    BoxShadow(
-                        color: const Color(0xFF344333).withOpacity(.08),
-                        blurRadius: 5)
+                    BoxShadow(color: Zal.cardShadow, blurRadius: 5)
                   ],
                 ),
               ),
@@ -1023,7 +1256,10 @@ class _PedometerScreenState extends State<PedometerScreen>
               const SizedBox(width: 8),
               Text(label,
                   style: GoogleFonts.inter(
-                      color: fg, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .65)),
+                      color: fg,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .65)),
             ],
           ),
         ),
@@ -1043,7 +1279,7 @@ class _PedometerScreenState extends State<PedometerScreen>
             border: Border.all(color: _Zal.sage.withOpacity(.30)),
             boxShadow: [
               BoxShadow(
-                  color: const Color(0xFF344333).withOpacity(.035),
+                  color: Zal.cardShadow,
                   blurRadius: 18,
                   offset: const Offset(0, 7)),
             ]),
@@ -1052,14 +1288,18 @@ class _PedometerScreenState extends State<PedometerScreen>
               animation: _pulseController,
               builder: (_, __) => Transform.scale(
                   scale: 1 + _pulseController.value * .08,
-                  child: const Icon(Icons.directions_walk_rounded,
+                  child: Icon(Icons.directions_walk_rounded,
                       color: _Zal.sage, size: 22))),
           const SizedBox(width: 12),
           Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('LIVE SESSION',
                     style: GoogleFonts.inter(
-                        color: _Zal.sage, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+                        color: _Zal.sage,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.5)),
                 const SizedBox(height: 3),
                 Text('Прогулка продолжается',
                     style: GoogleFonts.manrope(
@@ -1082,13 +1322,20 @@ class _PedometerScreenState extends State<PedometerScreen>
             padding: const EdgeInsets.only(top: 4),
             child: Text(number,
                 style: GoogleFonts.manrope(
-                    color: accent, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1))),
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1))),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title,
                   style: GoogleFonts.manrope(
-                      color: _Zal.ink, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -1.1)),
+                      color: _Zal.ink,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.1)),
               const SizedBox(height: 3),
               Text(subtitle,
                   style: GoogleFonts.inter(
@@ -1147,7 +1394,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                     borderRadius: BorderRadius.circular(9)),
                 child: Icon(icon, color: accent, size: 14)),
             const Spacer(),
-            const Icon(Icons.arrow_outward_rounded, color: _Zal.muted, size: 12),
+            Icon(Icons.arrow_outward_rounded, color: _Zal.muted, size: 12),
           ]),
           const SizedBox(height: 10),
           Text(value,
@@ -1192,8 +1439,10 @@ class _PedometerScreenState extends State<PedometerScreen>
       padding: const EdgeInsets.all(15),
       child: Row(
         children: [
-          const _TinyIcon(
-              icon: Icons.timer_rounded, color: _Zal.sage, background: _Zal.sageSoft),
+          _TinyIcon(
+              icon: Icons.timer_rounded,
+              color: _Zal.sage,
+              background: _Zal.sageSoft),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1201,7 +1450,10 @@ class _PedometerScreenState extends State<PedometerScreen>
               children: [
                 Text('АКТИВНОЕ ВРЕМЯ',
                     style: GoogleFonts.inter(
-                        color: _Zal.sage, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+                        color: _Zal.sage,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4)),
                 const SizedBox(height: 3),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1222,7 +1474,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                               color: _Zal.muted,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w500,
-                              fontFeatures: const [FontFeature.tabularFigures()])),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
                     ),
                   ],
                 ),
@@ -1254,7 +1508,7 @@ class _PedometerScreenState extends State<PedometerScreen>
         border: Border.all(color: _Zal.line),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF344333).withOpacity(.035),
+              color: Zal.cardShadow,
               blurRadius: 18,
               offset: const Offset(0, 7)),
         ],
@@ -1268,8 +1522,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                    color: _Zal.peachSoft, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.flag_rounded, color: _Zal.peach, size: 20),
+                    color: _Zal.peachSoft,
+                    borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.flag_rounded, color: _Zal.peach, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1303,10 +1558,13 @@ class _PedometerScreenState extends State<PedometerScreen>
                     _editGoal(pedo);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Text('Изменить',
                         style: GoogleFonts.inter(
-                            color: _Zal.peach, fontSize: 11, fontWeight: FontWeight.w800)),
+                            color: _Zal.peach,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800)),
                   ),
                 ),
               ),
@@ -1338,7 +1596,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                   child: Text(_fmt(p),
                       style: GoogleFonts.inter(
                           fontSize: 12,
-                          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                          fontWeight:
+                          selected ? FontWeight.w800 : FontWeight.w600,
                           color: selected ? _Zal.forest : _Zal.muted,
                           fontFeatures: const [FontFeature.tabularFigures()])),
                 ),
@@ -1354,13 +1613,14 @@ class _PedometerScreenState extends State<PedometerScreen>
   //  01 · ПРОГРЕСС
   // ═════════════════════════════════════════════════════════
   Widget _unifiedSectionHeading(String number, String title, String subtitle,
-      {Color accent = _Zal.cobalt}) {
+      {Color? accent}) {
+    final acc = accent ?? _Zal.cobalt;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(number,
             style: GoogleFonts.manrope(
-              color: accent.withOpacity(.62),
+              color: acc.withOpacity(.62),
               fontSize: 34,
               height: .95,
               fontWeight: FontWeight.w900,
@@ -1368,10 +1628,11 @@ class _PedometerScreenState extends State<PedometerScreen>
             )),
         const SizedBox(width: 13),
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title.toUpperCase(),
                   style: GoogleFonts.inter(
-                    color: accent,
+                    color: acc,
                     fontSize: 9,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.8,
@@ -1390,7 +1651,8 @@ class _PedometerScreenState extends State<PedometerScreen>
     );
   }
 
-  Widget _unifiedSurface({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) {
+  Widget _unifiedSurface(
+      {required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) {
     return Container(
       width: double.infinity,
       padding: padding,
@@ -1420,7 +1682,7 @@ class _PedometerScreenState extends State<PedometerScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF344333).withOpacity(secondary ? .03 : .06),
+            color: Zal.cardShadow,
             blurRadius: secondary ? 14 : 22,
             offset: const Offset(0, 7),
           ),
@@ -1463,6 +1725,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                             progress: progress,
                             track: _Zal.track,
                             active: _Zal.cobalt,
+                            tickColor: _Zal.muted.withOpacity(.65),
                           ))),
                   Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('${pedo.level}',
@@ -1487,32 +1750,34 @@ class _PedometerScreenState extends State<PedometerScreen>
               ),
               const SizedBox(width: 14),
               Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('ТЕКУЩИЙ РАНГ',
-                        style: GoogleFonts.inter(
-                          color: _Zal.cobalt,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.35,
-                        )),
-                    const SizedBox(height: 4),
-                    Text(rank.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
-                          color: _Zal.ink,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -.6,
-                        )),
-                    const SizedBox(height: 4),
-                    Text('${_fmt(pedo.stepsToNextLevel)} шагов до следующего уровня',
-                        style: GoogleFonts.inter(
-                          color: _Zal.muted,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w500,
-                        )),
-                  ])),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('ТЕКУЩИЙ РАНГ',
+                            style: GoogleFonts.inter(
+                              color: _Zal.cobalt,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.35,
+                            )),
+                        const SizedBox(height: 4),
+                        Text(rank.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.manrope(
+                              color: _Zal.ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.6,
+                            )),
+                        const SizedBox(height: 4),
+                        Text('${_fmt(pedo.stepsToNextLevel)} шагов до следующего уровня',
+                            style: GoogleFonts.inter(
+                              color: _Zal.muted,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w500,
+                            )),
+                      ])),
             ]),
             const SizedBox(height: 16),
             Row(children: [
@@ -1523,7 +1788,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                         value: progress,
                         minHeight: 6,
                         backgroundColor: _Zal.track,
-                        valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
+                        valueColor: AlwaysStoppedAnimation(_Zal.cobalt),
                       ))),
               const SizedBox(width: 10),
               Text('${(progress * 100).round()}%',
@@ -1536,7 +1801,7 @@ class _PedometerScreenState extends State<PedometerScreen>
             ]),
             _unifiedDivider(),
             Row(children: [
-              const Icon(Icons.bolt_rounded, color: _Zal.cobalt, size: 18),
+              Icon(Icons.bolt_rounded, color: _Zal.cobalt, size: 18),
               const SizedBox(width: 7),
               Text('${pedo.achievementPoints}',
                   style: GoogleFonts.manrope(
@@ -1577,7 +1842,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                 value: total > 0 ? unlocked / total : 0,
                 minHeight: 3,
                 backgroundColor: _Zal.track,
-                valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
+                valueColor: AlwaysStoppedAnimation(_Zal.cobalt),
               ),
             ),
             const SizedBox(height: 12),
@@ -1592,7 +1857,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ))),
-                const Icon(Icons.arrow_forward_rounded, color: _Zal.cobalt, size: 17),
+                Icon(Icons.arrow_forward_rounded, color: _Zal.cobalt, size: 17),
               ]),
             ),
           ]),
@@ -1666,7 +1931,8 @@ class _PedometerScreenState extends State<PedometerScreen>
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('СРАВНЕНИЕ НЕДЕЛЬ',
                   style: GoogleFonts.inter(
                     color: _Zal.cobalt,
@@ -1716,7 +1982,10 @@ class _PedometerScreenState extends State<PedometerScreen>
         Row(children: [
           Text(label,
               style: GoogleFonts.inter(
-                  color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  color: _Zal.muted,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1)),
           const Spacer(),
           Text(value,
               style: GoogleFonts.manrope(
@@ -1736,7 +2005,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                   height: 9,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(colors: [color.withOpacity(.45), color]),
+                    gradient:
+                    LinearGradient(colors: [color.withOpacity(.45), color]),
                   )),
             ),
           ]),
@@ -1755,7 +2025,8 @@ class _PedometerScreenState extends State<PedometerScreen>
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('ПРОГНОЗ МЕСЯЦА',
                   style: GoogleFonts.inter(
                     color: _Zal.cobalt,
@@ -1781,7 +2052,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                     value: monthProgress,
                     strokeWidth: 3,
                     backgroundColor: _Zal.track,
-                    valueColor: const AlwaysStoppedAnimation(_Zal.cobalt),
+                    valueColor: AlwaysStoppedAnimation(_Zal.cobalt),
                   )),
               Text('${(monthProgress * 100).round()}%',
                   style: GoogleFonts.manrope(
@@ -1815,16 +2086,20 @@ class _PedometerScreenState extends State<PedometerScreen>
       ]),
       const SizedBox(height: 13),
       Row(
-          children: List.generate(daysInMonth, (i) => Expanded(
-            child: Container(
-              height: i == now.day - 1 ? 10 : 5,
-              margin: const EdgeInsets.symmetric(horizontal: 1),
-              decoration: BoxDecoration(
-                color: i < now.day ? _Zal.cobalt.withOpacity(.75) : _Zal.track,
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ))),
+          children: List.generate(
+              daysInMonth,
+                  (i) => Expanded(
+                child: Container(
+                  height: i == now.day - 1 ? 10 : 5,
+                  margin: const EdgeInsets.symmetric(horizontal: 1),
+                  decoration: BoxDecoration(
+                    color: i < now.day
+                        ? _Zal.cobalt.withOpacity(.75)
+                        : _Zal.track,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ))),
       const SizedBox(height: 8),
       Text('$daysLeft ДНЕЙ ДО КОНЦА МЕСЯЦА',
           style: GoogleFonts.inter(
@@ -1839,7 +2114,8 @@ class _PedometerScreenState extends State<PedometerScreen>
   Widget _recordCard(PedometerProvider pedo) {
     String dateStr = '';
     try {
-      final best = pedo.history.where((h) => h.steps == pedo.bestDaySteps).toList();
+      final best =
+      pedo.history.where((h) => h.steps == pedo.bestDaySteps).toList();
       if (best.isNotEmpty) {
         final d = best.first.date;
         dateStr = '${d.day}.${d.month.toString().padLeft(2, '0')}';
@@ -1857,11 +2133,12 @@ class _PedometerScreenState extends State<PedometerScreen>
             color: _Zal.amberSoft,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.emoji_events_rounded, color: _Zal.amber, size: 21),
+          child: Icon(Icons.emoji_events_rounded, color: _Zal.amber, size: 21),
         ),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('ЛИЧНЫЙ РЕКОРД',
                   style: GoogleFonts.inter(
                     color: _Zal.amber,
@@ -1886,7 +2163,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                       fontWeight: FontWeight.w500,
                     )),
             ])),
-        const Icon(Icons.arrow_forward_rounded, color: _Zal.muted, size: 18),
+        Icon(Icons.arrow_forward_rounded, color: _Zal.muted, size: 18),
       ]),
     );
   }
@@ -1895,13 +2172,15 @@ class _PedometerScreenState extends State<PedometerScreen>
     final last7 = pedo.history.length >= 7
         ? pedo.history.sublist(pedo.history.length - 7)
         : pedo.history;
-    final maxSteps = last7.map((d) => d.steps).fold<int>(0, (m, v) => math.max(m, v));
+    final maxSteps =
+    last7.map((d) => d.steps).fold<int>(0, (m, v) => math.max(m, v));
     const days = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('НЕДЕЛЬНЫЙ РИТМ',
                   style: GoogleFonts.inter(
                     color: _Zal.cobalt,
@@ -1947,7 +2226,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                 return Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(right: i < last7.length - 1 ? 7 : 0),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      child:
+                      Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                         Expanded(
                             child: Align(
                               alignment: Alignment.bottomCenter,
@@ -1956,9 +2236,11 @@ class _PedometerScreenState extends State<PedometerScreen>
                                 width: double.infinity,
                                 height: 62 * frac + 3,
                                 decoration: BoxDecoration(
-                                  color: reached ? _Zal.cobalt : _Zal.cobalt.withOpacity(.22 + .48 * frac),
-                                  borderRadius:
-                                  const BorderRadius.vertical(top: Radius.circular(5)),
+                                  color: reached
+                                      ? _Zal.cobalt
+                                      : _Zal.cobalt.withOpacity(.22 + .48 * frac),
+                                  borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(5)),
                                 ),
                               ),
                             )),
@@ -2004,7 +2286,8 @@ class _PedometerScreenState extends State<PedometerScreen>
           ),
           const SizedBox(width: 16),
           Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('ИНДЕКС АКТИВНОСТИ',
                     style: GoogleFonts.inter(
                       color: _timeAccent,
@@ -2053,13 +2336,16 @@ class _PedometerScreenState extends State<PedometerScreen>
         const SizedBox(height: 2),
         Text(label,
             style: GoogleFonts.inter(
-                color: color, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .4)),
+                color: color,
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .4)),
       ],
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  02 · ПУТЬ — ТРАНССИБ
+  //  02 · ПУТЬ — ТРАНССИБ (фото без забеления)
   // ═════════════════════════════════════════════════════════
   static const List<String> _journeyBackgrounds = [
     'assets/images/put.jpg',
@@ -2104,18 +2390,19 @@ class _PedometerScreenState extends State<PedometerScreen>
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: _Zal.paper,
+          color: _Zal.forest,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: _Zal.line),
           boxShadow: [
             BoxShadow(
-                color: const Color(0xFF344333).withOpacity(.05),
+                color: Zal.cardShadow,
                 blurRadius: 20,
                 offset: const Offset(0, 8)),
           ],
         ),
         child: Stack(
           children: [
+            // Фото как есть. Никакого забеления/затемнения.
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
@@ -2123,12 +2410,12 @@ class _PedometerScreenState extends State<PedometerScreen>
                   _journeyBackgrounds[_journeyBackgroundIndex],
                   fit: BoxFit.cover,
                   alignment: Alignment.center,
-                  errorBuilder: (_, __, ___) => const DecoratedBox(
+                  errorBuilder: (_, __, ___) => DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [_Zal.sageSoft, _Zal.paperAlt],
+                        colors: [_Zal.forest, _Zal.forest2],
                       ),
                     ),
                   ),
@@ -2137,26 +2424,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             ),
             Positioned.fill(
               child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withOpacity(.20),
-                        Colors.white.withOpacity(.55),
-                        _Zal.paper.withOpacity(.96),
-                      ],
-                      stops: const [0, .42, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
                 child: CustomPaint(
-                  painter: _TopographicPainter(color: _Zal.sage.withOpacity(.08)),
+                  painter:
+                  _TopographicPainter(color: Colors.white.withOpacity(.09)),
                 ),
               ),
             ),
@@ -2167,7 +2437,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                 child: Text(
                   'Транссиб',
                   style: GoogleFonts.manrope(
-                    color: _Zal.sage.withOpacity(.06),
+                    color: Colors.white.withOpacity(.07),
                     fontSize: 74,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -5,
@@ -2186,66 +2456,79 @@ class _PedometerScreenState extends State<PedometerScreen>
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
-                          color: _Zal.sage,
+                          color: _Zal.lime,
                           shape: BoxShape.circle,
                           boxShadow: [
-                            BoxShadow(color: _Zal.sage.withOpacity(.40), blurRadius: 9),
+                            BoxShadow(
+                                color: _Zal.lime.withOpacity(.55),
+                                blurRadius: 9),
                           ],
                         ),
                       ),
                       const SizedBox(width: 9),
-                      Text(
-                        'ТРАНССИБИРСКАЯ МАГИСТРАЛЬ',
-                        style: GoogleFonts.inter(
-                          color: _Zal.sage,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.55,
+                      Expanded(
+                        child: Text(
+                          'ТРАНССИБИРСКАЯ МАГИСТРАЛЬ',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            color: _Zal.lime,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.55,
+                            shadows: _photoShadow(opacity: .6, blur: 5),
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: _toggleJourneyBackground,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 7),
                           decoration: BoxDecoration(
-                            color: _Zal.paper,
+                            color: Colors.black.withOpacity(.38),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: _Zal.line),
+                            border: Border.all(
+                                color: Colors.white.withOpacity(.30)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.wallpaper_rounded, color: _Zal.ink, size: 13),
+                              const Icon(Icons.wallpaper_rounded,
+                                  color: Colors.white, size: 13),
                               const SizedBox(width: 5),
                               Text(
                                 '${_journeyBackgroundIndex + 1}/2',
                                 style: GoogleFonts.inter(
-                                  color: _Zal.ink,
+                                  color: Colors.white,
                                   fontSize: 8,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: .5,
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.swap_horiz_rounded, color: _Zal.ink, size: 13),
+                              const Icon(Icons.swap_horiz_rounded,
+                                  color: Colors.white, size: 13),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(width: 11),
-                      Icon(Icons.north_east_rounded, color: _Zal.ink.withOpacity(.70), size: 19),
+                      Icon(Icons.north_east_rounded,
+                          color: Colors.white.withOpacity(.85), size: 19),
                     ],
                   ),
                   const SizedBox(height: 11),
                   Text(
                     'МОСКВА',
                     style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: Colors.white.withOpacity(.72),
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 3.2,
+                      shadows: _photoShadow(opacity: .55, blur: 5),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -2254,21 +2537,23 @@ class _PedometerScreenState extends State<PedometerScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
-                      color: _Zal.ink,
+                      color: Colors.white,
                       fontSize: 30,
                       height: 1.02,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -1.35,
+                      shadows: _photoShadow(opacity: .65, blur: 12),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '9 300 КМ  ·  ОТ МОСКВЫ ДО ТИХОГО ОКЕАНА',
                     style: GoogleFonts.inter(
-                      color: _Zal.sage,
+                      color: _Zal.lime,
                       fontSize: 7,
                       fontWeight: FontWeight.w800,
                       letterSpacing: .8,
+                      shadows: _photoShadow(opacity: .6, blur: 5),
                     ),
                   ),
                   const SizedBox(height: 11),
@@ -2278,22 +2563,24 @@ class _PedometerScreenState extends State<PedometerScreen>
                       Text(
                         'ТВОЙ ПУТЬ',
                         style: GoogleFonts.inter(
-                          color: _Zal.muted,
+                          color: Colors.white.withOpacity(.75),
                           fontSize: 8,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.8,
+                          shadows: _photoShadow(opacity: .55, blur: 5),
                         ),
                       ),
                       const Spacer(),
                       Text(
                         '${(progress * 100).toStringAsFixed(2)}%',
                         style: GoogleFonts.manrope(
-                          color: _Zal.sage,
+                          color: _Zal.lime,
                           fontSize: 19,
                           height: 1,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -.8,
                           fontFeatures: const [FontFeature.tabularFigures()],
+                          shadows: _photoShadow(opacity: .6, blur: 7),
                         ),
                       ),
                     ],
@@ -2309,8 +2596,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                           child: CustomPaint(
                             painter: _RouteLinePainter(
                               progress: progress,
-                              active: _Zal.sage,
-                              inactive: _Zal.track,
+                              active: _Zal.lime,
+                              inactive: Colors.white.withOpacity(.38),
                             ),
                           ),
                         ),
@@ -2322,18 +2609,18 @@ class _PedometerScreenState extends State<PedometerScreen>
                               width: 20,
                               height: 20,
                               decoration: BoxDecoration(
-                                color: _Zal.sage,
+                                color: _Zal.lime,
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: _Zal.sage.withOpacity(.35),
+                                    color: _Zal.lime.withOpacity(.45),
                                     blurRadius: 16,
                                     spreadRadius: 2,
                                   ),
                                 ],
                               ),
-                              child: const Icon(Icons.navigation_rounded,
-                                  color: _Zal.paper, size: 11),
+                              child: Icon(Icons.navigation_rounded,
+                                  color: _Zal.forest, size: 11),
                             ),
                           ),
                         ),
@@ -2351,7 +2638,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                     ],
                   ),
                   const SizedBox(height: 11),
-                  Container(height: 1, color: _Zal.line),
+                  Container(
+                      height: 1, color: Colors.white.withOpacity(.28)),
                   const SizedBox(height: 9),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -2363,22 +2651,26 @@ class _PedometerScreenState extends State<PedometerScreen>
                             Text(
                               walked.toStringAsFixed(1),
                               style: GoogleFonts.manrope(
-                                color: _Zal.ink,
+                                color: Colors.white,
                                 fontSize: 28,
                                 height: .98,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -1.8,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                                shadows: _photoShadow(opacity: .62, blur: 10),
                               ),
                             ),
                             const SizedBox(height: 5),
                             Text(
                               'КИЛОМЕТРОВ ПРОЙДЕНО',
                               style: GoogleFonts.inter(
-                                color: _Zal.sage,
+                                color: _Zal.lime,
                                 fontSize: 8,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.15,
+                                shadows: _photoShadow(opacity: .6, blur: 5),
                               ),
                             ),
                           ],
@@ -2392,20 +2684,24 @@ class _PedometerScreenState extends State<PedometerScreen>
                                 ? '${(remaining / 1000).toStringAsFixed(2)} тыс. км'
                                 : '${remaining.toStringAsFixed(0)} км',
                             style: GoogleFonts.manrope(
-                              color: _Zal.ink.withOpacity(.88),
+                              color: Colors.white.withOpacity(.92),
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                              shadows: _photoShadow(opacity: .58, blur: 6),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'ДО ТИХОГО ОКЕАНА',
                             style: GoogleFonts.inter(
-                              color: _Zal.muted,
+                              color: Colors.white.withOpacity(.68),
                               fontSize: 7,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.05,
+                              shadows: _photoShadow(opacity: .5, blur: 4),
                             ),
                           ),
                         ],
@@ -2430,7 +2726,7 @@ class _PedometerScreenState extends State<PedometerScreen>
             width: 5,
             height: 5,
             decoration: BoxDecoration(
-              color: reached ? _Zal.sage : _Zal.track,
+              color: reached ? _Zal.lime : Colors.white.withOpacity(.45),
               shape: BoxShape.circle,
             ),
           ),
@@ -2440,20 +2736,22 @@ class _PedometerScreenState extends State<PedometerScreen>
             maxLines: 1,
             overflow: TextOverflow.clip,
             style: GoogleFonts.inter(
-              color: reached ? _Zal.ink : _Zal.muted,
+              color: reached ? Colors.white : Colors.white.withOpacity(.62),
               fontSize: 6.5,
               fontWeight: FontWeight.w900,
               letterSpacing: .15,
+              shadows: _photoShadow(opacity: .58, blur: 4),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             region,
             style: GoogleFonts.inter(
-              color: _Zal.muted,
+              color: Colors.white.withOpacity(.58),
               fontSize: 6,
               fontWeight: FontWeight.w700,
               letterSpacing: .55,
+              shadows: _photoShadow(opacity: .5, blur: 3),
             ),
           ),
         ],
@@ -2465,11 +2763,13 @@ class _PedometerScreenState extends State<PedometerScreen>
   //  03 · АНАЛИТИКА
   // ═════════════════════════════════════════════════════════
   Widget _detailsSection(PedometerProvider pedo) {
-    final hasZones = (pedo.zone1Minutes + pedo.zone2Minutes + pedo.zone3Minutes) > 0;
+    final hasZones =
+        (pedo.zone1Minutes + pedo.zone2Minutes + pedo.zone3Minutes) > 0;
     final hasHours = pedo.hourlySteps.isNotEmpty;
     final avg = pedo.history.isEmpty
         ? 0
-        : pedo.history.fold<int>(0, (sum, day) => sum + day.steps) / pedo.history.length;
+        : pedo.history.fold<int>(0, (sum, day) => sum + day.steps) /
+        pedo.history.length;
     final activeDays = pedo.history.where((d) => d.steps >= pedo.goal).length;
 
     return Padding(
@@ -2482,14 +2782,21 @@ class _PedometerScreenState extends State<PedometerScreen>
         _unifiedSurface(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _analyticsKpi('СРЕДНЕЕ / ДЕНЬ', _fmt(avg.round()), 'шагов', _Zal.cyan)),
+              Expanded(
+                  child: _analyticsKpi(
+                      'СРЕДНЕЕ / ДЕНЬ', _fmt(avg.round()), 'шагов', _Zal.cyan)),
               const SizedBox(width: 12),
-              Expanded(child: _analyticsKpi('ДНЕЙ С ЦЕЛЬЮ', '$activeDays', 'за период', _Zal.cyan)),
+              Expanded(
+                  child: _analyticsKpi(
+                      'ДНЕЙ С ЦЕЛЬЮ', '$activeDays', 'за период', _Zal.cyan)),
             ]),
             _unifiedDivider(),
             Row(children: [
               Text('01',
-                  style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                  style: GoogleFonts.manrope(
+                      color: _Zal.cyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900)),
               const SizedBox(width: 9),
               Text('КАРТА ПРИВЫЧКИ',
                   style: GoogleFonts.inter(
@@ -2513,7 +2820,10 @@ class _PedometerScreenState extends State<PedometerScreen>
               _unifiedDivider(),
               Row(children: [
                 Text('02',
-                    style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                    style: GoogleFonts.manrope(
+                        color: _Zal.cyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900)),
                 const SizedBox(width: 9),
                 Text('АКТИВНОСТЬ ПО ЧАСАМ',
                     style: GoogleFonts.inter(
@@ -2530,7 +2840,10 @@ class _PedometerScreenState extends State<PedometerScreen>
               _unifiedDivider(),
               Row(children: [
                 Text('03',
-                    style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                    style: GoogleFonts.manrope(
+                        color: _Zal.cyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900)),
                 const SizedBox(width: 9),
                 Text('ИНТЕНСИВНОСТЬ',
                     style: GoogleFonts.inter(
@@ -2546,7 +2859,10 @@ class _PedometerScreenState extends State<PedometerScreen>
             _unifiedDivider(),
             Row(children: [
               Text('04',
-                  style: GoogleFonts.manrope(color: _Zal.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+                  style: GoogleFonts.manrope(
+                      color: _Zal.cyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900)),
               const SizedBox(width: 9),
               Text('ДИНАМИКА ШАГОВ',
                   style: GoogleFonts.inter(
@@ -2578,23 +2894,30 @@ class _PedometerScreenState extends State<PedometerScreen>
       const SizedBox(height: 9),
       Text(label,
           style: GoogleFonts.inter(
-              color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+              color: _Zal.muted,
+              fontSize: 7,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.1)),
       const SizedBox(height: 3),
-      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Flexible(
-            child: Text(value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 25,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1.1,
-                    fontFeatures: const [FontFeature.tabularFigures()]))),
-        const SizedBox(width: 5),
-        Text(unit,
-            style: GoogleFonts.inter(color: accent, fontSize: 8, fontWeight: FontWeight.w800)),
-      ]),
+      Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+                child: Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                        color: _Zal.ink,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.1,
+                        fontFeatures: const [FontFeature.tabularFigures()]))),
+            const SizedBox(width: 5),
+            Text(unit,
+                style: GoogleFonts.inter(
+                    color: accent, fontSize: 8, fontWeight: FontWeight.w800)),
+          ]),
     ]);
   }
 
@@ -2603,7 +2926,6 @@ class _PedometerScreenState extends State<PedometerScreen>
     final z2 = pedo.zone2Minutes;
     final z3 = pedo.zone3Minutes;
     final total = z1 + z2 + z3;
-    final safe = total <= 0 ? 1.0 : total;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -2612,11 +2934,17 @@ class _PedometerScreenState extends State<PedometerScreen>
                 borderRadius: BorderRadius.circular(3),
                 child: Row(children: [
                   if (z1 > 0)
-                    Expanded(flex: math.max(1, (z1 * 100).round()), child: Container(height: 9, color: _Zal.cyan)),
+                    Expanded(
+                        flex: math.max(1, (z1 * 100).round()),
+                        child: Container(height: 9, color: _Zal.cyan)),
                   if (z2 > 0)
-                    Expanded(flex: math.max(1, (z2 * 100).round()), child: Container(height: 9, color: _Zal.cobalt)),
+                    Expanded(
+                        flex: math.max(1, (z2 * 100).round()),
+                        child: Container(height: 9, color: _Zal.cobalt)),
                   if (z3 > 0)
-                    Expanded(flex: math.max(1, (z3 * 100).round()), child: Container(height: 9, color: _Zal.amber)),
+                    Expanded(
+                        flex: math.max(1, (z3 * 100).round()),
+                        child: Container(height: 9, color: _Zal.amber)),
                 ]))),
         const SizedBox(width: 12),
         Text('${total.round()}′',
@@ -2649,7 +2977,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             children: [
               Text(title,
                   style: GoogleFonts.inter(
-                      color: _Zal.ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                      color: _Zal.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800)),
               const SizedBox(height: 1),
               Text(subtitle,
                   style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5)),
@@ -2659,7 +2989,8 @@ class _PedometerScreenState extends State<PedometerScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
-              color: accent.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
+              color: accent.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(8)),
           child: Text('${minutes.round()} мин',
               style: GoogleFonts.inter(
                   color: accent,
@@ -2696,21 +3027,24 @@ class _PedometerScreenState extends State<PedometerScreen>
               child: Text(d,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
-                      color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800))))
+                      color: _Zal.muted,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w800))))
               .toList()),
       const SizedBox(height: 9),
       GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7, crossAxisSpacing: 7, mainAxisSpacing: 7, childAspectRatio: 1),
+            crossAxisCount: 7,
+            crossAxisSpacing: 7,
+            mainAxisSpacing: 7,
+            childAspectRatio: 1),
         itemCount: data.length,
         itemBuilder: (context, index) {
           final day = data[index];
           final ratio = pedo.goal > 0 ? day.steps / pedo.goal : 0.0;
-          final color = ratio >= 1.5
-              ? _Zal.cyan
-              : ratio >= 1
+          final color = ratio >= 1
               ? _Zal.cyan
               : ratio >= .5
               ? _Zal.cyan.withOpacity(.48)
@@ -2725,14 +3059,19 @@ class _PedometerScreenState extends State<PedometerScreen>
                   decoration: BoxDecoration(
                       color: color,
                       borderRadius: BorderRadius.circular(5),
-                      border: isToday ? Border.all(color: _Zal.ink, width: 1.4) : null)));
+                      border: isToday
+                          ? Border.all(color: _Zal.ink, width: 1.4)
+                          : null)));
         },
       ),
       const SizedBox(height: 11),
       Row(children: [
         Text('МЕНЬШЕ',
             style: GoogleFonts.inter(
-                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                color: _Zal.muted,
+                fontSize: 7,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .7)),
         const SizedBox(width: 7),
         ...[
           _Zal.track,
@@ -2744,11 +3083,15 @@ class _PedometerScreenState extends State<PedometerScreen>
             width: 14,
             height: 7,
             margin: const EdgeInsets.only(right: 4),
-            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)))),
+            decoration:
+            BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)))),
         const Spacer(),
         Text('БОЛЬШЕ',
             style: GoogleFonts.inter(
-                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                color: _Zal.muted,
+                fontSize: 7,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .7)),
       ]),
     ]);
   }
@@ -2761,7 +3104,8 @@ class _PedometerScreenState extends State<PedometerScreen>
           Container(
               width: 8,
               height: 8,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+              decoration:
+              BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 4),
           Text(label,
               style: GoogleFonts.inter(
@@ -2773,16 +3117,22 @@ class _PedometerScreenState extends State<PedometerScreen>
 
   Widget _hourly(PedometerProvider pedo) {
     final hours = pedo.hourlySteps.keys.toList()..sort();
-    final maxSteps = hours.isEmpty ? 0 : hours.map((h) => pedo.hourlySteps[h] ?? 0).reduce(math.max);
+    final maxSteps = hours.isEmpty
+        ? 0
+        : hours.map((h) => pedo.hourlySteps[h] ?? 0).reduce(math.max);
     final peak = hours.isEmpty
         ? -1
-        : hours.firstWhere((h) => (pedo.hourlySteps[h] ?? 0) == maxSteps, orElse: () => -1);
+        : hours.firstWhere((h) => (pedo.hourlySteps[h] ?? 0) == maxSteps,
+        orElse: () => -1);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (peak >= 0)
         Text('ПИК АКТИВНОСТИ  ·  $peak:00',
             style: GoogleFonts.inter(
-                color: _Zal.cyan, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                color: _Zal.cyan,
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1)),
       const SizedBox(height: 9),
       SizedBox(
           height: 112,
@@ -2799,38 +3149,47 @@ class _PedometerScreenState extends State<PedometerScreen>
                     width: 42,
                     child: Padding(
                         padding: const EdgeInsets.only(right: 7),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Text(steps > 0 ? _fmt(steps) : '·',
-                              style: GoogleFonts.manrope(
-                                  color: isPeak ? _Zal.cyan : _Zal.muted,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 5),
-                          Expanded(
-                              child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: Container(
-                                      width: 17,
-                                      height: 72 * frac + 2,
-                                      decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                              begin: Alignment.bottomCenter,
-                                              end: Alignment.topCenter,
-                                              colors: isPeak
-                                                  ? [_Zal.cyan.withOpacity(.35), _Zal.cyan]
-                                                  : [
-                                                _Zal.cyan.withOpacity(.18),
-                                                _Zal.cyan.withOpacity(.8)
-                                              ]),
-                                          borderRadius: const BorderRadius.vertical(
-                                              top: Radius.circular(4)))))),
-                          const SizedBox(height: 6),
-                          Text('$h',
-                              style: GoogleFonts.inter(
-                                  color: isPeak ? _Zal.ink : _Zal.muted,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w800)),
-                        ])));
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(steps > 0 ? _fmt(steps) : '·',
+                                  style: GoogleFonts.manrope(
+                                      color: isPeak ? _Zal.cyan : _Zal.muted,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 5),
+                              Expanded(
+                                  child: Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: Container(
+                                          width: 17,
+                                          height: 72 * frac + 2,
+                                          decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                  begin: Alignment.bottomCenter,
+                                                  end: Alignment.topCenter,
+                                                  colors: isPeak
+                                                      ? [
+                                                    _Zal.cyan
+                                                        .withOpacity(.35),
+                                                    _Zal.cyan
+                                                  ]
+                                                      : [
+                                                    _Zal.cyan
+                                                        .withOpacity(.18),
+                                                    _Zal.cyan
+                                                        .withOpacity(.8)
+                                                  ]),
+                                              borderRadius:
+                                              const BorderRadius.vertical(
+                                                  top: Radius.circular(4)))))),
+                              const SizedBox(height: 6),
+                              Text('$h',
+                                  style: GoogleFonts.inter(
+                                      color: isPeak ? _Zal.ink : _Zal.muted,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w800)),
+                            ])));
               })),
     ]);
   }
@@ -2842,18 +3201,26 @@ class _PedometerScreenState extends State<PedometerScreen>
         ? pedo.history.sublist(pedo.history.length - 7)
         : pedo.history);
     final safeData = data.isEmpty
-        ? List.generate(7, (i) => StepDay(date: DateTime.now().subtract(Duration(days: 6 - i)), steps: 0))
+        ? List.generate(
+        7,
+            (i) => StepDay(
+            date: DateTime.now().subtract(Duration(days: 6 - i)), steps: 0))
         : data;
-    final maxData = safeData.fold<double>(0, (m, d) => d.steps > m ? d.steps.toDouble() : m);
+    final maxData =
+    safeData.fold<double>(0, (m, d) => d.steps > m ? d.steps.toDouble() : m);
     final maxY = math.max(maxData, pedo.goal.toDouble()) * 1.2;
-    final spots = List.generate(safeData.length, (i) => FlSpot(i.toDouble(), safeData[i].steps.toDouble()));
+    final spots = List.generate(
+        safeData.length, (i) => FlSpot(i.toDouble(), safeData[i].steps.toDouble()));
     final bestIdx = safeData.indexWhere((d) => d.steps == maxData.round());
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Text(_isMonthlyChart ? '30 ДНЕЙ' : '7 ДНЕЙ',
             style: GoogleFonts.manrope(
-                color: _Zal.ink, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                color: _Zal.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.4)),
         const Spacer(),
         GestureDetector(
             onTap: () {
@@ -2861,12 +3228,16 @@ class _PedometerScreenState extends State<PedometerScreen>
               setState(() => _isMonthlyChart = !_isMonthlyChart);
             },
             child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(
-                    border: Border.all(color: _Zal.line), borderRadius: BorderRadius.circular(20)),
+                    border: Border.all(color: _Zal.line),
+                    borderRadius: BorderRadius.circular(20)),
                 child: Text(_isMonthlyChart ? '7 ДН' : '30 ДН',
                     style: GoogleFonts.inter(
-                        color: _Zal.ink, fontSize: 8, fontWeight: FontWeight.w900)))),
+                        color: _Zal.ink,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900)))),
       ]),
       const SizedBox(height: 15),
       SizedBox(
@@ -2885,7 +3256,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                       return LineTooltipItem(
                           '${_fmt(d.steps)} шагов\n${d.date.day}.${d.date.month}',
                           GoogleFonts.inter(
-                              color: _Zal.ink, fontSize: 10, fontWeight: FontWeight.w700));
+                              color: _Zal.ink,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700));
                     }).toList())),
             extraLinesData: ExtraLinesData(horizontalLines: [
               HorizontalLine(
@@ -2895,9 +3268,12 @@ class _PedometerScreenState extends State<PedometerScreen>
                   dashArray: [5, 5])
             ]),
             titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                 bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                         showTitles: true,
@@ -2905,16 +3281,22 @@ class _PedometerScreenState extends State<PedometerScreen>
                         interval: _isMonthlyChart ? 5 : 1,
                         getTitlesWidget: (v, _) {
                           final i = v.toInt();
-                          if (i < 0 || i >= safeData.length) return const SizedBox.shrink();
+                          if (i < 0 || i >= safeData.length) {
+                            return const SizedBox.shrink();
+                          }
                           final d = safeData[i].date;
                           return Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                   _isMonthlyChart
                                       ? '${d.day}'
-                                      : ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'][d.weekday - 1],
+                                      : [
+                                    'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'
+                                  ][d.weekday - 1],
                                   style: GoogleFonts.inter(
-                                      color: i == safeData.length - 1 ? _Zal.cyan : _Zal.muted,
+                                      color: i == safeData.length - 1
+                                          ? _Zal.cyan
+                                          : _Zal.muted,
                                       fontSize: 9,
                                       fontWeight: FontWeight.w700)));
                         }))),
@@ -2922,7 +3304,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                 show: true,
                 drawVerticalLine: false,
                 horizontalInterval: (maxY <= 0 ? 1 : maxY) / 4,
-                getDrawingHorizontalLine: (_) => FlLine(color: _Zal.line, strokeWidth: .6)),
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: _Zal.line, strokeWidth: .6)),
             borderData: FlBorderData(show: false),
             lineBarsData: [
               LineChartBarData(
@@ -2938,17 +3321,23 @@ class _PedometerScreenState extends State<PedometerScreen>
                         final best = index == bestIdx && maxData > 0;
                         return FlDotCirclePainter(
                             radius: last || best ? 4 : 2.5,
-                            color: last ? _Zal.cyan : (best ? _Zal.cyan : _Zal.paper),
+                            color: last
+                                ? _Zal.cyan
+                                : (best ? _Zal.cyan : _Zal.paper),
                             strokeWidth: 2,
-                            strokeColor: best ? _Zal.cyan : _Zal.cyan);
+                            strokeColor: _Zal.cyan);
                       }),
                   belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [_Zal.cyan.withOpacity(.2), _Zal.cyan.withOpacity(0)])),
-                  gradient: LinearGradient(colors: [_Zal.cyan.withOpacity(.5), _Zal.cyan])),
+                          colors: [
+                            _Zal.cyan.withOpacity(.2),
+                            _Zal.cyan.withOpacity(0)
+                          ])),
+                  gradient: LinearGradient(
+                      colors: [_Zal.cyan.withOpacity(.5), _Zal.cyan])),
             ],
           ))),
       const SizedBox(height: 8),
@@ -2957,7 +3346,10 @@ class _PedometerScreenState extends State<PedometerScreen>
         const SizedBox(width: 6),
         Text('ЦЕЛЬ НА ДЕНЬ',
             style: GoogleFonts.inter(
-                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                color: _Zal.muted,
+                fontSize: 7,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .8)),
         const Spacer(),
         Text('${_fmt(pedo.goal)} ШАГОВ',
             style: GoogleFonts.inter(
@@ -2970,7 +3362,8 @@ class _PedometerScreenState extends State<PedometerScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _unifiedSectionHeading('04', 'Вызовы', 'Небольшие шаги к большой привычке',
+        _unifiedSectionHeading(
+            '04', 'Вызовы', 'Небольшие шаги к большой привычке',
             accent: _Zal.amber),
         const SizedBox(height: 18),
         _unifiedSurface(
@@ -3027,7 +3420,8 @@ class _PedometerScreenState extends State<PedometerScreen>
             ),
             const SizedBox(width: 11),
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(
                         child: Text(q.title,
@@ -3059,7 +3453,7 @@ class _PedometerScreenState extends State<PedometerScreen>
                       value: q.progress.clamp(0.0, 1.0).toDouble(),
                       minHeight: 3,
                       backgroundColor: _Zal.track,
-                      valueColor: const AlwaysStoppedAnimation(_Zal.amber),
+                      valueColor: AlwaysStoppedAnimation(_Zal.amber),
                     ),
                   ),
                 ])),
@@ -3112,7 +3506,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                       shape: BoxShape.circle,
                       color: a.unlocked ? _Zal.violetSoft : _Zal.track,
                       border: Border.all(
-                        color: a.unlocked ? _Zal.violet.withOpacity(.45) : _Zal.line,
+                        color:
+                        a.unlocked ? _Zal.violet.withOpacity(.45) : _Zal.line,
                       ),
                     ),
                     alignment: Alignment.center,
@@ -3153,15 +3548,19 @@ class _PedometerScreenState extends State<PedometerScreen>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                    color: _Zal.roseSoft, borderRadius: BorderRadius.circular(12)),
+                    color: _Zal.roseSoft,
+                    borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: const Icon(Icons.shield_outlined, color: _Zal.rose, size: 20),
+                child: Icon(Icons.shield_outlined, color: _Zal.rose, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text('Нет доступа к датчику движения',
                     style: GoogleFonts.inter(
-                        color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -.1)),
+                        color: _Zal.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.1)),
               ),
             ],
           ),
@@ -3204,7 +3603,10 @@ class _PedometerScreenState extends State<PedometerScreen>
               border: Border.all(color: _Zal.line)),
           child: Text(label,
               style: GoogleFonts.inter(
-                  color: fg, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .4)),
+                  color: fg,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .4)),
         ),
       ),
     );
@@ -3223,10 +3625,10 @@ class _PedometerScreenState extends State<PedometerScreen>
             Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(
-                    color: _Zal.yellowSoft, shape: BoxShape.circle),
-                child: const Icon(Icons.emoji_events_rounded,
-                    color: _Zal.yellow, size: 22)),
+                decoration:
+                BoxDecoration(color: _Zal.yellowSoft, shape: BoxShape.circle),
+                child:
+                Icon(Icons.emoji_events_rounded, color: _Zal.yellow, size: 22)),
             const SizedBox(width: 11),
             Expanded(
               child: Column(
@@ -3241,7 +3643,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                           letterSpacing: 1.2)),
                   Text('Достигнуто ${_fmt(milestone)} шагов 🎉',
                       style: GoogleFonts.inter(
-                          color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w700)),
+                          color: _Zal.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -3265,7 +3669,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                    color: _Zal.yellowSoft, borderRadius: BorderRadius.circular(13)),
+                    color: _Zal.yellowSoft,
+                    borderRadius: BorderRadius.circular(13)),
                 alignment: Alignment.center,
                 child: Text(a.emoji, style: const TextStyle(fontSize: 22))),
             const SizedBox(width: 11),
@@ -3282,7 +3687,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                           letterSpacing: 1.2)),
                   Text(a.title,
                       style: GoogleFonts.inter(
-                          color: _Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
+                          color: _Zal.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800)),
                   Text(a.description,
                       style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
                 ],
@@ -3302,7 +3709,7 @@ class _PedometerScreenState extends State<PedometerScreen>
     HapticFeedback.heavyImpact();
     showDialog<void>(
       context: context,
-      barrierColor: _Zal.ink.withOpacity(0.4),
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (ctx) {
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -3329,7 +3736,7 @@ class _PedometerScreenState extends State<PedometerScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.arrow_upward_rounded, color: _Zal.sage, size: 42),
+                  Icon(Icons.arrow_upward_rounded, color: _Zal.sage, size: 42),
                   const SizedBox(height: 10),
                   Text('УРОВЕНЬ ПОВЫШЕН',
                       style: GoogleFonts.inter(
@@ -3344,7 +3751,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                     decoration: BoxDecoration(
                         color: _Zal.sageSoft,
                         shape: BoxShape.circle,
-                        border: Border.all(color: _Zal.sage.withOpacity(0.3))),
+                        border:
+                        Border.all(color: _Zal.sage.withOpacity(0.3))),
                     alignment: Alignment.center,
                     child: Text('$level',
                         style: GoogleFonts.manrope(
@@ -3357,7 +3765,9 @@ class _PedometerScreenState extends State<PedometerScreen>
                   const SizedBox(height: 8),
                   Text(_rankForLevel(level),
                       style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                          color: _Zal.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
@@ -3371,7 +3781,8 @@ class _PedometerScreenState extends State<PedometerScreen>
                             borderRadius: BorderRadius.circular(15)),
                       ),
                       child: Text('Продолжить',
-                          style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w800)),
+                          style: GoogleFonts.inter(
+                              fontSize: 13, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 ],
@@ -3395,10 +3806,10 @@ class _PedometerScreenState extends State<PedometerScreen>
           borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _Zal.line, width: 1)),
+          borderSide: BorderSide(color: _Zal.line, width: 1)),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _Zal.sage, width: 1.3)),
+          borderSide: BorderSide(color: _Zal.sage, width: 1.3)),
     );
   }
 
@@ -3429,7 +3840,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             onPressed: () => Navigator.pop(ctx),
             child: Text('Отмена',
                 style: GoogleFonts.inter(
-                    color: _Zal.muted, fontSize: 14, fontWeight: FontWeight.w600)),
+                    color: _Zal.muted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600)),
           ),
           TextButton(
             onPressed: () {
@@ -3438,7 +3851,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             },
             child: Text('Сохранить',
                 style: GoogleFonts.inter(
-                    color: _Zal.sage, fontSize: 14, fontWeight: FontWeight.w800)),
+                    color: _Zal.sage,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -3469,7 +3884,8 @@ class _PedometerScreenState extends State<PedometerScreen>
               controller: hCtrl,
               keyboardType: TextInputType.number,
               cursorColor: _Zal.sage,
-              style: GoogleFonts.manrope(color: _Zal.ink, fontWeight: FontWeight.w800),
+              style:
+              GoogleFonts.manrope(color: _Zal.ink, fontWeight: FontWeight.w800),
               decoration: _inputDec(label: 'Рост (см)'),
             ),
             const SizedBox(height: 12),
@@ -3477,7 +3893,8 @@ class _PedometerScreenState extends State<PedometerScreen>
               controller: wCtrl,
               keyboardType: TextInputType.number,
               cursorColor: _Zal.sage,
-              style: GoogleFonts.manrope(color: _Zal.ink, fontWeight: FontWeight.w800),
+              style:
+              GoogleFonts.manrope(color: _Zal.ink, fontWeight: FontWeight.w800),
               decoration: _inputDec(label: 'Вес (кг)'),
             ),
           ],
@@ -3487,7 +3904,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             onPressed: () => Navigator.pop(ctx),
             child: Text('Отмена',
                 style: GoogleFonts.inter(
-                    color: _Zal.muted, fontSize: 14, fontWeight: FontWeight.w600)),
+                    color: _Zal.muted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600)),
           ),
           TextButton(
             onPressed: () {
@@ -3500,7 +3919,9 @@ class _PedometerScreenState extends State<PedometerScreen>
             },
             child: Text('Сохранить',
                 style: GoogleFonts.inter(
-                    color: _Zal.sage, fontSize: 14, fontWeight: FontWeight.w800)),
+                    color: _Zal.sage,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -3517,7 +3938,7 @@ class _PedometerScreenState extends State<PedometerScreen>
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  SHARED WIDGETS — эталон
+//  SHARED WIDGETS
 // ═══════════════════════════════════════════════════════════════════
 class _SectionBlock extends StatelessWidget {
   final String number, title, subtitle;
@@ -3551,8 +3972,8 @@ class _SectionBlock extends StatelessWidget {
               Container(
                   width: 3,
                   height: 35,
-                  decoration:
-                  BoxDecoration(color: accent, borderRadius: BorderRadius.circular(4))),
+                  decoration: BoxDecoration(
+                      color: accent, borderRadius: BorderRadius.circular(4))),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -3598,15 +4019,21 @@ class _SectionBlock extends StatelessWidget {
                       HapticFeedback.selectionClick();
                       cb();
                     },
-                    child: Padding(
-                      padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: _Zal.line),
+                      ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(label,
                             style: GoogleFonts.inter(
-                                color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w700)),
+                                color: _Zal.ink,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700)),
                         const SizedBox(width: 5),
-                        const Icon(Icons.arrow_outward_rounded,
+                        Icon(Icons.arrow_outward_rounded,
                             color: _Zal.muted, size: 12),
                       ]),
                     ),
@@ -3625,20 +4052,21 @@ class _SectionBlock extends StatelessWidget {
 class _PressCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final EdgeInsets padding;
 
   const _PressCard({
     required this.child,
     this.onTap,
-    this.color = _Zal.paper,
+    this.color,
     this.padding = const EdgeInsets.all(14),
   });
 
   @override
   Widget build(BuildContext context) {
+    final bg = color ?? _Zal.paper;
     return Material(
-      color: color,
+      color: bg,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap == null
@@ -3651,12 +4079,12 @@ class _PressCard extends StatelessWidget {
         child: Ink(
           padding: padding,
           decoration: BoxDecoration(
-              color: color,
+              color: bg,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _Zal.line, width: 1),
               boxShadow: [
                 BoxShadow(
-                    color: const Color(0xFF344333).withOpacity(.035),
+                    color: Zal.cardShadow,
                     blurRadius: 18,
                     offset: const Offset(0, 7)),
               ]),
@@ -3706,8 +4134,8 @@ class _ProgressTrack extends StatelessWidget {
                   child: Container(
                       width: height * 0.68,
                       height: height * 0.68,
-                      decoration:
-                      const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                      decoration: const BoxDecoration(
+                          color: Colors.white, shape: BoxShape.circle)),
                 ),
             ],
           ),
@@ -3752,7 +4180,8 @@ class _AppImage extends StatelessWidget {
     final placeholder = fallback ?? const SizedBox.shrink();
     if (source == null || source.isEmpty) return placeholder;
     if (source.startsWith('assets/')) {
-      return Image.asset(source, fit: fit, errorBuilder: (_, __, ___) => placeholder);
+      return Image.asset(source,
+          fit: fit, errorBuilder: (_, __, ___) => placeholder);
     }
     if (source.startsWith('http://') || source.startsWith('https://')) {
       return CachedNetworkImage(
@@ -3762,7 +4191,8 @@ class _AppImage extends StatelessWidget {
         errorWidget: (_, __, ___) => placeholder,
       );
     }
-    return Image.file(File(source), fit: fit, errorBuilder: (_, __, ___) => placeholder);
+    return Image.file(File(source),
+        fit: fit, errorBuilder: (_, __, ___) => placeholder);
   }
 }
 
@@ -3776,9 +4206,9 @@ class _SheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.sizeOf(context).height * heightFactor,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
           color: _Zal.canvas,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30))),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -3835,7 +4265,8 @@ class _SettingsAction extends StatelessWidget {
                   width: 39,
                   height: 39,
                   decoration: BoxDecoration(
-                      color: _Zal.sageSoft, borderRadius: BorderRadius.circular(13)),
+                      color: _Zal.sageSoft,
+                      borderRadius: BorderRadius.circular(13)),
                   child: Icon(icon, color: _Zal.sage, size: 19)),
               const SizedBox(width: 11),
               Expanded(
@@ -3844,7 +4275,9 @@ class _SettingsAction extends StatelessWidget {
                   children: [
                     Text(title,
                         style: GoogleFonts.inter(
-                            color: _Zal.ink, fontSize: 12, fontWeight: FontWeight.w800)),
+                            color: _Zal.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
                     const SizedBox(height: 3),
                     Text(subtitle,
                         maxLines: 1,
@@ -3857,7 +4290,7 @@ class _SettingsAction extends StatelessWidget {
                 const SizedBox(width: 8),
                 trailing!,
               ],
-              const Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 20),
+              Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 20),
             ],
           ),
         ),
@@ -3870,11 +4303,13 @@ class _BackgroundPickerSheet extends StatelessWidget {
   final String selected;
   final List<String> backgrounds;
   final Map<String, String> labels;
+  final String title;
 
   const _BackgroundPickerSheet({
     required this.selected,
     required this.backgrounds,
     required this.labels,
+    required this.title,
   });
 
   @override
@@ -3886,7 +4321,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
         children: [
           const _SheetHandle(),
           const SizedBox(height: 16),
-          Text('Фон экрана шагов',
+          Text(title,
               style: GoogleFonts.manrope(
                   color: _Zal.ink, fontSize: 21, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
@@ -3922,7 +4357,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                         _AppImage(
                             path: path,
                             fit: BoxFit.cover,
-                            fallback: const ColoredBox(color: _Zal.sageSoft)),
+                            fallback: ColoredBox(color: _Zal.sageSoft)),
                         const DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -3947,7 +4382,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
                                       fontWeight: FontWeight.w800)),
                             ),
                             if (isSelected)
-                              const Icon(Icons.check_circle_rounded,
+                              Icon(Icons.check_circle_rounded,
                                   color: _Zal.limeDark, size: 15),
                           ]),
                         ),
@@ -3955,7 +4390,8 @@ class _BackgroundPickerSheet extends StatelessWidget {
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                border: Border.all(color: _Zal.limeDark, width: 3),
+                                border:
+                                Border.all(color: _Zal.limeDark, width: 3),
                                 borderRadius: BorderRadius.circular(15),
                               ),
                             ),
@@ -3974,7 +4410,7 @@ class _BackgroundPickerSheet extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  MULTI-RING PAINTER
+//  PAINTERS
 // ═══════════════════════════════════════════════════════════════════
 class _MultiRingPainter extends CustomPainter {
   final double stepProgress;
@@ -3982,6 +4418,9 @@ class _MultiRingPainter extends CustomPainter {
   final double calorieProgress;
   final double activeProgress;
   final Color stepColor;
+  final Color distanceSnapshot;
+  final Color calorieSnapshot;
+  final Color activeSnapshot;
 
   _MultiRingPainter({
     required this.stepProgress,
@@ -3989,7 +4428,9 @@ class _MultiRingPainter extends CustomPainter {
     required this.calorieProgress,
     required this.activeProgress,
     required this.stepColor,
-  });
+  })  : distanceSnapshot = _Zal.blue,
+        calorieSnapshot = _Zal.peach,
+        activeSnapshot = _Zal.rose;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3997,9 +4438,11 @@ class _MultiRingPainter extends CustomPainter {
     final s = size.width;
     final stroke = s * 0.034;
     _drawRing(canvas, center, s * 0.460, stroke, stepProgress, stepColor);
-    _drawRing(canvas, center, s * 0.390, stroke, distanceProgress, _Zal.blue);
-    _drawRing(canvas, center, s * 0.320, stroke, calorieProgress, _Zal.peach);
-    _drawRing(canvas, center, s * 0.250, stroke, activeProgress, _Zal.rose);
+    _drawRing(
+        canvas, center, s * 0.390, stroke, distanceProgress, distanceSnapshot);
+    _drawRing(
+        canvas, center, s * 0.320, stroke, calorieProgress, calorieSnapshot);
+    _drawRing(canvas, center, s * 0.250, stroke, activeProgress, activeSnapshot);
   }
 
   void _drawRing(Canvas canvas, Offset center, double radius, double stroke,
@@ -4058,19 +4501,24 @@ class _MultiRingPainter extends CustomPainter {
           old.distanceProgress != distanceProgress ||
           old.calorieProgress != calorieProgress ||
           old.activeProgress != activeProgress ||
-          old.stepColor != stepColor;
+          old.stepColor != stepColor ||
+          old.distanceSnapshot != distanceSnapshot ||
+          old.calorieSnapshot != calorieSnapshot ||
+          old.activeSnapshot != activeSnapshot;
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  CONFETTI
-// ═══════════════════════════════════════════════════════════════════
 class _SwissGaugePainter extends CustomPainter {
   final double progress;
   final Color track;
   final Color active;
+  final Color tickColor;
 
-  const _SwissGaugePainter(
-      {required this.progress, required this.track, required this.active});
+  const _SwissGaugePainter({
+    required this.progress,
+    required this.track,
+    required this.active,
+    required this.tickColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -4080,20 +4528,12 @@ class _SwissGaugePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.square;
-    canvas.drawArc(
-        Rect.fromCircle(center: c, radius: radius),
-        -math.pi * .78,
-        math.pi * 1.56,
-        false,
-        p..color = track);
-    canvas.drawArc(
-        Rect.fromCircle(center: c, radius: radius),
-        -math.pi * .78,
-        math.pi * 1.56 * progress,
-        false,
-        p..color = active);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: radius), -math.pi * .78,
+        math.pi * 1.56, false, p..color = track);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: radius), -math.pi * .78,
+        math.pi * 1.56 * progress, false, p..color = active);
     final tick = Paint()
-      ..color = _Zal.muted.withOpacity(.65)
+      ..color = tickColor
       ..strokeWidth = 1;
     for (var i = 0; i <= 20; i++) {
       final a = -math.pi * .78 + math.pi * 1.56 * i / 20;
@@ -4108,7 +4548,10 @@ class _SwissGaugePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SwissGaugePainter old) =>
-      old.progress != progress || old.track != track || old.active != active;
+      old.progress != progress ||
+          old.track != track ||
+          old.active != active ||
+          old.tickColor != tickColor;
 }
 
 class _TopographicPainter extends CustomPainter {
@@ -4147,8 +4590,10 @@ class _RouteLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final y = size.height * .58;
     final path = Path()..moveTo(8, y);
-    path.cubicTo(size.width * .25, y - 24, size.width * .3, y + 20, size.width * .52, y - 2);
-    path.cubicTo(size.width * .72, y - 22, size.width * .76, y + 16, size.width - 8, y - 8);
+    path.cubicTo(size.width * .25, y - 24, size.width * .3, y + 20,
+        size.width * .52, y - 2);
+    path.cubicTo(size.width * .72, y - 22, size.width * .76, y + 16,
+        size.width - 8, y - 8);
     final metric = path.computeMetrics().first;
     final full = Paint()
       ..style = PaintingStyle.stroke
@@ -4166,14 +4611,16 @@ class _RouteLinePainter extends CustomPainter {
           ..color = active);
     for (final t in [0.0, .25, .5, .75, 1.0]) {
       final tangent = metric.getTangentForOffset(metric.length * t)!;
-      canvas.drawCircle(
-          tangent.position, 2.5, Paint()..color = t <= progress ? active : inactive);
+      canvas.drawCircle(tangent.position, 2.5,
+          Paint()..color = t <= progress ? active : inactive);
     }
   }
 
   @override
   bool shouldRepaint(covariant _RouteLinePainter old) =>
-      old.progress != progress || old.active != active || old.inactive != inactive;
+      old.progress != progress ||
+          old.active != active ||
+          old.inactive != inactive;
 }
 
 class _ConfettiParticle {

@@ -1,9 +1,7 @@
 // features/nutrition/ui/screens/programs_hub_screen.dart
 //
 // ZAL LIFE — PROGRAMS HUB
-// Светлая editorial-система в одном визуальном языке с PlanTrackerScreen:
-// тёплый canvas, белые поверхности, Manrope + Inter, спокойный lime/mint,
-// тонкие границы, мягкая глубина и выразительная типографика.
+// Мигрировано на единый источник темы Zal (zal_theme.dart).
 // Логика поиска, навигации и действий над программами сохранена.
 
 import 'package:flutter/material.dart';
@@ -15,50 +13,22 @@ import '../../models/nutrition_program.dart';
 import '../../providers/nutrition_provider.dart';
 import 'plan_builder_screen.dart';
 import 'plan_tracker_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════
-// DESIGN SYSTEM — синхронизирован с PlanTrackerScreen (_T)
+// DESIGN SYSTEM — читает цвета из Zal на каждый вызов
 // ═══════════════════════════════════════════════════════════════════════
-
-class _P {
-  static const bg = Color(0xFFF4F2EC);
-  static const bgTop = Color(0xFFFAF9F5);
-  static const bgBottom = Color(0xFFECEAE2);
-
-  static const surface = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF8F7F2);
-  static const surface3 = Color(0xFFE5E3DA);
-  static const surfaceHi = Color(0xFFDCD9CF);
-
-  static const lime = Color(0xFFB7D84B);
-  static const limeDark = Color(0xFF718D1F);
-  static const limeSoft = Color(0xFFE8F0CB);
-  static const mint = Color(0xFF398A69);
-  static const cyan = Color(0xFF286D7D);
-  static const blue = Color(0xFF536FCE);
-  static const purple = Color(0xFF8A70B5);
-  static const orange = Color(0xFFD9854E);
-  static const amber = Color(0xFFD8A743);
-  static const red = Color(0xFFC6534F);
-
-  static const ink = Color(0xFF20231F);
-  static const text = Color(0xFF30342E);
-  static const muted = Color(0xFF5D6258);
-  static const faint = Color(0xFF85897E);
-  static const border = Color(0xFFE2E0D7);
-  static const borderStrong = Color(0xFFCBC9BE);
-}
 
 TextStyle _display({
   double size = 22,
-  Color color = _P.ink,
+  Color? color,
   FontWeight weight = FontWeight.w700,
   double height = 1.05,
   double spacing = -0.8,
 }) =>
     GoogleFonts.manrope(
       fontSize: size,
-      color: color,
+      color: color ?? Zal.ink,
       fontWeight: weight,
       height: height,
       letterSpacing: spacing,
@@ -66,26 +36,26 @@ TextStyle _display({
 
 TextStyle _body({
   double size = 13,
-  Color color = _P.text,
+  Color? color,
   FontWeight weight = FontWeight.w500,
   double height = 1.35,
 }) =>
     GoogleFonts.inter(
       fontSize: size,
-      color: color,
+      color: color ?? Zal.ink,
       fontWeight: weight,
       height: height,
     );
 
 TextStyle _mono({
   double size = 9,
-  Color color = _P.muted,
+  Color? color,
   FontWeight weight = FontWeight.w700,
   double spacing = 1.15,
 }) =>
     GoogleFonts.inter(
       fontSize: size,
-      color: color,
+      color: color ?? Zal.muted,
       fontWeight: weight,
       letterSpacing: spacing,
     );
@@ -96,14 +66,14 @@ BoxDecoration _panel({
   Color? color,
 }) =>
     BoxDecoration(
-      color: color ?? _P.surface,
+      color: color ?? Zal.paper,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: accent?.withValues(alpha: .28) ?? _P.border,
+        color: accent?.withValues(alpha: .28) ?? Zal.line,
       ),
       boxShadow: [
         BoxShadow(
-          color: const Color(0xFF34372E).withValues(alpha: .055),
+          color: Zal.cardShadow,
           blurRadius: 24,
           offset: const Offset(0, 9),
         ),
@@ -116,10 +86,10 @@ BoxDecoration _inset({
   Color? color,
 }) =>
     BoxDecoration(
-      color: color ?? _P.surface2,
+      color: color ?? Zal.paperAlt,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: accent?.withValues(alpha: .32) ?? _P.border,
+        color: accent?.withValues(alpha: .32) ?? Zal.line,
       ),
     );
 
@@ -210,9 +180,10 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Не удалось выполнить действие: $e'),
+          content: Text('Не удалось выполнить действие: $e',
+              style: GoogleFonts.inter(color: Zal.ink)),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: _P.ink,
+          backgroundColor: Zal.paper,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -223,6 +194,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<NutritionProvider>();
     final allPrograms = [...provider.programs]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -236,12 +208,11 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
         .toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: Zal.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: _P.bg,
+        backgroundColor: Zal.canvas,
         body: Stack(
           children: [
-            const Positioned.fill(child: _PageBackdrop()),
             SafeArea(
               bottom: false,
               child: FadeTransition(
@@ -303,7 +274,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                                       message:
                                       'Программа снова станет активной. Вы сможете продолжить следовать своему плану.',
                                       confirmText: 'Возобновить',
-                                      confirmColor: _P.limeDark,
+                                      confirmColor: Zal.limeDark,
                                       onConfirm: () async {
                                         await provider.startProgram(program.id);
                                       },
@@ -315,7 +286,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                                       message:
                                       'Программа переместится в историю. Это действие нельзя будет отменить автоматически.',
                                       confirmText: 'Завершить',
-                                      confirmColor: _P.mint,
+                                      confirmColor: Zal.sage,
                                       onConfirm: () async {
                                         await provider.finishProgram(program.id);
                                       },
@@ -327,7 +298,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                                       message:
                                       'Программа будет удалена из активных и переместится в историю.',
                                       confirmText: 'Отменить программу',
-                                      confirmColor: _P.red,
+                                      confirmColor: Zal.rose,
                                       onConfirm: () async {
                                         await provider.cancelProgram(program.id);
                                       },
@@ -374,7 +345,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
               children: [
                 Text(
                   'ZAL  /  NUTRITION',
-                  style: _mono(color: _P.limeDark, size: 9, spacing: 1.4),
+                  style: _mono(color: Zal.limeDark, size: 9, spacing: 1.4),
                 ),
                 const SizedBox(height: 4),
                 Text('Мои программы', style: _display(size: 21)),
@@ -385,13 +356,13 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
             width: 42,
             height: 42,
             decoration: _inset(
-              accent: _P.limeDark,
+              accent: Zal.limeDark,
               radius: 15,
-              color: _P.limeSoft,
+              color: Zal.sageSoft,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.restaurant_menu_rounded,
-              color: _P.limeDark,
+              color: Zal.limeDark,
               size: 19,
             ),
           ),
@@ -413,7 +384,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
             children: [
               Text(
                 'YOUR NUTRITION JOURNEY',
-                style: _mono(color: _P.limeDark, size: 9, spacing: 1.45),
+                style: _mono(color: Zal.limeDark, size: 9, spacing: 1.45),
               ),
               const SizedBox(height: 7),
               Text(
@@ -423,7 +394,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
               const SizedBox(height: 5),
               Text(
                 'Программы, которые ведут к твоей цели',
-                style: _body(size: 11, color: _P.muted),
+                style: _body(size: 11, color: Zal.muted),
               ),
             ],
           ),
@@ -441,7 +412,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
               ),
               Text(
                 'ПЛАНОВ',
-                style: _mono(size: 7, color: _P.faint, spacing: 1),
+                style: _mono(size: 7, color: Zal.muted, spacing: 1),
               ),
             ],
           ),
@@ -456,7 +427,7 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
   }) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: _inset(radius: 17, color: _P.surface3),
+      decoration: _inset(radius: 17, color: Zal.paperSoft),
       child: Row(
         children: [
           Expanded(
@@ -487,18 +458,18 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
       decoration: _panel(radius: 15),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: _P.faint, size: 19),
+          Icon(Icons.search_rounded, color: Zal.muted, size: 19),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _searchController,
               focusNode: _searchFocus,
               onChanged: (value) => setState(() => _searchQuery = value),
-              style: _body(size: 12, color: _P.ink),
-              cursorColor: _P.limeDark,
+              style: _body(size: 12, color: Zal.ink),
+              cursorColor: Zal.limeDark,
               decoration: InputDecoration(
                 hintText: 'Найти программу...',
-                hintStyle: _body(size: 12, color: _P.faint),
+                hintStyle: _body(size: 12, color: Zal.muted),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -511,34 +482,12 @@ class _ProgramsHubScreenState extends State<ProgramsHubScreen>
                 _searchController.clear();
                 setState(() => _searchQuery = '');
               },
-              child: const Padding(
-                padding: EdgeInsets.all(5),
-                child: Icon(Icons.close_rounded, color: _P.muted, size: 17),
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Icon(Icons.close_rounded, color: Zal.muted, size: 17),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// PAGE BACKDROP
-// ═══════════════════════════════════════════════════════════════════════
-
-class _PageBackdrop extends StatelessWidget {
-  const _PageBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_P.bgTop, _P.bg, _P.bgBottom],
-          stops: [0, .48, 1],
-        ),
       ),
     );
   }
@@ -601,7 +550,7 @@ class _RoundIconButton extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: _panel(radius: 14),
-        child: Icon(icon, color: _P.text, size: 18),
+        child: Icon(icon, color: Zal.ink, size: 18),
       ),
     );
   }
@@ -634,15 +583,15 @@ class _TabButton extends StatelessWidget {
         curve: Curves.easeOutCubic,
         height: 43,
         decoration: BoxDecoration(
-          color: selected ? _P.surface : Colors.transparent,
+          color: selected ? Zal.paper : Colors.transparent,
           borderRadius: BorderRadius.circular(13),
           border: Border.all(
-            color: selected ? _P.border : Colors.transparent,
+            color: selected ? Zal.line : Colors.transparent,
           ),
           boxShadow: selected
               ? [
             BoxShadow(
-              color: const Color(0xFF34372E).withValues(alpha: .07),
+              color: Zal.cardShadow,
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -656,7 +605,7 @@ class _TabButton extends StatelessWidget {
               title,
               style: _body(
                 size: 11,
-                color: selected ? _P.ink : _P.muted,
+                color: selected ? Zal.ink : Zal.muted,
                 weight: FontWeight.w700,
               ),
             ),
@@ -665,14 +614,14 @@ class _TabButton extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
-                color: selected ? _P.limeSoft : _P.surface3,
+                color: selected ? Zal.sageSoft : Zal.paperSoft,
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 '$count',
                 style: _mono(
                   size: 9,
-                  color: selected ? _P.limeDark : _P.muted,
+                  color: selected ? Zal.limeDark : Zal.muted,
                   spacing: 0,
                 ),
               ),
@@ -721,9 +670,9 @@ class _ProgramCardState extends State<_ProgramCard> {
   }
 
   Color get _statusColor {
-    if (widget.program.isActive) return _P.limeDark;
-    if (DateTime.now().isAfter(widget.program.endDate)) return _P.mint;
-    return _P.muted;
+    if (widget.program.isActive) return Zal.limeDark;
+    if (DateTime.now().isAfter(widget.program.endDate)) return Zal.sage;
+    return Zal.muted;
   }
 
   String get _status {
@@ -748,7 +697,6 @@ class _ProgramCardState extends State<_ProgramCard> {
     final progress = _progress;
     final hasBackground =
         p.backgroundImage != null && p.backgroundImage!.isNotEmpty;
-    final accent = p.isActive ? _P.limeDark : _P.mint;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -760,7 +708,7 @@ class _ProgramCardState extends State<_ProgramCard> {
         duration: const Duration(milliseconds: 130),
         curve: Curves.easeOutCubic,
         child: Container(
-          decoration: _panel(accent: p.isActive ? _P.limeDark : null),
+          decoration: _panel(accent: p.isActive ? Zal.limeDark : null),
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
@@ -776,7 +724,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: _P.surface.withValues(alpha: .87),
+                      color: Zal.paper.withValues(alpha: .87),
                     ),
                   ),
                 ),
@@ -821,7 +769,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: _body(
                                   size: 10,
-                                  color: _P.muted,
+                                  color: Zal.muted,
                                   weight: FontWeight.w600,
                                 ),
                               ),
@@ -836,15 +784,15 @@ class _ProgramCardState extends State<_ProgramCard> {
                             width: 45,
                             height: 45,
                             decoration: _inset(
-                              accent: _P.mint,
+                              accent: Zal.sage,
                               radius: 15,
-                              color: const Color(0xFFEAF2EC),
+                              color: Zal.sageSoft,
                             ),
                             child: Icon(
                               DateTime.now().isAfter(p.endDate)
                                   ? Icons.check_rounded
                                   : Icons.chevron_right_rounded,
-                              color: _P.mint,
+                              color: Zal.sage,
                               size: 21,
                             ),
                           ),
@@ -881,7 +829,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                             'ПРОГРЕСС ПРОГРАММЫ',
                             style: _mono(
                               size: 8,
-                              color: _P.muted,
+                              color: Zal.muted,
                               spacing: 1,
                             ),
                           ),
@@ -890,7 +838,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                             '${(progress * 100).round()}%',
                             style: _mono(
                               size: 9,
-                              color: _P.limeDark,
+                              color: Zal.limeDark,
                               spacing: .2,
                             ),
                           ),
@@ -923,13 +871,13 @@ class _ProgressTrack extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: ColoredBox(color: _P.surface3),
+              child: ColoredBox(color: Zal.paperSoft),
             ),
             FractionallySizedBox(
               widthFactor: progress.clamp(0.0, 1.0),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: _P.limeDark,
+                  color: Zal.limeDark,
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
@@ -992,13 +940,13 @@ class _ProgressRing extends StatelessWidget {
               value: progress,
               strokeWidth: 3.2,
               strokeCap: StrokeCap.round,
-              backgroundColor: _P.surface3,
-              valueColor: const AlwaysStoppedAnimation(_P.limeDark),
+              backgroundColor: Zal.paperSoft,
+              valueColor: AlwaysStoppedAnimation(Zal.limeDark),
             ),
           ),
           Text(
             '${(progress * 100).round()}',
-            style: _mono(size: 10, color: _P.ink, spacing: 0),
+            style: _mono(size: 10, color: Zal.ink, spacing: 0),
           ),
         ],
       ),
@@ -1015,7 +963,7 @@ class _DateInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: _P.limeDark, size: 13),
+        Icon(icon, color: Zal.limeDark, size: 13),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
@@ -1024,7 +972,7 @@ class _DateInfo extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: _mono(
               size: 8,
-              color: _P.muted,
+              color: Zal.muted,
               spacing: .1,
             ),
           ),
@@ -1068,9 +1016,9 @@ class _MiniActionState extends State<_MiniAction> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
-            color: _P.limeSoft,
+            color: Zal.sageSoft,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _P.limeDark.withValues(alpha: .20)),
+            border: Border.all(color: Zal.limeDark.withValues(alpha: .20)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1079,12 +1027,12 @@ class _MiniActionState extends State<_MiniAction> {
                 widget.label,
                 style: _body(
                   size: 9,
-                  color: _P.limeDark,
+                  color: Zal.limeDark,
                   weight: FontWeight.w800,
                 ),
               ),
               const SizedBox(width: 5),
-              Icon(widget.icon, size: 12, color: _P.limeDark),
+              Icon(widget.icon, size: 12, color: Zal.limeDark),
             ],
           ),
         ),
@@ -1120,15 +1068,15 @@ class _ProgramMenu extends StatelessWidget {
         tooltip: 'Действия',
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 190),
-        color: _P.surface,
-        icon: const Icon(
+        color: Zal.paper,
+        icon: Icon(
           Icons.more_horiz_rounded,
-          color: _P.muted,
+          color: Zal.muted,
           size: 20,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: _P.border),
+          side: BorderSide(color: Zal.line),
         ),
         onSelected: (value) {
           HapticFeedback.selectionClick();
@@ -1151,13 +1099,13 @@ class _ProgramMenu extends StatelessWidget {
                 'finish',
                 'Завершить программу',
                 Icons.check_circle_outline_rounded,
-                _P.mint,
+                Zal.sage,
               ),
               _menuItem(
                 'cancel',
                 'Отменить программу',
                 Icons.delete_outline_rounded,
-                _P.red,
+                Zal.rose,
               ),
             ];
           }
@@ -1166,7 +1114,7 @@ class _ProgramMenu extends StatelessWidget {
               'resume',
               'Возобновить',
               Icons.refresh_rounded,
-              _P.limeDark,
+              Zal.limeDark,
             ),
           ];
         },
@@ -1198,7 +1146,7 @@ class _ProgramMenu extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             title,
-            style: _body(size: 11, color: _P.text, weight: FontWeight.w600),
+            style: _body(size: 11, color: Zal.ink, weight: FontWeight.w600),
           ),
         ],
       ),
@@ -1230,16 +1178,16 @@ class _EmptyState extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: _inset(
-                  accent: _P.limeDark,
+                  accent: Zal.limeDark,
                   radius: 25,
-                  color: _P.limeSoft,
+                  color: Zal.sageSoft,
                 ),
                 child: Icon(
                   isHistory
                       ? Icons.history_rounded
                       : Icons.restaurant_menu_rounded,
                   size: 32,
-                  color: _P.limeDark,
+                  color: Zal.limeDark,
                 ),
               ),
               const SizedBox(height: 19),
@@ -1254,14 +1202,14 @@ class _EmptyState extends StatelessWidget {
                     ? 'Завершённые программы появятся здесь'
                     : 'Создай программу питания и начни двигаться к своей цели',
                 textAlign: TextAlign.center,
-                style: _body(size: 12, color: _P.muted, height: 1.55),
+                style: _body(size: 12, color: Zal.muted, height: 1.55),
               ),
               const SizedBox(height: 19),
               Container(
                 width: 35,
                 height: 3,
                 decoration: BoxDecoration(
-                  color: _P.limeDark.withValues(alpha: .65),
+                  color: Zal.limeDark.withValues(alpha: .65),
                   borderRadius: BorderRadius.circular(5),
                 ),
               ),
@@ -1306,11 +1254,11 @@ class _CreateFloatingButtonState extends State<_CreateFloatingButton> {
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 17),
           decoration: BoxDecoration(
-            color: _P.ink,
+            color: Zal.ink,
             borderRadius: BorderRadius.circular(17),
             boxShadow: [
               BoxShadow(
-                color: _P.ink.withValues(alpha: .18),
+                color: Zal.ink.withValues(alpha: .18),
                 blurRadius: 20,
                 offset: const Offset(0, 7),
               ),
@@ -1323,12 +1271,12 @@ class _CreateFloatingButtonState extends State<_CreateFloatingButton> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: _P.lime.withValues(alpha: .18),
+                  color: Zal.lime.withValues(alpha: .18),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.add_rounded,
-                  color: _P.lime,
+                  color: Zal.lime,
                   size: 21,
                 ),
               ),
@@ -1337,7 +1285,7 @@ class _CreateFloatingButtonState extends State<_CreateFloatingButton> {
                 'Новая программа',
                 style: _body(
                   size: 11,
-                  color: _P.surface,
+                  color: Zal.paper,
                   weight: FontWeight.w800,
                 ),
               ),
@@ -1397,7 +1345,7 @@ class _ProgramConfirmDialog extends StatelessWidget {
                 const Spacer(),
                 Text(
                   'ZAL LIFE',
-                  style: _mono(size: 8, color: _P.faint, spacing: 1.3),
+                  style: _mono(size: 8, color: Zal.muted, spacing: 1.3),
                 ),
               ],
             ),
@@ -1406,7 +1354,7 @@ class _ProgramConfirmDialog extends StatelessWidget {
             const SizedBox(height: 9),
             Text(
               message,
-              style: _body(size: 12, color: _P.muted, height: 1.55),
+              style: _body(size: 12, color: Zal.muted, height: 1.55),
             ),
             const SizedBox(height: 24),
             Row(
@@ -1482,7 +1430,7 @@ class _DialogActionButtonState extends State<_DialogActionButton> {
             overflow: TextOverflow.ellipsis,
             style: _body(
               size: 11,
-              color: widget.secondary ? _P.text : Colors.white,
+              color: widget.secondary ? Zal.ink : Zal.forest,
               weight: FontWeight.w800,
             ),
           ),

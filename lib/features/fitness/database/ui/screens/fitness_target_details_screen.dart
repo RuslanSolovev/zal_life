@@ -1,15 +1,8 @@
 // features/fitness/database/ui/screens/fitness_target_details_screen.dart
 //
-// ZAL LIFE — LIGHT EDITORIAL EDITION
-// Тот же дизайн-язык, что и DayFeedScreen: палитра _Zal, бумага,
-// хайрлайны, орнаменты, Manrope (заголовки/цифры) + Inter (капс).
-//
-// v18: экран цели — «маршрут»:
-//   — карточка плана темпа (статус, сегодня по плану, финиш, итоги недели)
-//   — прогноз 2.0 (регрессия, два ETA, достоверность, плато)
-//   — график: факт + плановая траектория + коридор ±10% + чекпоинты
-//   — чекпоинты, офлайн-коуч, what-if симулятор
-// Виджеты маршрута приходят из fitness_plan_widgets.dart.
+// ZAL LIFE — EDITORIAL · мигрировано на единый источник темы Zal
+// v18: экран цели — «маршрут» (план темпа, прогноз 2.0, график,
+// чекпоинты, офлайн-коуч, what-if). Логика сохранена полностью.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -26,41 +19,36 @@ import '../../../models/enums.dart';
 import '../../../models/fitness_plan.dart';
 import '../../../providers/fitness_provider.dart';
 import '../widgets/fitness_plan_widgets.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ================================================================
-// DESIGN SYSTEM — эталон DayFeedScreen (light editorial)
+// DESIGN SYSTEM — шим над единым фасадом Zal
 // ================================================================
 
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-
-  static const ink = Color(0xFF202720);
-  static const inkSoft = Color(0xFF4C564C);
-  static const muted = Color(0xFF858D83);
-
-  static const line = Color(0xFFE2E6DE);
-  static const lineStrong = Color(0xFFCFD6CB);
-
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-
-  static const rose = Color(0xFFD77D82);
-  static const roseSoft = Color(0xFFF7E9EA);
-
-  static const peach = Color(0xFFC98760);
-  static const peachSoft = Color(0xFFF6EBE2);
-
-  static const blue = Color(0xFF7296C6);
-  static const blueSoft = Color(0xFFE8EFF8);
-
-  static const yellow = Color(0xFFC49B42);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
-  static const shadow = Color(0xFF344333);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  // «Усиленная» линия — выводим из темы, чтобы жила в обеих палитрах.
+  static Color get lineStrong => Color.lerp(Zal.line, Zal.muted, .35)!;
+  static Color get forest => Zal.forest;
+  static Color get lime => Zal.lime;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get track => Zal.track;
+  static Color get gold => Zal.gold;
+  static Color get shadow =>
+      Zal.isDark ? const Color(0xFF000000) : const Color(0xFF344333);
 }
 
 class _R {
@@ -85,27 +73,29 @@ String _signed(double v, {int digits = 1}) {
   return '$sign${_fmtDecimal(v.abs(), digits)}';
 }
 
-/// Яркий акцент цели не читается на бумаге как текст —
-/// притягиваем к лесному, сохраняя оттенок.
-Color _inkAccent(Color c) => Color.lerp(c, _Zal.forest, .45)!;
+/// Акцент цели притягиваем к INK, а не к forest:
+/// в светлой теме ink ≈ forest (вид прежний), в тёмной ink светлый —
+/// текст остаётся читаемым на тёмной бумаге.
+Color _inkAccent(Color c) => Color.lerp(c, _Zal.ink, .45)!;
 
 /// Заполнение полосы прогресса: чуть плотнее, чем track.
-Color _trackFill(Color c) => Color.lerp(c, _Zal.forest, .28)!;
+Color _trackFill(Color c) => Color.lerp(c, _Zal.ink, .28)!;
 
+/// Контраст считаем от цвета плашки, а не от темы — фиксированные константы.
 Color _onColor(Color c) =>
     ThemeData.estimateBrightnessForColor(c) == Brightness.dark
-        ? _Zal.paper
-        : _Zal.forest;
+        ? Colors.white
+        : const Color(0xFF24382B);
 
 BoxDecoration _surface({
-  Color color = _Zal.paper,
+  Color? color,
   double radius = 20,
   Color? borderColor,
   Gradient? gradient,
   bool shadow = true,
 }) =>
     BoxDecoration(
-      color: gradient != null ? null : color,
+      color: gradient != null ? null : (color ?? _Zal.paper),
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: borderColor ?? _Zal.line),
@@ -126,34 +116,37 @@ BoxDecoration _surface({
 
 class _Diamond extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
 
-  const _Diamond({this.size = 4, this.color = _Zal.gold});
+  const _Diamond({this.size = 4, this.color});
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
     angle: math.pi / 4,
-    child: Container(width: size, height: size, color: color),
+    child: Container(width: size, height: size, color: color ?? Zal.gold),
   );
 }
 
 class _Ornament extends StatelessWidget {
   final double width;
-  final Color color;
+  final Color? color;
 
-  const _Ornament({this.width = 24, this.color = _Zal.sage});
+  const _Ornament({this.width = 24, this.color});
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(width: width, height: 1, color: color),
-      SizedBox(width: width * .3),
-      _Diamond(size: 4, color: color),
-      SizedBox(width: width * .3),
-      Container(width: width, height: 1, color: color),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final c = color ?? Zal.sage;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: width, height: 1, color: c),
+        SizedBox(width: width * .3),
+        _Diamond(size: 4, color: c),
+        SizedBox(width: width * .3),
+        Container(width: width, height: 1, color: c),
+      ],
+    );
+  }
 }
 
 // ================================================================
@@ -217,13 +210,8 @@ class _AppImage extends StatelessWidget {
 
 class FitnessTargetDetailsScreen extends StatefulWidget {
   final FitnessTarget target;
-  final bool isDark;
 
-  const FitnessTargetDetailsScreen({
-    super.key,
-    required this.target,
-    this.isDark = false,
-  });
+  const FitnessTargetDetailsScreen({super.key, required this.target});
 
   @override
   State<FitnessTargetDetailsScreen> createState() =>
@@ -263,12 +251,13 @@ class _FitnessTargetDetailsScreenState
         : _fmtDecimal(value, 1);
   }
 
-  // ══════════════════════════════════════════════════════════════
-  // BUILD — маршрут цели
-  // ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// BUILD — маршрут цели
+// ══════════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final r = _R(context);
     final target = provider.targets.firstWhere(
@@ -278,15 +267,17 @@ class _FitnessTargetDetailsScreenState
     final entries = provider.getTargetEntries(target.id);
     final exercise = _resolveExercise(provider, target.exerciseId);
     final isActive = target.status == FitnessTargetStatus.active;
+    final dark = Zal.isDark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
         systemStatusBarContrastEnforced: false,
         systemNavigationBarColor: _Zal.canvas,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness:
+        dark ? Brightness.light : Brightness.dark,
         systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
@@ -299,30 +290,17 @@ class _FitnessTargetDetailsScreenState
             SliverToBoxAdapter(
               child: _buildQuickFacts(r, target, entries.length),
             ),
-
-            // v18: план темпа + статус «укладываемся ли» + итоги недели
             SliverToBoxAdapter(child: TargetPlanCard(target: target)),
-
-            // v18: прогноз 2.0 (по факту / по плану, достоверность, плато)
             SliverToBoxAdapter(child: TargetForecastCard(target: target)),
-
-            // v18: график факт + плановая траектория + коридор ±10%
             if (entries.isNotEmpty || target.hasPlan)
               SliverToBoxAdapter(
                 child: PlanTrajectoryChart(target: target, entries: entries),
               ),
-
-            // v18: чекпоинты
             if (target.hasPlan)
               SliverToBoxAdapter(child: TargetMilestonesCard(target: target)),
-
-            // v18: офлайн-коуч
             SliverToBoxAdapter(child: TargetAdviceCard(target: target)),
-
-            // v18: what-if симулятор темпа
             if (isActive)
               SliverToBoxAdapter(child: TargetWhatIfCard(target: target)),
-
             SliverToBoxAdapter(child: _buildHistoryHeader(r, entries.length)),
             if (entries.isEmpty)
               SliverToBoxAdapter(child: _buildEmptyHistory(r))
@@ -358,9 +336,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // APP BAR
-  // ==============================================================
+// ==============================================================
+// APP BAR
+// ==============================================================
 
   Widget _buildAppBar(
       _R r,
@@ -392,7 +370,7 @@ class _FitnessTargetDetailsScreenState
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const _Diamond(size: 4, color: _Zal.gold),
+          const _Diamond(size: 4),
           SizedBox(width: r.s(7)),
           Text(
             'ЦЕЛЬ',
@@ -422,7 +400,7 @@ class _FitnessTargetDetailsScreenState
               ),
               child: Icon(
                 Icons.more_horiz_rounded,
-                color: _Zal.forest,
+                color: _Zal.ink,
                 size: r.s(21),
               ),
             ),
@@ -431,7 +409,7 @@ class _FitnessTargetDetailsScreenState
             elevation: 3,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(r.s(16)),
-              side: const BorderSide(color: _Zal.line),
+              side: BorderSide(color: _Zal.line),
             ),
             onSelected: (value) => _handleMenuAction(value, target, provider),
             itemBuilder: (ctx) => [
@@ -539,9 +517,9 @@ class _FitnessTargetDetailsScreenState
     }
   }
 
-  // ==============================================================
-  // HERO
-  // ==============================================================
+// ==============================================================
+// HERO
+// ==============================================================
 
   Widget _buildHero(_R r, FitnessTarget target, Exercise? exercise) {
     final hasImage =
@@ -727,10 +705,10 @@ class _FitnessTargetDetailsScreenState
                                   child: ShaderMask(
                                     blendMode: BlendMode.srcIn,
                                     shaderCallback: (bounds) =>
-                                        const LinearGradient(
+                                        LinearGradient(
                                           begin: Alignment.centerLeft,
                                           end: Alignment.centerRight,
-                                          colors: [_Zal.forest, _Zal.sage],
+                                          colors: [_Zal.ink, _Zal.sage],
                                         ).createShader(bounds),
                                     child: Text(
                                       target.formattedCurrent,
@@ -853,8 +831,8 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  /// Плейсхолдер под фото — тёмная плашка, чтобы белый текст оставался
-  /// читаемым даже если картинка не загрузилась.
+  /// Плейсхолдер под фото — ФИКСИРОВАННО тёмная плашка (forest тёмный
+  /// в обеих темах), белый текст поверх читается всегда.
   Widget _heroPhotoFallback(FitnessTarget target) {
     return Container(
       decoration: BoxDecoration(
@@ -885,7 +863,7 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  /// Светлая editorial-сцена, когда фото нет.
+  /// Editorial-сцена, когда фото нет — адаптивная через шим.
   Widget _heroLightBackground(FitnessTarget target) {
     return Container(
       decoration: BoxDecoration(
@@ -949,7 +927,7 @@ class _FitnessTargetDetailsScreenState
       case FitnessTargetStatus.active:
         return onDark ? _Zal.lime : _Zal.sage;
       case FitnessTargetStatus.completed:
-        return onDark ? _Zal.sage : _Zal.forest;
+        return onDark ? _Zal.sage : _Zal.ink;
       case FitnessTargetStatus.paused:
         return _Zal.peach;
       case FitnessTargetStatus.abandoned:
@@ -970,9 +948,9 @@ class _FitnessTargetDetailsScreenState
     }
   }
 
-  // ==============================================================
-  // QUICK FACTS
-  // ==============================================================
+// ==============================================================
+// QUICK FACTS
+// ==============================================================
 
   Widget _buildQuickFacts(_R r, FitnessTarget target, int entriesCount) {
     final deadlineText = target.deadline == null
@@ -1014,9 +992,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // HISTORY HEADER
-  // ==============================================================
+// ==============================================================
+// HISTORY HEADER
+// ==============================================================
 
   Widget _buildHistoryHeader(_R r, int count) {
     return Padding(
@@ -1028,7 +1006,7 @@ class _FitnessTargetDetailsScreenState
             width: r.s(4),
             height: r.s(35),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [_Zal.peach, _Zal.gold],
@@ -1092,9 +1070,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // HISTORY ENTRY — пунктирный рельс, как в ленте дня
-  // ==============================================================
+// ==============================================================
+// HISTORY ENTRY — пунктирный рельс
+// ==============================================================
 
   Widget _buildHistoryEntry(
       _R r,
@@ -1369,9 +1347,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // ADD ENTRY BUTTON
-  // ==============================================================
+// ==============================================================
+// ADD ENTRY BUTTON
+// ==============================================================
 
   Widget _buildAddButton(
       _R r,
@@ -1419,9 +1397,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // ADD ENTRY SHEET
-  // ==============================================================
+// ==============================================================
+// ADD ENTRY SHEET
+// ==============================================================
 
   void _showAddEntrySheet(
       BuildContext context,
@@ -1438,7 +1416,7 @@ class _FitnessTargetDetailsScreenState
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: _Zal.ink.withValues(alpha: .32),
+      barrierColor: Colors.black.withValues(alpha: .32),
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -1477,9 +1455,9 @@ class _FitnessTargetDetailsScreenState
     });
   }
 
-  // ==============================================================
-  // EDIT CURRENT VALUE
-  // ==============================================================
+// ==============================================================
+// EDIT CURRENT VALUE
+// ==============================================================
 
   void _editCurrentValue(
       BuildContext context,
@@ -1494,7 +1472,7 @@ class _FitnessTargetDetailsScreenState
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: _Zal.ink.withValues(alpha: .32),
+      barrierColor: Colors.black.withValues(alpha: .32),
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -1524,14 +1502,14 @@ class _FitnessTargetDetailsScreenState
     ).whenComplete(controller.dispose);
   }
 
-  // ==============================================================
-  // DELETE TARGET
-  // ==============================================================
+// ==============================================================
+// DELETE TARGET
+// ==============================================================
 
   void _confirmDeleteTarget(FitnessTarget target, FitnessProvider provider) {
     showDialog<void>(
       context: context,
-      barrierColor: _Zal.ink.withValues(alpha: .32),
+      barrierColor: Colors.black.withValues(alpha: .32),
       builder: (ctx) => _IosDialog(
         title: 'Удалить цель?',
         message: '«${target.name}» и вся история прогресса будут удалены.',
@@ -1546,9 +1524,9 @@ class _FitnessTargetDetailsScreenState
     );
   }
 
-  // ==============================================================
-  // DELETE ENTRY
-  // ==============================================================
+// ==============================================================
+// DELETE ENTRY
+// ==============================================================
 
   Future<void> _confirmDeleteEntry(
       FitnessTargetEntry entry,
@@ -1556,7 +1534,7 @@ class _FitnessTargetDetailsScreenState
       ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      barrierColor: _Zal.ink.withValues(alpha: .32),
+      barrierColor: Colors.black.withValues(alpha: .32),
       builder: (ctx) => _IosDialog(
         title: 'Удалить запись?',
         message: 'Результат за ${_formatDate(entry.date)} будет удалён.',
@@ -1602,6 +1580,7 @@ class _EntrySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final r = _R(context);
 
     return _SheetSurface(
@@ -1695,6 +1674,7 @@ class _EditValueSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final r = _R(context);
 
     return _SheetSurface(
@@ -1735,7 +1715,7 @@ class _EditValueSheet extends StatelessWidget {
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _Zal.muted,
-                      side: const BorderSide(color: _Zal.lineStrong),
+                      side: BorderSide(color: _Zal.lineStrong),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(r.s(15)),
                       ),
@@ -1839,7 +1819,7 @@ class _FieldLabel extends StatelessWidget {
 
     return Row(
       children: [
-        const _Diamond(size: 4, color: _Zal.gold),
+        const _Diamond(size: 4),
         SizedBox(width: r.s(7)),
         Text(
           label,
@@ -1905,11 +1885,11 @@ class _ValueInput extends StatelessWidget {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(r.s(15)),
-          borderSide: const BorderSide(color: _Zal.line),
+          borderSide: BorderSide(color: _Zal.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(r.s(15)),
-          borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
+          borderSide: BorderSide(color: _Zal.sage, width: 1.4),
         ),
       ),
     );
@@ -1965,11 +1945,11 @@ InputDecoration _fieldDecoration({required String hint}) {
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: _Zal.line),
+      borderSide: BorderSide(color: _Zal.line),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
+      borderSide: BorderSide(color: _Zal.sage, width: 1.4),
     ),
   );
 }
@@ -1981,8 +1961,8 @@ InputDecoration _fieldDecoration({required String hint}) {
 class _RoundIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
   final Color? borderColor;
   final double size;
   final String? tooltip;
@@ -1990,8 +1970,8 @@ class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({
     required this.icon,
     required this.onTap,
-    this.color = _Zal.forest,
-    this.background = _Zal.paper,
+    this.color,
+    this.background,
     this.borderColor,
     this.size = 38,
     this.tooltip,
@@ -2002,7 +1982,7 @@ class _RoundIconButton extends StatelessWidget {
     final r = _R(context);
 
     final button = Material(
-      color: background,
+      color: background ?? _Zal.paper,
       shape: CircleBorder(
         side: BorderSide(
           color: borderColor ?? _Zal.sage.withValues(alpha: .32),
@@ -2014,7 +1994,7 @@ class _RoundIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, color: color, size: r.s(18)),
+          child: Icon(icon, color: color ?? _Zal.ink, size: r.s(18)),
         ),
       ),
     );
@@ -2364,6 +2344,7 @@ class _IosDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 36),
@@ -2387,7 +2368,7 @@ class _IosDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 23, 22, 20),
               child: Column(
                 children: [
-                  const _Diamond(size: 5, color: _Zal.gold),
+                  const _Diamond(size: 5),
                   const SizedBox(height: 12),
                   Text(
                     title,
@@ -2462,7 +2443,7 @@ class _IosDialog extends StatelessWidget {
 }
 
 // ================================================================
-// PAINTERS — пунктиры как в ленте дня
+// PAINTERS — цвет приходит снаружи, shouldRepaint уже сравнивает color
 // ================================================================
 
 class _VerticalDashedPainter extends CustomPainter {

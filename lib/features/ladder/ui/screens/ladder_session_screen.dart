@@ -1,24 +1,10 @@
 // features/ladder/ui/screens/ladder_session_screen.dart
 //
-// ZAL LIFE — LADDER PERFORMANCE MODE
-// Adaptive editorial sports interface
+// ZAL LIFE — LADDER / THE ASCENT
+// LIVE PERFORMANCE INTERFACE
 //
-// Исправлено:
-// — единый вертикальный скролл вместо конкурирующих областей;
-// — очередь, статистика и действия больше не выталкиваются за экран;
-// — адаптивный размер главного показателя;
-// — компактнее блок отдыха;
-// — кнопки управления всегда доступны прокруткой;
-// — добавлен импорт FontFeature.
-//
-// Сохранено:
-// — LadderProvider и все существующие действия;
-// — пауза / продолжение / отдых / пропуск отдыха;
-// — зачёт и фиксация неудачного подхода;
-// — очередь игроков и пропуск хода;
-// — вибрация при окончании отдыха;
-// — переход на экран результата;
-// — прерывание сессии с подтверждением.
+// Полная визуальная переработка.
+// Сохранены существующие модели, методы LadderProvider и навигация.
 
 import 'dart:ui' show FontFeature;
 
@@ -42,8 +28,7 @@ class LadderSessionScreen extends StatefulWidget {
   });
 
   @override
-  State<LadderSessionScreen> createState() =>
-      _LadderSessionScreenState();
+  State<LadderSessionScreen> createState() => _LadderSessionScreenState();
 }
 
 class _LadderSessionScreenState extends State<LadderSessionScreen>
@@ -54,15 +39,15 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
   late final AnimationController _pulseController;
   late final AnimationController _enterController;
 
-  static const Color _bg = Color(0xFF090C0B);
-  static const Color _surface = Color(0xFF141A17);
-  static const Color _surface2 = Color(0xFF1B241F);
-  static const Color _ink = Color(0xFFF2F5EF);
-  static const Color _muted = Color(0xFF87938A);
-  static const Color _line = Color(0xFF29332D);
-  static const Color _lime = Color(0xFFD4FF83);
-  static const Color _sage = Color(0xFF8DAA91);
-  static const Color _coral = Color(0xFFE58C72);
+  static const Color _bg = Color(0xFF0A0C0E);
+  static const Color _panel = Color(0xFF15191D);
+  static const Color _panelRaised = Color(0xFF1D2227);
+  static const Color _ink = Color(0xFFF2F0EA);
+  static const Color _muted = Color(0xFF92999B);
+  static const Color _line = Color(0xFF30383D);
+  static const Color _red = Color(0xFFFF594D);
+  static const Color _redDim = Color(0xFF351D1B);
+  static const Color _gold = Color(0xFFE0B978);
 
   @override
   void initState() {
@@ -73,12 +58,12 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
 
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1350),
     )..repeat(reverse: true);
 
     _enterController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 550),
+      duration: const Duration(milliseconds: 520),
     )..forward();
   }
 
@@ -96,37 +81,35 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     }
   }
 
-  LadderSession? _session(LadderProvider p) {
-    for (final session in p.sessions) {
-      if (session.id == widget.sessionId) {
-        return session;
-      }
+  LadderSession? _session(LadderProvider provider) {
+    for (final session in provider.sessions) {
+      if (session.id == widget.sessionId) return session;
     }
     return null;
   }
 
-  Future<void> _confirmAbort(LadderProvider p) async {
-    final ok = await showDialog<bool>(
+  Future<void> _confirmAbort(LadderProvider provider) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: .72),
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _surface,
+      barrierColor: Colors.black.withValues(alpha: .78),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panelRaised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: _line),
         ),
         title: const Text(
           'Прервать лесенку?',
           style: TextStyle(
             color: _ink,
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
           ),
         ),
         content: const Text(
-          'Сделанные подходы сохранятся в истории, но сессия не попадёт '
-              'в статистику и рекорды.',
+          'Сделанные подходы сохранятся в истории, но сессия '
+              'не попадёт в статистику и рекорды.',
           style: TextStyle(
             color: _muted,
             fontSize: 13,
@@ -135,21 +118,21 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text(
-              'Продолжить',
+              'ОСТАТЬСЯ',
               style: TextStyle(
                 color: _ink,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text(
-              'Прервать',
+              'ПРЕРВАТЬ',
               style: TextStyle(
-                color: _coral,
+                color: _red,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -158,17 +141,14 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
       ),
     );
 
-    if (ok == true) {
-      await p.abort();
-
-      if (mounted) {
-        Navigator.pop(context);
-      }
+    if (confirmed == true) {
+      await provider.abort();
+      if (mounted) Navigator.pop(context);
     }
   }
 
   Future<void> _failSheet(
-      LadderProvider p,
+      LadderProvider provider,
       int target,
       ) async {
     var actual = target > 1 ? target - 1 : 0;
@@ -176,20 +156,20 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: .72),
+      barrierColor: Colors.black.withValues(alpha: .78),
       isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Container(
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Container(
           padding: EdgeInsets.fromLTRB(
             22,
             12,
             22,
-            24 + MediaQuery.of(ctx).viewInsets.bottom,
+            24 + MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
           decoration: const BoxDecoration(
-            color: _surface,
+            color: _panelRaised,
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(30),
+              top: Radius.circular(28),
             ),
             border: Border(
               top: BorderSide(color: _line),
@@ -203,29 +183,22 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const LadderSheetHandle(),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'ЗАФИКСИРОВАТЬ РЕЗУЛЬТАТ',
-                    style: TextStyle(
-                      color: _sage,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.8,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+                  _eyebrow('РЕЗУЛЬТАТ ПОДХОДА'),
+                  const SizedBox(height: 9),
                   const Text(
                     'Сколько получилось?',
                     style: TextStyle(
                       color: _ink,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.8,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 7),
                   Text(
-                    'Цель — $target повторений. Запишем фактический результат.',
+                    'Цель — $target ${lPlural(target, 'повтор', 'повтора', 'повторов')}. '
+                        'Укажи фактический результат.',
                     style: const TextStyle(
                       color: _muted,
                       fontSize: 12,
@@ -234,15 +207,15 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                   ),
                   const SizedBox(height: 24),
                   LadderStepper(
-                    label: 'ФАКТИЧЕСКИ ВЫПОЛНЕНО',
+                    label: 'ВЫПОЛНЕНО ПОВТОРЕНИЙ',
                     value: actual,
                     min: 0,
                     max: target,
-                    onChanged: (v) {
-                      setSheet(() => actual = v);
+                    onChanged: (value) {
+                      setSheetState(() => actual = value);
                     },
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 15),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -252,28 +225,28 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                       target - 2,
                       target - 1,
                     }
-                        .where((v) => v >= 0 && v <= target)
+                        .where((value) => value >= 0 && value <= target)
                         .map(
-                          (v) => _QuickValueChip(
-                        value: v,
-                        selected: actual == v,
+                          (value) => _QuickValueChip(
+                        value: value,
+                        selected: actual == value,
                         onTap: () {
-                          setSheet(() => actual = v);
+                          setSheetState(() => actual = value);
                         },
                       ),
                     )
                         .toList(),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 25),
                   SizedBox(
                     width: double.infinity,
-                    child: _ActionButton(
+                    child: _PrimaryAction(
                       label: 'ЗАПИСАТЬ РЕЗУЛЬТАТ',
                       icon: Icons.check_rounded,
                       onTap: () {
-                        Navigator.pop(ctx);
+                        Navigator.pop(sheetContext);
                         HapticFeedback.mediumImpact();
-                        p.failAttempt(actual);
+                        provider.failAttempt(actual);
                       },
                     ),
                   ),
@@ -288,10 +261,10 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
 
   @override
   Widget build(BuildContext context) {
-    final p = context.watch<LadderProvider>();
-    final s = _session(p);
+    final provider = context.watch<LadderProvider>();
+    final session = _session(provider);
 
-    if (s == null) {
+    if (session == null) {
       return Scaffold(
         backgroundColor: _bg,
         body: SafeArea(
@@ -317,27 +290,24 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
       );
     }
 
-    if (s.isFinished && !_navigated) {
+    if (session.isFinished && !_navigated) {
       _navigated = true;
-
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-
         ladderReplace(
           context,
-          LadderResultScreen(sessionId: s.id),
+          LadderResultScreen(sessionId: session.id),
         );
       });
     }
 
-    final completed = s.attempts
-        .where((a) => a.isCompleted)
-        .map((a) => a.rung)
+    final completed = session.attempts
+        .where((attempt) => attempt.isCompleted)
+        .map((attempt) => attempt.rung)
         .toSet();
 
-    final accent = lInkAccent(s.exercise.accent);
-    final paused = s.status == LadderStatus.paused;
-    final resting = s.isResting && !paused;
+    final paused = session.status == LadderStatus.paused;
+    final resting = session.isResting && !paused;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
@@ -367,55 +337,45 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                   ),
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight - 32,
+                        minHeight: constraints.maxHeight - 40,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _header(p, s),
-                          const SizedBox(height: 20),
-
-                          _sessionMeta(s),
-
-                          const SizedBox(height: 23),
-
-                          _rungTrack(
-                            s,
-                            completed,
-                            accent,
-                          ),
-
-                          const SizedBox(height: 20),
-
-                          _mainCard(
-                            p,
-                            s,
-                            accent,
+                          _header(provider, session, paused: paused),
+                          const SizedBox(height: 28),
+                          _identityLine(session),
+                          const SizedBox(height: 17),
+                          _routeSection(session, completed),
+                          const SizedBox(height: 22),
+                          _performanceStage(
+                            provider,
+                            session,
                             paused: paused,
                             resting: resting,
                           ),
-
-                          if (s.isVersus) ...[
-                            const SizedBox(height: 23),
-                            _queueHeading(s),
-                            const SizedBox(height: 12),
-                            LadderPlayerQueue(session: s),
+                          if (session.isVersus) ...[
+                            const SizedBox(height: 27),
+                            _queueSection(session),
                           ],
-
-                          const SizedBox(height: 18),
-
-                          _bottomPanel(s, accent),
-
-                          const SizedBox(height: 18),
-
-                          _actions(
-                            p,
-                            s,
+                          const SizedBox(height: 25),
+                          _sessionSummary(session),
+                          const SizedBox(height: 23),
+                          _actionArea(
+                            provider,
+                            session,
                             paused: paused,
                             resting: resting,
+                          ),
+                          const SizedBox(height: 18),
+                          Center(
+                            child: _eyebrow(
+                              'ZAL LIFE     /     THE ASCENT',
+                              color: const Color(0xFF596166),
+                            ),
                           ),
                         ],
                       ),
@@ -430,24 +390,21 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
   // HEADER
-  // ───────────────────────────────────────────────────────────────
 
   Widget _header(
-      LadderProvider p,
-      LadderSession s,
-      ) {
-    final paused = s.status == LadderStatus.paused;
-
+      LadderProvider provider,
+      LadderSession session, {
+        required bool paused,
+      }) {
     return Row(
       children: [
-        _RoundControl(
+        _IconControl(
           icon: Icons.close_rounded,
-          onTap: () => _confirmAbort(p),
           tooltip: 'Прервать тренировку',
+          onTap: () => _confirmAbort(provider),
         ),
-        const SizedBox(width: 13),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,24 +413,25 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                 children: [
                   AnimatedBuilder(
                     animation: _pulseController,
-                    builder: (_, child) {
+                    builder: (_, __) {
+                      final opacity = paused
+                          ? 1.0
+                          : .48 + _pulseController.value * .52;
+
                       return Container(
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
                           color: paused
                               ? _muted
-                              : _lime.withValues(
-                            alpha: .55 +
-                                _pulseController.value * .45,
-                          ),
+                              : _red.withValues(alpha: opacity),
                           shape: BoxShape.circle,
                           boxShadow: paused
                               ? null
                               : [
                             BoxShadow(
-                              color: _lime.withValues(alpha: .25),
-                              blurRadius: 8,
+                              color: _red.withValues(alpha: .32),
+                              blurRadius: 10,
                             ),
                           ],
                         ),
@@ -482,131 +440,149 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    paused ? 'SESSION PAUSED' : 'LIVE SESSION',
+                    paused ? 'SESSION PAUSED' : 'LIVE PERFORMANCE',
                     style: const TextStyle(
                       color: _muted,
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 1.8,
+                      letterSpacing: 1.65,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 5),
               Text(
-                s.exercise.short,
+                session.exercise.short.toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: _ink,
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.4,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .2,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(width: 10),
-        _RoundControl(
-          icon: paused
-              ? Icons.play_arrow_rounded
-              : Icons.pause_rounded,
+        _IconControl(
+          icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
           filled: true,
+          tooltip: paused ? 'Продолжить' : 'Пауза',
           onTap: () {
+            HapticFeedback.selectionClick();
             if (paused) {
-              p.resume();
+              provider.resume();
             } else {
-              p.pause();
+              provider.pause();
             }
           },
-          tooltip: paused ? 'Продолжить' : 'Пауза',
         ),
       ],
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // SESSION META
-  // ───────────────────────────────────────────────────────────────
+  Widget _identityLine(LadderSession session) {
+    final direction = session.direction == LadderDirection.pyramid
+        ? (session.turned ? 'ПИРАМИДА · СПУСК' : 'ПИРАМИДА · ПОДЪЁМ')
+        : 'МАРШРУТ · ${session.direction.title.toUpperCase()}';
 
-  Widget _sessionMeta(LadderSession s) {
-    final direction = s.direction == LadderDirection.pyramid
-        ? (s.turned ? 'ПИРАМИДА · ВНИЗ' : 'ПИРАМИДА · ВВЕРХ')
-        : 'МАРШРУТ · ${s.direction.title.toUpperCase()}';
-
-    return Wrap(
-      spacing: 7,
-      runSpacing: 7,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Row(
       children: [
-        _MetaPill(
-          icon: Icons.bolt_rounded,
-          label: s.mode.title.toUpperCase(),
-        ),
-        _MetaPill(
-          icon: Icons.route_rounded,
-          label: direction,
-        ),
-        if (s.isVersus)
-          const _MetaPill(
-            icon: Icons.groups_rounded,
-            label: 'VERSUS',
-            accent: _lime,
+        Expanded(
+          child: Text(
+            direction,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.15,
+            ),
           ),
+        ),
+        const SizedBox(width: 10),
+        _Tag(
+          icon: session.isVersus
+              ? Icons.groups_rounded
+              : Icons.bolt_rounded,
+          label: session.mode.title.toUpperCase(),
+          color: session.isVersus ? _gold : _red,
+        ),
       ],
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // RUNG TRACK
-  // ───────────────────────────────────────────────────────────────
+  // ROUTE
 
-  Widget _rungTrack(
-      LadderSession s,
+  Widget _routeSection(
+      LadderSession session,
       Set<int> completed,
-      Color accent,
       ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Text(
-              'ТВОЙ МАРШРУТ',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.7,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _eyebrow('01   /   ROUTE MAP'),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Твой маршрут',
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.65,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
-            Text(
-              '${completed.length} ЗАЧТЕНО',
-              style: TextStyle(
-                color: accent,
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${completed.length.toString().padLeft(2, '0')}',
+                  style: const TextStyle(
+                    color: _red,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'ЗАЧТЕНО',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 13),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.fromLTRB(13, 15, 13, 15),
           decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(18),
+            color: _panel,
+            borderRadius: BorderRadius.circular(17),
             border: Border.all(color: _line),
           ),
           child: LadderRungTrack(
-            session: s,
+            session: session,
             completed: completed,
           ),
         ),
@@ -614,70 +590,57 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // MAIN CONTENT
-  // ───────────────────────────────────────────────────────────────
+  // PERFORMANCE STAGE
 
-  Widget _mainCard(
-      LadderProvider p,
-      LadderSession s,
-      Color accent, {
+  Widget _performanceStage(
+      LadderProvider provider,
+      LadderSession session, {
         required bool paused,
         required bool resting,
       }) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 380),
       curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 21),
+      padding: const EdgeInsets.fromLTRB(21, 21, 21, 20),
       decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(27),
+        color: _panel,
+        borderRadius: BorderRadius.circular(25),
         border: Border.all(
-          color: resting
-              ? accent.withValues(alpha: .38)
-              : _line,
+          color: resting ? _red.withValues(alpha: .55) : _line,
+          width: resting ? 1.25 : 1,
         ),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: resting
-              ? [
-            accent.withValues(alpha: .12),
-            _surface,
-            _surface,
-          ]
-              : [
-            _surface2,
-            _surface,
-            _surface,
-          ],
+              ? const [_redDim, _panel, _panel]
+              : const [_panelRaised, _panel, _panel],
+          stops: const [0, .48, 1],
         ),
       ),
       child: Column(
         children: [
-          if (s.isVersus) ...[
-            _currentPlayer(s),
-            const SizedBox(height: 19),
-            Container(height: 1, color: _line),
-            const SizedBox(height: 20),
+          if (session.isVersus) ...[
+            _currentPlayer(session),
+            const SizedBox(height: 18),
+            _separator(),
+            const SizedBox(height: 21),
           ],
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeIn,
             child: paused
-                ? _pausedBody(key: const ValueKey('paused'))
+                ? _pausedStage(key: const ValueKey('paused'))
                 : resting
-                ? _restBody(
-              p,
-              s,
-              accent,
+                ? _restStage(
+              provider,
+              session,
               key: const ValueKey('rest'),
             )
-                : _activeBody(
-              p,
-              s,
-              accent,
+                : _activeStage(
+              provider,
+              session,
               key: const ValueKey('active'),
             ),
           ),
@@ -686,48 +649,38 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  Widget _currentPlayer(LadderSession s) {
-    final player = s.currentPlayer;
+  Widget _currentPlayer(LadderSession session) {
+    final player = session.currentPlayer;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 42,
+          height: 42,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _lime.withValues(alpha: .09),
+            color: _redDim,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: _lime.withValues(alpha: .25),
-            ),
+            border: Border.all(color: _red.withValues(alpha: .42)),
           ),
           child: Text(
             player.emoji,
-            style: const TextStyle(fontSize: 19),
+            style: const TextStyle(fontSize: 20),
           ),
         ),
         const SizedBox(width: 11),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'СЕЙЧАС ХОДИТ',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.4,
-              ),
-            ),
-            const SizedBox(height: 3),
+            _eyebrow('СЕЙЧАС ХОДИТ'),
+            const SizedBox(height: 4),
             Text(
               player.isOwner ? '${player.name} · ты' : player.name,
               style: const TextStyle(
                 color: _ink,
                 fontSize: 14,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w900,
               ),
             ),
           ],
@@ -736,107 +689,99 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // ACTIVE RUNG
-  // ───────────────────────────────────────────────────────────────
-
-  Widget _activeBody(
-      LadderProvider p,
-      LadderSession s,
-      Color accent, {
+  Widget _activeStage(
+      LadderProvider provider,
+      LadderSession session, {
         Key? key,
       }) {
+    final target = provider.targetReps;
+
+    final nextRest = LadderRules.restAfter(
+      ex: session.exercise,
+      mode: session.mode,
+      rung: session.currentRung,
+      players: session.alivePlayers.length,
+      roundFinished: true,
+    );
+
     return Column(
       key: key,
       children: [
-        const Text(
-          'ТЕКУЩАЯ СТУПЕНЬ',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 9,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _eyebrow('CURRENT RUNG'),
+            const SizedBox(width: 8),
+            Container(
+              width: 4,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: _red,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${session.currentRung}',
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          '${s.currentRung}',
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 25,
-            fontWeight: FontWeight.w800,
-            height: 1,
-            letterSpacing: -.8,
-          ),
-        ),
-        const SizedBox(height: 2),
-
-        // Главный показатель занимает доступную ширину,
-        // но больше не раздувает карточку по высоте.
+        const SizedBox(height: 4),
         SizedBox(
+          height: 157,
           width: double.infinity,
-          height: 112,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${p.targetReps}',
-              style: TextStyle(
-                color: accent,
-                fontSize: 112,
+              '$target',
+              style: const TextStyle(
+                color: _red,
+                fontSize: 154,
                 fontWeight: FontWeight.w900,
-                height: .95,
-                letterSpacing: -6,
-                fontFeatures: const [
-                  FontFeature.tabularFigures(),
-                ],
+                height: .88,
+                letterSpacing: -9,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
           ),
         ),
-        const SizedBox(height: 1),
         Text(
-          lPlural(
-            p.targetReps,
-            'ПОВТОР',
-            'ПОВТОРА',
-            'ПОВТОРОВ',
-          ),
+          lPlural(target, 'ПОВТОР', 'ПОВТОРА', 'ПОВТОРОВ'),
           style: const TextStyle(
             color: _muted,
             fontSize: 10,
             fontWeight: FontWeight.w900,
-            letterSpacing: 2,
+            letterSpacing: 2.5,
           ),
         ),
-        const SizedBox(height: 21),
-        Container(height: 1, color: _line),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
+        _separator(),
+        const SizedBox(height: 17),
         Row(
           children: [
             Expanded(
-              child: _MiniMetric(
-                icon: Icons.timer_outlined,
+              child: _StageMetric(
                 label: 'ВРЕМЯ ПОДХОДА',
-                value: lClock(p.attemptElapsed),
+                value: lClock(provider.attemptElapsed),
+                icon: Icons.timer_outlined,
               ),
             ),
             Container(
               width: 1,
-              height: 36,
+              height: 43,
               color: _line,
             ),
             Expanded(
-              child: _MiniMetric(
-                icon: Icons.hourglass_bottom_rounded,
+              child: _StageMetric(
                 label: 'СЛЕДУЮЩИЙ ОТДЫХ',
-                value:
-                '${LadderRules.restAfter(
-                  ex: s.exercise,
-                  mode: s.mode,
-                  rung: s.currentRung,
-                  players: s.alivePlayers.length,
-                  roundFinished: true,
-                )} сек',
+                value: '$nextRest сек',
+                icon: Icons.hourglass_bottom_rounded,
               ),
             ),
           ],
@@ -845,42 +790,31 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
   // REST
-  // ───────────────────────────────────────────────────────────────
 
-  Widget _restBody(
-      LadderProvider p,
-      LadderSession s,
-      Color accent, {
+  Widget _restStage(
+      LadderProvider provider,
+      LadderSession session, {
         Key? key,
       }) {
-    final totalRest = s.attempts.isEmpty
+    final totalRest = session.attempts.isEmpty
         ? 1
-        : (s.attempts.last.restAfterSec <= 0
+        : (session.attempts.last.restAfterSec <= 0
         ? 1
-        : s.attempts.last.restAfterSec);
+        : session.attempts.last.restAfterSec);
 
-    final fraction = (p.restLeft / totalRest)
+    final fraction = (provider.restLeft / totalRest)
         .clamp(0.0, 1.0)
         .toDouble();
 
     return Column(
       key: key,
       children: [
-        const Text(
-          'RECOVERY TIME',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 9,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2,
-          ),
-        ),
-        const SizedBox(height: 17),
+        _eyebrow('RECOVERY WINDOW'),
+        const SizedBox(height: 18),
         SizedBox(
-          width: 190,
-          height: 190,
+          width: 204,
+          height: 204,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -893,16 +827,17 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
               ),
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(end: fraction),
-                duration: const Duration(milliseconds: 350),
+                duration: const Duration(milliseconds: 320),
                 curve: Curves.easeOut,
                 builder: (_, value, __) {
                   return SizedBox.expand(
                     child: CircularProgressIndicator(
                       value: value,
-                      strokeWidth: 5,
+                      strokeWidth: 6,
                       strokeCap: StrokeCap.round,
                       backgroundColor: Colors.transparent,
-                      valueColor: AlwaysStoppedAnimation<Color>(accent),
+                      valueColor:
+                      const AlwaysStoppedAnimation<Color>(_red),
                     ),
                   );
                 },
@@ -911,70 +846,48 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${p.restLeft}',
+                    '${provider.restLeft}',
                     style: const TextStyle(
                       color: _ink,
-                      fontSize: 65,
+                      fontSize: 68,
                       fontWeight: FontWeight.w900,
                       height: .95,
                       letterSpacing: -4,
-                      fontFeatures: [
-                        FontFeature.tabularFigures(),
-                      ],
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'СЕКУНД',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2.2,
-                    ),
-                  ),
+                  const SizedBox(height: 7),
+                  _eyebrow('СЕКУНД ДО СТАРТА'),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 19),
+        const SizedBox(height: 21),
         Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 11,
+            horizontal: 17,
+            vertical: 13,
           ),
           decoration: BoxDecoration(
-            color: _bg.withValues(alpha: .65),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _line),
+            color: _redDim,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: _red.withValues(alpha: .28)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              const Icon(
                 Icons.arrow_forward_rounded,
-                color: accent,
+                color: _red,
                 size: 17,
               ),
               const SizedBox(width: 9),
-              const Text(
-                'СЛЕДУЮЩАЯ СТУПЕНЬ',
-                style: TextStyle(
-                  color: _muted,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(width: 10),
+              _eyebrow('СЛЕДУЮЩАЯ СТУПЕНЬ'),
+              const SizedBox(width: 12),
               Text(
-                '${s.currentRung}',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                ),
+                '${session.currentRung}',
+                style: lNum(size: 21, color: _red),
               ),
             ],
           ),
@@ -983,54 +896,50 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
   // PAUSED
-  // ───────────────────────────────────────────────────────────────
 
-  Widget _pausedBody({Key? key}) {
+  Widget _pausedStage({Key? key}) {
     return Column(
       key: key,
       children: [
         Container(
-          width: 82,
-          height: 82,
+          width: 86,
+          height: 86,
           decoration: BoxDecoration(
-            color: _lime.withValues(alpha: .08),
+            color: _redDim,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: _lime.withValues(alpha: .24),
-            ),
+            border: Border.all(color: _red.withValues(alpha: .4)),
           ),
           child: const Icon(
             Icons.pause_rounded,
-            color: _lime,
-            size: 39,
+            color: _red,
+            size: 40,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         const Text(
           'ПАУЗА',
           style: TextStyle(
-            color: _lime,
-            fontSize: 10,
+            color: _red,
+            fontSize: 11,
             fontWeight: FontWeight.w900,
-            letterSpacing: 2.5,
+            letterSpacing: 2.8,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
         const Text(
           'Время остановлено',
           style: TextStyle(
             color: _ink,
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.5,
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -.7,
           ),
         ),
         const SizedBox(height: 8),
         const Text(
-          'Время подхода и отдыха остановлено. '
-              'Твои результаты останутся на месте.',
+          'Подход и отдых поставлены на паузу. '
+              'Продолжишь с того же момента.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: _muted,
@@ -1042,77 +951,82 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // QUEUE
-  // ───────────────────────────────────────────────────────────────
+  // PLAYER QUEUE
 
-  Widget _queueHeading(LadderSession s) {
-    return Row(
+  Widget _queueSection(LadderSession session) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'PLAYER QUEUE',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 9,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.8,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _eyebrow('02   /   COMPETITION'),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Очередь игроков',
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.65,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${session.alivePlayers.length} В ИГРЕ',
+              style: const TextStyle(
+                color: _gold,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+              ),
+            ),
+          ],
         ),
-        const Spacer(),
-        Text(
-          '${s.alivePlayers.length} В ИГРЕ',
-          style: const TextStyle(
-            color: _sage,
-            fontSize: 9,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1,
-          ),
-        ),
+        const SizedBox(height: 13),
+        LadderPlayerQueue(session: session),
       ],
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // SESSION STATS
-  // ───────────────────────────────────────────────────────────────
+  // SESSION SUMMARY
 
-  Widget _bottomPanel(
-      LadderSession s,
-      Color accent,
-      ) {
+  Widget _sessionSummary(LadderSession session) {
+    final elapsed = DateTime.now().difference(session.createdAt).inSeconds;
+
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 7,
-        vertical: 13,
-      ),
+      padding: const EdgeInsets.fromLTRB(5, 15, 5, 15),
       decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(18),
+        color: _panel,
+        borderRadius: BorderRadius.circular(17),
         border: Border.all(color: _line),
       ),
       child: Row(
         children: [
           Expanded(
-            child: _BottomMetric(
+            child: _SummaryMetric(
               label: 'ПИК',
-              value: '${s.peakRung}',
-              color: accent,
+              value: '${session.peakRung}',
+              valueColor: _red,
             ),
           ),
-          Container(width: 1, height: 30, color: _line),
+          Container(width: 1, height: 34, color: _line),
           Expanded(
-            child: _BottomMetric(
-              label: s.isVersus ? 'ВСЕГО' : 'ПОВТОРЫ',
-              value: '${s.isVersus ? s.totalReps : s.ownerReps}',
+            child: _SummaryMetric(
+              label: session.isVersus ? 'ВСЕГО' : 'ПОВТОРЫ',
+              value: '${session.isVersus ? session.totalReps : session.ownerReps}',
             ),
           ),
-          Container(width: 1, height: 30, color: _line),
+          Container(width: 1, height: 34, color: _line),
           Expanded(
-            child: _BottomMetric(
+            child: _SummaryMetric(
               label: 'ВРЕМЯ',
-              value: lClock(
-                DateTime.now().difference(s.createdAt).inSeconds,
-              ),
+              value: lClock(elapsed),
             ),
           ),
         ],
@@ -1120,100 +1034,119 @@ class _LadderSessionScreenState extends State<LadderSessionScreen>
     );
   }
 
-  // ───────────────────────────────────────────────────────────────
   // ACTIONS
-  // ───────────────────────────────────────────────────────────────
 
-  Widget _actions(
-      LadderProvider p,
-      LadderSession s, {
+  Widget _actionArea(
+      LadderProvider provider,
+      LadderSession session, {
         required bool paused,
         required bool resting,
       }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (paused)
-          _ActionButton(
-            label: 'ПРОДОЛЖИТЬ ТРЕНИРОВКУ',
-            icon: Icons.play_arrow_rounded,
-            onTap: () => p.resume(),
-          )
-        else if (resting)
-          Row(
-            children: [
-              Expanded(
-                child: _SecondaryAction(
-                  label: 'ПРОПУСТИТЬ ОТДЫХ',
-                  icon: Icons.fast_forward_rounded,
-                  onTap: () => p.skipRest(),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: _SecondaryAction(
-                  label: 'ЗАВЕРШИТЬ',
-                  icon: Icons.flag_rounded,
-                  color: _coral,
-                  onTap: () => p.finishNow(),
-                ),
-              ),
-            ],
-          )
-        else ...[
-            _ActionButton(
-              label: 'ЗАЧЕСТЬ · ${p.targetReps}',
-              icon: Icons.check_rounded,
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                p.completeAttempt();
-              },
+    if (paused) {
+      return _PrimaryAction(
+        label: 'ПРОДОЛЖИТЬ ТРЕНИРОВКУ',
+        icon: Icons.play_arrow_rounded,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          provider.resume();
+        },
+      );
+    }
+
+    if (resting) {
+      return Row(
+        children: [
+          Expanded(
+            child: _SecondaryAction(
+              label: 'ПРОПУСТИТЬ ОТДЫХ',
+              icon: Icons.fast_forward_rounded,
+              onTap: () => provider.skipRest(),
             ),
-            const SizedBox(height: 9),
-            Row(
-              children: [
-                Expanded(
-                  child: _SecondaryAction(
-                    label: 'НЕ СМОГ',
-                    icon: Icons.trending_down_rounded,
-                    color: _coral,
-                    onTap: () => _failSheet(p, p.targetReps),
-                  ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: s.isVersus
-                      ? _SecondaryAction(
-                    label: 'ПРОПУСТИТЬ ХОД',
-                    icon: Icons.skip_next_rounded,
-                    onTap: () => p.skipTurn(),
-                  )
-                      : _SecondaryAction(
-                    label: 'ЗАВЕРШИТЬ',
-                    icon: Icons.flag_rounded,
-                    color: _coral,
-                    onTap: () => p.finishNow(),
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _SecondaryAction(
+              label: 'ЗАВЕРШИТЬ',
+              icon: Icons.flag_rounded,
+              color: _red,
+              onTap: () => provider.finishNow(),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        _PrimaryAction(
+          label: 'ЗАЧЕСТЬ  ·  ${provider.targetReps}',
+          icon: Icons.check_rounded,
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            provider.completeAttempt();
+          },
+        ),
+        const SizedBox(height: 11),
+        Row(
+          children: [
+            Expanded(
+              child: _SecondaryAction(
+                label: 'НЕ СМОГ',
+                icon: Icons.trending_down_rounded,
+                color: _red,
+                onTap: () => _failSheet(provider, provider.targetReps),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: session.isVersus
+                  ? _SecondaryAction(
+                label: 'ПРОПУСТИТЬ ХОД',
+                icon: Icons.skip_next_rounded,
+                onTap: () => provider.skipTurn(),
+              )
+                  : _SecondaryAction(
+                label: 'ЗАВЕРШИТЬ',
+                icon: Icons.flag_rounded,
+                color: _red,
+                onTap: () => provider.finishNow(),
+              ),
             ),
           ],
+        ),
       ],
     );
   }
+
+  Widget _eyebrow(
+      String value, {
+        Color color = _muted,
+      }) {
+    return Text(
+      value,
+      style: TextStyle(
+        color: color,
+        fontSize: 8,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 1.45,
+      ),
+    );
+  }
+
+  Widget _separator() => Container(height: 1, color: _line);
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // VISUAL COMPONENTS
 // ═══════════════════════════════════════════════════════════════════
 
-class _RoundControl extends StatelessWidget {
+class _IconControl extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool filled;
   final String tooltip;
 
-  const _RoundControl({
+  const _IconControl({
     required this.icon,
     required this.onTap,
     required this.tooltip,
@@ -1225,29 +1158,25 @@ class _RoundControl extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: filled ? _LadderColors.lime : _LadderColors.surface,
+        color: filled ? _SessionPalette.red : _SessionPalette.panel,
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,
           customBorder: const CircleBorder(),
           child: Container(
-            width: 43,
-            height: 43,
+            width: 44,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: filled
-                    ? _LadderColors.lime
-                    : _LadderColors.line,
+                color: filled ? _SessionPalette.red : _SessionPalette.line,
               ),
             ),
             child: Icon(
               icon,
               size: 19,
-              color: filled
-                  ? _LadderColors.bg
-                  : _LadderColors.ink,
+              color: filled ? Colors.white : _SessionPalette.ink,
             ),
           ),
         ),
@@ -1256,30 +1185,25 @@ class _RoundControl extends StatelessWidget {
   }
 }
 
-class _MetaPill extends StatelessWidget {
+class _Tag extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color? accent;
+  final Color color;
 
-  const _MetaPill({
+  const _Tag({
     required this.icon,
     required this.label,
-    this.accent,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = accent ?? _LadderColors.muted;
-
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: _LadderColors.surface,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: _LadderColors.line),
+        color: color.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withValues(alpha: .25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1292,7 +1216,7 @@ class _MetaPill extends StatelessWidget {
               color: color,
               fontSize: 8,
               fontWeight: FontWeight.w900,
-              letterSpacing: .65,
+              letterSpacing: .7,
             ),
           ),
         ],
@@ -1301,32 +1225,27 @@ class _MetaPill extends StatelessWidget {
   }
 }
 
-class _MiniMetric extends StatelessWidget {
-  final IconData icon;
+class _StageMetric extends StatelessWidget {
   final String label;
   final String value;
+  final IconData icon;
 
-  const _MiniMetric({
-    required this.icon,
+  const _StageMetric({
     required this.label,
     required this.value,
+    required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 13,
-                color: _LadderColors.muted,
-              ),
+              Icon(icon, size: 13, color: _SessionPalette.muted),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -1334,10 +1253,10 @@ class _MiniMetric extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: _LadderColors.muted,
+                    color: _SessionPalette.muted,
                     fontSize: 7,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: .5,
+                    letterSpacing: .45,
                   ),
                 ),
               ),
@@ -1347,12 +1266,10 @@ class _MiniMetric extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: _LadderColors.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              fontFeatures: [
-                FontFeature.tabularFigures(),
-              ],
+              color: _SessionPalette.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -1361,15 +1278,15 @@ class _MiniMetric extends StatelessWidget {
   }
 }
 
-class _BottomMetric extends StatelessWidget {
+class _SummaryMetric extends StatelessWidget {
   final String label;
   final String value;
-  final Color? color;
+  final Color? valueColor;
 
-  const _BottomMetric({
+  const _SummaryMetric({
     required this.label,
     required this.value,
-    this.color,
+    this.valueColor,
   });
 
   @override
@@ -1379,25 +1296,23 @@ class _BottomMetric extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: _LadderColors.muted,
+            color: _SessionPalette.muted,
             fontSize: 8,
             fontWeight: FontWeight.w900,
             letterSpacing: 1,
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 7),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: color ?? _LadderColors.ink,
+            color: valueColor ?? _SessionPalette.ink,
             fontSize: 17,
             fontWeight: FontWeight.w900,
             letterSpacing: -.4,
-            fontFeatures: const [
-              FontFeature.tabularFigures(),
-            ],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -1405,12 +1320,12 @@ class _BottomMetric extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
+class _PrimaryAction extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback onTap;
 
-  const _ActionButton({
+  const _PrimaryAction({
     required this.label,
     required this.icon,
     required this.onTap,
@@ -1419,23 +1334,19 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _LadderColors.lime,
-      borderRadius: BorderRadius.circular(17),
+      color: _SessionPalette.red,
+      borderRadius: BorderRadius.circular(15),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(15),
         child: Container(
           width: double.infinity,
-          height: 58,
+          height: 60,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 21,
-                color: _LadderColors.bg,
-              ),
+              Icon(icon, size: 21, color: Colors.white),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
@@ -1443,18 +1354,18 @@ class _ActionButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: _LadderColors.bg,
+                    color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: .8,
                   ),
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               const Icon(
                 Icons.arrow_forward_rounded,
                 size: 17,
-                color: _LadderColors.bg,
+                color: Colors.white,
               ),
             ],
           ),
@@ -1474,25 +1385,23 @@ class _SecondaryAction extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.color = _LadderColors.muted,
+    this.color = _SessionPalette.muted,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _LadderColors.surface,
-      borderRadius: BorderRadius.circular(15),
+      color: _SessionPalette.panel,
+      borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(13),
         child: Container(
-          height: 49,
+          height: 50,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: color.withValues(alpha: .25),
-            ),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: color.withValues(alpha: .3)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1534,34 +1443,28 @@ class _QuickValueChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected
-          ? _LadderColors.lime.withValues(alpha: .13)
-          : _LadderColors.bg,
-      borderRadius: BorderRadius.circular(11),
+      color: selected ? _SessionPalette.redDim : _SessionPalette.bg,
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 11,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
-                  ? _LadderColors.lime
-                  : _LadderColors.line,
+                  ? _SessionPalette.red
+                  : _SessionPalette.line,
             ),
           ),
           child: Text(
             '$value',
             style: TextStyle(
-              color: selected
-                  ? _LadderColors.lime
-                  : _LadderColors.ink,
+              color: selected ? _SessionPalette.red : _SessionPalette.ink,
               fontSize: 13,
               fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -1570,11 +1473,12 @@ class _QuickValueChip extends StatelessWidget {
   }
 }
 
-class _LadderColors {
-  static const Color bg = Color(0xFF090C0B);
-  static const Color surface = Color(0xFF141A17);
-  static const Color ink = Color(0xFFF2F5EF);
-  static const Color muted = Color(0xFF87938A);
-  static const Color line = Color(0xFF29332D);
-  static const Color lime = Color(0xFFD4FF83);
+class _SessionPalette {
+  static const Color bg = Color(0xFF0A0C0E);
+  static const Color panel = Color(0xFF15191D);
+  static const Color ink = Color(0xFFF2F0EA);
+  static const Color muted = Color(0xFF92999B);
+  static const Color line = Color(0xFF30383D);
+  static const Color red = Color(0xFFFF594D);
+  static const Color redDim = Color(0xFF351D1B);
 }

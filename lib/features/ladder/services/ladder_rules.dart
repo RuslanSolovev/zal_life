@@ -1,7 +1,16 @@
 // features/ladder/services/ladder_rules.dart
 //
-// Правила лесенки: отдых, прогноз, победитель, тоннаж.
-// Никакого Flutter — только математика. Это юнит-тестируемый слой.
+// ZAL LIFE — LADDER RULES
+// Единый математический источник для маршрута, отдыха,
+// прогноза, тоннажа и определения победителя.
+//
+// Правила маршрута:
+// — up: открытая лесенка без фиксированной вершины;
+// — down: topRung -> startRung включительно;
+// — pyramid: startRung -> topRung -> startRung,
+//   вершина не повторяется.
+//
+// Никакого Flutter — только математика.
 
 import '../models/ladder_models.dart';
 
@@ -13,38 +22,53 @@ class LadderRules {
   static const int handoffSec = 6;
   static const int prepSec = 4;
 
-  /// Соло: отдых растёт от сделанных повторов, но не затягивается.
-  /// Ступень 1 → 5 c, 5 → 15 c, 10 → 30 c, 20 → 60 c (турник).
+  // ─────────────────────────────────────────────────────────────
+  // REST & TIMING
+  // ─────────────────────────────────────────────────────────────
+
+  /// Соло: отдых растёт пропорционально ступени, но ограничен.
   static int soloRest(LadderExercise ex, int rung) {
-    final raw = (rung * ex.restPerRep).round();
-    return raw.clamp(soloRestMin, soloRestMax);
+    final safeRung = rung < 1 ? 1 : rung;
+    final raw = (safeRung * ex.restPerRep).round();
+    return raw.clamp(soloRestMin, soloRestMax).toInt();
   }
 
-  /// Сколько секунд занимает сам подход.
-  static int attemptSec(LadderExercise ex, int rung) =>
-      (rung * ex.secPerRep).round() + prepSec;
+  /// Продолжительность одного подхода с учётом подготовки.
+  static int attemptSec(LadderExercise ex, int rung) {
+    final safeRung = rung < 1 ? 1 : rung;
+    return (safeRung * ex.secPerRep).round() + prepSec;
+  }
 
-  /// Личная потребность в отдыхе в компании (темп выше, чем соло).
+  /// Индивидуальная потребность в отдыхе в режиме компании.
   static int versusNeedRest(LadderExercise ex, int rung) {
-    final raw = (rung * ex.restPerRep * 1.2).round();
-    return raw.clamp(versusRestMin, versusRestMax);
+    final safeRung = rung < 1 ? 1 : rung;
+    final raw = (safeRung * ex.restPerRep * 1.2).round();
+    return raw.clamp(versusRestMin, versusRestMax).toInt();
   }
 
-  /// Сколько отдыха игрок получает естественно, пока играют другие.
+  /// Естественный отдых игрока, пока выполняют подходы остальные.
   static int naturalRest(LadderExercise ex, int rung, int players) {
     if (players <= 1) return 0;
-    return (players - 1) * (attemptSec(ex, rung) + handoffSec);
+    final otherPlayers = players - 1;
+    return otherPlayers * (attemptSec(ex, rung) + handoffSec);
   }
 
-  /// Общая пауза перед ступенью: добираем только недостающее.
-  static int versusExtraPause(LadderExercise ex, int rung, int players) {
+  /// Дополнительный отдых сверх естественной паузы.
+  static int versusExtraPause(
+      LadderExercise ex,
+      int rung,
+      int players,
+      ) {
     final need = versusNeedRest(ex, rung);
     final natural = naturalRest(ex, rung, players);
     final extra = need - natural;
     return extra > 0 ? extra : 0;
   }
 
-  /// Пауза после конкретной попытки.
+  /// Пауза после попытки.
+  ///
+  /// В компании между игроками — короткая передача.
+  /// После завершения круга — добор отдыха до индивидуальной нормы.
   static int restAfter({
     required LadderExercise ex,
     required LadderMode mode,
@@ -52,16 +76,59 @@ class LadderRules {
     required int players,
     required bool roundFinished,
   }) {
-    if (mode == LadderMode.solo) return soloRest(ex, rung);
+    if (mode == LadderMode.solo) {
+      return soloRest(ex, rung);
+    }
+
     if (!roundFinished) return handoffSec;
+
     final extra = versusExtraPause(ex, rung, players);
     return extra > handoffSec ? extra : handoffSec;
   }
 
-  /// Сумма повторов от 1 до rung включительно.
-  static int repsUpTo(int rung) => rung <= 0 ? 0 : rung * (rung + 1) ~/ 2;
+  // ─────────────────────────────────────────────────────────────
+  // ROUTE
+  // ─────────────────────────────────────────────────────────────
 
-  /// Прогноз сессии: сколько повторов и секунд займёт путь до targetRung.
+  /// Сумма целевых повторений от 1 до rung включительно.
+  static int repsUpTo(int rung) {
+    if (rung <= 0) return 0;
+    return rung * (rung + 1) ~/ 2;
+  }
+
+  /// Возвращает конечный список ступеней для ограниченных маршрутов.
+  ///
+  /// Для up список намеренно не создаётся: маршрут бесконечный
+  /// и продолжается до фактического отказа.
+  static List<int> route({
+    required LadderDirection direction,
+    required int startRung,
+    required int topRung,
+  }) {
+    final start = startRung < 1 ? 1 : startRung;
+    final top = topRung < start ? start : topRung;
+
+    switch (direction) {
+      case LadderDirection.up:
+        return const [];
+
+      case LadderDirection.down:
+        return [
+          for (var rung = top; rung >= start; rung--) rung,
+        ];
+
+      case LadderDirection.pyramid:
+        return [
+          for (var rung = start; rung <= top; rung++) rung,
+          for (var rung = top - 1; rung >= start; rung--) rung,
+        ];
+    }
+  }
+
+  /// Прогноз конечной сессии.
+  ///
+  /// Для открытого маршрута up возвращает нулевые конечные значения
+  /// и isOpenEnded=true. Ноль здесь не означает нулевую тренировку.
   static LadderForecast forecast({
     required LadderExercise ex,
     required LadderMode mode,
@@ -70,40 +137,52 @@ class LadderRules {
     required int topRung,
     int players = 1,
   }) {
-    final rungs = <int>[];
-    switch (direction) {
-      case LadderDirection.up:
-        for (var r = startRung; r <= topRung; r++) rungs.add(r);
-        break;
-      case LadderDirection.down:
-        for (var r = topRung; r >= startRung; r--) rungs.add(r);
-        break;
-      case LadderDirection.pyramid:
-        for (var r = startRung; r <= topRung; r++) rungs.add(r);
-        for (var r = topRung - 1; r >= startRung; r--) rungs.add(r);
-        break;
+    if (direction == LadderDirection.up) {
+      return const LadderForecast(
+        rungs: 0,
+        repsPerPlayer: 0,
+        seconds: 0,
+        isOpenEnded: true,
+      );
     }
 
-    var reps = 0;
+    final rungs = route(
+      direction: direction,
+      startRung: startRung,
+      topRung: topRung,
+    );
+
+    final safePlayers = players < 1 ? 1 : players;
+
+    var repsPerPlayer = 0;
     var seconds = 0;
-    for (final r in rungs) {
-      reps += r;
+
+    for (final rung in rungs) {
+      repsPerPlayer += rung;
+
       if (mode == LadderMode.solo) {
-        seconds += attemptSec(ex, r) + soloRest(ex, r);
+        seconds += attemptSec(ex, rung) + soloRest(ex, rung);
       } else {
-        seconds += players * (attemptSec(ex, r) + handoffSec) +
-            versusExtraPause(ex, r, players);
+        // Каждый участник выполняет один подход на ступени.
+        // Между подходами учитывается передача телефона,
+        // после круга — дополнительный отдых сверх естественного.
+        seconds += safePlayers * (attemptSec(ex, rung) + handoffSec);
+        seconds += versusExtraPause(ex, rung, safePlayers);
       }
     }
 
     return LadderForecast(
       rungs: rungs.length,
-      repsPerPlayer: reps,
+      repsPerPlayer: repsPerPlayer,
       seconds: seconds,
+      isOpenEnded: false,
     );
   }
 
-  /// Следующая ступень. null = маршрут пройден.
+  /// Следующая ступень. null означает, что конечный маршрут пройден.
+  ///
+  /// Для up null не возвращается: завершение определяется отказом
+  /// и правилами LadderFailRule, а не достижением topRung.
   static int? nextRung({
     required LadderDirection direction,
     required int current,
@@ -111,32 +190,48 @@ class LadderRules {
     required int topRung,
     required bool turned,
   }) {
+    final start = startRung < 1 ? 1 : startRung;
+    final top = topRung < start ? start : topRung;
+
     switch (direction) {
       case LadderDirection.up:
-        return current + 1;
+        return current < 1 ? 1 : current + 1;
+
       case LadderDirection.down:
-        final next = current - 1;
-        return next < 1 ? null : next;
+        if (current <= start) return null;
+        return current - 1;
+
       case LadderDirection.pyramid:
-        if (!turned) {
-          if (current < topRung) return current + 1;
-          return current - 1 < 1 ? null : current - 1;
+        if (turned) {
+          if (current <= start) return null;
+          return current - 1;
         }
-        final next = current - 1;
-        return next < startRung ? null : next;
+
+        if (current < top) return current + 1;
+
+        // Достигли вершины: следующая ступень уже спусковая.
+        if (current <= start) return null;
+        return current - 1;
     }
   }
 
-  /// Нужно ли перевернуть пирамиду после этой ступени.
+  /// Нужно ли зафиксировать разворот пирамиды после текущей ступени.
   static bool shouldTurn({
     required LadderDirection direction,
     required int current,
     required int topRung,
     required bool turned,
-  }) =>
-      direction == LadderDirection.pyramid && !turned && current >= topRung;
+  }) {
+    return direction == LadderDirection.pyramid &&
+        !turned &&
+        current >= topRung;
+  }
 
-  /// Рабочий вес в подходе: доля веса тела, округлённая до 0.5 кг.
+  // ─────────────────────────────────────────────────────────────
+  // LOAD & TONNAGE
+  // ─────────────────────────────────────────────────────────────
+
+  /// Рабочий вес: доля массы тела, округлённая до 0.5 кг.
   static double load(LadderExercise ex, double? bodyWeight) {
     if (bodyWeight == null || bodyWeight <= 0) return 0;
     final raw = bodyWeight * ex.loadFactor;
@@ -147,44 +242,59 @@ class LadderRules {
     required LadderExercise ex,
     required int reps,
     required double? bodyWeight,
-  }) =>
-      load(ex, bodyWeight) * reps;
+  }) {
+    if (reps <= 0) return 0;
+    return load(ex, bodyWeight) * reps;
+  }
 
-  /// Победитель компании. null = ничья (нужен sudden death).
-  static String? winner(LadderSession s) {
-    if (!s.isVersus || s.players.isEmpty) return null;
+  // ─────────────────────────────────────────────────────────────
+  // VERSUS
+  // ─────────────────────────────────────────────────────────────
 
-    final alive = s.alivePlayers;
+  /// Победитель компании. null означает ничью или отсутствие игроков.
+  static String? winner(LadderSession session) {
+    if (!session.isVersus || session.players.isEmpty) return null;
+
+    final alive = session.alivePlayers;
     if (alive.length == 1) return alive.first.id;
 
-    final pool = alive.isNotEmpty ? alive : s.players;
-    final sorted = [...pool]..sort((a, b) {
-      final d = b.bestRung.compareTo(a.bestRung);
-      if (d != 0) return d;
-      return b.totalReps.compareTo(a.totalReps);
-    });
+    final pool = alive.isNotEmpty ? alive : session.players;
+    final sorted = [...pool]
+      ..sort((a, b) {
+        final rungComparison = b.bestRung.compareTo(a.bestRung);
+        if (rungComparison != 0) return rungComparison;
+        return b.totalReps.compareTo(a.totalReps);
+      });
 
     if (sorted.length >= 2 &&
         sorted[0].bestRung == sorted[1].bestRung &&
         sorted[0].totalReps == sorted[1].totalReps) {
       return null;
     }
+
     return sorted.first.id;
   }
 
-  /// Индекс следующего живого игрока. null = круг закрыт.
-  static int? nextPlayerIndex(LadderSession s) {
-    if (s.players.isEmpty) return null;
-    for (var step = 1; step <= s.players.length; step++) {
-      final i = (s.currentPlayerIndex + step) % s.players.length;
-      if (!s.players[i].isOut) {
-        return i == 0 || i <= s.currentPlayerIndex ? i : i;
-      }
+  /// Индекс следующего живого игрока. null означает, что живых больше нет.
+  static int? nextPlayerIndex(LadderSession session) {
+    final players = session.players;
+    if (players.isEmpty) return null;
+
+    final current = session.currentPlayerIndex
+        .clamp(0, players.length - 1)
+        .toInt();
+
+    for (var step = 1; step <= players.length; step++) {
+      final index = (current + step) % players.length;
+      if (!players[index].isOut) return index;
     }
+
     return null;
   }
 
-  /// Круг закрыт, когда следующий живой индекс «обогнал» текущий.
-  static bool roundFinished(LadderSession s, int nextIndex) =>
-      nextIndex <= s.currentPlayerIndex;
+  /// Круг закрыт, если следующий живой игрок находится до текущего
+  /// по порядку очереди или очередь вернулась к её началу.
+  static bool roundFinished(LadderSession session, int nextIndex) {
+    return nextIndex <= session.currentPlayerIndex;
+  }
 }

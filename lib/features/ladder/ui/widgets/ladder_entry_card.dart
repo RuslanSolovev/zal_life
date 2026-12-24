@@ -1,24 +1,23 @@
-
 // features/ladder/ui/widgets/ladder_entry_card.dart
 //
-// ZAL LIFE — ATHLETIC LADDER / EDITORIAL 2026
+// ZAL LIFE — LADDER / THE ASCENT
+// Editorial performance interface.
+// Full replacement. Existing provider, navigation and actions are preserved.
 //
-// Новый визуальный язык:
-// • Светлая архитектура, выразительная типографика.
-// • Авторская графика лестницы вместо стандартной иконки.
-// • Хвойный, графитовый и терракотовый акценты.
-// • Активная сессия с живым отсчётом отдыха.
-// • Сохранены все сценарии и бизнес-логика.
-//
-// Полная замена файла.
+// Фон зависит от темы: тёмная — ladder_last_horizon.jpg,
+// светлая — ladder_last_horizon2.jpg (плавная кросс-смена).
+// Фото ЖЁСТКО растянуто на весь виджет (SizedBox.expand + BoxFit.fill):
+// AnimatedSwitcher больше не даёт картинке сжаться до своих пропорций.
+// Тёмная тема — лёгкое затемнение, светлая — лёгкое выбеливание.
+// Карточка — на всю ширину экрана (margin по умолчанию нулевой).
 
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
 import '../../models/ladder_models.dart';
 import '../../providers/ladder_provider.dart';
 import '../ladder_ui.dart';
@@ -27,14 +26,13 @@ import '../screens/ladder_setup_screen.dart';
 import '../screens/ladder_stats_screen.dart';
 
 class LadderEntryCard extends StatefulWidget {
-  /// Компактная версия для плотного дашборда.
   final bool compact;
   final EdgeInsetsGeometry margin;
 
   const LadderEntryCard({
     super.key,
     this.compact = false,
-    this.margin = const EdgeInsets.symmetric(horizontal: 18),
+    this.margin = EdgeInsets.zero,
   });
 
   @override
@@ -44,28 +42,49 @@ class LadderEntryCard extends StatefulWidget {
 class _LadderEntryCardState extends State<LadderEntryCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse;
-  bool _reduce = false;
+  bool _reduceMotion = false;
+
+  static const String _bgDarkAsset = 'assets/images/ladder_last_horizon.jpg';
+  static const String _bgLightAsset = 'assets/images/ladder_last_horizon2.jpg';
+
+  bool get _dark => Zal.isDark;
+
+  Color get _bg => _dark ? const Color(0xFF101316) : const Color(0xFFF4F1EA);
+  Color get _surface => _dark ? const Color(0xFF191E22) : Colors.white;
+  Color get _paper => _dark ? const Color(0xFFF4F1EA) : const Color(0xFF1A1D20);
+  Color get _muted => _dark ? const Color(0xFF92999B) : const Color(0xFF5A6265);
+  Color get _line => _dark ? const Color(0xFF343B3F) : const Color(0xFFD1D5D8);
+  Color get _red => const Color(0xFFFF594D);
+  Color get _redSoft => _dark ? const Color(0xFF351F20) : const Color(0xFFFFEBE9);
+
+  // Светлый ореол для читаемости тёмного текста на светлом фото.
+  List<Shadow>? get _halo => _dark
+      ? null
+      : const [
+    Shadow(color: Color(0xE6FFFFFF), blurRadius: 6),
+    Shadow(color: Color(0x99FFFFFF), blurRadius: 2),
+  ];
 
   @override
   void initState() {
     super.initState();
-
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700),
+      duration: const Duration(milliseconds: 1450),
     )..repeat(reverse: true);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-
-    final reduce =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
-    if (reduce != _reduce) {
-      _reduce = reduce;
-      reduce ? _pulse.stop() : _pulse.repeat(reverse: true);
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      if (reduce) {
+        _pulse.stop();
+      } else {
+        _pulse.repeat(reverse: true);
+      }
     }
   }
 
@@ -80,10 +99,7 @@ class _LadderEntryCardState extends State<LadderEntryCard>
   }
 
   void _openSession(String id) {
-    ladderPush(
-      context,
-      LadderSessionScreen(sessionId: id),
-    );
+    ladderPush(context, LadderSessionScreen(sessionId: id));
   }
 
   void _openStats() {
@@ -92,115 +108,166 @@ class _LadderEntryCardState extends State<LadderEntryCard>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final ladder = context.watch<LadderProvider>();
     final active = ladder.active;
     final hasActive = active != null && active.isLive;
-
-    final sessions = ladder.history().length;
+    final history = ladder.history();
+    final sessions = history.length;
 
     final best = LadderExercise.values
-        .map((e) => ladder.statsFor(e).bestRung)
-        .fold<int>(0, (m, v) => v > m ? v : m);
+        .map((exercise) => ladder.statsFor(exercise).bestRung)
+        .fold<int>(0, (maxValue, value) =>
+    value > maxValue ? value : maxValue);
+
+    final weekReps = ladder.repsInLastDays(7);
+    final streak = ladder.streakDays;
 
     return Padding(
       padding: widget.margin,
       child: LadderPressable(
-        scale: .987,
+        scale: .988,
         haptic: false,
         onTap: () {
           HapticFeedback.selectionClick();
-
           if (hasActive) {
             _openSession(active!.id);
           } else {
             _openSetup();
           }
         },
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8F8F3),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(
-              color: const Color(0xFFE5E8DF),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF24382C)
-                    .withValues(alpha: .055),
-                blurRadius: 24,
-                offset: const Offset(0, 9),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(25),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.compact ? 23 : 28),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: _bg),
             child: Stack(
               children: [
-                Positioned(
-                  right: -48,
-                  top: -62,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 190,
-                      height: 190,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            const Color(0xFF9AB49A)
-                                .withValues(alpha: .18),
-                            const Color(0xFF9AB49A)
-                                .withValues(alpha: 0),
-                          ],
-                        ),
+                // Фото растянуто на ВСЕ границы карточки.
+                // SizedBox.expand + StackFit.expand не дают AnimatedSwitcher
+                // сжать картинку до её собственных пропорций.
+                Positioned.fill(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 650),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.center,
+                      children: [
+                        ...previousChildren,
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
+                    child: SizedBox.expand(
+                      key: ValueKey(_dark ? _bgDarkAsset : _bgLightAsset),
+                      child: Image.asset(
+                        _dark ? _bgDarkAsset : _bgLightAsset,
+                        fit: BoxFit.fill,
+                        gaplessPlayback: true,
+                        errorBuilder: (context, error, stackTrace) {
+                          return ColoredBox(color: _bg);
+                        },
                       ),
                     ),
                   ),
                 ),
-
+                // Тёмная тема — лёгкое затемнение.
+                if (_dark) ...[
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.0, 0.20, 0.48, 0.73, 1.0],
+                            colors: [
+                              const Color(0xD9101316),
+                              const Color(0xAD101316),
+                              const Color(0x69101316),
+                              const Color(0xBD101316),
+                              const Color(0xE8101316),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              const Color(0x99101316),
+                              const Color(0x00101316),
+                              const Color(0x38101316),
+                            ],
+                            stops: const [0.0, 0.58, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]
+                // Светлая тема — совсем лёгкое выбеливание фото.
+                else
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.0, 0.5, 1.0],
+                            colors: [
+                              const Color(0x3DF4F1EA),
+                              const Color(0x1AF4F1EA),
+                              const Color(0x4DF4F1EA),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Padding(
-                  padding: EdgeInsets.all(
-                    widget.compact ? 15 : 19,
+                  padding: EdgeInsets.fromLTRB(
+                    widget.compact ? 17 : 21,
+                    widget.compact ? 17 : 21,
+                    widget.compact ? 17 : 21,
+                    widget.compact ? 16 : 20,
                   ),
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _header(
-                        hasActive,
-                        active,
-                        sessions,
-                      ),
-
-                      const SizedBox(height: 17),
-
+                      _topLine(hasActive: hasActive),
+                      SizedBox(height: widget.compact ? 22 : 27),
+                      _headline(hasActive: hasActive),
+                      SizedBox(height: widget.compact ? 18 : 23),
                       _hero(
-                        ladder,
-                        hasActive,
-                        active,
-                        best,
-                        sessions,
+                        hasActive: hasActive,
+                        active: active,
+                        sessions: sessions,
+                        best: best,
                       ),
-
-                      if (hasActive) ...[
-                        const SizedBox(height: 16),
-                        _activeStrip(ladder, active!),
-                      ] else if (sessions > 0) ...[
-                        if (!widget.compact) ...[
-                          const SizedBox(height: 15),
-                          _recordsRow(ladder),
-                        ],
-                        const SizedBox(height: 15),
-                        _statsStrip(ladder, best),
-                      ] else ...[
-                        const SizedBox(height: 15),
-                        _firstRunHint(),
-                      ],
-
-                      const SizedBox(height: 17),
-
-                      _actions(hasActive, active),
+                      SizedBox(height: widget.compact ? 18 : 23),
+                      if (hasActive)
+                        _activeState(ladder, active!)
+                      else if (sessions > 0)
+                        _historyState(
+                          weekReps: weekReps,
+                          streak: streak,
+                          sessions: sessions,
+                        )
+                      else
+                        _firstSessionState(),
+                      SizedBox(height: widget.compact ? 18 : 22),
+                      _bottomActions(
+                        hasActive: hasActive,
+                        active: active,
+                      ),
                     ],
                   ),
                 ),
@@ -212,112 +279,128 @@ class _LadderEntryCardState extends State<LadderEntryCard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // HEADER
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _header(
-      bool hasActive,
-      LadderSession? active,
-      int sessions,
-      ) {
+  Widget _topLine({required bool hasActive}) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: hasActive
-                ? const Color(0xFFCA795C)
-                : const Color(0xFF67866C),
-            shape: BoxShape.circle,
-          ),
-        ),
-
-        const SizedBox(width: 8),
-
+        _BrandMark(active: hasActive),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
-            hasActive
-                ? 'ТВОЯ ТРЕНИРОВКА'
-                : 'ZAL LIFE  /  TRAINING METHOD',
+            'ZAL LIFE   /   PERFORMANCE',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
+              color: _muted,
               fontSize: 9,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.65,
-              color: Color(0xFF778176),
+              shadows: _halo,
             ),
           ),
         ),
-
-        if (hasActive)
+        if (hasActive) ...[
           AnimatedBuilder(
             animation: _pulse,
-            builder: (_, __) {
+            builder: (context, child) {
               final opacity =
-              _reduce ? 1.0 : .65 + _pulse.value * .35;
-
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5E9E2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC87554)
-                            .withValues(alpha: opacity),
-                        shape: BoxShape.circle,
-                      ),
+              _reduceMotion ? 1.0 : .55 + _pulse.value * .45;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _red.withValues(alpha: opacity),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      'LIVE',
-                      style: TextStyle(
-                        color: Color(0xFFAC6248),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'LIVE',
+                    style: TextStyle(
+                      color: _red,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                      shadows: _halo,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
-          )
-        else
-          LadderRoundBtn(
-            icon: Icons.insights_rounded,
-            tooltip: 'Статистика лесенки',
-            size: 36,
-            onTap: _openStats,
           ),
+          const SizedBox(width: 10),
+        ],
       ],
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // HERO
-  // ─────────────────────────────────────────────────────────────
+  Widget _headline({required bool hasActive}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          hasActive ? 'НЕ СБАВЛЯЙ.' : 'THE ASCENT',
+          style: TextStyle(
+            color: hasActive ? _red : _paper,
+            fontSize: widget.compact ? 10 : 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2.8,
+            shadows: _halo,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'Лесенка',
+          style: TextStyle(
+            color: _paper,
+            fontSize: widget.compact ? 29 : 35,
+            height: .98,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.65,
+            shadows: _halo,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          hasActive
+              ? 'Твоя тренировка продолжается.'
+              : 'Каждый подход — ступень выше.',
+          style: TextStyle(
+            color: _muted,
+            fontSize: 12,
+            height: 1.35,
+            fontWeight: FontWeight.w500,
+            shadows: _halo,
+          ),
+        ),
+      ],
+    );
+  }
 
-  Widget _hero(
-      LadderProvider ladder,
-      bool hasActive,
-      LadderSession? active,
-      int best,
-      int sessions,
-      ) {
+  Widget _hero({
+    required bool hasActive,
+    required LadderSession? active,
+    required int sessions,
+    required int best,
+  }) {
+    final value = hasActive
+        ? '${active!.currentRung}'
+        : sessions > 0
+        ? '$best'
+        : '01';
+    final label = hasActive
+        ? 'ТЕКУЩАЯ СТУПЕНЬ'
+        : sessions > 0
+        ? 'ТВОЯ ЛИЧНАЯ ВЫСОТА'
+        : 'ПЕРВАЯ СТУПЕНЬ';
+    final suffix = hasActive
+        ? 'ПИК ${active!.peakRung}'
+        : sessions > 0
+        ? 'МАКСИМУМ'
+        : 'НАЧАЛО ПУТИ';
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -327,75 +410,108 @@ class _LadderEntryCardState extends State<LadderEntryCard>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Лесенка',
-                style: LT.title2.copyWith(
-                  fontSize: widget.compact ? 27 : 32,
-                  height: 1,
+                label,
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 8,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: -1.5,
-                  color: const Color(0xFF202C25),
+                  letterSpacing: 1.55,
+                  shadows: _halo,
                 ),
               ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                hasActive
-                    ? '${active!.exercise.title} · '
-                    '${active.isVersus ? "командная" : "соло"}'
-                    : 'Прогресс через повторение.',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF7B867B),
-                  fontSize: 11,
-                  height: 1.35,
-                  fontWeight: FontWeight.w500,
-                ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    value,
+                    style: TextStyle(
+                      color: hasActive ? _red : _paper,
+                      fontSize: widget.compact ? 76 : 91,
+                      height: .91,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -5.8,
+                      fontFeatures: const [
+                        ui.FontFeature.tabularFigures(),
+                      ],
+                      shadows: _halo,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: 9,
+                      bottom: 9,
+                    ),
+                    child: Text(
+                      suffix,
+                      style: TextStyle(
+                        color: hasActive ? _red : _muted,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                        shadows: _halo,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 15),
-
-              if (hasActive)
-                _heroMetric(
-                  label: 'ТЕКУЩАЯ СТУПЕНЬ',
-                  value: '${active!.currentRung}',
-                  suffix: ' / ${active.peakRung} пик',
-                  accent: const Color(0xFF55775F),
-                )
-              else
-                _heroMetric(
-                  label: sessions > 0
-                      ? 'ЛИЧНЫЙ РЕКОРД'
-                      : 'ТВОЯ ЦЕЛЬ',
-                  value: sessions > 0 ? '$best' : '∞',
-                  suffix: sessions > 0
-                      ? ' ступеней'
-                      : ' выше и выше',
-                  accent: const Color(0xFF55775F),
+              if (hasActive) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${active!.exercise.title}  /  '
+                      '${active.isVersus ? "КОМАНДА" : "SOLO"}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .45,
+                    shadows: _halo,
+                  ),
                 ),
+              ] else if (sessions > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'РЕКОРД СРЕДИ ВСЕХ УПРАЖНЕНИЙ',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .8,
+                    shadows: _halo,
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 8),
+                Text(
+                  'ОДИН ПОВТОР. ИМЕННО С ЭТОГО ВСЁ НАЧИНАЕТСЯ.',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 8,
+                    height: 1.4,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .45,
+                    shadows: _halo,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
-
-        const SizedBox(width: 5),
-
-        Expanded(
-          flex: 10,
-          child: SizedBox(
-            height: widget.compact ? 105 : 125,
-            child: CustomPaint(
-              painter: _LadderArtworkPainter(
-                activeRung: hasActive
-                    ? active!.currentRung
-                    : sessions > 0
-                    ? best
-                    : 0,
-                accent: hasActive
-                    ? const Color(0xFFC47B5D)
-                    : const Color(0xFF68866D),
-              ),
-              child: const SizedBox.expand(),
+        const SizedBox(width: 3),
+        SizedBox(
+          width: widget.compact ? 88 : 112,
+          height: widget.compact ? 126 : 148,
+          child: CustomPaint(
+            painter: _AscentGlyphPainter(
+              rung: hasActive
+                  ? active!.currentRung
+                  : sessions > 0
+                  ? best
+                  : 1,
+              accent: hasActive ? _red : _red,
+              empty: !hasActive && sessions == 0,
             ),
           ),
         ),
@@ -403,129 +519,44 @@ class _LadderEntryCardState extends State<LadderEntryCard>
     );
   }
 
-  Widget _heroMetric({
-    required String label,
-    required String value,
-    required String suffix,
-    required Color accent,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 8,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF929A8F),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 31,
-                height: 1,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.6,
-                color: accent,
-                fontFeatures: const [
-                  ui.FontFeature.tabularFigures(),
-                ],
-              ),
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                suffix,
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF899187),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // ACTIVE SESSION
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _activeStrip(
-      LadderProvider ladder,
-      LadderSession s,
-      ) {
-    final paused = s.status == LadderStatus.paused;
-    final resting = s.isResting && !paused;
-
+  Widget _activeState(LadderProvider ladder, LadderSession session) {
+    final paused = session.status == LadderStatus.paused;
+    final resting = session.isResting && !paused;
     final remaining =
     (1 - ladder.restProgress).clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.only(top: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEDF1E9),
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: const Color(0xFFDCE5D8),
-        ),
+        border: Border(top: BorderSide(color: _line)),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 49,
-            height: 49,
+            width: 43,
+            height: 43,
             child: resting
                 ? LadderRestRing(
               value: remaining,
-              size: 49,
-              stroke: 4.5,
-              color: const Color(0xFF66866D),
+              size: 43,
+              stroke: 3.5,
+              color: _red,
               child: Center(
                 child: Text(
                   '${ladder.restLeft}',
-                  style: lNum(
-                    size: 16,
-                    color: const Color(0xFF344A3B),
-                  ),
+                  style: lNum(size: 14, color: _paper),
                 ),
               ),
             )
-                : Container(
-              decoration: BoxDecoration(
-                color: paused
-                    ? const Color(0xFFE0E5DC)
-                    : const Color(0xFF345441),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: paused
-                  ? const Icon(
-                Icons.pause_rounded,
-                color: Color(0xFF55775F),
-                size: 23,
-              )
-                  : Text(
-                '${s.currentRung}',
-                style: lNum(
-                  size: 21,
-                  color: const Color(0xFFD8E9C9),
-                ),
+                : Center(
+              child: Icon(
+                paused ? Icons.pause_rounded : Icons.bolt_rounded,
+                color: _red,
+                size: 25,
               ),
             ),
           ),
-
           const SizedBox(width: 13),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,280 +566,171 @@ class _LadderEntryCardState extends State<LadderEntryCard>
                       ? 'ТРЕНИРОВКА НА ПАУЗЕ'
                       : resting
                       ? 'ВОССТАНОВЛЕНИЕ'
-                      : 'ТВОЙ ТЕКУЩИЙ ПОДХОД',
-                  style: const TextStyle(
+                      : 'СЛЕДУЮЩИЙ ПОДХОД',
+                  style: TextStyle(
+                    color: _red,
                     fontSize: 8,
-                    letterSpacing: 1,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF65806A),
+                    letterSpacing: 1.2,
+                    shadows: _halo,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
-                  s.isVersus
-                      ? 'Ход: ${s.currentPlayer.emoji} '
-                      '${s.currentPlayer.name}'
+                  session.isVersus
+                      ? 'Ход: ${session.currentPlayer.emoji} '
+                      '${session.currentPlayer.name}'
                       : resting
-                      ? 'Следующая ступень ${s.currentRung}'
-                      : '${s.ownerReps} повторов · пик ${s.peakRung}',
+                      ? 'Готовься к ступени ${session.currentRung}'
+                      : '${session.ownerReps} повторов · пик '
+                      '${session.peakRung}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
+                  style: TextStyle(
+                    color: _paper,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF354439),
+                    shadows: _halo,
                   ),
                 ),
               ],
             ),
           ),
-
           const SizedBox(width: 8),
-
-          const Icon(
+          Icon(
             Icons.arrow_forward_rounded,
-            color: Color(0xFF54745B),
-            size: 22,
+            color: _red,
+            size: 21,
           ),
         ],
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // RECORDS
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _recordsRow(LadderProvider ladder) {
+  Widget _historyState({
+    required int weekReps,
+    required int streak,
+    required int sessions,
+  }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'РЕКОРДЫ ПО УПРАЖНЕНИЯМ',
-          style: TextStyle(
-            color: Color(0xFF929A8F),
-            fontSize: 8,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-
-        const SizedBox(height: 9),
-
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: LadderExercise.values.map((ex) {
-            final st = ladder.statsFor(ex);
-            final ink = lInkAccent(ex.accent);
-
-            return Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
+        Divider(height: 1, thickness: 1, color: _line),
+        const SizedBox(height: 13),
+        Row(
+          children: [
+            Expanded(
+              child: _metric(
+                value: _formatNumber(weekReps),
+                label: 'ПОВТОРЕНИЙ / 7 ДНЕЙ',
+                accent: _red,
               ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFE8EAE3),
-                ),
+            ),
+            _verticalRule(),
+            Expanded(
+              child: _metric(
+                value: '$streak',
+                label: 'ДНЕЙ СЕРИИ',
+                accent: _paper,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    ex.emoji,
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    st.isEmpty ? '—' : '${st.bestRung}',
-                    style: lNum(
-                      size: 13,
-                      color: ink,
-                    ),
-                  ),
-                ],
+            ),
+            _verticalRule(),
+            Expanded(
+              child: _metric(
+                value: '$sessions',
+                label: 'ТРЕНИРОВОК',
+                accent: _paper,
               ),
-            );
-          }).toList(),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // STATISTICS
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _statsStrip(
-      LadderProvider ladder,
-      int best,
-      ) {
-    final week = ladder.repsInLastDays(7);
-    final streak = ladder.streakDays;
-    final total = ladder.history().length;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 5,
-        vertical: 13,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF1EB),
-        borderRadius: BorderRadius.circular(17),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _stat(
-              value: '$week',
-              label: 'ПОВТОРОВ',
-              color: const Color(0xFF52745A),
+  Widget _firstSessionState() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Divider(height: 1, thickness: 1, color: _line),
+        const SizedBox(height: 13),
+        Row(
+          children: [
+            const _MicroStep(),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(
+                'Повторы растут постепенно. '
+                    'Твой предел определяет только твоя форма.',
+                style: TextStyle(
+                  color: _paper.withValues(alpha: .76),
+                  fontSize: 11,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
+                  shadows: _halo,
+                ),
+              ),
             ),
-          ),
-
-          _separator(),
-
-          Expanded(
-            child: _stat(
-              value: '$streak',
-              label: 'ДНЕЙ ПОДРЯД',
-              color: streak > 0
-                  ? const Color(0xFFBC795B)
-                  : const Color(0xFF7F8980),
-            ),
-          ),
-
-          _separator(),
-
-          Expanded(
-            child: _stat(
-              value: '$total',
-              label: 'ТРЕНИРОВОК',
-              color: const Color(0xFF394A3E),
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _stat({
+  Widget _metric({
     required String value,
     required String label,
-    required Color color,
+    required Color accent,
   }) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
           style: TextStyle(
-            fontSize: 23,
+            color: accent,
+            fontSize: widget.compact ? 21 : 24,
             height: 1,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -.8,
-            color: color,
-            fontFeatures: const [
-              ui.FontFeature.tabularFigures(),
-            ],
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+            fontFeatures: const [ui.FontFeature.tabularFigures()],
+            shadows: _halo,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
+          maxLines: 2,
+          style: TextStyle(
+            color: _muted,
             fontSize: 7,
-            letterSpacing: .65,
+            height: 1.2,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF929A8F),
+            letterSpacing: .55,
+            shadows: _halo,
           ),
         ),
       ],
     );
   }
 
-  Widget _separator() {
-    return Container(
-      height: 32,
-      width: 1,
-      color: const Color(0xFFDCE1D8),
-    );
-  }
+  Widget _verticalRule() => Container(
+    width: 1,
+    height: 35,
+    margin: const EdgeInsets.symmetric(horizontal: 10),
+    color: _line,
+  );
 
-  // ─────────────────────────────────────────────────────────────
-  // FIRST RUN
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _firstRunHint() {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF2EA),
-        borderRadius: BorderRadius.circular(17),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: Color(0xFFDDE7D8),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.trending_up_rounded,
-              size: 19,
-              color: Color(0xFF54745B),
-            ),
-          ),
-
-          const SizedBox(width: 11),
-
-          Expanded(
-            child: Text(
-              widget.compact
-                  ? '1 → 2 → 3… Поднимайся ступень за ступенью.'
-                  : 'Один повтор. Отдых. Два повтора. '
-                  'Постепенно увеличивай нагрузку. '
-                  'Приложение само ведёт тебя по ступеням.',
-              style: const TextStyle(
-                fontSize: 10.5,
-                height: 1.45,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF68766A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // ACTIONS
-  // ─────────────────────────────────────────────────────────────
-
-  Widget _actions(
-      bool hasActive,
-      LadderSession? active,
-      ) {
+  Widget _bottomActions({
+    required bool hasActive,
+    required LadderSession? active,
+  }) {
     return Row(
       children: [
         Expanded(
-          child: LadderPrimaryButton(
-            label: hasActive
-                ? 'ПРОДОЛЖИТЬ'
-                : 'НАЧАТЬ ЛЕСЕНКУ',
-            icon: Icons.arrow_forward_rounded,
-            height: 49,
+          child: _PrimaryAction(
+            label: hasActive ? 'ПРОДОЛЖИТЬ' : 'НАЧАТЬ ПОДЪЁМ',
             onTap: () {
               HapticFeedback.mediumImpact();
-
               if (hasActive) {
                 _openSession(active!.id);
               } else {
@@ -817,186 +739,306 @@ class _LadderEntryCardState extends State<LadderEntryCard>
             },
           ),
         ),
-
-        const SizedBox(width: 9),
-
+        const SizedBox(width: 10),
         if (widget.compact)
-          LadderRoundBtn(
+          _IconAction(
             icon: Icons.insights_rounded,
             tooltip: 'Статистика',
-            size: 49,
             onTap: _openStats,
+            large: true,
           )
         else
-          SizedBox(
-            width: 112,
-            child: LadderGhostButton(
-              label: 'АНАЛИЗ',
-              icon: Icons.insights_rounded,
-              onTap: _openStats,
-            ),
+          _SecondaryAction(
+            label: 'АНАЛИТИКА',
+            onTap: _openStats,
           ),
       ],
     );
   }
+
+  String _formatNumber(int value) {
+    if (value < 1000) return '$value';
+    return '${(value / 1000).toStringAsFixed(1)}k';
+  }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// CUSTOM STAIRCASE ARTWORK
-// ═══════════════════════════════════════════════════════════════
+class _BrandMark extends StatelessWidget {
+  final bool active;
+  const _BrandMark({required this.active});
 
-class _LadderArtworkPainter extends CustomPainter {
-  final int activeRung;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Zal.isDark;
+    return SizedBox(
+      width: 17,
+      height: 17,
+      child: CustomPaint(
+        painter: _MiniAscentPainter(
+          color: active
+              ? const Color(0xFFFF594D)
+              : (dark ? const Color(0xFFF4F1EA) : const Color(0xFF1A1D20)),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniAscentPainter extends CustomPainter {
+  final Color color;
+  const _MiniAscentPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
+    final path = Path()
+      ..moveTo(1, size.height - 2)
+      ..lineTo(5, size.height - 2)
+      ..lineTo(5, size.height - 7)
+      ..lineTo(10, size.height - 7)
+      ..lineTo(10, 2)
+      ..lineTo(size.width - 1, 2);
+    canvas.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniAscentPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _MicroStep extends StatelessWidget {
+  const _MicroStep();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 39,
+      height: 31,
+      child: CustomPaint(
+        painter: _AscentGlyphPainter(
+          rung: 2,
+          accent: const Color(0xFFFF594D),
+          empty: true,
+        ),
+      ),
+    );
+  }
+}
+
+class _IconAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool large;
+
+  const _IconAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.large = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Zal.isDark;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(large ? 15 : 12),
+          child: Container(
+            width: large ? 49 : 34,
+            height: large ? 49 : 34,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF191E22) : Colors.white,
+              borderRadius: BorderRadius.circular(large ? 15 : 12),
+              border: Border.all(
+                  color: dark
+                      ? const Color(0xFF343B3F)
+                      : const Color(0xFFD1D5D8)),
+            ),
+            child: Icon(
+              icon,
+              color: dark ? const Color(0xFFF4F1EA) : const Color(0xFF1A1D20),
+              size: large ? 20 : 17,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrimaryAction extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _PrimaryAction({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFF594D),
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: SizedBox(
+          height: 50,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF171719),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.05,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Icon(
+                  Icons.arrow_upward_rounded,
+                  color: Color(0xFF171719),
+                  size: 18,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SecondaryAction extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _SecondaryAction({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Zal.isDark;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+                color: dark
+                    ? const Color(0xFF41494D)
+                    : const Color(0xFFD1D5D8)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.insights_rounded,
+                color: dark
+                    ? const Color(0xFFB8BDBB)
+                    : const Color(0xFF5A6265),
+                size: 16,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                'АНАЛИТИКА',
+                style: TextStyle(
+                  color: dark
+                      ? const Color(0xFFB8BDBB)
+                      : const Color(0xFF5A6265),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .8,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AscentGlyphPainter extends CustomPainter {
+  final int rung;
   final Color accent;
+  final bool empty;
 
-  const _LadderArtworkPainter({
-    required this.activeRung,
+  const _AscentGlyphPainter({
+    required this.rung,
     required this.accent,
+    required this.empty,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
+    if (size.isEmpty) return;
 
-    final stepCount = 6;
-    final stepWidth = w * .115;
-    final stepGap = w * .018;
-    final stepHeight = h * .105;
-    final baseY = h * .83;
+    final count = 5;
+    final gap = size.width * .035;
+    final stepWidth = (size.width - gap * (count - 1)) / count;
+    final maxHeight = size.height * .82;
+    final base = size.height * .94;
 
-    final muted = const Color(0xFFDDE4D9);
-    final dark = const Color(0xFF4F6F58);
-
-    // Мягкая подложка.
-    final glowPaint = Paint()
-      ..shader = ui.Gradient.radial(
-        Offset(w * .59, h * .55),
-        w * .7,
-        [
-          accent.withValues(alpha: .12),
-          accent.withValues(alpha: 0),
-        ],
-      );
-
-    canvas.drawCircle(
-      Offset(w * .59, h * .55),
-      w * .7,
-      glowPaint,
-    );
-
-    // Ступени.
-    for (int i = 0; i < stepCount; i++) {
-      final x = i * (stepWidth + stepGap);
-      final elevation = (i + 1) * stepHeight;
-      final y = baseY - elevation;
-
-      final rung = i + 1;
-      final selected = activeRung >= rung;
-
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          x,
-          y,
-          stepWidth,
-          elevation,
-        ),
-        const Radius.circular(5),
-      );
-
-      final color = selected
-          ? Color.lerp(dark, accent, .42)!
-          : muted;
-
-      final shadow = Paint()
-        ..color = color.withValues(alpha: .13)
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          4,
-        );
-
-      canvas.drawRRect(
-        rect.shift(const Offset(0, 3)),
-        shadow,
-      );
+    for (var i = 0; i < count; i++) {
+      final fraction = (i + 1) / count;
+      final height = maxHeight * fraction;
+      final x = i * (stepWidth + gap);
+      final y = base - height;
+      final reached = !empty && i < rung.clamp(0, count);
 
       final fill = Paint()
-        ..color = color
-        ..style = PaintingStyle.fill;
+        ..color = reached
+            ? accent.withValues(alpha: i == rung.clamp(1, count) - 1 ? 1 : .55)
+            : const Color(0xFF30373B);
+      final rrect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, y, stepWidth, height),
+        const Radius.circular(3),
+      );
+      canvas.drawRRect(rrect, fill);
 
-      canvas.drawRRect(rect, fill);
-
-      // Верхняя грань.
       final top = Paint()
-        ..color = selected
-            ? Color.lerp(accent, Colors.white, .35)!
-            : const Color(0xFFE9EEE6)
-        ..strokeWidth = 2
+        ..color = reached
+            ? const Color(0xFFFFA29A)
+            : const Color(0xFF51595D)
+        ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round;
-
       canvas.drawLine(
-        Offset(x + 3, y + 1),
-        Offset(x + stepWidth - 3, y + 1),
+        Offset(x + 2, y + 1),
+        Offset(x + stepWidth - 2, y + 1),
         top,
       );
     }
 
-    // Восходящая линия.
-    final line = Path()
-      ..moveTo(w * .03, h * .91)
-      ..lineTo(w * .25, h * .91)
-      ..lineTo(w * .25, h * .76)
-      ..lineTo(w * .43, h * .76)
-      ..lineTo(w * .43, h * .61)
-      ..lineTo(w * .61, h * .61)
-      ..lineTo(w * .61, h * .46)
-      ..lineTo(w * .79, h * .46)
-      ..lineTo(w * .79, h * .30)
-      ..lineTo(w * .96, h * .30);
-
-    final pathPaint = Paint()
-      ..color = accent.withValues(alpha: .55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    canvas.drawPath(line, pathPaint);
-
-    // Финальная точка роста.
-    final point = Offset(w * .96, h * .30);
-
-    canvas.drawCircle(
-      point,
-      5,
-      Paint()..color = accent.withValues(alpha: .13),
+    final endpoint = Offset(
+      size.width - stepWidth * .5,
+      base - maxHeight,
     );
-
-    canvas.drawCircle(
-      point,
-      2.8,
-      Paint()..color = accent,
-    );
-
-    // Декоративные отметки.
-    final dotPaint = Paint()
-      ..color = const Color(0xFF8DA18B)
-          .withValues(alpha: .35);
-
-    for (int i = 0; i < 3; i++) {
-      canvas.drawCircle(
-        Offset(w * (.70 + i * .085), h * .91),
-        1.7,
-        dotPaint,
-      );
-    }
+    final pointPaint = Paint()..color = accent;
+    canvas.drawCircle(endpoint, size.width * .035, pointPaint);
   }
 
   @override
-  bool shouldRepaint(
-      covariant _LadderArtworkPainter oldDelegate,
-      ) {
-    return oldDelegate.activeRung != activeRung ||
-        oldDelegate.accent != accent;
-  }
+  bool shouldRepaint(covariant _AscentGlyphPainter oldDelegate) =>
+      oldDelegate.rung != rung ||
+          oldDelegate.accent != accent ||
+          oldDelegate.empty != empty;
 }

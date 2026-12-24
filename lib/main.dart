@@ -20,6 +20,7 @@ import 'features/onboarding/services/onboarding_commit.dart';
 import 'home_screen_style_selector.dart';
 import 'loading_screen.dart';
 import 'zal_nav_bar.dart';
+import 'theme/zal_theme.dart'; // 🆕 Глобальная тема приложения
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,44 +55,49 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
     const minLoadDuration = Duration(milliseconds: 3300);
     final stopwatch = Stopwatch()..start();
 
+    // 🆕 ТЕМА ЗАГРУЖАЕТСЯ ПЕРВОЙ — до первого кадра приложения.
+    // Иначе экраны успеют отрисоваться со старой палитрой и мигнут.
+    final theme = ZalThemeProvider();
+    await theme.init();
+    progress.value = 0.05;
+
     // ВАЖНО: permission-шторм убран.
     // Уведомления и точный будильник теперь запрашиваются контекстно
     // в шаге notifications внутри OnboardingFlow (через onboarding_commit).
     // Оставляем только то, что критично для работы шагомера с самого старта.
     await _requestSensorPermissions();
-    progress.value = 0.12;
+    progress.value = 0.14;
 
     await _initSeasonVineStyle();
-    progress.value = 0.24;
+    progress.value = 0.26;
 
     await FitnessDatabase().syncExerciseImages();
-    progress.value = 0.40;
+    progress.value = 0.42;
 
     final nutrition = NutritionProvider();
     await nutrition.init();
-    progress.value = 0.52;
+    progress.value = 0.54;
 
     final fitness = FitnessProvider();
     await fitness.init();
-    progress.value = 0.64;
+    progress.value = 0.66;
 
     final pedometer = PedometerProvider();
     await pedometer.init();
-    progress.value = 0.74;
-
+    progress.value = 0.76;
 
     // Лента дня — агрегатор: создаётся ПОСЛЕ шагомера,
     // слушает его и архивирует шаги по часам в свою БД.
     final dayFeed = DayFeedProvider();
     await dayFeed.init(pedometer: pedometer);
-    progress.value = 0.86;
+    progress.value = 0.87;
 
     // 🆕 Лесенка — разовые тренировки-игры (турник, брусья, отжимания, присед).
     // Создаётся ПОСЛЕ фитнес-провайдера, так как использует ту же БД
     // и может ссылаться на упражнения при записи в дневник тренировок.
     final ladder = LadderProvider();
     await ladder.init();
-    progress.value = 0.94;
+    progress.value = 0.95;
 
     stopwatch.stop();
     final remaining = minLoadDuration - stopwatch.elapsed;
@@ -102,11 +108,12 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
     progress.value = 1.0;
 
     return {
+      'theme': theme, // 🆕
       'nutrition': nutrition,
       'fitness': fitness,
       'pedometer': pedometer,
       'dayFeed': dayFeed,
-      'ladder': ladder, // 🆕
+      'ladder': ladder,
     };
   }
 
@@ -133,8 +140,7 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
               body: Center(
                 child: Text(
                   'Ошибка запуска:\n${snapshot.error}',
-                  style:
-                  const TextStyle(color: Colors.redAccent, fontSize: 16),
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 16),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -144,6 +150,8 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
         final data = snapshot.data!;
         return MultiProvider(
           providers: [
+            // 🆕 Тема — первая, чтобы все экраны могли её читать.
+            ChangeNotifierProvider<ZalThemeProvider>.value(value: data['theme']),
             ChangeNotifierProvider<FitnessProvider>.value(
                 value: data['fitness']),
             ChangeNotifierProvider<NutritionProvider>.value(
@@ -153,7 +161,7 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
             ChangeNotifierProvider<DayFeedProvider>.value(
                 value: data['dayFeed']),
             ChangeNotifierProvider<LadderProvider>.value(
-                value: data['ladder']), // 🆕 Лесенка
+                value: data['ladder']),
             ChangeNotifierProvider<WellnessProvider>(
                 create: (_) => WellnessProvider()),
             ChangeNotifierProvider<ColorSettingsProvider>(
@@ -173,6 +181,9 @@ class _ZalLifeAppState extends State<ZalLifeApp> {
 ///   2. Если флага нет — показываем `OnboardingFlow`.
 ///   3. После успешного завершения флоу ставим флаг и переключаемся на MainShell
 ///      без перезапуска провайдеров (всё состояние уже живёт в MultiProvider).
+///
+/// 🆕 additionally: роутер подписан на ZalThemeProvider, поэтому при
+/// переключении темы пересобирается MaterialApp со всем деревом экранов.
 class _MainAppRouter extends StatefulWidget {
   const _MainAppRouter();
 
@@ -210,11 +221,15 @@ class _MainAppRouterState extends State<_MainAppRouter> {
 
   @override
   Widget build(BuildContext context) {
+    // 🆕 Единый источник темы для всего приложения.
+    final theme = context.watch<ZalThemeProvider>();
+
     // Пока читаем флаг — показываем канву приложения, чтобы не было вспышки.
     if (!_checkedFlag) {
-      return const MaterialApp(
+      return MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: Scaffold(backgroundColor: Color(0xFFF5F5F0)),
+        theme: theme.materialTheme(),
+        home: Scaffold(backgroundColor: Zal.canvas),
       );
     }
 
@@ -222,11 +237,7 @@ class _MainAppRouterState extends State<_MainAppRouter> {
       return MaterialApp(
         title: 'Zal Life',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: const Color(0xFFF5F5F0),
-        ),
+        theme: theme.materialTheme(),
         home: OnboardingFlow(onFinished: _onOnboardingFinished),
       );
     }
@@ -238,19 +249,12 @@ class _MainAppRouterState extends State<_MainAppRouter> {
         return MaterialApp(
           title: 'Zal Life',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: const Color(0xFF0A0A0A),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFFF5500),
-              brightness: Brightness.dark,
-            ),
-          ),
+          // 🆕 Тема берётся из провайдера, а не хардкодится.
+          theme: theme.materialTheme(),
           // ВСЕ стили оборачиваются в MainShell — единый навбар для всех.
           home: MainShell(
             homeScreen: style.getScreenWidget(),
-            isDark: style == AppHomeStyle.darkForest,
+            isDark: theme.isDark,
           ),
         );
       },

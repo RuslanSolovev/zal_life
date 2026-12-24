@@ -1,5 +1,6 @@
 // features/fitness/database/ui/screens/active_program_screen.dart
 // ZAL LIFE — Active Program / Light Editorial Performance
+// 🆕 Адаптировано под глобальную тему ZalThemeProvider.
 
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:zal_life/theme/zal_theme.dart';
 import '../../../models/enums.dart';
 import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
@@ -16,32 +18,32 @@ import 'workout_execution_screen.dart';
 import 'program_summary_screen.dart';
 import 'program_builder_screen.dart';
 
+// 🆕 Proxy to Global Theme
 class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paper2 = Color(0xFFE8F0E8);
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
 
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF788278);
-  static const line = Color(0xFFE0E6DE);
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
 
-  static const forest = Color(0xFF24382B);
-  static const forestSoft = Color(0xFFE8F0E8);
+  static Color get forest => Zal.forest;
+  static Color get lime => Zal.lime;
+  static Color get limeDark => Zal.limeDark;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
 
-  static const lime = Color(0xFFD8F29A);
-  static const limeDark = Color(0xFF5C9975);
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
 
-  static const rose = Color(0xFFC96F7C);
-  static const roseSoft = Color(0xFFF8ECEE);
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
 
-  static const peach = Color(0xFFB9794C);
-  static const peachSoft = Color(0xFFF6EEE7);
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
 
-  static const blue = Color(0xFF6687B8);
-  static const blueSoft = Color(0xFFEDF1F8);
-
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFEAF2EC);
+  static Color get track => Zal.track;
 }
 
 class ActiveProgramScreen extends StatefulWidget {
@@ -203,7 +205,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
     unit: '',
     label: 'ОБЪЁМ',
     color: _Zal.muted,
-    soft: _Zal.paper2,
+    soft: _Zal.paperAlt,
     );
   }
 
@@ -292,6 +294,8 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
 
   @override
   Widget build(BuildContext context) {
+    // 🆕 Подписка на глобальную тему — пересборка при переключении.
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
 
     final session = provider.sessions.where((s) =>
@@ -307,7 +311,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
         }
       });
 
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _Zal.canvas,
         body: Center(
           child: CircularProgressIndicator(color: _Zal.limeDark),
@@ -373,7 +377,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
     );
   }
 
-  // HERO — фотография программы сохранена.
+  // HERO — фотография программы сохранена (из program.backgroundImage).
   Widget _buildSliverAppBarWithHero(
       WorkoutProgram program,
       ProgramSession session,
@@ -494,11 +498,11 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                 child: _AppImage(
                   path: program.backgroundImage,
                   fit: BoxFit.cover,
-                  fallback: const ColoredBox(color: _Zal.forest),
+                  fallback: ColoredBox(color: _Zal.forest),
                 ),
               )
             else
-              const ColoredBox(color: _Zal.forest),
+              ColoredBox(color: _Zal.forest),
 
             Positioned.fill(
               child: DecoratedBox(
@@ -727,8 +731,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
           const SizedBox(height: 18),
 
           AnimatedBuilder(
-            animation:
-            _progressAnimation ?? const AlwaysStoppedAnimation(0),
+            animation: _progressAnimation ?? const AlwaysStoppedAnimation(0),
             builder: (_, __) {
               final v = (_progressAnimation?.value ?? percent)
                   .clamp(0.0, 1.0)
@@ -741,14 +744,14 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      const ColoredBox(color: _Zal.line),
+                      ColoredBox(color: _Zal.line),
                       FractionallySizedBox(
                         alignment: Alignment.centerLeft,
                         widthFactor: v,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               colors: [
                                 _Zal.sage,
                                 _Zal.limeDark,
@@ -870,12 +873,14 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
 
   Widget _eyebrow(
       String text, {
-        Color color = _Zal.muted,
+        Color color = const Color(0xFF788278),
       }) {
+    // 🆕 Fallback цвет берём из темы
+    final resolved = color == const Color(0xFF788279) ? _Zal.muted : color;
     return Text(
       text,
       style: GoogleFonts.inter(
-        color: color,
+        color: resolved,
         fontSize: 9,
         letterSpacing: 1.2,
         fontWeight: FontWeight.w800,
@@ -895,7 +900,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.pause_circle_filled_rounded,
               color: _Zal.peach,
               size: 25,
@@ -978,7 +983,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                       color: _Zal.blueSoft,
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.nights_stay_rounded,
                       color: _Zal.blue,
                       size: 22,
@@ -1060,7 +1065,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                   color: _Zal.sageSoft,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.bolt_rounded,
                   color: _Zal.sage,
                   size: 23,
@@ -1095,7 +1100,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
 
           Row(
             children: [
-              _eyebrow('ПЛАН ТРЕНИРОВКИ'),
+              _eyebrow('ПЛАН ТРЕНИРОВКИ', color: _Zal.muted),
               const Spacer(),
               Text(
                 _getEstimatedTime(day),
@@ -1172,7 +1177,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.arrow_outward_rounded,
                     color: _Zal.muted,
                     size: 15,
@@ -1231,10 +1236,11 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
       String label,
       IconData icon,
       VoidCallback onTap, {
-        Color color = _Zal.forest,
+        Color color = const Color(0xFF24382B),
       }) {
-    final foreground =
-    color == _Zal.forest ? Colors.white : Colors.white;
+    // 🆕 fallback forest из темы
+    final resolved = color == const Color(0xFF24382B) ? _Zal.forest : color;
+    final foreground = Colors.white;
 
     return SizedBox(
       width: double.infinity,
@@ -1242,7 +1248,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
       child: FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(
-          backgroundColor: color,
+          backgroundColor: resolved,
           foregroundColor: foreground,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -1363,7 +1369,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _eyebrow('ТВОЙ МАРШРУТ'),
+                    _eyebrow('ТВОЙ МАРШРУТ', color: _Zal.muted),
                     const SizedBox(height: 5),
                     Text(
                       'Путь программы',
@@ -1411,7 +1417,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
               value: ratio,
               minHeight: 5,
               backgroundColor: _Zal.line,
-              valueColor: const AlwaysStoppedAnimation(_Zal.sage),
+              valueColor: AlwaysStoppedAnimation(_Zal.sage),
             ),
           ),
 
@@ -1439,7 +1445,6 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
 
           const SizedBox(height: 18),
 
-          // Лёгкая поверхность вместо тяжёлого контейнера.
           Column(
             children: program.days.asMap().entries.map((entry) {
               final i = entry.key;
@@ -1714,7 +1719,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
             HapticFeedback.selectionClick();
             _confirmSkipDay(context, session);
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.skip_next_rounded,
             size: 17,
           ),
@@ -1751,7 +1756,6 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
           value: context.read<FitnessProvider>(),
           child: WorkoutExecutionScreen(
             day: day,
-            isDark: false,
           ),
         ),
       ),
@@ -1772,10 +1776,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
       MaterialPageRoute(
         builder: (_) => ChangeNotifierProvider.value(
           value: context.read<FitnessProvider>(),
-          child: ProgramBuilderScreen(
-            existingProgram: program,
-            isDark: false,
-          ),
+          child: ProgramBuilderScreen(existingProgram: program),
         ),
       ),
     );
@@ -1989,9 +1990,9 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
   }) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(28),
         ),
       ),
@@ -2035,7 +2036,7 @@ class _ActiveProgramScreenState extends State<ActiveProgramScreen>
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: _Zal.sage,
           width: 1,
         ),

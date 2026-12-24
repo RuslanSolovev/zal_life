@@ -1,131 +1,111 @@
 // features/nutrition/ui/screens/shopping_mode_screen.dart
+//
+// РЕЖИМ МАГАЗИНА / EDITORIAL
+//   · Тема — ГЛОБАЛЬНАЯ: экран читает палитру через фасад Zal и слушает
+//     ZalThemeProvider. Локальных переключателей темы нет.
+//   · Шапка — фиксированное фото assets/images/nature_hero21.jpg.
+//     Иконка палитры и лист выбора фона убраны: только «назад» и «поделиться».
+//   · Исправлены SnackBar без contentTextStyle и PriceBasis.perPackage.
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zal_life/theme/zal_theme.dart';
+
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-// DESIGN SYSTEM
+//  ИЗОБРАЖЕНИЕ ШАПКИ
 // ═══════════════════════════════════════════════════════════════════
+
+const String _heroImage = 'assets/images/nature_hero21.jpg';
+
+// ═══════════════════════════════════════════════════════════════════
+//  DESIGN SYSTEM — адаптеры над глобальной палитрой Zal
+// ═══════════════════════════════════════════════════════════════════
+
 class _Palette {
-  static const bg = Color(0xFFF6F5F1);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF263D36);
-  static const textMuted = Color(0xFF7C8982);
-  static const green = Color(0xFF426C59);
-  static const greenSoft = Color(0xFFE7EFE5);
-  static const sage = Color(0xFF8CAB93);
-  static const peach = Color(0xFFC79475);
-  static const peachSoft = Color(0xFFF5E6DC);
-  static const pink = Color(0xFFBB8F9D);
-  static const pinkSoft = Color(0xFFF2E4E7);
-  static const yellow = Color(0xFFE7D9B8);
-  static const divider = Color(0xFFE5E8E1);
+  static Color get bg => Zal.canvas;
+  static Color get surface => Zal.paper;
+  static Color get text => Zal.ink;
+  static Color get textMuted => Zal.muted;
+  static Color get green => Zal.sage;
+  static Color get greenSoft => Zal.sageSoft;
+  static Color get sage => Zal.isDark ? Zal.sage : const Color(0xFF8CAB93);
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
+  static Color get pink => Zal.rose;
+  static Color get pinkSoft => Zal.roseSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get divider => Zal.line;
+
+  static Color get cardBorder =>
+      Zal.isDark ? Zal.line : Colors.white.withValues(alpha: .90);
+
+  static Color get ambientShadow => Zal.cardShadow;
 }
 
-class _Vibrant {
-  static const neonGreen = Color(0xFF3DDC84);
-  static const vividPeach = Color(0xFFFF8A65);
-  static const electricBlue = Color(0xFF4A90E2);
-  static const glowingPink = Color(0xFFFF6B8B);
-  static const goldTop = Color(0xFFF4D06F);
-  static const goldMid = Color(0xFFE8B858);
-  static const goldBottom = Color(0xFFD4A04A);
-  static const amber = Color(0xFFE8B858);
-}
-
+/// Блок «Маршрут по магазину» живёт в теме всего экрана.
 class _Dark {
-  static const bgTop = Color(0xFF1B2027);
-  static const bgBottom = Color(0xFF0F1419);
-  static const surface = Color(0xFF1F262E);
-  static const surfaceLight = Color(0xFF2A333D);
-  static const border = Color(0xFF2D3640);
-  static const text = Color(0xFFF5F5F7);
-  static const textMuted = Color(0xFF8E949B);
+  static Color get bgTop => Zal.paper;
+  static Color get bgBottom => Zal.paperAlt;
+  static Color get surface => Zal.paperAlt;
+  static Color get surfaceLight => Zal.paperSoft;
+  static Color get border => Zal.line;
+  static Color get text => Zal.ink;
+  static Color get textMuted => Zal.muted;
 }
+
+/// Акценты на поверхностях темы — читаемые и на свету, и на тьме.
+class _Vibrant {
+  static Color get neonGreen =>
+      Zal.isDark ? const Color(0xFF3DDC84) : const Color(0xFF2F8F5B);
+  static Color get vividPeach =>
+      Zal.isDark ? const Color(0xFFFF8A65) : const Color(0xFFE06A45);
+  static Color get glowingPink =>
+      Zal.isDark ? const Color(0xFFFF6B8B) : const Color(0xFFC9556B);
+  static Color get amber =>
+      Zal.isDark ? const Color(0xFFE8B858) : const Color(0xFFB8892F);
+}
+
+/// Насыщенные акценты поверх фото и глубоких карточек — не инвертируются.
+class _OnDark {
+  static const green = Color(0xFF3DDC84);
+  static const peach = Color(0xFFFF8A65);
+  static const pink = Color(0xFFFF6B8B);
+  static const amber = Color(0xFFE8B858);
+  static const mint = Color(0xFF8FE3B0);
+}
+
+/// Глубокие подложки фирменных карточек — белый текст читается в обеих темах.
+const List<Color> _forestCard = [Color(0xFF24382B), Color(0xFF16241B)];
+const List<Color> _terracottaCard = [Color(0xFFE07A4F), Color(0xFFB2603C)];
+const Color _dangerSnack = Color(0xFF8E3B45);
 
 class _R {
   final double scale;
   _R(BuildContext context)
       : scale = (MediaQuery.sizeOf(context).width / 390).clamp(0.85, 1.2);
+
   double s(double v) => v * scale;
   double fs(double v) => v * scale;
 }
 
-class _HeroTheme {
-  final String id;
-  final String label;
-  final String emoji;
-  final Color top;
-  final Color bottom;
-  final Color accent;
-  const _HeroTheme({
-    required this.id,
-    required this.label,
-    required this.emoji,
-    required this.top,
-    required this.bottom,
-    required this.accent,
-  });
+// ═══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════════
+
+T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T) test) {
+  for (final item in items) {
+    if (test(item)) return item;
+  }
+  return null;
 }
-
-const List<_HeroTheme> _heroThemes = [
-  _HeroTheme(id: 'current', label: 'Текущий', emoji: '✨', top: Color(0xFF2B3A32), bottom: Color(0xFF1B2027), accent: Color(0xFF6C9E88)),
-  _HeroTheme(id: 'forest', label: 'Лесной', emoji: '🌲', top: Color(0xFF2D4A3E), bottom: Color(0xFF1B3529), accent: Color(0xFF8CAB93)),
-  _HeroTheme(id: 'sunset', label: 'Закат', emoji: '🌇', top: Color(0xFF5A2D3E), bottom: Color(0xFF2D1B2A), accent: Color(0xFFEF9563)),
-  _HeroTheme(id: 'ocean', label: 'Морской', emoji: '🌊', top: Color(0xFF1B3A4F), bottom: Color(0xFF0F2537), accent: Color(0xFF7EA8C6)),
-  _HeroTheme(id: 'desert', label: 'Пустыня', emoji: '🏜️', top: Color(0xFF4A3A28), bottom: Color(0xFF2A241B), accent: Color(0xFFE7D9B8)),
-  _HeroTheme(id: 'taiga', label: 'Тайга', emoji: '🌲', top: Color(0xFF1E3530), bottom: Color(0xFF0E1F1B), accent: Color(0xFF6C9E88)),
-  _HeroTheme(id: 'dawn', label: 'Рассвет', emoji: '🌅', top: Color(0xFF4A2D3A), bottom: Color(0xFF2D1B28), accent: Color(0xFFE899A8)),
-];
-
-const List<String> _heroBackgrounds = [
-  'assets/images/nature_hero.jpg', 'assets/images/nature_hero2.jpg',
-  'assets/images/nature_hero3.jpg', 'assets/images/nature_hero4.jpg',
-  'assets/images/nature_hero5.jpg', 'assets/images/nature_hero6.jpg',
-  'assets/images/nature_hero7.jpg', 'assets/images/nature_hero8.jpg',
-  'assets/images/nature_hero9.jpg', 'assets/images/nature_hero10.jpg',
-  'assets/images/nature_hero11.jpg', 'assets/images/nature_hero12.jpg',
-  'assets/images/nature_hero13.jpg', 'assets/images/nature_hero14.jpg',
-  'assets/images/nature_hero15.jpg', 'assets/images/nature_hero16.jpg',
-  'assets/images/nature_hero17.jpg', 'assets/images/nature_hero18.jpg',
-  'assets/images/nature_hero19.jpg', 'assets/images/nature_hero20.jpg',
-  'assets/images/nature_hero21.jpg',
-];
-
-const Map<String, String> _heroBgLabels = {
-  'assets/images/nature_hero.jpg': 'Тропа',
-  'assets/images/nature_hero2.jpg': 'Закат 1',
-  'assets/images/nature_hero3.jpg': 'Закат 2',
-  'assets/images/nature_hero4.jpg': 'Закат 3',
-  'assets/images/nature_hero5.jpg': 'Лес',
-  'assets/images/nature_hero6.jpg': 'Горы',
-  'assets/images/nature_hero7.jpg': 'Закат 4',
-  'assets/images/nature_hero8.jpg': 'Рассвет',
-  'assets/images/nature_hero9.jpg': 'Поле',
-  'assets/images/nature_hero10.jpg': 'Река',
-  'assets/images/nature_hero11.jpg': 'Озеро',
-  'assets/images/nature_hero12.jpg': 'Море',
-  'assets/images/nature_hero13.jpg': 'Пляж',
-  'assets/images/nature_hero14.jpg': 'Пустыня',
-  'assets/images/nature_hero15.jpg': 'Водопад',
-  'assets/images/nature_hero16.jpg': 'Каньон',
-  'assets/images/nature_hero17.jpg': 'Степь',
-  'assets/images/nature_hero18.jpg': 'Тайга',
-  'assets/images/nature_hero19.jpg': 'Луг',
-  'assets/images/nature_hero20.jpg': 'Дюны',
-  'assets/images/nature_hero21.jpg': 'Утёс',
-};
-
-_HeroTheme _findTheme(String id) =>
-    _heroThemes.firstWhere((t) => t.id == id, orElse: () => _heroThemes.first);
-
-bool _isImagePath(String value) => value.startsWith('assets/');
 
 String _fmtNum(double v) {
   if (v == v.roundToDouble()) return v.toStringAsFixed(0);
@@ -141,59 +121,104 @@ const List<String> _storeAisles = [
 
 String _categoryToAisle(String category) {
   switch (category) {
-    case 'vegetables': return 'Овощи';
-    case 'fruits': return 'Фрукты';
-    case 'meat': return 'Мясо';
-    case 'fish': return 'Рыба';
-    case 'dairy': return 'Молочка';
+    case 'vegetables':
+      return 'Овощи';
+    case 'fruits':
+      return 'Фрукты';
+    case 'meat':
+      return 'Мясо';
+    case 'fish':
+      return 'Рыба';
+    case 'dairy':
+      return 'Молочка';
     case 'bakery':
-    case 'grains': return 'Бакалея';
-    case 'drinks': return 'Напитки';
-    case 'sweets': return 'Сладости';
-    case 'sauces': return 'Соусы';
-    default: return 'Другое';
+    case 'grains':
+      return 'Бакалея';
+    case 'drinks':
+      return 'Напитки';
+    case 'sweets':
+      return 'Сладости';
+    case 'sauces':
+      return 'Соусы';
+    default:
+      return 'Другое';
   }
 }
 
 String _aisleEmoji(String aisle) {
   switch (aisle) {
-    case 'Овощи': return '🥬';
-    case 'Фрукты': return '🍎';
-    case 'Мясо': return '🥩';
-    case 'Рыба': return '🐟';
-    case 'Молочка': return '🥛';
-    case 'Хлеб': return '🥐';
-    case 'Бакалея': return '🌾';
-    case 'Заморозка': return '🧊';
-    case 'Напитки': return '☕';
-    case 'Сладости': return '🍫';
-    case 'Соусы': return '🧂';
-    default: return '🍽️';
+    case 'Овощи':
+      return '🥬';
+    case 'Фрукты':
+      return '🍎';
+    case 'Мясо':
+      return '🥩';
+    case 'Рыба':
+      return '🐟';
+    case 'Молочка':
+      return '🥛';
+    case 'Хлеб':
+      return '🥐';
+    case 'Бакалея':
+      return '🌾';
+    case 'Заморозка':
+      return '🧊';
+    case 'Напитки':
+      return '☕';
+    case 'Сладости':
+      return '🍫';
+    case 'Соусы':
+      return '🧂';
+    default:
+      return '🍽️';
   }
 }
 
 Color _aisleAccent(String aisle) {
+  final dark = Zal.isDark;
   switch (aisle) {
-    case 'Овощи': return const Color(0xFF6C9E88);
-    case 'Фрукты': return const Color(0xFFFF8A65);
-    case 'Мясо': return const Color(0xFFFF6B8B);
-    case 'Рыба': return const Color(0xFF7EA8C6);
-    case 'Молочка': return const Color(0xFFE8B858);
-    case 'Хлеб': return const Color(0xFFD4A04A);
-    case 'Бакалея': return const Color(0xFFA5C9AF);
-    case 'Заморозка': return const Color(0xFF7EA8C6);
-    case 'Напитки': return const Color(0xFF6C9E88);
-    case 'Сладости': return const Color(0xFFFF6B8B);
-    case 'Соусы': return const Color(0xFFEF9563);
-    default: return const Color(0xFF8E949B);
+    case 'Овощи':
+      return dark ? const Color(0xFF6C9E88) : const Color(0xFF3F7A62);
+    case 'Фрукты':
+      return dark ? const Color(0xFFFF8A65) : const Color(0xFFD2603C);
+    case 'Мясо':
+      return dark ? const Color(0xFFFF6B8B) : const Color(0xFFC9556B);
+    case 'Рыба':
+      return dark ? const Color(0xFF7EA8C6) : const Color(0xFF4E7FA3);
+    case 'Молочка':
+      return dark ? const Color(0xFFE8B858) : const Color(0xFFB8892F);
+    case 'Хлеб':
+      return dark ? const Color(0xFFD4A04A) : const Color(0xFFA8762C);
+    case 'Бакалея':
+      return dark ? const Color(0xFFA5C9AF) : const Color(0xFF5E8F6E);
+    case 'Заморозка':
+      return dark ? const Color(0xFF7EA8C6) : const Color(0xFF4E7FA3);
+    case 'Напитки':
+      return dark ? const Color(0xFF6C9E88) : const Color(0xFF3F7A62);
+    case 'Сладости':
+      return dark ? const Color(0xFFFF6B8B) : const Color(0xFFC9556B);
+    case 'Соусы':
+      return dark ? const Color(0xFFEF9563) : const Color(0xFFC4653A);
+    default:
+      return dark ? const Color(0xFF8E949B) : const Color(0xFF6B7280);
   }
 }
 
+String _plural(int n, String one, String few, String many) {
+  final mod10 = n % 10;
+  final mod100 = n % 100;
+  if (mod10 == 1 && mod100 != 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
 // ═══════════════════════════════════════════════════════════════════
-// MAIN SCREEN
+//  MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════════
+
 class ShoppingModeScreen extends StatefulWidget {
   const ShoppingModeScreen({super.key});
+
   @override
   State<ShoppingModeScreen> createState() => _ShoppingModeScreenState();
 }
@@ -210,29 +235,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     duration: const Duration(milliseconds: 1400),
   )..forward();
 
-  String _heroBg = 'current';
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBg();
-  }
-
-  Future<void> _loadBg() async {
-    final prefs = await SharedPreferences.getInstance();
-    final value = prefs.getString('shopping_hero_bg') ?? 'current';
-    if (mounted) setState(() => _heroBg = value);
-  }
-
-  Future<void> _saveBg(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('shopping_hero_bg', value);
-  }
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
     _entrance.dispose();
     _ringAnim.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -256,6 +265,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ZalThemeProvider>();
+    final isDark = theme.isDark;
+
     final r = _R(context);
     final provider = context.watch<NutritionProvider>();
     final allItems = provider.shoppingItems;
@@ -265,8 +277,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     final byAisle = <String, List<ShoppingItem>>{};
     for (final item in active) {
       final product =
-          provider.products.where((p) => p.id == item.productId).firstOrNull;
-      String aisle = 'Другое';
+      _firstWhereOrNull(provider.products, (p) => p.id == item.productId);
+      var aisle = 'Другое';
       if (item.category != null && item.category!.isNotEmpty) {
         aisle = item.category!;
       } else if (product != null) {
@@ -283,65 +295,95 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final recentPreview = recentBought.take(3).toList();
 
-    return Scaffold(
-      backgroundColor: _Palette.bg,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _hero(
-              allItems,
-              active,
-              bought,
-              totalBudget,
-              progress,
-              provider,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: _Palette.bg,
+        systemNavigationBarDividerColor: _Palette.bg,
+        systemNavigationBarIconBrightness:
+        isDark ? Brightness.light : Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: _Palette.bg,
+        body: Scrollbar(
+          controller: _scrollController,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: _entranceAt(
-              0.20,
-              _statsBento(active, bought, totalBudget, sortedAisles, r),
-            ),
-          ),
-          if (recentPreview.isNotEmpty)
-            SliverToBoxAdapter(
-              child: _entranceAt(
-                0.25,
-                _recentOperationsSection(recentBought, provider, r),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _hero(allItems, active, bought, totalBudget, progress),
               ),
-            ),
-          if (bought.isNotEmpty)
-            SliverToBoxAdapter(
-              child: _entranceAt(0.28, _quickRebuy(allItems, provider, r)),
-            ),
-          if (sortedAisles.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: _entranceAt(
-                0.30,
-                _sectionHeader(
-                  'Отделы магазина',
-                  Icons.storefront_rounded,
-                  _Palette.green,
-                  r,
+              SliverToBoxAdapter(
+                child: _entranceAt(
+                  0.20,
+                  _statsBento(active, bought, totalBudget, sortedAisles, r),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _entranceAt(
-                0.35,
-                _darkPremiumAislesBlock(sortedAisles, byAisle, provider, r),
-              ),
-            ),
-          ],
-          if (sortedAisles.isEmpty && active.isEmpty)
-            SliverToBoxAdapter(child: _entranceAt(0.35, _emptyState(r))),
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
-        ],
+              if (recentPreview.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _entranceAt(
+                    0.25,
+                    _recentOperationsSection(recentBought, provider, r),
+                  ),
+                ),
+              if (bought.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _entranceAt(0.28, _quickRebuy(allItems, provider, r)),
+                ),
+              if (sortedAisles.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: _entranceAt(
+                    0.30,
+                    _sectionHeader(
+                      'Отделы магазина',
+                      Icons.storefront_rounded,
+                      _Palette.green,
+                      r,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _entranceAt(
+                    0.35,
+                    _darkPremiumAislesBlock(sortedAisles, byAisle, provider, r),
+                  ),
+                ),
+              ],
+              if (sortedAisles.isEmpty && active.isEmpty)
+                SliverToBoxAdapter(child: _entranceAt(0.35, _emptyState(r))),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            ],
+          ),
+        ),
+        floatingActionButton: _buildFab(provider, r),
       ),
-      floatingActionButton: _buildFab(provider, r),
+    );
+  }
+
+  void _toast(String message, {bool danger = false}) {
+    final r = _R(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.inter(
+            color: Colors.white,
+            fontSize: r.fs(12.5),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: danger ? _dangerSnack : Zal.forest,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(r.s(14)),
+        ),
+      ),
     );
   }
 
@@ -353,19 +395,23 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
           Container(
             padding: EdgeInsets.all(r.s(6)),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
+              color: color.withValues(alpha: .12),
               borderRadius: BorderRadius.circular(r.s(8)),
             ),
             child: Icon(icon, size: r.s(16), color: color),
           ),
           SizedBox(width: r.s(10)),
-          Text(
-            title.toUpperCase(),
-            style: GoogleFonts.inter(
-              fontSize: r.fs(11),
-              fontWeight: FontWeight.w700,
-              color: _Palette.text,
-              letterSpacing: 1.2,
+          Expanded(
+            child: Text(
+              title.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: r.fs(11),
+                fontWeight: FontWeight.w700,
+                color: _Palette.text,
+                letterSpacing: 1.2,
+              ),
             ),
           ),
         ],
@@ -374,21 +420,19 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // HERO
+  //  HERO — фиксированное фото, без палитры и выбора фона
   // ═══════════════════════════════════════════════════════════════
+
   Widget _hero(
       List<ShoppingItem> all,
       List<ShoppingItem> active,
       List<ShoppingItem> bought,
       double totalBudget,
       double progress,
-      NutritionProvider provider,
       ) {
     final r = _R(context);
     final ringSize = r.s(240);
-    final isImage = _isImagePath(_heroBg);
-    final theme = isImage ? _heroThemes.first : _findTheme(_heroBg);
-    final accent = theme.accent;
+    const accent = _OnDark.green;
 
     return ClipRRect(
       borderRadius: BorderRadius.only(
@@ -398,19 +442,18 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       child: Stack(
         children: [
           Positioned.fill(
-            child: isImage
-                ? Stack(
+            child: Stack(
               fit: StackFit.expand,
               children: [
                 Image.asset(
-                  _heroBg,
+                  _heroImage,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => DecoratedBox(
+                  errorBuilder: (_, __, ___) => const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [theme.top, theme.bottom],
+                        colors: _forestCard,
                       ),
                     ),
                   ),
@@ -421,46 +464,36 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.45),
-                        Colors.black.withOpacity(0.15),
-                        Colors.black.withOpacity(0.55),
+                        Colors.black.withValues(alpha: .45),
+                        Colors.black.withValues(alpha: .15),
+                        Colors.black.withValues(alpha: .55),
                       ],
                       stops: const [0.0, 0.35, 1.0],
                     ),
                   ),
                 ),
               ],
-            )
-                : DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [theme.top, theme.bottom],
-                ),
-              ),
             ),
           ),
-          if (!isImage)
-            Positioned(
-              top: r.s(40),
-              right: -r.s(60),
-              child: IgnorePointer(
-                child: Container(
-                  width: r.s(260),
-                  height: r.s(260),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        accent.withOpacity(0.25),
-                        accent.withOpacity(0),
-                      ],
-                    ),
+          Positioned(
+            top: r.s(40),
+            right: -r.s(60),
+            child: IgnorePointer(
+              child: Container(
+                width: r.s(260),
+                height: r.s(260),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: .22),
+                      accent.withValues(alpha: 0),
+                    ],
                   ),
                 ),
               ),
             ),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -473,12 +506,12 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      _Palette.bg.withOpacity(0.0),
-                      _Palette.bg.withOpacity(0.05),
-                      _Palette.bg.withOpacity(0.15),
-                      _Palette.bg.withOpacity(0.35),
-                      _Palette.bg.withOpacity(0.65),
-                      _Palette.bg.withOpacity(0.90),
+                      _Palette.bg.withValues(alpha: 0.0),
+                      _Palette.bg.withValues(alpha: 0.05),
+                      _Palette.bg.withValues(alpha: 0.15),
+                      _Palette.bg.withValues(alpha: 0.35),
+                      _Palette.bg.withValues(alpha: 0.65),
+                      _Palette.bg.withValues(alpha: 0.90),
                       _Palette.bg,
                     ],
                     stops: const [0.0, 0.15, 0.30, 0.50, 0.70, 0.85, 1.0],
@@ -509,7 +542,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             Text(
                               'РЕЖИМ МАГАЗИНА',
                               style: GoogleFonts.inter(
-                                color: Colors.white.withOpacity(0.6),
+                                color: Colors.white.withValues(alpha: .6),
                                 fontSize: r.fs(10),
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.4,
@@ -517,6 +550,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             ),
                             Text(
                               'Список покупок',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 color: Colors.white,
                                 fontSize: r.fs(18),
@@ -524,7 +559,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                 letterSpacing: -0.3,
                                 shadows: [
                                   Shadow(
-                                    color: Colors.black.withOpacity(0.5),
+                                    color: Colors.black.withValues(alpha: .5),
                                     blurRadius: 6,
                                   ),
                                 ],
@@ -533,15 +568,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                           ],
                         ),
                       ),
+                      SizedBox(width: r.s(8)),
                       _glassPill(
                         Icons.share_rounded,
                             () => _shareList(context),
-                        r,
-                      ),
-                      SizedBox(width: r.s(8)),
-                      _glassPill(
-                        Icons.palette_rounded,
-                            () => _openThemePicker(),
                         r,
                       ),
                     ],
@@ -552,9 +582,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       padding: EdgeInsets.all(r.s(8)),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.black.withOpacity(0.15),
+                        color: Colors.black.withValues(alpha: .15),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: .1),
                         ),
                       ),
                       child: SizedBox(
@@ -589,19 +619,19 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         r,
                       ),
                       _heroLegendChip(
-                        _Vibrant.neonGreen,
+                        _OnDark.green,
                         'Куплено',
                         '${bought.length}',
                         r,
                       ),
                       _heroLegendChip(
-                        _Vibrant.vividPeach,
+                        _OnDark.peach,
                         'Осталось',
                         '${active.length}',
                         r,
                       ),
                       _heroLegendChip(
-                        _Palette.yellow,
+                        _OnDark.amber,
                         'Бюджет',
                         '${totalBudget.round()}₽',
                         r,
@@ -621,9 +651,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: r.s(10), vertical: r.s(6)),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
+        color: Colors.white.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: Colors.white.withOpacity(0.18)),
+        border: Border.all(color: Colors.white.withValues(alpha: .18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -631,13 +661,19 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
           Container(
             width: r.s(6),
             height: r.s(6),
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: color.withValues(alpha: .6), blurRadius: 4),
+              ],
+            ),
           ),
           SizedBox(width: r.s(6)),
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+              color: Colors.white.withValues(alpha: .8),
               fontSize: r.fs(10),
               fontWeight: FontWeight.w500,
             ),
@@ -649,6 +685,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
               color: Colors.white,
               fontSize: r.fs(11),
               fontWeight: FontWeight.w700,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -662,434 +699,19 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       child: Container(
         padding: EdgeInsets.all(r.s(10)),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.12),
+          color: Colors.white.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          border: Border.all(color: Colors.white.withValues(alpha: .2)),
         ),
         child: Icon(icon, color: Colors.white, size: r.s(16)),
       ),
     );
   }
 
-  Future<void> _openThemePicker() async {
-    final r = _R(context);
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(ctx).size.height * 0.88,
-        ),
-        padding: EdgeInsets.fromLTRB(r.s(20), r.s(12), r.s(20), r.s(24)),
-        decoration: BoxDecoration(
-          color: _Palette.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(r.s(28))),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: r.s(38),
-                  height: r.s(5),
-                  decoration: BoxDecoration(
-                    color: _Palette.divider,
-                    borderRadius: BorderRadius.circular(r.s(3)),
-                  ),
-                ),
-              ),
-              SizedBox(height: r.s(20)),
-              Row(
-                children: [
-                  Container(
-                    width: r.s(38),
-                    height: r.s(38),
-                    decoration: BoxDecoration(
-                      color: _Palette.greenSoft,
-                      borderRadius: BorderRadius.circular(r.s(11)),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.wallpaper_rounded,
-                      color: _Palette.green,
-                      size: r.s(19),
-                    ),
-                  ),
-                  SizedBox(width: r.s(12)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Фон экрана',
-                          style: GoogleFonts.inter(
-                            color: _Palette.text,
-                            fontSize: r.fs(18),
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        SizedBox(height: r.s(2)),
-                        Text(
-                          'Цветовые темы и фотографии природы',
-                          style: GoogleFonts.inter(
-                            color: _Palette.textMuted,
-                            fontSize: r.fs(12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: r.s(18)),
-              Flexible(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.palette_outlined,
-                            size: r.s(13),
-                            color: _Palette.textMuted,
-                          ),
-                          SizedBox(width: r.s(6)),
-                          Text(
-                            'ЦВЕТОВЫЕ ТЕМЫ',
-                            style: GoogleFonts.inter(
-                              color: _Palette.textMuted,
-                              fontSize: r.fs(10),
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: r.s(10)),
-                      GridView.count(
-                        crossAxisCount: 4,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: r.s(8),
-                        crossAxisSpacing: r.s(8),
-                        childAspectRatio: 0.9,
-                        children: _heroThemes.map((theme) {
-                          final isSelected =
-                              !_isImagePath(_heroBg) && theme.id == _heroBg;
-                          return _TapScale(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              Navigator.pop(ctx, theme.id);
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(r.s(14)),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? _Palette.green
-                                      : Colors.white.withOpacity(0.9),
-                                  width: isSelected ? 3 : 1,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                  BoxShadow(
-                                    color:
-                                    _Palette.green.withOpacity(0.25),
-                                    blurRadius: 10,
-                                    spreadRadius: -2,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ]
-                                    : null,
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [theme.top, theme.bottom],
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: r.s(8),
-                                    right: r.s(8),
-                                    child: Container(
-                                      width: r.s(18),
-                                      height: r.s(18),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: RadialGradient(
-                                          colors: [
-                                            theme.accent.withOpacity(0.7),
-                                            theme.accent.withOpacity(0),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned.fill(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.black.withOpacity(0.0),
-                                            Colors.black.withOpacity(0.5),
-                                          ],
-                                          stops: const [0.4, 1.0],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: r.s(6),
-                                    top: r.s(6),
-                                    child: Text(
-                                      theme.emoji,
-                                      style: TextStyle(fontSize: r.s(16)),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: r.s(6),
-                                    right: r.s(6),
-                                    bottom: r.s(6),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            theme.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              color: Colors.white,
-                                              fontSize: r.fs(9.5),
-                                              fontWeight: FontWeight.w700,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black
-                                                      .withOpacity(0.5),
-                                                  blurRadius: 3,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        if (isSelected)
-                                          Container(
-                                            width: r.s(14),
-                                            height: r.s(14),
-                                            decoration: const BoxDecoration(
-                                              color: Colors.white,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Icon(
-                                              Icons.check_rounded,
-                                              color: _Palette.green,
-                                              size: r.s(9),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      SizedBox(height: r.s(20)),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.landscape_rounded,
-                            size: r.s(13),
-                            color: _Palette.textMuted,
-                          ),
-                          SizedBox(width: r.s(6)),
-                          Text(
-                            'ФОТО ПРИРОДЫ',
-                            style: GoogleFonts.inter(
-                              color: _Palette.textMuted,
-                              fontSize: r.fs(10),
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${_heroBackgrounds.length}',
-                            style: GoogleFonts.inter(
-                              color: _Palette.textMuted,
-                              fontSize: r.fs(10),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: r.s(10)),
-                      GridView.count(
-                        crossAxisCount: 3,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: r.s(10),
-                        crossAxisSpacing: r.s(10),
-                        childAspectRatio: 0.82,
-                        children: _heroBackgrounds.map((path) {
-                          final isSelected =
-                              _isImagePath(_heroBg) && _heroBg == path;
-                          final label = _heroBgLabels[path] ?? '';
-                          return _TapScale(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              Navigator.pop(ctx, path);
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(r.s(16)),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? _Palette.green
-                                      : Colors.white.withOpacity(0.9),
-                                  width: isSelected ? 3 : 1,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                  BoxShadow(
-                                    color:
-                                    _Palette.green.withOpacity(0.25),
-                                    blurRadius: 12,
-                                    spreadRadius: -2,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ]
-                                    : null,
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.asset(
-                                    path,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      decoration: const BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            Color(0xFF2B3A32),
-                                            Color(0xFF1B2027),
-                                          ],
-                                        ),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Icon(
-                                        Icons.image_not_supported_rounded,
-                                        color: Colors.white.withOpacity(0.5),
-                                        size: r.s(22),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned.fill(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.black.withOpacity(0.0),
-                                            Colors.black.withOpacity(0.55),
-                                          ],
-                                          stops: const [0.4, 1.0],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: r.s(8),
-                                    right: r.s(8),
-                                    bottom: r.s(8),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              color: Colors.white,
-                                              fontSize: r.fs(10.5),
-                                              fontWeight: FontWeight.w700,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black
-                                                      .withOpacity(0.5),
-                                                  blurRadius: 4,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        if (isSelected)
-                                          Container(
-                                            width: r.s(18),
-                                            height: r.s(18),
-                                            decoration: const BoxDecoration(
-                                              color: Colors.white,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Icon(
-                                              Icons.check_rounded,
-                                              color: _Palette.green,
-                                              size: r.s(12),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (result != null && result != _heroBg) {
-      await _saveBg(result);
-      if (mounted) {
-        setState(() => _heroBg = result);
-        HapticFeedback.lightImpact();
-      }
-    }
-  }
-
   // ═══════════════════════════════════════════════════════════════
-  // STATS BENTO
+  //  STATS BENTO
   // ═══════════════════════════════════════════════════════════════
+
   Widget _statsBento(
       List<ShoppingItem> active,
       List<ShoppingItem> bought,
@@ -1098,7 +720,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       _R r,
       ) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(r.s(20), 0, r.s(20), r.s(20)),
+      padding: EdgeInsets.fromLTRB(r.s(20), r.s(20), r.s(20), r.s(20)),
       child: SizedBox(
         height: r.s(200),
         child: Row(
@@ -1111,10 +733,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 decoration: BoxDecoration(
                   color: _Palette.peachSoft,
                   borderRadius: BorderRadius.circular(r.s(28)),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.9),
-                    width: 1,
-                  ),
+                  border: Border.all(color: _Palette.cardBorder, width: 1),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1150,7 +769,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             fontWeight: FontWeight.w400,
                             letterSpacing: -1.3,
                             fontFeatures: const [
-                              FontFeature.tabularFigures(),
+                              ui.FontFeature.tabularFigures(),
                             ],
                           ),
                         ),
@@ -1176,11 +795,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     _GlossyProgress(
                       value: (totalBudget / 5000).clamp(0.0, 1.0),
                       height: r.s(6),
-                      gradient: const [
-                        _Vibrant.vividPeach,
-                        _Palette.peach,
-                      ],
-                      track: Colors.white.withOpacity(0.6),
+                      gradient: [_Vibrant.vividPeach, _Palette.peach],
+                      track: Zal.track,
                       radius: 100,
                     ),
                   ],
@@ -1195,10 +811,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 decoration: BoxDecoration(
                   color: _Palette.greenSoft,
                   borderRadius: BorderRadius.circular(r.s(28)),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.9),
-                    width: 1,
-                  ),
+                  border: Border.all(color: _Palette.cardBorder, width: 1),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1229,7 +842,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         fontSize: r.fs(36),
                         fontWeight: FontWeight.w400,
                         letterSpacing: -1.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
@@ -1248,7 +861,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                           width: r.s(22),
                           height: r.s(22),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: _Palette.surface,
                             borderRadius: BorderRadius.circular(r.s(7)),
                           ),
                           alignment: Alignment.center,
@@ -1269,6 +882,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     );
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  //  ПОСЛЕДНИЕ ПОКУПКИ — фирменная глубокая карточка
+  // ═══════════════════════════════════════════════════════════════
+
   Widget _recentOperationsSection(
       List<ShoppingItem> recentBought,
       NutritionProvider provider,
@@ -1286,12 +903,12 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [_Palette.green, Color(0xFF2D4A3E)],
+            colors: _forestCard,
           ),
           borderRadius: BorderRadius.circular(r.s(24)),
           boxShadow: [
             BoxShadow(
-              color: _Palette.green.withOpacity(0.25),
+              color: Colors.black.withValues(alpha: Zal.isDark ? .40 : .18),
               blurRadius: 18,
               spreadRadius: -4,
               offset: const Offset(0, 8),
@@ -1308,7 +925,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                   Container(
                     padding: EdgeInsets.all(r.s(8)),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(r.s(10)),
                     ),
                     child: Icon(
@@ -1325,7 +942,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         Text(
                           'ПОСЛЕДНИЕ ПОКУПКИ',
                           style: GoogleFonts.inter(
-                            color: Colors.white.withOpacity(0.75),
+                            color: Colors.white.withValues(alpha: .75),
                             fontSize: r.fs(10),
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.2,
@@ -1345,7 +962,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                   ),
                   Icon(
                     Icons.arrow_forward_ios_rounded,
-                    color: Colors.white.withOpacity(0.6),
+                    color: Colors.white.withValues(alpha: .6),
                     size: r.s(12),
                   ),
                 ],
@@ -1359,9 +976,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
               child: Container(
                 padding: EdgeInsets.symmetric(vertical: r.s(10)),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: Colors.white.withValues(alpha: .1),
                   borderRadius: BorderRadius.circular(r.s(12)),
-                  border: Border.all(color: Colors.white.withOpacity(0.15)),
+                  border: Border.all(color: Colors.white.withValues(alpha: .15)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1369,7 +986,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     Text(
                       'Открыть полную историю',
                       style: GoogleFonts.inter(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: .9),
                         fontSize: r.fs(11),
                         fontWeight: FontWeight.w600,
                       ),
@@ -1377,7 +994,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     SizedBox(width: r.s(4)),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: Colors.white.withOpacity(0.85),
+                      color: Colors.white.withValues(alpha: .85),
                       size: r.s(13),
                     ),
                   ],
@@ -1396,17 +1013,15 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       _R r,
       ) {
     final product =
-        provider.products.where((p) => p.id == item.productId).firstOrNull;
-    final accent =
-    _aisleAccent(_categoryToAisle(product?.category ?? 'other'));
+    _firstWhereOrNull(provider.products, (p) => p.id == item.productId);
 
     return Container(
       margin: EdgeInsets.only(bottom: r.s(6)),
       padding: EdgeInsets.symmetric(horizontal: r.s(12), vertical: r.s(10)),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: Colors.white.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(r.s(12)),
-        border: Border.all(color: Colors.white.withOpacity(0.12)),
+        border: Border.all(color: Colors.white.withValues(alpha: .12)),
       ),
       child: Row(
         children: [
@@ -1414,7 +1029,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
             width: r.s(32),
             height: r.s(32),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: .15),
               borderRadius: BorderRadius.circular(r.s(9)),
             ),
             alignment: Alignment.center,
@@ -1441,8 +1056,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 SizedBox(height: r.s(2)),
                 Text(
                   '${_fmtNum(item.quantity)} ${item.unit} · ${_formatDate(item.createdAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(0.7),
+                    color: Colors.white.withValues(alpha: .7),
                     fontSize: r.fs(10),
                   ),
                 ),
@@ -1455,10 +1072,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
               child: Text(
                 '${item.totalPrice.round()} ₽',
                 style: GoogleFonts.inter(
-                  color: _Vibrant.neonGreen,
+                  color: _OnDark.mint,
                   fontSize: r.fs(11),
                   fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -1468,7 +1085,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
               width: r.s(28),
               height: r.s(28),
               decoration: BoxDecoration(
-                color: _Palette.pink.withOpacity(0.25),
+                color: _OnDark.pink.withValues(alpha: .25),
                 borderRadius: BorderRadius.circular(r.s(8)),
               ),
               child: Icon(
@@ -1534,18 +1151,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       await provider.deleteShoppingItem(item.id);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('🗑️ «${item.displayName}» удалён из истории'),
-          backgroundColor: _Palette.pink,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(r.s(14)),
-          ),
-        ),
-      );
+      _toast('🗑️ «${item.displayName}» удалён из истории', danger: true);
     }
   }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  БЫСТРЫЙ ПОВТОР
+  // ═══════════════════════════════════════════════════════════════
 
   Widget _quickRebuy(
       List<ShoppingItem> allItems,
@@ -1555,7 +1167,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     final bought = allItems.where((i) => i.isBought).toList();
     final Map<String, ShoppingItem> unique = {};
     for (final item in bought) {
-      if (!unique.containsKey(item.displayName)) unique[item.displayName] = item;
+      if (!unique.containsKey(item.displayName)) {
+        unique[item.displayName] = item;
+      }
     }
     final quickItems = unique.values.take(8).toList();
     if (quickItems.isEmpty) return const SizedBox.shrink();
@@ -1625,13 +1239,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                   decoration: BoxDecoration(
                     color: _Palette.surface,
                     borderRadius: BorderRadius.circular(r.s(16)),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.9),
-                      width: 1,
-                    ),
+                    border: Border.all(color: _Palette.cardBorder, width: 1),
                     boxShadow: [
                       BoxShadow(
-                        color: _Palette.green.withOpacity(0.05),
+                        color: _Palette.ambientShadow,
                         blurRadius: 12,
                         spreadRadius: -4,
                         offset: const Offset(0, 4),
@@ -1647,7 +1258,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             width: r.s(28),
                             height: r.s(28),
                             decoration: BoxDecoration(
-                              color: accent.withOpacity(0.12),
+                              color: accent.withValues(alpha: .12),
                               borderRadius: BorderRadius.circular(r.s(8)),
                             ),
                             alignment: Alignment.center,
@@ -1707,8 +1318,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // DARK PREMIUM AISLES
+  //  МАРШРУТ ПО МАГАЗИНУ
   // ═══════════════════════════════════════════════════════════════
+
   Widget _darkPremiumAislesBlock(
       List<String> sortedAisles,
       Map<String, List<ShoppingItem>> byAisle,
@@ -1725,22 +1337,22 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       padding: EdgeInsets.fromLTRB(r.s(20), 0, r.s(20), r.s(20)),
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [_Dark.bgTop, _Dark.bgBottom],
           ),
           borderRadius: BorderRadius.circular(r.s(26)),
-          border: Border.all(color: _Dark.border.withOpacity(0.6), width: 1),
+          border: Border.all(color: _Dark.border, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.25),
+              color: _Palette.ambientShadow,
               blurRadius: 30,
               spreadRadius: -8,
               offset: const Offset(0, 12),
             ),
             BoxShadow(
-              color: _Vibrant.neonGreen.withOpacity(0.08),
+              color: _Vibrant.neonGreen.withValues(alpha: .08),
               blurRadius: 40,
               spreadRadius: -10,
               offset: const Offset(0, 20),
@@ -1757,13 +1369,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [_Dark.surface.withOpacity(0.8), _Dark.bgTop],
+                  colors: [_Dark.surfaceLight, _Dark.bgTop],
                 ),
                 border: Border(
-                  bottom: BorderSide(
-                    color: _Dark.border.withOpacity(0.5),
-                    width: 1,
-                  ),
+                  bottom: BorderSide(color: _Dark.border, width: 1),
                 ),
               ),
               child: Row(
@@ -1776,18 +1385,18 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          _Vibrant.neonGreen.withOpacity(0.30),
-                          _Palette.green.withOpacity(0.15),
+                          _Vibrant.neonGreen.withValues(alpha: .30),
+                          _Palette.green.withValues(alpha: .15),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(r.s(15)),
                       border: Border.all(
-                        color: _Vibrant.neonGreen.withOpacity(0.4),
+                        color: _Vibrant.neonGreen.withValues(alpha: .4),
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: _Vibrant.neonGreen.withOpacity(0.25),
+                          color: _Vibrant.neonGreen.withValues(alpha: .25),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -1796,7 +1405,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.storefront_rounded,
-                      color: Colors.white,
+                      color: _Dark.text,
                       size: r.s(26),
                     ),
                   ),
@@ -1807,6 +1416,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       children: [
                         Text(
                           'Маршрут по магазину',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             color: _Dark.text,
                             fontSize: r.fs(16),
@@ -1815,7 +1426,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                           ),
                         ),
                         SizedBox(height: r.s(3)),
-                        Row(
+                        Wrap(
+                          spacing: r.s(6),
+                          runSpacing: r.s(4),
                           children: [
                             Container(
                               padding: EdgeInsets.symmetric(
@@ -1823,10 +1436,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                 vertical: r.s(3),
                               ),
                               decoration: BoxDecoration(
-                                color: _Vibrant.neonGreen.withOpacity(0.18),
+                                color: _Vibrant.neonGreen.withValues(alpha: .18),
                                 borderRadius: BorderRadius.circular(r.s(7)),
                                 border: Border.all(
-                                  color: _Vibrant.neonGreen.withOpacity(0.3),
+                                  color: _Vibrant.neonGreen.withValues(alpha: .3),
                                 ),
                               ),
                               child: Text(
@@ -1838,18 +1451,15 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                 ),
                               ),
                             ),
-                            SizedBox(width: r.s(6)),
                             Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: r.s(8),
                                 vertical: r.s(3),
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.08),
+                                color: _Dark.surface,
                                 borderRadius: BorderRadius.circular(r.s(7)),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.15),
-                                ),
+                                border: Border.all(color: _Dark.border),
                               ),
                               child: Text(
                                 '$totalItems ${_itemsWord(totalItems)}',
@@ -1874,22 +1484,15 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            _Vibrant.amber.withOpacity(0.25),
-                            _Vibrant.amber.withOpacity(0.15),
+                            _Vibrant.amber.withValues(alpha: .25),
+                            _Vibrant.amber.withValues(alpha: .12),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(r.s(12)),
                         border: Border.all(
-                          color: _Vibrant.amber.withOpacity(0.4),
+                          color: _Vibrant.amber.withValues(alpha: .4),
                           width: 1.5,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _Vibrant.amber.withOpacity(0.2),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1897,7 +1500,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                           Text(
                             'ИТОГО',
                             style: GoogleFonts.inter(
-                              color: Colors.white.withOpacity(0.7),
+                              color: _Dark.textMuted,
                               fontSize: r.fs(9),
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -1910,7 +1513,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                               fontSize: r.fs(14),
                               fontWeight: FontWeight.w800,
                               fontFeatures: const [
-                                FontFeature.tabularFigures(),
+                                ui.FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
@@ -1963,10 +1566,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 left: BorderSide(color: accent, width: r.s(4)),
                 top: isFirst
                     ? BorderSide.none
-                    : BorderSide(
-                  color: _Dark.border.withOpacity(0.4),
-                  width: 0.5,
-                ),
+                    : BorderSide(color: _Dark.border, width: 0.5),
               ),
             ),
             child: Row(
@@ -1980,13 +1580,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        accent.withOpacity(0.30),
-                        accent.withOpacity(0.10),
+                        accent.withValues(alpha: .30),
+                        accent.withValues(alpha: .10),
                       ],
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withOpacity(0.25),
+                        color: accent.withValues(alpha: .25),
                         blurRadius: 10,
                         offset: const Offset(0, 3),
                       ),
@@ -2005,6 +1605,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     children: [
                       Text(
                         aisle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
                           color: _Dark.text,
                           fontSize: r.fs(15),
@@ -2029,7 +1631,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                               width: r.s(3),
                               height: r.s(3),
                               decoration: BoxDecoration(
-                                color: _Dark.textMuted.withOpacity(0.5),
+                                color: _Dark.textMuted.withValues(alpha: .5),
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -2041,7 +1643,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                 fontSize: r.fs(11),
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
-                                  FontFeature.tabularFigures(),
+                                  ui.FontFeature.tabularFigures(),
                                 ],
                               ),
                             ),
@@ -2054,9 +1656,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 Container(
                   padding: EdgeInsets.all(r.s(6)),
                   decoration: BoxDecoration(
-                    color: accent.withOpacity(0.15),
+                    color: accent.withValues(alpha: .15),
                     borderRadius: BorderRadius.circular(r.s(8)),
-                    border: Border.all(color: accent.withOpacity(0.3)),
+                    border: Border.all(color: accent.withValues(alpha: .3)),
                   ),
                   child: Icon(
                     Icons.chevron_right_rounded,
@@ -2089,7 +1691,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         bool isLast = false,
       }) {
     final product =
-        provider.products.where((p) => p.id == item.productId).firstOrNull;
+    _firstWhereOrNull(provider.products, (p) => p.id == item.productId);
     final isUrgent = item.isUrgent;
     final fallbackName = item.fallbackName;
     final accent = product?.category == 'other'
@@ -2104,7 +1706,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         padding: EdgeInsets.only(left: r.s(20)),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [_Vibrant.neonGreen.withOpacity(0.25), _Dark.surface],
+            colors: [
+              _Vibrant.neonGreen.withValues(alpha: .25),
+              _Dark.surface,
+            ],
           ),
         ),
         child: Row(
@@ -2116,7 +1721,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: _Vibrant.neonGreen.withOpacity(0.5),
+                    color: _Vibrant.neonGreen.withValues(alpha: .5),
                     blurRadius: 12,
                     offset: const Offset(0, 2),
                   ),
@@ -2145,7 +1750,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 Text(
                   'подтвердите',
                   style: GoogleFonts.inter(
-                    color: _Vibrant.neonGreen.withOpacity(0.7),
+                    color: _Vibrant.neonGreen.withValues(alpha: .7),
                     fontSize: r.fs(9),
                     fontWeight: FontWeight.w500,
                   ),
@@ -2160,7 +1765,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         padding: EdgeInsets.only(right: r.s(20)),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [_Dark.surface, _Vibrant.glowingPink.withOpacity(0.25)],
+            colors: [
+              _Dark.surface,
+              _Vibrant.glowingPink.withValues(alpha: .25),
+            ],
           ),
         ),
         child: Row(
@@ -2182,7 +1790,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 Text(
                   'из списка',
                   style: GoogleFonts.inter(
-                    color: _Vibrant.glowingPink.withOpacity(0.7),
+                    color: _Vibrant.glowingPink.withValues(alpha: .7),
                     fontSize: r.fs(9),
                     fontWeight: FontWeight.w500,
                   ),
@@ -2197,7 +1805,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: _Vibrant.glowingPink.withOpacity(0.5),
+                    color: _Vibrant.glowingPink.withValues(alpha: .5),
                     blurRadius: 12,
                     offset: const Offset(0, 2),
                   ),
@@ -2215,51 +1823,20 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           return await _confirmBuyItem(item);
-        } else {
-          return await _confirmDeleteFromList(item);
         }
+        return await _confirmDeleteFromList(item);
       },
       onDismissed: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           await provider.markBoughtAndStock(item.id);
           if (!mounted) return;
           HapticFeedback.mediumImpact();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                  SizedBox(width: r.s(8)),
-                  Text('✅ «${item.displayName}» куплен'),
-                ],
-              ),
-              backgroundColor: _Palette.green,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(r.s(14)),
-              ),
-            ),
-          );
+          _toast('✅ «${item.displayName}» куплен');
         } else {
           await provider.deleteShoppingItem(item.id);
           if (!mounted) return;
           HapticFeedback.mediumImpact();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('🗑️ «${item.displayName}» удалён'),
-              backgroundColor: _Palette.pink,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(r.s(14)),
-              ),
-            ),
-          );
+          _toast('🗑️ «${item.displayName}» удалён', danger: true);
         }
       },
       child: _TapScale(
@@ -2267,27 +1844,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
           if (confirmed == true) {
             provider.markBoughtAndStock(item.id);
             HapticFeedback.mediumImpact();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                    SizedBox(width: r.s(8)),
-                    Text('✅ «${item.displayName}» куплен'),
-                  ],
-                ),
-                backgroundColor: _Palette.green,
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(r.s(14)),
-                ),
-              ),
-            );
+            _toast('✅ «${item.displayName}» куплен');
           }
         }),
         child: Container(
@@ -2299,10 +1856,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
             border: isLast
                 ? null
                 : Border(
-              bottom: BorderSide(
-                color: _Dark.border.withOpacity(0.4),
-                width: 0.5,
-              ),
+              bottom: BorderSide(color: _Dark.border, width: 0.5),
             ),
           ),
           child: Row(
@@ -2319,8 +1873,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                   width: r.s(26),
                   height: r.s(26),
                   decoration: BoxDecoration(
-                    color:
-                    item.isBought ? _Vibrant.neonGreen : Colors.transparent,
+                    color: item.isBought
+                        ? _Vibrant.neonGreen
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(r.s(7)),
                     border: item.isBought
                         ? null
@@ -2328,7 +1883,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     boxShadow: item.isBought
                         ? [
                       BoxShadow(
-                        color: _Vibrant.neonGreen.withOpacity(0.5),
+                        color:
+                        _Vibrant.neonGreen.withValues(alpha: .5),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -2349,9 +1905,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 width: r.s(38),
                 height: r.s(38),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.18),
+                  color: accent.withValues(alpha: .18),
                   borderRadius: BorderRadius.circular(r.s(10)),
-                  border: Border.all(color: accent.withOpacity(0.3)),
+                  border: Border.all(color: accent.withValues(alpha: .3)),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -2372,8 +1928,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
-                              color:
-                              item.isBought ? _Dark.textMuted : _Dark.text,
+                              color: item.isBought
+                                  ? _Dark.textMuted
+                                  : _Dark.text,
                               fontSize: r.fs(13.5),
                               fontWeight: FontWeight.w600,
                               decoration: item.isBought
@@ -2392,10 +1949,12 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                               vertical: r.s(2),
                             ),
                             decoration: BoxDecoration(
-                              color: _Vibrant.glowingPink.withOpacity(0.20),
+                              color:
+                              _Vibrant.glowingPink.withValues(alpha: .20),
                               borderRadius: BorderRadius.circular(r.s(5)),
                               border: Border.all(
-                                color: _Vibrant.glowingPink.withOpacity(0.5),
+                                color: _Vibrant.glowingPink
+                                    .withValues(alpha: .5),
                               ),
                             ),
                             child: Text(
@@ -2452,7 +2011,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                       color: _Dark.textMuted,
                       fontSize: r.fs(11),
                       fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   if (item.estimatedPrice != null && item.estimatedPrice! > 0)
@@ -2462,7 +2021,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         color: _Vibrant.amber,
                         fontSize: r.fs(12),
                         fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                 ],
@@ -2491,10 +2050,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 color: _Palette.greenSoft,
                 borderRadius: BorderRadius.circular(r.s(10)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.shopping_cart_rounded,
                 color: _Palette.green,
-                size: 18,
+                size: r.s(18),
               ),
             ),
             SizedBox(width: r.s(10)),
@@ -2552,7 +2111,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         color: _Palette.green,
                         fontSize: r.fs(15),
                         fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -2574,8 +2133,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
             icon: const Icon(Icons.check_rounded, size: 16),
             label: const Text('Купить'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _Palette.green,
-              foregroundColor: Colors.white,
+              backgroundColor: Zal.lime,
+              foregroundColor: Zal.forest,
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(r.s(10)),
               ),
@@ -2676,14 +2236,14 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_Vibrant.neonGreen, _Palette.green],
+          colors: [Zal.lime, Zal.limeDark],
         ),
         boxShadow: [
           BoxShadow(
-            color: _Palette.green.withOpacity(0.4),
+            color: Zal.limeDark.withValues(alpha: .4),
             blurRadius: 20,
             spreadRadius: -4,
             offset: const Offset(0, 8),
@@ -2693,16 +2253,18 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       child: FloatingActionButton(
         onPressed: () => _showAddItemSheet(provider),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: Zal.forest,
         elevation: 0,
+        tooltip: 'Добавить товар',
         child: Icon(Icons.add_rounded, size: r.s(26)),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // AISLE FOCUS SHEET
+  //  AISLE FOCUS SHEET
   // ═══════════════════════════════════════════════════════════════
+
   void _showAisleFocusMode(
       String aisle,
       List<ShoppingItem> items,
@@ -2721,13 +2283,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         maxChildSize: 0.98,
         builder: (context, scrollController) => Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [_Dark.bgTop, _Dark.bgBottom],
             ),
             borderRadius: BorderRadius.vertical(top: Radius.circular(r.s(28))),
-            border: Border.all(color: _Dark.border.withOpacity(0.6)),
+            border: Border.all(color: _Dark.border),
           ),
           child: Column(
             children: [
@@ -2757,13 +2319,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            accent.withOpacity(0.30),
-                            accent.withOpacity(0.10),
+                            accent.withValues(alpha: .30),
+                            accent.withValues(alpha: .10),
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: accent.withOpacity(0.3),
+                            color: accent.withValues(alpha: .3),
                             blurRadius: 12,
                             offset: const Offset(0, 3),
                           ),
@@ -2782,6 +2344,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         children: [
                           Text(
                             aisle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
                               color: _Dark.text,
                               fontSize: r.fs(20),
@@ -2832,9 +2396,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                         decoration: BoxDecoration(
                           color: _Dark.surface,
                           borderRadius: BorderRadius.circular(r.s(16)),
-                          border: Border.all(
-                            color: _Dark.border.withOpacity(0.6),
-                          ),
+                          border: Border.all(color: _Dark.border),
                         ),
                         child: _darkShoppingTileWithDelete(
                           item,
@@ -2855,8 +2417,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(ctx),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _Vibrant.neonGreen,
-                      foregroundColor: Colors.white,
+                      backgroundColor: Zal.lime,
+                      foregroundColor: Zal.forest,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(r.s(14)),
@@ -2865,7 +2427,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                     child: Text(
                       'ГОТОВО',
                       style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -2886,7 +2448,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         bool isLast = false,
       }) {
     final product =
-        provider.products.where((p) => p.id == item.productId).firstOrNull;
+    _firstWhereOrNull(provider.products, (p) => p.id == item.productId);
     final accent = product?.category == 'other'
         ? _Palette.green
         : _aisleAccent(_categoryToAisle(product?.category ?? ''));
@@ -2899,7 +2461,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
         padding: EdgeInsets.only(right: r.s(20)),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [_Vibrant.glowingPink.withOpacity(0.25), _Dark.surface],
+            colors: [
+              _Vibrant.glowingPink.withValues(alpha: .25),
+              _Dark.surface,
+            ],
           ),
           borderRadius: BorderRadius.circular(r.s(16)),
         ),
@@ -2924,63 +2489,12 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
           ],
         ),
       ),
-      confirmDismiss: (direction) async {
-        return await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: _Palette.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(r.s(20)),
-            ),
-            title: Text(
-              'Удалить «${item.displayName}»?',
-              style: GoogleFonts.inter(
-                color: _Palette.text,
-                fontSize: r.fs(16),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            content: Text(
-              'Товар будет удалён из списка покупок.',
-              style: GoogleFonts.inter(
-                color: _Palette.textMuted,
-                fontSize: r.fs(13),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(
-                  'Отмена',
-                  style: GoogleFonts.inter(color: _Palette.textMuted),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: TextButton.styleFrom(foregroundColor: _Palette.pink),
-                child: const Text(
-                  'Удалить',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      confirmDismiss: (direction) => _confirmDeleteFromList(item),
       onDismissed: (direction) async {
         await provider.deleteShoppingItem(item.id);
         if (!mounted) return;
         HapticFeedback.mediumImpact();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('🗑️ «${item.displayName}» удалён'),
-            backgroundColor: _Palette.pink,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(r.s(14)),
-            ),
-          ),
-        );
+        _toast('🗑️ «${item.displayName}» удалён', danger: true);
       },
       child: Padding(
         padding: EdgeInsets.all(r.s(14)),
@@ -3019,9 +2533,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
               width: r.s(38),
               height: r.s(38),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.18),
+                color: accent.withValues(alpha: .18),
                 borderRadius: BorderRadius.circular(r.s(10)),
-                border: Border.all(color: accent.withOpacity(0.3)),
+                border: Border.all(color: accent.withValues(alpha: .3)),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -3077,10 +2591,10 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                 width: r.s(32),
                 height: r.s(32),
                 decoration: BoxDecoration(
-                  color: _Vibrant.glowingPink.withOpacity(0.18),
+                  color: _Vibrant.glowingPink.withValues(alpha: .18),
                   borderRadius: BorderRadius.circular(r.s(9)),
                   border: Border.all(
-                    color: _Vibrant.glowingPink.withOpacity(0.4),
+                    color: _Vibrant.glowingPink.withValues(alpha: .4),
                   ),
                 ),
                 child: Icon(
@@ -3100,63 +2614,12 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
       ShoppingItem item,
       NutritionProvider provider,
       ) async {
-    final r = _R(context);
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _Palette.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(r.s(20)),
-        ),
-        title: Text(
-          'Удалить «${item.displayName}»?',
-          style: GoogleFonts.inter(
-            color: _Palette.text,
-            fontSize: r.fs(16),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Text(
-          'Товар будет удалён из списка покупок.',
-          style: GoogleFonts.inter(
-            color: _Palette.textMuted,
-            fontSize: r.fs(13),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Отмена',
-              style: GoogleFonts.inter(color: _Palette.textMuted),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: _Palette.pink),
-            child: const Text(
-              'Удалить',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-
+    final confirm = await _confirmDeleteFromList(item);
     if (confirm == true) {
       await provider.deleteShoppingItem(item.id);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('🗑️ «${item.displayName}» удалён'),
-          backgroundColor: _Palette.pink,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(r.s(14)),
-          ),
-        ),
-      );
+      _toast('🗑️ «${item.displayName}» удалён', danger: true);
     }
   }
 
@@ -3174,21 +2637,15 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     final active = provider.shoppingItems.where((i) => !i.isBought).toList();
 
     if (active.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Список пуст'),
-          backgroundColor: _Palette.pink,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _toast('Список пуст', danger: true);
       return;
     }
 
     final byAisle = <String, List<ShoppingItem>>{};
     for (final item in active) {
       final product =
-          provider.products.where((p) => p.id == item.productId).firstOrNull;
-      String aisle = 'Другое';
+      _firstWhereOrNull(provider.products, (p) => p.id == item.productId);
+      var aisle = 'Другое';
       if (item.category != null && item.category!.isNotEmpty) {
         aisle = item.category!;
       } else if (product != null) {
@@ -3198,7 +2655,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     }
 
     final buffer = StringBuffer();
-    buffer.writeln('🛒 Список покупок\n');
+    buffer.writeln('🛒 Список покупок');
+    buffer.writeln();
     for (final aisle in _storeAisles) {
       final items = byAisle[aisle];
       if (items == null || items.isEmpty) continue;
@@ -3217,21 +2675,19 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     await Clipboard.setData(ClipboardData(text: buffer.toString()));
     if (!mounted) return;
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('✅ Скопировано'),
-        backgroundColor: _Palette.green,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
+    _toast('✅ Список скопирован');
   }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  ИСТОРИЯ ПОКУПОК
+  // ═══════════════════════════════════════════════════════════════
 
   void _showAnalyticsSheet(
       List<ShoppingItem> initialBoughtItems,
       NutritionProvider provider,
       ) {
     final r = _R(context);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -3244,7 +2700,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
           final Map<String, List<ShoppingItem>> historyByDay = {};
-          double totalSpent = 0;
+          var totalSpent = 0.0;
           for (final item in boughtItems) {
             totalSpent += item.totalPrice;
             final dateKey = _formatDate(item.createdAt);
@@ -3321,6 +2777,22 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             ],
                           ),
                         ),
+                        _TapScale(
+                          onTap: () => Navigator.pop(ctx),
+                          child: Container(
+                            width: r.s(34),
+                            height: r.s(34),
+                            decoration: BoxDecoration(
+                              color: _Palette.bg,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: r.s(16),
+                              color: _Palette.text,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -3338,15 +2810,13 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [
-                                _Vibrant.vividPeach,
-                                _Palette.peach,
-                              ],
+                              colors: _terracottaCard,
                             ),
                             borderRadius: BorderRadius.circular(r.s(20)),
                             boxShadow: [
                               BoxShadow(
-                                color: _Palette.peach.withOpacity(0.3),
+                                color: const Color(0xFFB2603C)
+                                    .withValues(alpha: .3),
                                 blurRadius: 12,
                                 offset: const Offset(0, 6),
                               ),
@@ -3361,7 +2831,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                   Text(
                                     'ВСЕГО ПОТРАЧЕНО',
                                     style: GoogleFonts.inter(
-                                      color: Colors.white.withOpacity(0.8),
+                                      color:
+                                      Colors.white.withValues(alpha: .8),
                                       fontSize: r.fs(11),
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 1.0,
@@ -3375,7 +2846,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                       fontSize: r.fs(32),
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: const [
-                                        FontFeature.tabularFigures(),
+                                        ui.FontFeature.tabularFigures(),
                                       ],
                                     ),
                                   ),
@@ -3387,7 +2858,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                   Text(
                                     'ПОЗИЦИЙ',
                                     style: GoogleFonts.inter(
-                                      color: Colors.white.withOpacity(0.8),
+                                      color:
+                                      Colors.white.withValues(alpha: .8),
                                       fontSize: r.fs(11),
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 1.0,
@@ -3401,7 +2873,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                       fontSize: r.fs(32),
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: const [
-                                        FontFeature.tabularFigures(),
+                                        ui.FontFeature.tabularFigures(),
                                       ],
                                     ),
                                   ),
@@ -3487,7 +2959,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                             fontSize: r.fs(11),
                                             fontWeight: FontWeight.w700,
                                             fontFeatures: const [
-                                              FontFeature.tabularFigures(),
+                                              ui.FontFeature.tabularFigures(),
                                             ],
                                           ),
                                         ),
@@ -3539,6 +3011,9 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                                   children: [
                                                     Text(
                                                       item.displayName,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                      TextOverflow.ellipsis,
                                                       style: GoogleFonts.inter(
                                                         color: _Palette.text,
                                                         fontSize: r.fs(13),
@@ -3558,8 +3033,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                                 ),
                                               ),
                                               Padding(
-                                                padding:
-                                                EdgeInsets.only(right: r.s(8)),
+                                                padding: EdgeInsets.only(
+                                                    right: r.s(8)),
                                                 child: Text(
                                                   '+${item.totalPrice.round()} ₽',
                                                   style: GoogleFonts.inter(
@@ -3567,7 +3042,8 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                                     fontSize: r.fs(13),
                                                     fontWeight: FontWeight.w700,
                                                     fontFeatures: const [
-                                                      FontFeature.tabularFigures(),
+                                                      ui.FontFeature
+                                                          .tabularFigures(),
                                                     ],
                                                   ),
                                                 ),
@@ -3575,104 +3051,18 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                               _TapScale(
                                                 onTap: () async {
                                                   final confirm =
-                                                  await showDialog<bool>(
-                                                    context: ctx,
-                                                    builder: (dialogCtx) =>
-                                                        AlertDialog(
-                                                          backgroundColor:
-                                                          _Palette.surface,
-                                                          shape:
-                                                          RoundedRectangleBorder(
-                                                            borderRadius:
-                                                            BorderRadius.circular(
-                                                              r.s(20),
-                                                            ),
-                                                          ),
-                                                          title: Text(
-                                                            'Удалить «${item.displayName}»?',
-                                                            style:
-                                                            GoogleFonts.inter(
-                                                              color: _Palette.text,
-                                                              fontSize: r.fs(16),
-                                                              fontWeight:
-                                                              FontWeight.w600,
-                                                            ),
-                                                          ),
-                                                          content: Text(
-                                                            'Товар будет удалён из истории покупок.',
-                                                            style:
-                                                            GoogleFonts.inter(
-                                                              color:
-                                                              _Palette.textMuted,
-                                                              fontSize: r.fs(13),
-                                                            ),
-                                                          ),
-                                                          actions: [
-                                                            TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                    dialogCtx,
-                                                                    false,
-                                                                  ),
-                                                              child: Text(
-                                                                'Отмена',
-                                                                style:
-                                                                GoogleFonts.inter(
-                                                                  color: _Palette
-                                                                      .textMuted,
-                                                                ),
-                                                              ),
-                                                            ),
-                                                            TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                    dialogCtx,
-                                                                    true,
-                                                                  ),
-                                                              style: TextButton
-                                                                  .styleFrom(
-                                                                foregroundColor:
-                                                                _Palette.pink,
-                                                              ),
-                                                              child: const Text(
-                                                                'Удалить',
-                                                                style: TextStyle(
-                                                                  fontWeight:
-                                                                  FontWeight.w600,
-                                                                ),
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                  );
-
+                                                  await _confirmDeleteFromList(
+                                                      item);
                                                   if (confirm == true) {
                                                     await provider
                                                         .deleteShoppingItem(
-                                                      item.id,
-                                                    );
+                                                        item.id);
                                                     if (!mounted) return;
-                                                    HapticFeedback.mediumImpact();
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          '🗑️ «${item.displayName}» удалён из истории',
-                                                        ),
-                                                        backgroundColor:
-                                                        _Palette.pink,
-                                                        behavior:
-                                                        SnackBarBehavior
-                                                            .floating,
-                                                        shape:
-                                                        RoundedRectangleBorder(
-                                                          borderRadius:
-                                                          BorderRadius.circular(
-                                                            r.s(14),
-                                                          ),
-                                                        ),
-                                                      ),
+                                                    HapticFeedback
+                                                        .mediumImpact();
+                                                    _toast(
+                                                      '🗑️ «${item.displayName}» удалён из истории',
+                                                      danger: true,
                                                     );
                                                     setSheetState(() {});
                                                   }
@@ -3684,8 +3074,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                                     color: _Palette.pinkSoft,
                                                     borderRadius:
                                                     BorderRadius.circular(
-                                                      r.s(8),
-                                                    ),
+                                                        r.s(8)),
                                                   ),
                                                   child: Icon(
                                                     Icons.close_rounded,
@@ -3703,7 +3092,7 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
                                 ],
                               ),
                             );
-                          }).toList(),
+                          }),
                         SizedBox(height: r.s(40)),
                       ],
                     ),
@@ -3726,16 +3115,15 @@ class _ShoppingModeScreenState extends State<ShoppingModeScreen>
     return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
   }
 
-  String _itemsWord(int n) =>
-      n == 1 ? 'позиция' : (n >= 2 && n <= 4 ? 'позиции' : 'позиций');
+  String _itemsWord(int n) => _plural(n, 'позиция', 'позиции', 'позиций');
 
-  String _aislesWord(int n) =>
-      n == 1 ? 'отдел' : (n >= 2 && n <= 4 ? 'отдела' : 'отделов');
+  String _aislesWord(int n) => _plural(n, 'отдел', 'отдела', 'отделов');
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// PAINTERS / COMMON WIDGETS
+//  PAINTERS / COMMON WIDGETS
 // ═══════════════════════════════════════════════════════════════════
+
 class _ProgressRingPainter extends CustomPainter {
   final double progress;
   final int boughtCount;
@@ -3765,7 +3153,7 @@ class _ProgressRingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke * 0.75
-        ..color = Colors.white.withOpacity(0.15),
+        ..color = Colors.white.withValues(alpha: .15),
     );
 
     if (progress > 0) {
@@ -3782,7 +3170,7 @@ class _ProgressRingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke * 1.6
           ..strokeCap = StrokeCap.round
-          ..color = accent.withOpacity(0.28)
+          ..color = accent.withValues(alpha: .28)
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 7),
       );
 
@@ -3794,7 +3182,7 @@ class _ProgressRingPainter extends CustomPainter {
         final a1 = start + segStart * sweep;
         final a2 = start + segEnd * sweep;
         final t = i / segments;
-        final color = Color.lerp(_Vibrant.vividPeach, _Vibrant.neonGreen, t)!;
+        final color = Color.lerp(_OnDark.peach, _OnDark.green, t)!;
         canvas.drawArc(
           Rect.fromCircle(center: center, radius: radius),
           a1,
@@ -3813,15 +3201,15 @@ class _ProgressRingPainter extends CustomPainter {
         center.dx + math.cos(endAngle) * radius,
         center.dy + math.sin(endAngle) * radius,
       );
-
       canvas.drawCircle(
         dotPos,
         stroke * 1.0,
         Paint()
-          ..color = _Vibrant.neonGreen.withOpacity(0.55)
+          ..color = _OnDark.green.withValues(alpha: .55)
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 7),
       );
-      canvas.drawCircle(dotPos, stroke * 0.65, Paint()..color = _Vibrant.neonGreen);
+      canvas.drawCircle(
+          dotPos, stroke * 0.65, Paint()..color = _OnDark.green);
       canvas.drawCircle(dotPos, stroke * 0.28, Paint()..color = Colors.white);
     }
 
@@ -3839,7 +3227,7 @@ class _ProgressRingPainter extends CustomPainter {
       center,
       'куплено',
       12 * scale,
-      Colors.white.withOpacity(0.7),
+      Colors.white.withValues(alpha: .7),
       FontWeight.w500,
       8 * scale,
     );
@@ -3848,7 +3236,7 @@ class _ProgressRingPainter extends CustomPainter {
       center,
       '$boughtCount / $totalCount',
       14 * scale,
-      _Vibrant.neonGreen,
+      _OnDark.mint,
       FontWeight.w700,
       28 * scale,
     );
@@ -3871,9 +3259,9 @@ class _ProgressRingPainter extends CustomPainter {
           fontSize: fontSize,
           fontWeight: weight,
           letterSpacing: -0.5,
-          fontFeatures: const [FontFeature.tabularFigures()],
+          fontFeatures: const [ui.FontFeature.tabularFigures()],
           shadows: [
-            Shadow(color: Colors.black.withOpacity(0.3), blurRadius: 4),
+            Shadow(color: Colors.black.withValues(alpha: .3), blurRadius: 4),
           ],
         ),
       ),
@@ -3889,13 +3277,17 @@ class _ProgressRingPainter extends CustomPainter {
   bool shouldRepaint(covariant _ProgressRingPainter old) =>
       old.progress != progress ||
           old.boughtCount != boughtCount ||
-          old.totalCount != totalCount;
+          old.totalCount != totalCount ||
+          old.totalBudget != totalBudget ||
+          old.accent != accent ||
+          old.scale != scale;
 }
 
 class _TapScale extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
   const _TapScale({required this.child, required this.onTap});
+
   @override
   State<_TapScale> createState() => _TapScaleState();
 }
@@ -3969,7 +3361,7 @@ class _GlossyProgress extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: gradient.last.withOpacity(0.35),
+                      color: gradient.last.withValues(alpha: .35),
                       blurRadius: 6,
                       spreadRadius: -1,
                     ),
@@ -3989,8 +3381,8 @@ class _GlossyProgress extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.white.withOpacity(0.55),
-                            Colors.white.withOpacity(0.0),
+                            Colors.white.withValues(alpha: .55),
+                            Colors.white.withValues(alpha: 0),
                           ],
                         ),
                       ),
@@ -4007,11 +3399,13 @@ class _GlossyProgress extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// ADD ITEM BOTTOM SHEET
+//  ADD ITEM BOTTOM SHEET
 // ═══════════════════════════════════════════════════════════════════
+
 class _AddItemBottomSheet extends StatefulWidget {
   final NutritionProvider provider;
   const _AddItemBottomSheet({required this.provider});
+
   @override
   State<_AddItemBottomSheet> createState() => _AddItemBottomSheetState();
 }
@@ -4034,6 +3428,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
   ];
 
   List<ShoppingItem> _suggestions = [];
+
   late final AnimationController _snapController;
   late final Animation<double> _snapScale;
 
@@ -4067,7 +3462,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
         .where((item) => item.displayName.toLowerCase().contains(query))
         .toList();
     final Map<String, ShoppingItem> unique = {};
-    for (var item in matches) {
+    for (final item in matches) {
       unique[item.displayName] = item;
     }
     setState(() => _suggestions = unique.values.take(3).toList());
@@ -4099,7 +3494,9 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
   String _getHumanFormula() {
     final qty = double.tryParse(_qtyCtrl.text.replaceAll(',', '.')) ?? 0;
     final price = double.tryParse(_priceCtrl.text.replaceAll(',', '.')) ?? 0;
-    if (qty <= 0 || price <= 0) return 'Введите количество и цену для расчёта';
+    if (qty <= 0 || price <= 0) {
+      return 'Введите количество и цену для расчёта';
+    }
     return '${_fmtNum(qty)} $_qtyUnit × ${_fmtNum(price)} ${_priceSuffixFor(_priceUnit)} = ${_fmtNum(_calculatedTotal)} ₽';
   }
 
@@ -4150,7 +3547,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
     setState(() {
       _qtyCtrl.text = preset['v'].toString();
       if (_qtyUnit != preset['u']) {
-        _qtyUnit = preset['u'];
+        _qtyUnit = preset['u'] as String;
         if (_dimOfPrice(_priceUnit) != _dimOf(_qtyUnit)) {
           _priceUnit = _defaultPriceBasisFor(_dimOf(_qtyUnit));
         }
@@ -4186,6 +3583,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
   }
 
   void _saveItem() {
+    final r = _R(context);
     final name = _nameCtrl.text.trim();
     final qty = double.tryParse(_qtyCtrl.text.replaceAll(',', '.')) ?? 0;
     final price = double.tryParse(_priceCtrl.text.replaceAll(',', '.')) ?? 0;
@@ -4194,9 +3592,19 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
     if (name.isEmpty || qty <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Заполните название и количество'),
-          backgroundColor: _Palette.pink,
+          content: Text(
+            'Заполните название и количество',
+            style: GoogleFonts.inter(
+              color: Colors.white,
+              fontSize: r.fs(12.5),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          backgroundColor: _dangerSnack,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(r.s(14)),
+          ),
         ),
       );
       return;
@@ -4225,16 +3633,16 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
         duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.symmetric(horizontal: r.s(14), vertical: r.s(10)),
         decoration: BoxDecoration(
-          color: isSelected ? _Palette.green : _Palette.bg,
+          color: isSelected ? Zal.forest : _Palette.bg,
           borderRadius: BorderRadius.circular(r.s(20)),
           border: Border.all(
-            color: isSelected ? _Palette.green : _Palette.divider,
-            width: isSelected ? 0 : 1,
+            color: isSelected ? Zal.forest : _Palette.divider,
+            width: 1,
           ),
           boxShadow: isSelected
               ? [
             BoxShadow(
-              color: _Palette.green.withOpacity(0.3),
+              color: Zal.forest.withValues(alpha: .3),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -4244,7 +3652,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
         child: Text(
           label,
           style: GoogleFonts.inter(
-            color: isSelected ? Colors.white : _Palette.text,
+            color: isSelected ? Zal.lime : _Palette.text,
             fontSize: r.fs(13),
             fontWeight: FontWeight.w600,
           ),
@@ -4301,28 +3709,46 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                       ),
                     ),
                     SizedBox(width: r.s(12)),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'НОВЫЙ ПРОДУКТ',
-                          style: GoogleFonts.inter(
-                            color: _Palette.green,
-                            fontSize: r.fs(10),
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'НОВЫЙ ПРОДУКТ',
+                            style: GoogleFonts.inter(
+                              color: _Palette.green,
+                              fontSize: r.fs(10),
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.2,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'Добавить вручную',
-                          style: GoogleFonts.inter(
-                            color: _Palette.text,
-                            fontSize: r.fs(18),
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
+                          Text(
+                            'Добавить вручную',
+                            style: GoogleFonts.inter(
+                              color: _Palette.text,
+                              fontSize: r.fs(18),
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                            ),
                           ),
+                        ],
+                      ),
+                    ),
+                    _TapScale(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: r.s(34),
+                        height: r.s(34),
+                        decoration: BoxDecoration(
+                          color: _Palette.bg,
+                          shape: BoxShape.circle,
                         ),
-                      ],
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: r.s(16),
+                          color: _Palette.text,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -4362,7 +3788,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                       border: Border.all(color: _Palette.divider),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: _Palette.ambientShadow,
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -4390,6 +3816,8 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                                     children: [
                                       Text(
                                         s.displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.inter(
                                           color: _Palette.text,
                                           fontSize: r.fs(14),
@@ -4400,6 +3828,8 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                                           fallback.isNotEmpty)
                                         Text(
                                           '🔄 $fallback',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: GoogleFonts.inter(
                                             color: _Palette.textMuted,
                                             fontSize: r.fs(11),
@@ -4522,11 +3952,14 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                                     fontSize: r.fs(20),
                                     fontWeight: FontWeight.w700,
                                     fontFeatures: const [
-                                      FontFeature.tabularFigures(),
+                                      ui.FontFeature.tabularFigures(),
                                     ],
                                   ),
                                   decoration: InputDecoration(
                                     hintText: '0',
+                                    hintStyle: GoogleFonts.inter(
+                                      color: _Palette.textMuted,
+                                    ),
                                     filled: true,
                                     fillColor: _Palette.surface,
                                     contentPadding: EdgeInsets.symmetric(
@@ -4585,17 +4018,16 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                         SizedBox(height: r.s(12)),
                         Row(
                           children: presets.map((p) {
-                            final isCurrent = _qtyCtrl.text ==
-                                p['v'].toString() &&
-                                _qtyUnit == p['u'];
+                            final isCurrent =
+                                _qtyCtrl.text == p['v'].toString() &&
+                                    _qtyUnit == p['u'];
                             return Expanded(
                               child: Padding(
                                 padding: EdgeInsets.only(right: r.s(6)),
                                 child: GestureDetector(
                                   onTap: () => _applyPreset(p),
                                   child: AnimatedContainer(
-                                    duration:
-                                    const Duration(milliseconds: 200),
+                                    duration: const Duration(milliseconds: 200),
                                     padding:
                                     EdgeInsets.symmetric(vertical: r.s(8)),
                                     decoration: BoxDecoration(
@@ -4606,7 +4038,8 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                                       BorderRadius.circular(r.s(10)),
                                       border: Border.all(
                                         color: isCurrent
-                                            ? _Palette.green.withOpacity(0.3)
+                                            ? _Palette.green
+                                            .withValues(alpha: .3)
                                             : _Palette.divider,
                                       ),
                                     ),
@@ -4662,11 +4095,14 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                                     fontSize: r.fs(20),
                                     fontWeight: FontWeight.w700,
                                     fontFeatures: const [
-                                      FontFeature.tabularFigures(),
+                                      ui.FontFeature.tabularFigures(),
                                     ],
                                   ),
                                   decoration: InputDecoration(
                                     hintText: '0',
+                                    hintStyle: GoogleFonts.inter(
+                                      color: _Palette.textMuted,
+                                    ),
                                     suffixText: '₽',
                                     suffixStyle: GoogleFonts.inter(
                                       color: _Palette.textMuted,
@@ -4725,12 +4161,11 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                 Container(
                   padding: EdgeInsets.all(r.s(16)),
                   decoration: BoxDecoration(
-                    color:
-                    _hasFallback ? _Palette.peachSoft : _Palette.bg,
+                    color: _hasFallback ? _Palette.peachSoft : _Palette.bg,
                     borderRadius: BorderRadius.circular(r.s(16)),
                     border: Border.all(
                       color: _hasFallback
-                          ? _Palette.peach.withOpacity(0.3)
+                          ? _Palette.peach.withValues(alpha: .3)
                           : _Palette.divider,
                     ),
                   ),
@@ -4740,23 +4175,29 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.sync_alt_rounded,
-                                size: r.s(18),
-                                color: _Palette.peach,
-                              ),
-                              SizedBox(width: r.s(8)),
-                              Text(
-                                'Есть вариант замены?',
-                                style: GoogleFonts.inter(
-                                  color: _Palette.text,
-                                  fontSize: r.fs(13),
-                                  fontWeight: FontWeight.w600,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.sync_alt_rounded,
+                                  size: r.s(18),
+                                  color: _Palette.peach,
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: r.s(8)),
+                                Flexible(
+                                  child: Text(
+                                    'Есть вариант замены?',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      color: _Palette.text,
+                                      fontSize: r.fs(13),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           Switch(
                             value: _hasFallback,
@@ -4803,16 +4244,20 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: hasResult
-                          ? [_Vibrant.neonGreen, _Palette.green]
-                          : [_Palette.sage, _Palette.greenSoft],
+                          ? _forestCard
+                          : [_Palette.bg, _Palette.surface],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(r.s(16)),
+                    border: Border.all(
+                      color: hasResult ? Colors.transparent : _Palette.divider,
+                    ),
                     boxShadow: hasResult
                         ? [
                       BoxShadow(
-                        color: _Palette.green.withOpacity(0.3),
+                        color: Colors.black
+                            .withValues(alpha: Zal.isDark ? .40 : .18),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -4829,7 +4274,9 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                           Text(
                             'ИТОГО',
                             style: GoogleFonts.inter(
-                              color: Colors.white.withOpacity(0.85),
+                              color: hasResult
+                                  ? Colors.white.withValues(alpha: .85)
+                                  : _Palette.textMuted,
                               fontSize: r.fs(12),
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.0,
@@ -4838,11 +4285,12 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                           Text(
                             '${_fmtNum(total)} ₽',
                             style: GoogleFonts.inter(
-                              color: Colors.white,
+                              color:
+                              hasResult ? Colors.white : _Palette.text,
                               fontSize: r.fs(28),
                               fontWeight: FontWeight.w800,
                               fontFeatures: const [
-                                FontFeature.tabularFigures(),
+                                ui.FontFeature.tabularFigures(),
                               ],
                               letterSpacing: -1,
                             ),
@@ -4853,7 +4301,9 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                       Text(
                         _getHumanFormula(),
                         style: GoogleFonts.inter(
-                          color: Colors.white.withOpacity(0.9),
+                          color: hasResult
+                              ? Colors.white.withValues(alpha: .9)
+                              : _Palette.textMuted,
                           fontSize: r.fs(12),
                           fontWeight: FontWeight.w500,
                         ),
@@ -4868,7 +4318,7 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
                   child: ElevatedButton(
                     onPressed: _saveItem,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _Palette.text,
+                      backgroundColor: Zal.forest,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -4895,115 +4345,173 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet>
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// UNIT / PRICE HELPERS
+//  UNIT / PRICE HELPERS
 // ═══════════════════════════════════════════════════════════════════
+
 enum _Dim { piece, mass, volume }
 
 _Dim _dimOf(String qtyUnit) {
   switch (qtyUnit) {
-    case 'шт': return _Dim.piece;
+    case 'шт':
+    case 'уп':
+      return _Dim.piece;
     case 'г':
-    case 'кг': return _Dim.mass;
+    case 'кг':
+      return _Dim.mass;
     case 'мл':
-    case 'л': return _Dim.volume;
-    default: return _Dim.piece;
+    case 'л':
+      return _Dim.volume;
+    default:
+      return _Dim.piece;
   }
 }
 
 List<String> _qtyUnitsFor(_Dim d) {
   switch (d) {
-    case _Dim.piece: return const ['шт'];
-    case _Dim.mass: return const ['г', 'кг'];
-    case _Dim.volume: return const ['мл', 'л'];
+    case _Dim.piece:
+      return const ['шт'];
+    case _Dim.mass:
+      return const ['г', 'кг'];
+    case _Dim.volume:
+      return const ['мл', 'л'];
   }
 }
 
 const List<String> _allPriceUnits = [
-  'за шт', 'за г', 'за 100 г', 'за кг', 'за мл', 'за 100 мл', 'за л',
+  'за шт', 'за уп', 'за г', 'за 100 г', 'за кг', 'за мл', 'за 100 мл', 'за л',
 ];
 
 _Dim _dimOfPrice(String priceBasis) {
   switch (priceBasis) {
-    case 'за шт': return _Dim.piece;
+    case 'за шт':
+    case 'за уп':
+      return _Dim.piece;
     case 'за г':
     case 'за 100 г':
-    case 'за кг': return _Dim.mass;
+    case 'за кг':
+      return _Dim.mass;
     case 'за мл':
     case 'за 100 мл':
-    case 'за л': return _Dim.volume;
-    default: return _Dim.piece;
+    case 'за л':
+      return _Dim.volume;
+    default:
+      return _Dim.piece;
   }
 }
 
 String _defaultQtyUnitFor(_Dim d) {
   switch (d) {
-    case _Dim.piece: return 'шт';
-    case _Dim.mass: return 'г';
-    case _Dim.volume: return 'мл';
+    case _Dim.piece:
+      return 'шт';
+    case _Dim.mass:
+      return 'г';
+    case _Dim.volume:
+      return 'мл';
   }
 }
 
 String _defaultPriceBasisFor(_Dim d) {
   switch (d) {
-    case _Dim.piece: return 'за шт';
-    case _Dim.mass: return 'за кг';
-    case _Dim.volume: return 'за л';
+    case _Dim.piece:
+      return 'за шт';
+    case _Dim.mass:
+      return 'за кг';
+    case _Dim.volume:
+      return 'за л';
   }
 }
 
 double _qtyToBase(double qty, String qtyUnit) {
   switch (qtyUnit) {
-    case 'кг': return qty * 1000;
-    case 'л': return qty * 1000;
-    default: return qty;
+    case 'кг':
+      return qty * 1000;
+    case 'л':
+      return qty * 1000;
+    default:
+      return qty;
   }
 }
 
 double _priceToBase(double price, String priceBasis) {
   switch (priceBasis) {
-    case 'за кг': return price / 1000;
-    case 'за л': return price / 1000;
-    case 'за 100 г': return price / 100;
-    case 'за 100 мл': return price / 100;
-    default: return price;
+    case 'за кг':
+      return price / 1000;
+    case 'за л':
+      return price / 1000;
+    case 'за 100 г':
+      return price / 100;
+    case 'за 100 мл':
+      return price / 100;
+    default:
+      return price;
   }
 }
 
 String _priceSuffixFor(String priceBasis) {
   switch (priceBasis) {
-    case 'за шт': return '₽/шт';
-    case 'за г': return '₽/г';
-    case 'за 100 г': return '₽/100г';
-    case 'за кг': return '₽/кг';
-    case 'за мл': return '₽/мл';
-    case 'за 100 мл': return '₽/100мл';
-    case 'за л': return '₽/л';
-    default: return '₽';
+    case 'за шт':
+      return '₽/шт';
+    case 'за уп':
+      return '₽/уп';
+    case 'за г':
+      return '₽/г';
+    case 'за 100 г':
+      return '₽/100г';
+    case 'за кг':
+      return '₽/кг';
+    case 'за мл':
+      return '₽/мл';
+    case 'за 100 мл':
+      return '₽/100мл';
+    case 'за л':
+      return '₽/л';
+    default:
+      return '₽';
   }
 }
 
 PriceBasis _basisFromLabel(String label) {
   switch (label) {
-    case 'за шт': return PriceBasis.perPiece;
-    case 'за г': return PriceBasis.perGram;
-    case 'за 100 г': return PriceBasis.per100g;
-    case 'за кг': return PriceBasis.perKg;
-    case 'за мл': return PriceBasis.perMl;
-    case 'за 100 мл': return PriceBasis.per100ml;
-    case 'за л': return PriceBasis.perLiter;
-    default: return PriceBasis.perKg;
+    case 'за шт':
+      return PriceBasis.perPiece;
+    case 'за уп':
+      return PriceBasis.perPackage;
+    case 'за г':
+      return PriceBasis.perGram;
+    case 'за 100 г':
+      return PriceBasis.per100g;
+    case 'за кг':
+      return PriceBasis.perKg;
+    case 'за мл':
+      return PriceBasis.perMl;
+    case 'за 100 мл':
+      return PriceBasis.per100ml;
+    case 'за л':
+      return PriceBasis.perLiter;
+    default:
+      return PriceBasis.perPiece;
   }
 }
 
 String _labelFromBasis(PriceBasis basis) {
   switch (basis) {
-    case PriceBasis.perPiece: return 'за шт';
-    case PriceBasis.perGram: return 'за г';
-    case PriceBasis.per100g: return 'за 100 г';
-    case PriceBasis.perKg: return 'за кг';
-    case PriceBasis.perMl: return 'за мл';
-    case PriceBasis.per100ml: return 'за 100 мл';
-    case PriceBasis.perLiter: return 'за л';
-    default: return 'за кг';
+    case PriceBasis.perPiece:
+      return 'за шт';
+    case PriceBasis.perPackage:
+      return 'за уп';
+    case PriceBasis.perGram:
+      return 'за г';
+    case PriceBasis.per100g:
+      return 'за 100 г';
+    case PriceBasis.perKg:
+      return 'за кг';
+    case PriceBasis.perMl:
+      return 'за мл';
+    case PriceBasis.per100ml:
+      return 'за 100 мл';
+    case PriceBasis.perLiter:
+      return 'за л';
+    default:
+      return 'за кг';
   }
 }

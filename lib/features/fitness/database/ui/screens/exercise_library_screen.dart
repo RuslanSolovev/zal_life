@@ -1,9 +1,10 @@
 // features/fitness/database/ui/screens/exercise_library_screen.dart
 //
 // ZAL LIFE — LIGHT EDITORIAL EDITION
-// Тот же дизайн-язык, что и DayFeedScreen: палитра _Zal, бумага,
-// хайрлайны, орнаменты, Manrope (заголовки/цифры) + Inter (капс).
+// Тот же дизайн-язык, что и DayFeedScreen: палитра Zal (глобальный фасад),
+// бумага, хайрлайны, орнаменты, Manrope (заголовки/цифры) + Inter (капс).
 // Логика фильтров, сетка, создание упражнения и выбор фото сохранены.
+// 🆕 Убрана hero-секция с фоновым изображением.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -20,42 +21,12 @@ import '../../../models/fitness_models.dart';
 import '../../../providers/fitness_provider.dart';
 import '../widgets/exercise_image_selector.dart';
 import 'exercise_detail_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // DESIGN SYSTEM — эталон DayFeedScreen (light editorial)
+// Все цвета — через глобальный фасад Zal, дефолты резолвятся в рантайме.
 // ═══════════════════════════════════════════════════════════════════
-
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-
-  static const ink = Color(0xFF202720);
-  static const inkSoft = Color(0xFF4C564C);
-  static const muted = Color(0xFF858D83);
-
-  static const line = Color(0xFFE2E6DE);
-  static const lineStrong = Color(0xFFCFD6CB);
-
-  static const forest = Color(0xFF24382B);
-  static const lime = Color(0xFFD8F29A);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-
-  static const peach = Color(0xFFC98760);
-  static const peachSoft = Color(0xFFF6EBE2);
-
-  static const blue = Color(0xFF7296C6);
-  static const blueSoft = Color(0xFFE8EFF8);
-
-  static const rose = Color(0xFFD77D82);
-  static const roseSoft = Color(0xFFF7E9EA);
-
-  static const yellow = Color(0xFFC49B42);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
-  static const shadow = Color(0xFF344333);
-}
 
 class _R {
   final double scale;
@@ -71,14 +42,14 @@ class _R {
 
 TextStyle _display({
   double size = 24,
-  Color color = _Zal.ink,
+  Color? color,
   FontWeight weight = FontWeight.w800,
   double height = 1.0,
   double spacing = -0.8,
 }) {
   return GoogleFonts.manrope(
     fontSize: size,
-    color: color,
+    color: color ?? Zal.ink,
     fontWeight: weight,
     height: height,
     letterSpacing: spacing,
@@ -87,14 +58,14 @@ TextStyle _display({
 
 TextStyle _body({
   double size = 12,
-  Color color = _Zal.muted,
+  Color? color,
   FontWeight weight = FontWeight.w500,
   double height = 1.35,
   double spacing = 0,
 }) {
   return GoogleFonts.inter(
     fontSize: size,
-    color: color,
+    color: color ?? Zal.muted,
     fontWeight: weight,
     height: height,
     letterSpacing: spacing,
@@ -104,13 +75,13 @@ TextStyle _body({
 /// Капс-подпись (editorial overline).
 TextStyle _mono({
   double size = 10,
-  Color color = _Zal.sage,
+  Color? color,
   FontWeight weight = FontWeight.w900,
   double spacing = 1.2,
 }) {
   return GoogleFonts.inter(
     fontSize: size,
-    color: color,
+    color: color ?? Zal.sage,
     fontWeight: weight,
     letterSpacing: spacing,
     height: 1.15,
@@ -120,12 +91,12 @@ TextStyle _mono({
 /// Цифры — Manrope с табличными фигурами.
 TextStyle _num({
   double size = 11,
-  Color color = _Zal.ink,
+  Color? color,
   FontWeight weight = FontWeight.w800,
 }) {
   return GoogleFonts.manrope(
     fontSize: size,
-    color: color,
+    color: color ?? Zal.ink,
     fontWeight: weight,
     letterSpacing: -.3,
     fontFeatures: const [FontFeature.tabularFigures()],
@@ -149,24 +120,24 @@ String _plural(int n, String one, String few, String many) {
 
 /// Яркий цвет мышечной группы не читается на бумаге как текст —
 /// притягиваем его к лесному, сохраняя оттенок.
-Color _inkAccent(Color c) => Color.lerp(c, _Zal.forest, .45)!;
+Color _inkAccent(Color c) => Color.lerp(c, Zal.forest, .45)!;
 
 BoxDecoration _surface({
-  Color color = _Zal.paper,
+  Color? color,
   double radius = 20,
   Color? borderColor,
   Gradient? gradient,
   bool shadow = true,
 }) =>
     BoxDecoration(
-      color: gradient != null ? null : color,
+      color: gradient != null ? null : (color ?? Zal.paper),
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: borderColor ?? _Zal.line),
+      border: Border.all(color: borderColor ?? Zal.line),
       boxShadow: shadow
           ? [
         BoxShadow(
-          color: _Zal.shadow.withValues(alpha: .045),
+          color: Zal.forest.withValues(alpha: .045),
           blurRadius: 18,
           offset: const Offset(0, 7),
         ),
@@ -182,7 +153,7 @@ class _Diamond extends StatelessWidget {
   final double size;
   final Color color;
 
-  const _Diamond({this.size = 4, this.color = _Zal.gold});
+  const _Diamond({this.size = 4, required this.color});
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
@@ -195,7 +166,7 @@ class _Ornament extends StatelessWidget {
   final double width;
   final Color color;
 
-  const _Ornament({this.width = 24, this.color = _Zal.sage});
+  const _Ornament({this.width = 24, required this.color});
 
   @override
   Widget build(BuildContext context) => Row(
@@ -219,7 +190,7 @@ class _SheetHandle extends StatelessWidget {
       width: 38,
       height: 4,
       decoration: BoxDecoration(
-        color: _Zal.line,
+        color: Zal.line,
         borderRadius: BorderRadius.circular(5),
       ),
     ),
@@ -287,8 +258,6 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
     _tabController.addListener(() {
       if (_tabController.indexIsChanging || !mounted) return;
       final next = _tabsData[_tabController.index]['type'] as ExerciseType?;
-      //.Listener дёргается на каждом тике анимации — перерисовываем
-      // только когда тип реально изменился.
       if (next != _selectedType) setState(() => _selectedType = next);
     });
 
@@ -413,42 +382,51 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     final exercises = _getFilteredExercises(provider);
     final r = _R(context);
 
+    final overlay = (Zal.isDark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark)
+        .copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Zal.canvas,
+      systemNavigationBarIconBrightness:
+      Zal.isDark ? Brightness.light : Brightness.dark,
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemStatusBarContrastEnforced: false,
-        systemNavigationBarColor: _Zal.canvas,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarContrastEnforced: false,
-      ),
+      value: overlay,
       child: Scaffold(
-        backgroundColor: _Zal.canvas,
+        backgroundColor: Zal.canvas,
         floatingActionButton: _buildCreateButton(r, provider),
         body: Stack(
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _PaperWashPainter()),
+                child: CustomPaint(
+                  painter: _PaperWashPainter(
+                    lime: Zal.lime,
+                    sage: Zal.sage,
+                    blue: Zal.blue,
+                  ),
+                ),
               ),
             ),
             SafeArea(
               bottom: false,
               child: RefreshIndicator(
-                color: _Zal.sage,
-                backgroundColor: _Zal.paper,
+                color: Zal.sage,
+                backgroundColor: Zal.paper,
                 displacement: 45,
                 onRefresh: _refresh,
                 child: RawScrollbar(
                   controller: _scrollController,
                   thickness: 3,
                   radius: const Radius.circular(4),
-                  thumbColor: _Zal.sage.withValues(alpha: .45),
+                  thumbColor: Zal.sage.withValues(alpha: .45),
                   child: CustomScrollView(
                     controller: _scrollController,
                     physics: const BouncingScrollPhysics(
@@ -456,7 +434,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     ),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: _appear(0.02, _buildCompactHeader(provider, r)),
+                        child: _appear(0.02, _buildHeader(provider, r)),
                       ),
                       SliverToBoxAdapter(
                         child: _appear(0.09, _buildControlRow(r)),
@@ -474,8 +452,6 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                         )
                       else
                         SliverPadding(
-                          // Минимальные боковые отступы: сетка почти
-                          // касается краёв экрана.
                           padding: EdgeInsets.fromLTRB(
                             r.s(2),
                             r.s(12),
@@ -508,12 +484,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                             children: [
                               _Ornament(
                                 width: r.s(26),
-                                color: _Zal.sage.withValues(alpha: .45),
+                                color: Zal.sage.withValues(alpha: .45),
                               ),
                               SizedBox(height: r.s(10)),
                               Text(
                                 'Сильное тело строится из повторений.',
-                                style: _body(size: 10, color: _Zal.muted),
+                                style: _body(size: 10, color: Zal.muted),
                               ),
                             ],
                           ),
@@ -531,107 +507,118 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // HEADER
+  // HEADER — компактная editorial-шапка без фонового изображения
   // ═════════════════════════════════════════════════════════════════
 
-  Widget _buildCompactHeader(FitnessProvider provider, _R r) {
+  Widget _buildHeader(FitnessProvider provider, _R r) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(r.s(19), r.s(12), r.s(19), r.s(15)),
-      child: Row(
+      padding: EdgeInsets.fromLTRB(r.s(19), r.s(14), r.s(19), r.s(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: r.s(43),
-            height: r.s(43),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_Zal.forest, _Zal.sage],
-              ),
-              border: Border.all(color: _Zal.sage.withValues(alpha: .45)),
-              boxShadow: [
-                BoxShadow(
-                  color: _Zal.sage.withValues(alpha: .26),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.fitness_center_rounded,
-              color: _Zal.lime,
-              size: r.s(20),
-            ),
-          ),
-          SizedBox(width: r.s(12)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const _Diamond(size: 4, color: _Zal.gold),
-                    SizedBox(width: r.s(6)),
-                    Flexible(
-                      child: Text(
-                        'ZAL / MOVEMENT LIBRARY',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _mono(size: r.fs(8)),
-                      ),
+          // Верхний ряд: иконка + счётчик
+          Row(
+            children: [
+              Container(
+                width: r.s(43),
+                height: r.s(43),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Zal.forest, Zal.sage],
+                  ),
+                  border: Border.all(
+                      color: Zal.sage.withValues(alpha: .35)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Zal.sage.withValues(alpha: .40),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                SizedBox(height: r.s(4)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: ShaderMask(
-                    blendMode: BlendMode.srcIn,
-                    shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [_Zal.forest, _Zal.sage, _Zal.gold],
-                      stops: [0.0, 0.62, 1.0],
-                    ).createShader(bounds),
-                    child: Text(
-                      'Упражнения',
-                      style: _display(
-                        size: r.fs(23),
-                        color: Colors.white,
-                        weight: FontWeight.w900,
-                        spacing: -1,
-                      ),
+                child: Icon(
+                  Icons.fitness_center_rounded,
+                  color: Zal.lime,
+                  size: r.s(20),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.s(10),
+                  vertical: r.s(8),
+                ),
+                decoration: BoxDecoration(
+                  color: Zal.paper,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Zal.line),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.bolt_rounded,
+                        color: Zal.lime, size: r.s(14)),
+                    SizedBox(width: r.s(5)),
+                    Text(
+                      '${provider.exercises.length}',
+                      style: _num(size: r.fs(11), color: Zal.ink),
                     ),
+                    SizedBox(width: r.s(4)),
+                    Text('УПР.',
+                        style: _mono(
+                            size: r.fs(7.5),
+                            spacing: .8,
+                            color: Zal.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: r.s(20)),
+          Row(
+            children: [
+              _Diamond(size: 4, color: Zal.gold),
+              SizedBox(width: r.s(6)),
+              Flexible(
+                child: Text(
+                  'ZAL / MOVEMENT LIBRARY',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _mono(
+                    size: r.fs(8),
+                    color: Zal.sage,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          SizedBox(height: r.s(6)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Упражнения',
+              style: _display(
+                size: r.fs(30),
+                color: Zal.ink,
+                weight: FontWeight.w900,
+                spacing: -1.2,
+              ),
             ),
           ),
-          SizedBox(width: r.s(8)),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: r.s(10),
-              vertical: r.s(8),
-            ),
-            decoration: BoxDecoration(
-              color: _Zal.paper,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: _Zal.sage.withValues(alpha: .30)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.bolt_rounded, color: _Zal.sage, size: r.s(14)),
-                SizedBox(width: r.s(5)),
-                Text(
-                  '${provider.exercises.length}',
-                  style: _num(size: r.fs(11), color: _Zal.ink),
-                ),
-                SizedBox(width: r.s(4)),
-                Text('УПР.', style: _mono(size: r.fs(7.5), spacing: .8)),
-              ],
+          SizedBox(height: r.s(6)),
+          Text(
+            'Библиотека движений — силовые, кардио, йога и свой вес.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: Zal.muted,
+              fontSize: 11,
+              height: 1.4,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -710,8 +697,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
           child: Row(
             children: [
               SizedBox(width: r.s(14)),
-              const Icon(Icons.search_rounded,
-                  color: _Zal.sage, size: 19),
+              Icon(Icons.search_rounded, color: Zal.sage, size: 19),
               SizedBox(width: r.s(10)),
               Expanded(
                 child: TextField(
@@ -719,15 +705,15 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                   autofocus: true,
                   onChanged: (value) =>
                       setState(() => _searchQuery = value),
-                  cursorColor: _Zal.sage,
+                  cursorColor: Zal.sage,
                   style: _body(
                     size: 13,
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     weight: FontWeight.w600,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Например, жим лёжа...',
-                    hintStyle: _body(size: 12, color: _Zal.muted),
+                    hintStyle: _body(size: 12, color: Zal.muted),
                     border: InputBorder.none,
                     isDense: true,
                   ),
@@ -740,8 +726,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     _searchController.clear();
                     setState(() => _searchQuery = '');
                   },
-                  icon: const Icon(Icons.close_rounded,
-                      color: _Zal.muted, size: 17),
+                  icon: Icon(Icons.close_rounded,
+                      color: Zal.muted, size: 17),
                 ),
               SizedBox(width: r.s(5)),
             ],
@@ -765,9 +751,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
         margin: EdgeInsets.fromLTRB(r.s(18), 0, r.s(18), r.s(12)),
         padding: EdgeInsets.all(r.s(5)),
         decoration: BoxDecoration(
-          color: _Zal.paperAlt,
+          color: Zal.paperAlt,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: _Zal.line),
+          border: Border.all(color: Zal.line),
         ),
         child: TabBar(
           controller: _tabController,
@@ -778,22 +764,22 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
           splashFactory: NoSplash.splashFactory,
           overlayColor: WidgetStateProperty.all(Colors.transparent),
           indicator: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_Zal.forest, _Zal.sage],
+              colors: [Zal.forest, Zal.sage],
             ),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: _Zal.sage.withValues(alpha: .26),
+                color: Zal.sage.withValues(alpha: .26),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          labelColor: _Zal.lime,
-          unselectedLabelColor: _Zal.muted,
+          labelColor: Zal.lime,
+          unselectedLabelColor: Zal.muted,
           labelPadding: EdgeInsets.symmetric(horizontal: r.s(13)),
           labelStyle: GoogleFonts.inter(
             fontSize: r.fs(10),
@@ -846,17 +832,17 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                   vertical: r.s(9),
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? _Zal.lime : _Zal.paper,
+                  color: selected ? Zal.lime : Zal.paper,
                   borderRadius: BorderRadius.circular(30),
                   border: Border.all(
                     color: selected
-                        ? _Zal.sage.withValues(alpha: .55)
-                        : _Zal.line,
+                        ? Zal.sage.withValues(alpha: .55)
+                        : Zal.line,
                   ),
                   boxShadow: selected
                       ? [
                     BoxShadow(
-                      color: _Zal.lime.withValues(alpha: .5),
+                      color: Zal.lime.withValues(alpha: .5),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -879,7 +865,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                       muscle.displayName,
                       style: _body(
                         size: 10,
-                        color: selected ? _Zal.forest : _Zal.inkSoft,
+                        color: selected ? Zal.forest : Zal.ink,
                         weight: FontWeight.w800,
                       ),
                     ),
@@ -895,7 +881,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // RESULTS HEADER — заголовок с волосной линейкой, как «Timeline»
+  // RESULTS HEADER
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildResultsHeader(_R r, int count) {
@@ -905,10 +891,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
         children: [
           Text(
             'БИБЛИОТЕКА',
-            style: _mono(size: r.fs(8.5), color: _Zal.sage),
+            style: _mono(size: r.fs(8.5), color: Zal.sage),
           ),
           SizedBox(width: r.s(10)),
-          Expanded(child: Container(height: 1, color: _Zal.line)),
+          Expanded(child: Container(height: 1, color: Zal.line)),
           SizedBox(width: r.s(10)),
           Container(
             padding: EdgeInsets.symmetric(
@@ -916,7 +902,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
               vertical: r.s(4),
             ),
             decoration: BoxDecoration(
-              color: _Zal.sageSoft,
+              color: Zal.sageSoft,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -929,9 +915,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
             Tooltip(
               message: 'Сбросить фильтры',
               child: Material(
-                color: _Zal.paper,
+                color: Zal.paper,
                 shape: CircleBorder(
-                  side: BorderSide(color: _Zal.rose.withValues(alpha: .35)),
+                  side: BorderSide(color: Zal.rose.withValues(alpha: .35)),
                 ),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -940,7 +926,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     width: r.s(28),
                     height: r.s(28),
                     child: Icon(Icons.filter_alt_off_rounded,
-                        size: r.s(14), color: _Zal.rose),
+                        size: r.s(14), color: Zal.rose),
                   ),
                 ),
               ),
@@ -963,12 +949,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: _Zal.shadow.withValues(alpha: .18),
+              color: Zal.forest.withValues(alpha: .18),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
             BoxShadow(
-              color: _Zal.sage.withValues(alpha: .22),
+              color: Zal.sage.withValues(alpha: .22),
               blurRadius: 22,
               offset: const Offset(0, 6),
             ),
@@ -979,11 +965,11 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
             HapticFeedback.mediumImpact();
             _showAddExerciseDialog(context, provider, r);
           },
-          backgroundColor: _Zal.forest,
-          foregroundColor: _Zal.lime,
+          backgroundColor: Zal.forest,
+          foregroundColor: Zal.lime,
           elevation: 0,
           icon: const Icon(Icons.add_rounded, size: 21),
-          label: Text('СОЗДАТЬ', style: _mono(size: 10, color: _Zal.lime)),
+          label: Text('СОЗДАТЬ', style: _mono(size: 10, color: Zal.lime)),
         ),
       ),
     );
@@ -1003,7 +989,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
 
     final accent = exercise.muscleGroups.isNotEmpty
         ? exercise.muscleGroups.first.color
-        : _Zal.sage;
+        : Zal.sage;
 
     final hasImage = exercise.imageUrl != null && exercise.imageUrl!.isNotEmpty;
 
@@ -1037,15 +1023,15 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                   padding: EdgeInsets.all(r.s(3)),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _Zal.paper,
-                    border: Border.all(color: _Zal.line),
+                    color: Zal.paper,
+                    border: Border.all(color: Zal.line),
                     boxShadow: [
                       BoxShadow(
                         color: accent.withValues(alpha: .14),
                         blurRadius: r.s(16),
                       ),
                       BoxShadow(
-                        color: _Zal.shadow.withValues(alpha: .07),
+                        color: Zal.forest.withValues(alpha: .07),
                         blurRadius: 14,
                         offset: const Offset(0, 6),
                       ),
@@ -1065,8 +1051,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                   radius: 1.0,
                                   colors: [
                                     accent.withValues(alpha: .20),
-                                    _Zal.sageSoft,
-                                    _Zal.paperAlt,
+                                    Zal.sageSoft,
+                                    Zal.paperAlt,
                                   ],
                                 ),
                               ),
@@ -1111,17 +1097,17 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                               vertical: r.s(5),
                             ),
                             decoration: BoxDecoration(
-                              color: _Zal.lime,
+                              color: Zal.lime,
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
-                                color: _Zal.sage.withValues(alpha: .40),
+                                color: Zal.sage.withValues(alpha: .40),
                               ),
                             ),
                             child: Text(
                               'МОЁ',
                               style: _mono(
                                 size: 7.5,
-                                color: _Zal.forest,
+                                color: Zal.forest,
                                 spacing: .8,
                               ),
                             ),
@@ -1140,24 +1126,24 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                 vertical: r.s(5),
                               ),
                               decoration: BoxDecoration(
-                                color: _Zal.paper.withValues(alpha: .94),
+                                color: Zal.paper.withValues(alpha: .94),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: _Zal.sage.withValues(alpha: .32),
+                                  color: Zal.sage.withValues(alpha: .32),
                                 ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.trending_up_rounded,
-                                      color: _Zal.sage, size: r.s(12)),
+                                      color: Zal.sage, size: r.s(12)),
                                   SizedBox(width: r.s(4)),
                                   Text(
                                     '${_fmtWeight((lastProgress.bestWeight ?? 0).toDouble())}'
                                         ' × ${lastProgress.bestReps ?? 0}',
                                     style: _num(
                                       size: r.fs(9),
-                                      color: _Zal.ink,
+                                      color: Zal.ink,
                                     ),
                                   ),
                                 ],
@@ -1175,14 +1161,14 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                             width: r.s(26),
                             height: r.s(26),
                             decoration: BoxDecoration(
-                              color: _Zal.paper,
+                              color: Zal.paper,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: _Zal.sage.withValues(alpha: .35),
+                                color: Zal.sage.withValues(alpha: .35),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _Zal.shadow.withValues(alpha: .08),
+                                  color: Zal.forest.withValues(alpha: .08),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1190,7 +1176,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                             ),
                             child: Icon(
                               Icons.arrow_outward_rounded,
-                              color: _Zal.forest,
+                              color: Zal.forest,
                               size: r.s(12),
                             ),
                           ),
@@ -1221,7 +1207,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     overflow: TextOverflow.ellipsis,
                     style: _display(
                       size: r.fs(13.5),
-                      color: _Zal.ink,
+                      color: Zal.ink,
                       weight: FontWeight.w800,
                       height: 1.16,
                       spacing: -0.4,
@@ -1248,7 +1234,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                   const Spacer(),
                   _Ornament(
                     width: r.s(14),
-                    color: _Zal.sage.withValues(alpha: .35),
+                    color: Zal.sage.withValues(alpha: .35),
                   ),
                   SizedBox(height: r.s(7)),
                   Row(
@@ -1258,8 +1244,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                         width: r.s(5),
                         height: r.s(5),
                         decoration: BoxDecoration(
-                          color:
-                          lastProgress == null ? _Zal.lineStrong : _Zal.sage,
+                          color: lastProgress == null ? Zal.line : Zal.sage,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1271,7 +1256,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                               : 'Есть результаты',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _body(size: 8.5, color: _Zal.muted),
+                          style: _body(size: 8.5, color: Zal.muted),
                         ),
                       ),
                     ],
@@ -1307,7 +1292,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
 
   Widget _buildIconPlaceholder(Color accent, ExerciseType type, _R r) {
     return ColoredBox(
-      color: _Zal.sageSoft,
+      color: Zal.sageSoft,
       child: Center(
         child: Icon(
           _getExerciseIcon(type),
@@ -1319,7 +1304,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
   }
 
   // ═════════════════════════════════════════════════════════════════
-  // EMPTY STATE — пунктирная рамка, как «День ещё не написан»
+  // EMPTY STATE
   // ═════════════════════════════════════════════════════════════════
 
   Widget _buildEmptyState(_R r) {
@@ -1328,7 +1313,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
       child: Center(
         child: CustomPaint(
           painter: _DashedBorderPainter(
-            color: _Zal.sage.withValues(alpha: .55),
+            color: Zal.sage.withValues(alpha: .55),
             radius: r.s(22),
           ),
           child: Container(
@@ -1338,7 +1323,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
               vertical: r.s(30),
             ),
             decoration: BoxDecoration(
-              color: _Zal.paper,
+              color: Zal.paper,
               borderRadius: BorderRadius.circular(r.s(22)),
             ),
             child: Column(
@@ -1348,12 +1333,13 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                   width: r.s(76),
                   height: r.s(76),
                   decoration: BoxDecoration(
-                    color: _Zal.sageSoft,
+                    color: Zal.sageSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: _Zal.sage.withValues(alpha: .22)),
+                    border:
+                    Border.all(color: Zal.sage.withValues(alpha: .22)),
                   ),
                   child: Icon(Icons.search_off_rounded,
-                      size: r.s(32), color: _Zal.sage),
+                      size: r.s(32), color: Zal.sage),
                 ),
                 SizedBox(height: r.s(18)),
                 Text(
@@ -1363,13 +1349,13 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                 SizedBox(height: r.s(9)),
                 _Ornament(
                   width: r.s(26),
-                  color: _Zal.sage.withValues(alpha: .5),
+                  color: Zal.sage.withValues(alpha: .5),
                 ),
                 SizedBox(height: r.s(10)),
                 Text(
                   'Попробуй изменить фильтры\nили добавь своё упражнение',
                   textAlign: TextAlign.center,
-                  style: _body(size: 12, color: _Zal.muted, height: 1.5),
+                  style: _body(size: 12, color: Zal.muted, height: 1.5),
                 ),
                 if (_filtersActive) ...[
                   SizedBox(height: r.s(14)),
@@ -1379,7 +1365,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                       'Сбросить фильтры',
                       style: _body(
                         size: 12,
-                        color: _Zal.sage,
+                        color: Zal.sage,
                         weight: FontWeight.w900,
                       ),
                     ),
@@ -1405,8 +1391,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
     }
 
     if (_selectedMuscle != null) {
-      result =
-          result.where((e) => e.muscleGroups.contains(_selectedMuscle)).toList();
+      result = result
+          .where((e) => e.muscleGroups.contains(_selectedMuscle))
+          .toList();
     }
 
     if (_selectedType != null) {
@@ -1437,7 +1424,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: _Zal.ink.withValues(alpha: .32),
+      barrierColor: Zal.ink.withValues(alpha: .32),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -1451,9 +1438,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                 top: r.s(12),
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + r.s(22),
               ),
-              decoration: const BoxDecoration(
-                color: _Zal.canvas,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              decoration: BoxDecoration(
+                color: Zal.canvas,
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(30)),
               ),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -1469,22 +1457,22 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                           width: r.s(48),
                           height: r.s(48),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [_Zal.forest, _Zal.sage],
+                              colors: [Zal.forest, Zal.sage],
                             ),
                             borderRadius: BorderRadius.circular(r.s(15)),
                             boxShadow: [
                               BoxShadow(
-                                color: _Zal.sage.withValues(alpha: .26),
+                                color: Zal.sage.withValues(alpha: .26),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Icon(Icons.add_rounded,
-                              color: _Zal.lime, size: r.s(24)),
+                              color: Zal.lime, size: r.s(24)),
                         ),
                         SizedBox(width: r.s(13)),
                         Expanded(
@@ -1493,7 +1481,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                             children: [
                               Text(
                                 'ТВОЯ БИБЛИОТЕКА',
-                                style: _mono(size: 8, color: _Zal.sage),
+                                style: _mono(size: 8, color: Zal.sage),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -1511,7 +1499,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     SizedBox(height: r.s(14)),
                     _Ornament(
                       width: r.s(34),
-                      color: _Zal.sage.withValues(alpha: .45),
+                      color: Zal.sage.withValues(alpha: .45),
                     ),
                     SizedBox(height: r.s(18)),
                     _buildField(nameController, 'НАЗВАНИЕ', r),
@@ -1537,26 +1525,28 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                       },
                       child: Container(
                         padding: EdgeInsets.all(r.s(13)),
-                        decoration: _surface(radius: r.s(15), shadow: false),
+                        decoration:
+                        _surface(radius: r.s(15), shadow: false),
                         child: Row(
                           children: [
                             Container(
                               width: r.s(43),
                               height: r.s(43),
-                              decoration: const BoxDecoration(
-                                color: _Zal.peachSoft,
+                              decoration: BoxDecoration(
+                                color: Zal.peachSoft,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_photo_alternate_outlined,
-                                color: _Zal.peach,
+                                color: Zal.peach,
                                 size: 21,
                               ),
                             ),
                             SizedBox(width: r.s(12)),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
                                 children: [
                                   Text('ИЗОБРАЖЕНИЕ',
                                       style: _mono(size: 8)),
@@ -1567,15 +1557,15 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: _body(
                                       size: 11,
-                                      color: _Zal.ink,
+                                      color: Zal.ink,
                                       weight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded,
-                                color: _Zal.muted),
+                            Icon(Icons.chevron_right_rounded,
+                                color: Zal.muted),
                           ],
                         ),
                       ),
@@ -1583,14 +1573,15 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                     SizedBox(height: r.s(17)),
                     _sheetLabel('ТИП УПРАЖНЕНИЯ', r),
                     Container(
-                      decoration: _surface(radius: r.s(14), shadow: false),
+                      decoration:
+                      _surface(radius: r.s(14), shadow: false),
                       child: DropdownButtonFormField<ExerciseType>(
-                        initialValue: selectedType,
-                        dropdownColor: _Zal.paper,
+                        value: selectedType,
+                        dropdownColor: Zal.paper,
                         borderRadius: BorderRadius.circular(14),
                         style: _body(
                           size: 13,
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           weight: FontWeight.w600,
                         ),
                         decoration: InputDecoration(
@@ -1600,8 +1591,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                             vertical: r.s(12),
                           ),
                         ),
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                            color: _Zal.sage),
+                        icon: Icon(Icons.keyboard_arrow_down_rounded,
+                            color: Zal.sage),
                         items: ExerciseType.values.map((type) {
                           return DropdownMenuItem(
                             value: type,
@@ -1609,7 +1600,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                               type.displayName,
                               style: _body(
                                 size: 13,
-                                color: _Zal.ink,
+                                color: Zal.ink,
                                 weight: FontWeight.w600,
                               ),
                             ),
@@ -1653,20 +1644,20 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                               vertical: r.s(8),
                             ),
                             decoration: BoxDecoration(
-                              color: selected ? _Zal.lime : _Zal.paper,
+                              color: selected ? Zal.lime : Zal.paper,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: selected
-                                    ? _Zal.sage.withValues(alpha: .55)
-                                    : _Zal.line,
+                                    ? Zal.sage.withValues(alpha: .55)
+                                    : Zal.line,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (selected) ...[
-                                  const Icon(Icons.check_rounded,
-                                      size: 12, color: _Zal.forest),
+                                  Icon(Icons.check_rounded,
+                                      size: 12, color: Zal.forest),
                                   const SizedBox(width: 4),
                                 ] else ...[
                                   Container(
@@ -1683,8 +1674,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                   muscle.displayName,
                                   style: _body(
                                     size: 10,
-                                    color:
-                                    selected ? _Zal.forest : _Zal.inkSoft,
+                                    color: selected
+                                        ? Zal.forest
+                                        : Zal.ink,
                                     weight: FontWeight.w800,
                                   ),
                                 ),
@@ -1709,8 +1701,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                 Navigator.pop(ctx);
                               },
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: _Zal.muted,
-                                side: const BorderSide(color: _Zal.lineStrong),
+                                foregroundColor: Zal.muted,
+                                side: BorderSide(color: Zal.line),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -1719,7 +1711,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                 'Отмена',
                                 style: _body(
                                   size: 12,
-                                  color: _Zal.muted,
+                                  color: Zal.muted,
                                   weight: FontWeight.w700,
                                 ),
                               ),
@@ -1740,7 +1732,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                     ..showSnackBar(_snack(
                                       'Введите название упражнения',
                                       icon: Icons.warning_amber_rounded,
-                                      accent: _Zal.peach,
+                                      accent: Zal.peach,
                                     ));
                                   return;
                                 }
@@ -1755,8 +1747,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                   muscleGroups: selectedMuscles,
                                   exerciseType: selectedType,
                                   imageUrl: imageUrl,
-                                  techniqueTips:
-                                  tipsController.text.trim().isNotEmpty
+                                  techniqueTips: tipsController
+                                      .text
+                                      .trim()
+                                      .isNotEmpty
                                       ? tipsController.text.trim()
                                       : null,
                                 );
@@ -1769,12 +1763,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                                   ..showSnackBar(_snack(
                                     '«$name» создано',
                                     icon: Icons.check_circle_rounded,
-                                    accent: _Zal.sage,
+                                    accent: Zal.sage,
                                   ));
                               },
                               style: FilledButton.styleFrom(
-                                backgroundColor: _Zal.forest,
-                                foregroundColor: _Zal.lime,
+                                backgroundColor: Zal.forest,
+                                foregroundColor: Zal.lime,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
@@ -1782,7 +1776,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
                               ),
                               child: Text(
                                 'СОЗДАТЬ УПРАЖНЕНИЕ',
-                                style: _mono(size: 9, color: _Zal.lime),
+                                style: _mono(size: 9, color: Zal.lime),
                               ),
                             ),
                           ),
@@ -1812,9 +1806,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
       padding: EdgeInsets.only(left: r.s(2), bottom: r.s(7)),
       child: Row(
         children: [
-          const _Diamond(size: 4, color: _Zal.gold),
+          _Diamond(size: 4, color: Zal.gold),
           SizedBox(width: r.s(7)),
-          Text(value, style: _mono(size: 8, color: _Zal.sage)),
+          Text(value, style: _mono(size: 8, color: Zal.sage)),
         ],
       ),
     );
@@ -1835,14 +1829,14 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
               message,
               style: _body(
                 size: 12,
-                color: _Zal.ink,
+                color: Zal.ink,
                 weight: FontWeight.w700,
               ),
             ),
           ),
         ],
       ),
-      backgroundColor: _Zal.paper,
+      backgroundColor: Zal.paper,
       behavior: SnackBarBehavior.floating,
       elevation: 2,
       margin: const EdgeInsets.all(15),
@@ -1886,30 +1880,30 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen>
         TextField(
           controller: controller,
           maxLines: maxLines,
-          cursorColor: _Zal.sage,
+          cursorColor: Zal.sage,
           textCapitalization: TextCapitalization.sentences,
           style: _body(
             size: 13,
-            color: _Zal.ink,
+            color: Zal.ink,
             weight: FontWeight.w600,
             height: 1.5,
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: _Zal.paper,
+            fillColor: Zal.paper,
             hintText: 'Введите текст...',
-            hintStyle: _body(color: _Zal.muted),
+            hintStyle: _body(color: Zal.muted),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
-              borderSide: const BorderSide(color: _Zal.line),
+              borderSide: BorderSide(color: Zal.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(r.s(14)),
-              borderSide: const BorderSide(color: _Zal.sage, width: 1.4),
+              borderSide: BorderSide(color: Zal.sage, width: 1.4),
             ),
             contentPadding: EdgeInsets.symmetric(
               horizontal: r.s(14),
@@ -1965,7 +1959,7 @@ class _ControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: active ? _Zal.lime : _Zal.paper,
+      color: active ? Zal.lime : Zal.paper,
       borderRadius: BorderRadius.circular(30),
       child: InkWell(
         onTap: onTap,
@@ -1977,13 +1971,13 @@ class _ControlButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: active ? _Zal.sage.withValues(alpha: .55) : _Zal.line,
+              color: active ? Zal.sage.withValues(alpha: .55) : Zal.line,
               width: active ? 1.2 : 1,
             ),
             boxShadow: active
                 ? [
               BoxShadow(
-                color: _Zal.lime.withValues(alpha: .5),
+                color: Zal.lime.withValues(alpha: .5),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -1993,7 +1987,7 @@ class _ControlButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 15, color: active ? _Zal.forest : _Zal.sage),
+              Icon(icon, size: 15, color: active ? Zal.forest : Zal.sage),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -2002,7 +1996,7 @@ class _ControlButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: _body(
                     size: 9.5,
-                    color: active ? _Zal.forest : _Zal.inkSoft,
+                    color: active ? Zal.forest : Zal.ink,
                     weight: FontWeight.w900,
                   ),
                 ),
@@ -2014,7 +2008,7 @@ class _ControlButton extends StatelessWidget {
                 child: Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 14,
-                  color: active ? _Zal.forest : _Zal.muted,
+                  color: active ? Zal.forest : Zal.muted,
                 ),
               ),
             ],
@@ -2091,14 +2085,24 @@ class _AppImage extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 
 class _PaperWashPainter extends CustomPainter {
+  final Color lime;
+  final Color sage;
+  final Color blue;
+
+  _PaperWashPainter({
+    required this.lime,
+    required this.sage,
+    required this.blue,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     _wash(canvas, Offset(size.width * .92, -size.height * .03),
-        size.width * .62, _Zal.lime.withValues(alpha: .14));
+        size.width * .62, lime.withValues(alpha: .14));
     _wash(canvas, Offset(-size.width * .12, size.height * .38),
-        size.width * .66, _Zal.sage.withValues(alpha: .05));
+        size.width * .66, sage.withValues(alpha: .05));
     _wash(canvas, Offset(size.width * .95, size.height * .94),
-        size.width * .55, _Zal.blue.withValues(alpha: .04));
+        size.width * .55, blue.withValues(alpha: .04));
   }
 
   void _wash(Canvas canvas, Offset center, double radius, Color color) {
@@ -2113,7 +2117,8 @@ class _PaperWashPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PaperWashPainter old) => false;
+  bool shouldRepaint(covariant _PaperWashPainter old) =>
+      old.lime != lime || old.sage != sage || old.blue != blue;
 }
 
 class _DashedBorderPainter extends CustomPainter {

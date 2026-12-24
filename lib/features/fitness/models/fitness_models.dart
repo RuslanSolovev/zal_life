@@ -1,5 +1,6 @@
 // features/fitness/models/fitness_models.dart
 // 🆕 v16: добавлены формат-зависимые метрики (без breaking changes — всё nullable)
+// 🆕 v16.1: добавлен poseCategory (ракурс) для FitnessPhoto с clearPoseCategory
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'enums.dart';
@@ -1335,6 +1336,7 @@ class WorkoutTemplate {
 }
 
 // ==================== ФОТООТЧЁТ ====================
+// 🆕 v16.1: добавлено поле poseCategory (ракурс)
 
 class FitnessPhoto {
   final String id;
@@ -1344,7 +1346,6 @@ class FitnessPhoto {
   final double? weight;
   final String? notes;
   final DateTime createdAt;
-
   final double? chest;
   final double? waist;
   final double? hips;
@@ -1353,6 +1354,9 @@ class FitnessPhoto {
   final double? calf;
   final double? neck;
   final double? forearm;
+
+  /// 🆕 Ракурс: 'front', 'back', 'right', 'left', 'arms', 'legs'
+  final String? poseCategory;
 
   FitnessPhoto({
     required this.id,
@@ -1370,6 +1374,7 @@ class FitnessPhoto {
     this.calf,
     this.neck,
     this.forearm,
+    this.poseCategory, // 🆕
   }) : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() {
@@ -1389,6 +1394,7 @@ class FitnessPhoto {
       'calf': calf,
       'neck': neck,
       'forearm': forearm,
+      'poseCategory': poseCategory, // 🆕
     };
   }
 
@@ -1400,9 +1406,7 @@ class FitnessPhoto {
       label: map['label'],
       weight: (map['weight'] as num?)?.toDouble(),
       notes: map['notes'],
-      createdAt: map['createdAt'] != null
-          ? DateTime.parse(map['createdAt'])
-          : DateTime.now(),
+      createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt']) : DateTime.now(),
       chest: (map['chest'] as num?)?.toDouble(),
       waist: (map['waist'] as num?)?.toDouble(),
       hips: (map['hips'] as num?)?.toDouble(),
@@ -1411,6 +1415,7 @@ class FitnessPhoto {
       calf: (map['calf'] as num?)?.toDouble(),
       neck: (map['neck'] as num?)?.toDouble(),
       forearm: (map['forearm'] as num?)?.toDouble(),
+      poseCategory: map['poseCategory'] as String?, // 🆕
     );
   }
 
@@ -1426,6 +1431,8 @@ class FitnessPhoto {
     double? calf,
     double? neck,
     double? forearm,
+    String? poseCategory, // 🆕
+    bool clearPoseCategory = false, // 🆕 — чтобы можно было сбросить в null
     bool clearChest = false,
     bool clearWaist = false,
     bool clearHips = false,
@@ -1451,6 +1458,9 @@ class FitnessPhoto {
       calf: clearCalf ? null : (calf ?? this.calf),
       neck: clearNeck ? null : (neck ?? this.neck),
       forearm: clearForearm ? null : (forearm ?? this.forearm),
+      poseCategory: clearPoseCategory
+          ? null
+          : (poseCategory ?? this.poseCategory), // 🆕
     );
   }
 

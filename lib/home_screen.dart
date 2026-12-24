@@ -1,38 +1,45 @@
 // home_screen.dart
-// ZAL LIFE — HOME / LIGHT EDITORIAL REDESIGN
+// ZAL LIFE — HOME / EDITORIAL (глобальная тема Zal)
 //
-// СТРУКТУРА:
-//   · Hero — editorial фото + девиз «Stärke durch Disziplin» (готика)
-//   · Quick actions — покупки и кладовая
-//   · Фокус-пара — Тренировка ⇄ Питание
-//   · 01 · Мои цели — МИССИИ-МАРШРУТЫ (v18):
-//       фото-циферблат (всегда идеальный круг) с кольцом прогресса
-//       и меткой плана, маршрут-шкала: старт → чекпоинты → финишный флаг,
-//       статус «в графике / опережаем / отстаём», темп, финиш.
-//   · 02 · Нагрузка на мышцы — MUSCLE DONUT
-//   · 03 · Трофеи
-//   · 04 · Забота · SeasonVine
-//   · 05 · Док действий
+// ШАПКА:
+//   · Фото своё для каждой темы: светлая — nature_hero, тёмная — nature_hero2.
+//     Оба фона меняются в «Фон главного экрана» и хранятся раздельно.
+//   · Девиз — вверху слева, почти у самой кромки; шрифт выбирается
+//     в настройках (10 характеров). Подзаголовок под девизом убран.
+//   · Панель статистики — НА ВСЮ ШИРИНУ экрана: верхняя часть лежит на фото,
+//     нижняя — уже на канве, но визуально это одна цельная пластина.
+//   · Панель почти невидимая: лёгкий blur + еле заметный тинт, сходящий
+//     в полный ноль; по верхней кромке — тонкий световой кант.
+//   · Верхние показатели белые (по фото), нижние — в цветах темы (по канве).
+//   · Кнопка смены темы убрана — переключатель только на стартовом экране.
+//
+// ПОКУПКИ / КЛАДОВАЯ:
+//   · Две сцепленные детали пазла, ниже прежних (104 px).
+//   · Шов строится из одной центральной линии, смещённой ПО НОРМАЛИ на
+//     ±gap/2 — зазор одинаков по всей длине, детали совпадают идеально.
+//   · Тематические фоны: «Покупки» — пакет, штрихкод, точечная сетка;
+//     «Кладовая» — полки с банками. Глубокие градиенты и свечение у замка.
+//   · Тень, ripple и хит-тест повторяют форму детали.
+
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zal_life/theme/zal_theme.dart';
+import 'package:zal_life/theme/zal_hero_background.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/active_program_screen.dart';
-import 'package:zal_life/features/fitness/database/ui/screens/exercise_library_screen.dart';
-import 'package:zal_life/features/fitness/database/ui/screens/fitness_target_details_screen.dart';
-import 'package:zal_life/features/fitness/database/ui/screens/fitness_targets_screen.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/progress_screen.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/wellbeing_screen.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/workout_execution_screen.dart';
 import 'package:zal_life/features/fitness/database/ui/screens/workout_log_screen.dart';
 import 'package:zal_life/features/fitness/models/fitness_models.dart';
-import 'package:zal_life/features/fitness/models/fitness_plan.dart'; // 🆕 v18
 import 'package:zal_life/features/fitness/providers/fitness_provider.dart';
 import 'package:zal_life/features/fitness/providers/pedometer_provider.dart';
 import 'package:zal_life/features/nutrition/providers/nutrition_provider.dart';
@@ -44,12 +51,236 @@ import 'package:zal_life/features/nutrition/ui/screens/profile_screen.dart';
 import 'package:zal_life/features/nutrition/ui/screens/programs_hub_screen.dart';
 import 'package:zal_life/features/nutrition/ui/screens/shopping_mode_screen.dart';
 import 'package:zal_life/features/nutrition/ui/widgets/season_vine_card.dart';
-import 'features/day_feed/providers/day_feed_provider.dart';
+
+import 'features/fitness/database/ui/widgets/fitness_home_analytics.dart';
 import 'features/fitness/models/enums.dart';
-import 'home_screen_light.dart';
+import 'features/nutrition/ui/widgets/nutrition_home_widget.dart';
 import 'home_screen_style_selector.dart';
 
 const int _weekGoal = 7;
+
+/// Короткая полоса растворения — почти целиком скрыта за панелью статистики.
+const double _heroFadeH = 26.0;
+
+/// Сколько пикселей панели лежит на фото (остальное — на канве).
+const double _statsOverlap = 44.0;
+
+/// Высота фото-зоны сверх системного отступа.
+const double _heroBodyH = 286.0;
+
+const String _titleFontPrefsKey = 'home_title_font';
+
+// ═══════════════════════════════════════════════════════════
+//  ШРИФТЫ ДЕВИЗА — 10 характеров (все с латиницей и умляутами)
+// ═══════════════════════════════════════════════════════════
+
+class _TitleFontSpec {
+  final String id;
+  final String name;
+  final String tag;
+  final TextStyle Function() builder;
+  final double sizeFactor;
+  final double letterSpacing;
+  final FontWeight weight;
+
+  const _TitleFontSpec({
+    required this.id,
+    required this.name,
+    required this.tag,
+    required this.builder,
+    this.sizeFactor = 1,
+    this.letterSpacing = .5,
+    this.weight = FontWeight.w400,
+  });
+
+  TextStyle style({
+    required double fontSize,
+    required Color color,
+    List<Shadow>? shadows,
+  }) {
+    return builder().copyWith(
+      fontSize: fontSize,
+      color: color,
+      fontWeight: weight,
+      letterSpacing: letterSpacing,
+      height: 1.06,
+      shadows: shadows,
+    );
+  }
+}
+
+final List<_TitleFontSpec> _titleFonts = [
+  _TitleFontSpec(
+    id: 'grenze',
+    name: 'Гренце',
+    tag: 'ГОТИКА · ОСНОВНОЙ',
+    builder: GoogleFonts.grenzeGotisch,
+    sizeFactor: 1.0,
+    letterSpacing: 1.1,
+    weight: FontWeight.w600,
+  ),
+  _TitleFontSpec(
+    id: 'fraktur',
+    name: 'Фрактура',
+    tag: 'НЕМЕЦКАЯ ВЯЗЬ',
+    builder: GoogleFonts.unifrakturMaguntia,
+    sizeFactor: .98,
+    letterSpacing: .6,
+  ),
+  _TitleFontSpec(
+    id: 'pirata',
+    name: 'Пирата',
+    tag: 'ЧЁРНЫЙ ШРИФТ',
+    builder: GoogleFonts.pirataOne,
+    sizeFactor: 1.02,
+    letterSpacing: .8,
+  ),
+  _TitleFontSpec(
+    id: 'metamorphous',
+    name: 'Метаморф',
+    tag: 'ТЬМА · ФЭНТЕЗИ',
+    builder: GoogleFonts.metamorphous,
+    sizeFactor: .88,
+    letterSpacing: .4,
+  ),
+  _TitleFontSpec(
+    id: 'cinzel',
+    name: 'Цинцель',
+    tag: 'РИМСКИЕ КАПИТЕЛИ',
+    builder: GoogleFonts.cinzel,
+    sizeFactor: .86,
+    letterSpacing: 1.0,
+    weight: FontWeight.w700,
+  ),
+  _TitleFontSpec(
+    id: 'oswald',
+    name: 'Плакат',
+    tag: 'УЗКИЙ · ЖЁСТКИЙ',
+    builder: GoogleFonts.oswald,
+    sizeFactor: 1.06,
+    letterSpacing: 1.2,
+    weight: FontWeight.w600,
+  ),
+  _TitleFontSpec(
+    id: 'bebas',
+    name: 'Стенд',
+    tag: 'КАПС · ТАБЛО',
+    builder: GoogleFonts.bebasNeue,
+    sizeFactor: 1.1,
+    letterSpacing: 1.6,
+  ),
+  _TitleFontSpec(
+    id: 'alfa',
+    name: 'Слэб',
+    tag: 'ТЯЖЁЛЫЙ БРУС',
+    builder: GoogleFonts.alfaSlabOne,
+    sizeFactor: .74,
+    letterSpacing: -.2,
+  ),
+  _TitleFontSpec(
+    id: 'stalinist',
+    name: 'Конструктивизм',
+    tag: 'АГРЕССИЯ · ПЛАКАТ',
+    builder: GoogleFonts.stalinistOne,
+    sizeFactor: .68,
+    letterSpacing: .2,
+  ),
+  _TitleFontSpec(
+    id: 'glitch',
+    name: 'Глитч',
+    tag: 'ЦИФРОВОЙ ХАОС',
+    builder: GoogleFonts.rubikGlitch,
+    sizeFactor: .86,
+    letterSpacing: .2,
+  ),
+];
+
+class _Zal {
+  static Color get canvas => Zal.canvas;
+  static Color get paper => Zal.paper;
+  static Color get paperAlt => Zal.paperAlt;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get line => Zal.line;
+  static Color get forest => Zal.forest;
+  static Color get forest2 => Zal.forest2;
+  static Color get lime => Zal.lime;
+  static Color get limeDark => Zal.limeDark;
+  static Color get rose => Zal.rose;
+  static Color get roseSoft => Zal.roseSoft;
+  static Color get sage => Zal.sage;
+  static Color get sageSoft => Zal.sageSoft;
+  static Color get peach => Zal.peach;
+  static Color get peachSoft => Zal.peachSoft;
+  static Color get blue => Zal.blue;
+  static Color get blueSoft => Zal.blueSoft;
+  static Color get yellow => Zal.yellow;
+  static Color get yellowSoft => Zal.yellowSoft;
+  static Color get dark => Zal.dark;
+  static Color get track => Zal.track;
+  static Color get gold => Zal.gold;
+}
+
+const List<String> _heroBackgrounds = [
+  'assets/images/nature_hero.jpg',
+  'assets/images/doroga15.jpg',
+  'assets/images/doroga16.jpg',
+  'assets/images/doroga17.jpg',
+  'assets/images/home1.jpg',
+  'assets/images/home2.jpg',
+  'assets/images/home3.jpg',
+  'assets/images/home4.jpg',
+];
+
+const Map<String, String> _heroBackgroundLabels = {
+  'assets/images/nature_hero.jpg': 'Тропа',
+  'assets/images/nature_hero2.jpg': 'Закат 1',
+  'assets/images/nature_hero3.jpg': 'Закат 2',
+  'assets/images/nature_hero4.jpg': 'Закат 3',
+  'assets/images/nature_hero5.jpg': 'Лес',
+  'assets/images/nature_hero6.jpg': 'Горы',
+  'assets/images/nature_hero7.jpg': 'Закат 4',
+  'assets/images/nature_hero8.jpg': 'Рассвет',
+  'assets/images/nature_hero9.jpg': 'Поле',
+  'assets/images/nature_hero10.jpg': 'Река',
+  'assets/images/nature_hero11.jpg': 'Озеро',
+  'assets/images/nature_hero12.jpg': 'Море',
+  'assets/images/nature_hero13.jpg': 'Пляж',
+  'assets/images/nature_hero14.jpg': 'Пустыня',
+  'assets/images/nature_hero15.jpg': 'Водопад',
+  'assets/images/nature_hero16.jpg': 'Каньон',
+  'assets/images/nature_hero17.jpg': 'Степь',
+  'assets/images/nature_hero18.jpg': 'Тайга',
+  'assets/images/nature_hero19.jpg': 'Луг',
+  'assets/images/nature_hero20.jpg': 'Дюны',
+  'assets/images/nature_hero21.jpg': 'Утёс',
+  'assets/images/doroga.jpg': 'Дорога 1',
+  'assets/images/doroga2.jpg': 'Дорога 2',
+  'assets/images/doroga3.jpg': 'Дорога 3',
+  'assets/images/doroga4.jpg': 'Дорога 4',
+  'assets/images/doroga5.jpg': 'Дорога 5',
+  'assets/images/doroga6.jpg': 'Дорога 6',
+  'assets/images/doroga7.jpg': 'Дорога 7',
+  'assets/images/doroga8.jpg': 'Дорога 8',
+  'assets/images/doroga9.jpg': 'Дорога 9',
+  'assets/images/doroga10.jpg': 'Дорога 10',
+  'assets/images/doroga11.jpg': 'Дорога 11',
+  'assets/images/doroga12.jpg': 'Дорога 12',
+  'assets/images/doroga13.jpg': 'Дорога 13',
+  'assets/images/doroga14.jpg': 'Дорога 14',
+  'assets/images/doroga15.jpg': 'Дорога 15',
+  'assets/images/doroga16.jpg': 'Дорога 16',
+  'assets/images/doroga17.jpg': 'Дорога 17',
+};
+
+const ZalHeroBackgroundSpec _homeHeroSpec = ZalHeroBackgroundSpec(
+  prefsPrefix: 'hero_bg_image',
+  lightDefault: 'assets/images/home4.jpg',
+  darkDefault: 'assets/images/home1.jpg',
+  assets: _heroBackgrounds,
+  labels: _heroBackgroundLabels,
+  title: 'Фон главного экрана',
+);
 
 String _enumKey(Object value) =>
     value.toString().split('.').last.toLowerCase();
@@ -71,44 +302,26 @@ String _exerciseEmoji(ExerciseType type) {
   return '💪';
 }
 
-String _targetEmoji(FitnessTargetType type) {
-  final key = _enumKey(type);
-  if (key.contains('bodyweight')) return '⚖️';
-  if (key.contains('strength')) return '🏋️';
-  if (key.contains('cardio')) return '🏃';
-  if (key.contains('volume')) return '📊';
-  if (key.contains('boxing')) return '🥊';
-  if (key.contains('hold')) return '🧘';
-  return '🎯';
-}
-
-String _targetTypeLabel(FitnessTargetType type) {
-  final key = _enumKey(type);
-  if (key.contains('strength')) return 'Сила';
-  if (key.contains('cardio')) return 'Кардио';
-  if (key.contains('bodyweight') && key.contains('reps')) return 'Свой вес';
-  if (key.contains('body')) return 'Тело';
-  if (key.contains('volume')) return 'Объём';
-  if (key.contains('boxing')) return 'Бокс';
-  if (key.contains('hold')) return 'Статика';
-  if (key.contains('endurance')) return 'Выносливость';
-  return 'Личная цель';
-}
-
 Color _muscleGroupColor(MuscleGroup group) {
   final key = _enumKey(group);
   if (key.contains('chest')) return const Color(0xFFE87979);
-  if (key.contains('back') || key.contains('lat')) return const Color(0xFF6E9FE8);
-  if (key.contains('quad') || key.contains('glute')) return const Color(0xFF9B83D8);
-  if (key.contains('shoulder') || key.contains('delt')) return const Color(0xFFE5A45F);
-  if (key.contains('bicep') || key.contains('tricep')) return const Color(0xFFDB83B5);
-  if (key.contains('ab') || key.contains('oblique')) return const Color(0xFF62B9A0);
+  if (key.contains('back') || key.contains('lat')) {
+    return const Color(0xFF6E9FE8);
+  }
+  if (key.contains('quad') || key.contains('glute')) {
+    return const Color(0xFF9B83D8);
+  }
+  if (key.contains('shoulder') || key.contains('delt')) {
+    return const Color(0xFFE5A45F);
+  }
+  if (key.contains('bicep') || key.contains('tricep')) {
+    return const Color(0xFFDB83B5);
+  }
+  if (key.contains('ab') || key.contains('oblique')) {
+    return const Color(0xFF62B9A0);
+  }
   return _Zal.sage;
 }
-
-// ═════════════════════════════════════════════════════════
-//  МАКРОГРУППЫ — 8 осей
-// ═════════════════════════════════════════════════════════
 
 class _MacroMuscle {
   final String name;
@@ -126,87 +339,6 @@ const List<_MacroMuscle> _macroMuscles = [
   _MacroMuscle('Ягодицы', 'ЯГОДИЦЫ', ['glutes']),
   _MacroMuscle('Бёдра', 'БЁДРА', ['quadriceps', 'hamstrings']),
   _MacroMuscle('Икры', 'ИКРЫ', ['calves']),
-];
-
-// ═════════════════════════════════════════════════════════
-//  LIGHT EDITORIAL PALETTE
-// ═════════════════════════════════════════════════════════
-
-class _Zal {
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const paperAlt = Color(0xFFEEF0E9);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF858D83);
-  static const line = Color(0xFFE2E6DE);
-  static const forest = Color(0xFF24382B);
-  static const forest2 = Color(0xFF2F4A38);
-  static const lime = Color(0xFFD8F29A);
-  static const limeDark = Color(0xFF9BC95C);
-  static const rose = Color(0xFFD77D82);
-  static const roseSoft = Color(0xFFF5E8E9);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFE8F0E8);
-  static const peach = Color(0xFFC98760);
-  static const peachSoft = Color(0xFFF5ECE6);
-  static const blue = Color(0xFF7296C6);
-  static const blueSoft = Color(0xFFE8EEF6);
-  static const yellow = Color(0xFFC49B42);
-  static const yellowSoft = Color(0xFFF5EFE0);
-  static const dark = Color(0xFF202720);
-  static const track = Color(0xFFE9ECE6);
-  static const gold = Color(0xFFB98A3E);
-  static const paperLight = Color(0xFFEEF0E9);
-  static const paperSoft = Color(0xFFEEF0E9);
-}
-
-const List<String> _heroBackgrounds = [
-  'assets/images/nature_hero.jpg',
-  'assets/images/nature_hero2.jpg',
-  'assets/images/nature_hero3.jpg',
-  'assets/images/nature_hero4.jpg',
-  'assets/images/nature_hero5.jpg',
-  'assets/images/nature_hero6.jpg',
-  'assets/images/nature_hero7.jpg',
-  'assets/images/nature_hero8.jpg',
-  'assets/images/nature_hero9.jpg',
-  'assets/images/nature_hero10.jpg',
-  'assets/images/nature_hero11.jpg',
-  'assets/images/nature_hero12.jpg',
-  'assets/images/nature_hero13.jpg',
-  'assets/images/nature_hero14.jpg',
-  'assets/images/nature_hero15.jpg',
-  'assets/images/nature_hero16.jpg',
-  'assets/images/nature_hero17.jpg',
-  'assets/images/nature_hero18.jpg',
-  'assets/images/nature_hero19.jpg',
-  'assets/images/nature_hero20.jpg',
-  'assets/images/nature_hero21.jpg',
-  'assets/images/doroga.jpg',
-  'assets/images/doroga2.jpg',
-  'assets/images/doroga3.jpg',
-  'assets/images/doroga4.jpg',
-  'assets/images/doroga5.jpg',
-  'assets/images/doroga6.jpg',
-  'assets/images/doroga7.jpg',
-  'assets/images/doroga8.jpg',
-  'assets/images/doroga9.jpg',
-  'assets/images/doroga10.jpg',
-  'assets/images/doroga11.jpg',
-  'assets/images/doroga12.jpg',
-  'assets/images/doroga13.jpg',
-  'assets/images/doroga14.jpg',
-  'assets/images/doroga15.jpg',
-  'assets/images/doroga16.jpg',
-  'assets/images/doroga17.jpg',
-];
-
-const List<String> _backgroundNames = [
-  'Тропа', 'Закат 1', 'Закат 2', 'Закат 3',
-  'Лес', 'Горы', 'Закат 4', 'Рассвет',
-  'Поле', 'Река', 'Озеро', 'Море',
-  'Пляж', 'Пустыня', 'Водопад', 'Каньон',
-  'Степь', 'Тайга', 'Луг', 'Дюны', 'Утёс',
 ];
 
 DateTime? _logDate(dynamic log) {
@@ -277,7 +409,8 @@ double _statDouble(Map<String, dynamic> stats, String key) {
 }
 
 int _workoutsFromLogs(FitnessProvider fitness, DateTime today) {
-  final monday = DateTime(today.year, today.month, today.day - today.weekday + 1);
+  final monday =
+  DateTime(today.year, today.month, today.day - today.weekday + 1);
   var count = 0;
   for (final log in fitness.logs) {
     final date = _logDate(log);
@@ -301,7 +434,8 @@ class _WeekDay {
 }
 
 List<_WeekDay> _weekDays(FitnessProvider fitness, DateTime today) {
-  final monday = DateTime(today.year, today.month, today.day - today.weekday + 1);
+  final monday =
+  DateTime(today.year, today.month, today.day - today.weekday + 1);
   return List.generate(7, (index) {
     final day = monday.add(Duration(days: index));
     if (day.isAfter(DateTime(today.year, today.month, today.day))) {
@@ -350,6 +484,14 @@ String _formatWaterMl(int ml) {
   return '$ml мл';
 }
 
+List<Shadow> _photoShadow({double opacity = .55, double blur = 6}) => [
+  Shadow(
+    color: Colors.black.withOpacity(opacity),
+    blurRadius: blur,
+    offset: const Offset(0, 1),
+  ),
+];
+
 // ═════════════════════════════════════════════════════════
 //  ЭКРАН
 // ═════════════════════════════════════════════════════════
@@ -361,16 +503,26 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen>
+    with TickerProviderStateMixin {
   late final AnimationController _entranceController;
   late final AnimationController _confettiController;
   late final ScrollController _scrollController;
   late final List<_ConfettiParticle> _confettiParticles;
+  late final ZalHeroBackgroundController _heroBg =
+  ZalHeroBackgroundController(_homeHeroSpec);
+
   bool? _weekGoalWasReached;
   String _profileName = 'Спортсмен';
   String? _avatarImagePath;
-  String _heroBackground = _heroBackgrounds[1];
-  bool _expandedGoals = false;
+  String _titleFontId = 'grenze';
+
+  String get _heroBackground => _heroBg.resolve(Zal.isDark);
+
+  _TitleFontSpec get _titleFont => _titleFonts.firstWhere(
+        (f) => f.id == _titleFontId,
+    orElse: () => _titleFonts.first,
+  );
 
   @override
   void initState() {
@@ -385,13 +537,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
     _scrollController = ScrollController();
     _confettiParticles = _makeConfetti();
+    _heroBg.addListener(_onHeroBgChanged);
+    _heroBg.load();
     _loadPreferences();
+  }
+
+  void _onHeroBgChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final storedAvatar = prefs.getString('avatar_image_path');
+      final storedFont = prefs.getString(_titleFontPrefsKey);
+
       String? validAvatar = storedAvatar;
       if (storedAvatar != null &&
           storedAvatar.isNotEmpty &&
@@ -404,17 +564,34 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           await prefs.remove('avatar_image_path');
         }
       }
+
       if (!mounted) return;
       setState(() {
         _profileName = prefs.getString('profile_name') ?? 'Спортсмен';
         _avatarImagePath = validAvatar;
-        _heroBackground = prefs.getString('hero_bg_image') ?? _heroBackgrounds[1];
+        if (storedFont != null &&
+            _titleFonts.any((f) => f.id == storedFont)) {
+          _titleFontId = storedFont;
+        }
       });
+    } catch (_) {}
+  }
+
+  Future<void> _applyTitleFont(String id) async {
+    HapticFeedback.selectionClick();
+    if (mounted && _titleFontId != id) {
+      setState(() => _titleFontId = id);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_titleFontPrefsKey, id);
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    _heroBg.removeListener(_onHeroBgChanged);
+    _heroBg.dispose();
     _entranceController.dispose();
     _confettiController.dispose();
     _scrollController.dispose();
@@ -423,9 +600,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   List<_ConfettiParticle> _makeConfetti() {
     final random = math.Random(73);
-    const colors = [
-      _Zal.limeDark, _Zal.peach, _Zal.rose,
-      _Zal.blue, _Zal.yellow, _Zal.sage,
+    final colors = [
+      _Zal.limeDark,
+      _Zal.peach,
+      _Zal.rose,
+      _Zal.blue,
+      _Zal.yellow,
+      _Zal.sage,
     ];
     return List.generate(
       70,
@@ -468,10 +649,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final fitness = context.watch<FitnessProvider>();
     final nutrition = context.watch<NutritionProvider>();
     final pedometer = context.watch<PedometerProvider>();
     final wellness = context.watch<WellnessProvider>();
+
     final now = DateTime.now();
     final weeklyWorkouts = _workoutsThisWeek(fitness, now);
     _checkWeekGoal(weeklyWorkouts);
@@ -494,14 +677,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   parent: AlwaysScrollableScrollPhysics(),
                 ),
                 slivers: [
-                  SliverToBoxAdapter(child: _heroHeader(fitness, nutrition, pedometer)),
-                  SliverToBoxAdapter(child: _appear(0.10, _quickActionsRow(nutrition))),
-                  SliverToBoxAdapter(child: _appear(0.18, _todayPairSection(fitness, nutrition))),
-                  SliverToBoxAdapter(child: _appear(0.32, _goalsSection(fitness))),
-                  SliverToBoxAdapter(child: _appear(0.46, _bodyReportSection(fitness))),
-                  SliverToBoxAdapter(child: _appear(0.58, _trophiesSection(fitness))),
-                  SliverToBoxAdapter(child: _appear(0.70, _wellnessSection(wellness, nutrition))),
-                  SliverToBoxAdapter(child: _appear(0.80, _quickDocSection(fitness))),
+                  SliverToBoxAdapter(
+                      child: _heroHeader(fitness, nutrition, pedometer)),
+                  SliverToBoxAdapter(
+                      child: _appear(0.10, _quickActionsRow(nutrition))),
+                  SliverToBoxAdapter(
+                      child: _appear(
+                          0.18, _todayPairSection(fitness, nutrition))),
+                  SliverToBoxAdapter(
+                      child: _appear(
+                          0.30, _nutritionDiarySection(nutrition))),
+                  SliverToBoxAdapter(
+                      child: _appear(0.46, _bodyReportSection(fitness))),
+                  SliverToBoxAdapter(
+                      child: _appear(0.58, _trophiesSection(fitness))),
+                  SliverToBoxAdapter(
+                      child: _appear(
+                          0.70, _wellnessSection(wellness, nutrition))),
                   const SliverToBoxAdapter(child: SizedBox(height: 132)),
                 ],
               ),
@@ -548,7 +740,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // ═════════════════════════════════════════════════════════
-  //  HERO — фото без скругления + плавный переход в canvas
+  //  HERO — девиз вверху слева, статистика на границе фото и канвы
+  // ═════════════════════════════════════════════════════════
+
+  // ═════════════════════════════════════════════════════════
+  //  HERO — девиз прижат к самой верхней кромке, слева
+  // ═════════════════════════════════════════════════════════
+
+  // ═════════════════════════════════════════════════════════
+  //  HERO — фото без общего затемнения, девиз у верхней кромки
   // ═════════════════════════════════════════════════════════
 
   Widget _heroHeader(
@@ -563,6 +763,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final totalVolumeWeek =
     _weekDays(fitness, now).fold<double>(0, (sum, d) => sum + d.volume);
     final topInset = MediaQuery.paddingOf(context).top;
+    final heroH = topInset + _heroBodyH;
+    final font = _titleFont;
 
     return GestureDetector(
       onTap: _openProfileScreen,
@@ -570,167 +772,186 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         width: double.infinity,
         child: Stack(
           children: [
-            Positioned.fill(
-              child: _AppImage(
-                path: _heroBackground,
-                fit: BoxFit.cover,
-                fallback: const ColoredBox(color: _Zal.sageSoft),
-              ),
-            ),
-            // Градиент: затемнение сверху для читаемости текста,
-            // переход в canvas начинается низко (с 72%)
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withOpacity(.42),
-                      Colors.black.withOpacity(.18),
-                      Colors.black.withOpacity(.04),
-                      _Zal.canvas.withOpacity(.0),
-                      _Zal.canvas.withOpacity(.55),
-                      _Zal.canvas.withOpacity(.92),
-                      _Zal.canvas,
-                    ],
-                    stops: const [0, .18, .40, .62, .78, .90, 1],
-                  ),
-                ),
-              ),
-            ),
             Positioned(
-              right: -65,
-              top: 100,
-              child: IgnorePointer(
-                child: Container(
-                  width: 260,
-                  height: 260,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _Zal.limeDark.withOpacity(.14),
-                        _Zal.limeDark.withOpacity(0),
-                      ],
+              top: 0,
+              left: 0,
+              right: 0,
+              height: heroH,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _AppImage(
+                    path: _heroBackground,
+                    fit: BoxFit.cover,
+                    fallback: ColoredBox(color: _Zal.forest),
+                  ),
+
+                  // Скрим только под девизом — фото ниже не тонировано.
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: topInset + 78,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(.34),
+                              Colors.black.withOpacity(.15),
+                              Colors.black.withOpacity(0),
+                            ],
+                            stops: const [0, .55, 1],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 25),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Zal Life',
-                        style: GoogleFonts.manrope(
-                          color: Colors.white,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -1.6,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withOpacity(.6),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: _Zal.lime,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const Spacer(),
-                      Material(
-                        color: Colors.black.withOpacity(.35),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _openSettings,
-                          child: const Padding(
-                            padding: EdgeInsets.all(11),
-                            child: Icon(Icons.tune_rounded, color: Colors.white, size: 18),
+
+                  // Локальная подложка под нижними показателями панели.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 96,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0),
+                              Colors.black.withOpacity(.10),
+                              Colors.black.withOpacity(.20),
+                            ],
+                            stops: const [0, .55, 1],
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 46),
-                  Center(
-                    child: Text(
-                      'Stärke durch Disziplin',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.grenzeGotisch(
-                        color: Colors.white,
-                        fontSize: 38,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.1,
-                        height: 1.02,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(.7),
-                            blurRadius: 20,
+
+                  Positioned(
+                    right: -70,
+                    top: 92,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 264,
+                        height: 264,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              _Zal.limeDark
+                                  .withOpacity(Zal.isDark ? .20 : .14),
+                              _Zal.limeDark.withOpacity(0),
+                            ],
                           ),
-                          Shadow(
-                            color: Colors.black.withOpacity(.4),
-                            blurRadius: 6,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _heroFadeH,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              _Zal.canvas.withOpacity(0),
+                              _Zal.canvas.withOpacity(.28),
+                              _Zal.canvas.withOpacity(.62),
+                              _Zal.canvas.withOpacity(.88),
+                              _Zal.canvas,
+                            ],
+                            stops: const [0, .30, .58, .82, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(14, topInset, 14, 0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                'Nosce te ipsum',
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.left,
+                                style: font.style(
+                                  fontSize: 40 * font.sizeFactor,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black.withOpacity(.80),
+                                      blurRadius: 22,
+                                    ),
+                                    Shadow(
+                                      color: Colors.black.withOpacity(.50),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Material(
+                            color: Colors.black.withOpacity(.34),
+                            shape: CircleBorder(
+                              side: BorderSide(
+                                  color: Colors.white.withOpacity(.30)),
+                            ),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _openSettings,
+                              child: const Padding(
+                                padding: EdgeInsets.all(11),
+                                child: Icon(Icons.tune_rounded,
+                                    color: Colors.white, size: 18),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 30),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _heroEditorialMetric(
-                        value: _compactNumber(pedometer.steps),
-                        label: 'ШАГОВ',
-                        accent: _Zal.blue,
-                      ),
-                      _heroMetricDivider(),
-                      _heroEditorialMetric(
-                        value: '${summary.calories.round()}',
-                        label: 'ККАЛ',
-                        accent: _Zal.rose,
-                      ),
-                      _heroMetricDivider(),
-                      _heroEditorialMetric(
-                        value: '$weekly/$_weekGoal',
-                        label: 'ТРЕНИРОВОК',
-                        accent: _Zal.limeDark,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Container(height: 1, color: Colors.white.withOpacity(.25)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _heroBottomMetric(Icons.water_drop_outlined,
-                          _formatWaterMl(summary.waterMl), 'ВОДА', _Zal.sage),
-                      const SizedBox(width: 18),
-                      _heroBottomMetric(Icons.flag_outlined,
-                          '${targets.length}', 'ЦЕЛИ', _Zal.peach),
-                      const SizedBox(width: 18),
-                      _heroBottomMetric(Icons.fitness_center_rounded,
-                          _compactVolume(totalVolumeWeek), 'КГ ЗА НЕДЕЛЮ', _Zal.yellow),
-                      const Spacer(),
-                      Icon(Icons.arrow_outward_rounded,
-                          color: Colors.white.withOpacity(.6), size: 17),
-                    ],
-                  ),
                 ],
               ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: heroH - _statsOverlap),
+                _heroStatsPanel(
+                  steps: _compactNumber(pedometer.steps),
+                  kcal: '${summary.calories.round()}',
+                  workouts: '$weekly/$_weekGoal',
+                  water: _formatWaterMl(summary.waterMl),
+                  goals: '${targets.length}',
+                  volume: _compactVolume(totalVolumeWeek),
+                ),
+              ],
             ),
           ],
         ),
@@ -738,6 +959,116 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  Widget _heroStatsPanel({
+    required String steps,
+    required String kcal,
+    required String workouts,
+    required String water,
+    required String goals,
+    required String volume,
+  }) {
+    const radius = BorderRadius.vertical(top: Radius.circular(26));
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            // Почти невидимое стекло: еле заметный тинт сверху,
+            // дальше — чистая прозрачность до самой канвы.
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withOpacity(.05),
+                Colors.black.withOpacity(.02),
+                Colors.black.withOpacity(0),
+                Colors.black.withOpacity(0),
+              ],
+              stops: const [0, .38, .62, 1],
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _heroEditorialMetric(
+                        value: steps,
+                        label: 'ШАГОВ',
+                        accent: _Zal.blue,
+                      ),
+                      _heroMetricDivider(),
+                      _heroEditorialMetric(
+                        value: kcal,
+                        label: 'ККАЛ',
+                        accent: _Zal.rose,
+                      ),
+                      _heroMetricDivider(),
+                      _heroEditorialMetric(
+                        value: workouts,
+                        label: 'ТРЕНИРОВОК',
+                        accent: _Zal.limeDark,
+                      ),
+                    ],
+                  ),
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 5),
+                    color: _Zal.muted.withOpacity(.14),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _heroPanelMetric(Icons.water_drop_outlined,
+                            water, 'ВОДА', _Zal.sage),
+                      ),
+                      Expanded(
+                        child: _heroPanelMetric(
+                            Icons.flag_outlined, goals, 'ЦЕЛИ', _Zal.peach),
+                      ),
+                      Expanded(
+                        child: _heroPanelMetric(Icons.fitness_center_rounded,
+                            volume, 'КГ ЗА НЕДЕЛЮ', _Zal.yellow),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              // Световой кант по верхней кромке стекла.
+              Positioned(
+                top: -10,
+                left: 4,
+                right: 4,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 1,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(0),
+                          Colors.white.withOpacity(.22),
+                          Colors.white.withOpacity(0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Верхняя метрика — лежит на фото, поэтому белая с контактной тенью.
   Widget _heroEditorialMetric({
     required String value,
     required String label,
@@ -746,54 +1077,46 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
-              color: Colors.white,
-              fontSize: 27,
-              height: 1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1.2,
-              shadows: [
-                Shadow(
-                  color: Colors.black.withOpacity(.5),
-                  blurRadius: 6,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 7),
           Row(
             children: [
               Container(
-                width: 5,
-                height: 5,
-                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                width: 3,
+                height: 3,
+                decoration:
+                BoxDecoration(color: accent, shape: BoxShape.circle),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                    color: Colors.white.withOpacity(.82),
-                    fontSize: 8,
+                    color: Colors.white.withOpacity(.88),
+                    fontSize: 6,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withOpacity(.4),
-                        blurRadius: 4,
-                      ),
-                    ],
+                    letterSpacing: .8,
+                    shadows: _photoShadow(opacity: .55, blur: 4),
                   ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.manrope(
+              color: Colors.white,
+              fontSize: 15,
+              height: 1,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -.6,
+              shadows: _photoShadow(opacity: .80, blur: 10),
+            ),
           ),
         ],
       ),
@@ -802,156 +1125,110 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _heroMetricDivider() => Container(
     width: 1,
-    height: 38,
-    margin: const EdgeInsets.only(right: 17),
-    color: Colors.white.withOpacity(.28),
+    height: 24,
+    margin: const EdgeInsets.only(right: 10),
+    color: Colors.white.withOpacity(.14),
   );
 
-  Widget _heroBottomMetric(IconData icon, String value, String label, Color accent) {
+  /// Нижняя метрика — уже на канве, поэтому цвета из темы.
+  Widget _heroPanelMetric(
+      IconData icon, String value, String label, Color accent) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 14, color: accent),
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: accent.withOpacity(.16),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: accent.withOpacity(.38)),
+          ),
+          child: Icon(icon, size: 9, color: accent),
+        ),
         const SizedBox(width: 6),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  shadows: [
-                    Shadow(color: Colors.black.withOpacity(.4), blurRadius: 4),
-                  ],
-                )),
-            Text(label,
+                  color: _Zal.ink,
+                  fontSize: 9.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
-                  color: Colors.white.withOpacity(.65),
-                  fontSize: 6.5,
+                  color: _Zal.muted,
+                  fontSize: 5,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: .6,
-                  shadows: [
-                    Shadow(color: Colors.black.withOpacity(.3), blurRadius: 3),
-                  ],
-                )),
-          ],
+                  letterSpacing: .5,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  ПОКУПКИ / КЛАДОВАЯ
+  //  ПОКУПКИ / КЛАДОВАЯ — ДВЕ ДЕТАЛИ ПАЗЛА
   // ═════════════════════════════════════════════════════════
 
   Widget _quickActionsRow(NutritionProvider nutrition) {
     final shoppingCount = nutrition.activeShoppingList.length;
     final expiringCount = nutrition.expiringSoonItems.length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 17, 20, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: _actionTile(
-              icon: Icons.shopping_bag_outlined,
-              title: 'Покупки',
-              subtitle: shoppingCount > 0 ? '$shoppingCount позиций' : 'Список пуст',
-              badge: shoppingCount > 0 ? '$shoppingCount' : null,
-              tint: _Zal.limeDark,
-              onTap: () => _openShoppingMode(nutrition),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _actionTile(
-              icon: Icons.kitchen_outlined,
-              title: 'Кладовая',
-              subtitle: expiringCount > 0 ? '$expiringCount скоро истекают' : 'Запасы в порядке',
-              badge: expiringCount > 0 ? '$expiringCount' : null,
-              tint: expiringCount > 0 ? _Zal.peach : _Zal.sage,
-              onTap: () => _openAddPantry(nutrition),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _actionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String? badge,
-    required Color tint,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: _Zal.paper,
-      borderRadius: BorderRadius.circular(17),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(17),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 76),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: _Zal.line),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF344333).withOpacity(.035),
-                blurRadius: 18,
-                offset: const Offset(0, 7),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 37,
-                height: 37,
-                decoration: BoxDecoration(
-                  color: tint.withOpacity(.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: tint, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(title,
-                        style: GoogleFonts.manrope(
-                            color: _Zal.ink, fontSize: 12, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 3),
-                    Text(subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 8.5, fontWeight: FontWeight.w500)),
-                  ],
-                ),
-              ),
-              if (badge != null)
-                Text(badge,
-                    style: GoogleFonts.manrope(
-                        color: tint, fontSize: 12, fontWeight: FontWeight.w900))
-              else
-                Icon(Icons.arrow_outward_rounded, color: _Zal.muted, size: 14),
-            ],
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: _PuzzleDuo(
+        left: _PuzzleTileData(
+          title: 'Покупки',
+          subtitle:
+          shoppingCount > 0 ? '$shoppingCount позиций' : 'Список пуст',
+          badge: shoppingCount > 0 ? '$shoppingCount' : null,
+          icon: Icons.shopping_bag_outlined,
+          colors: const [
+            Color(0xFF0A2E1B),
+            Color(0xFF14532D),
+            Color(0xFF1F7A3D),
+          ],
+          accent: const Color(0xFFA8E830),
+          glow: const Color(0xFF7ED321),
+          onTap: () => _openShoppingMode(nutrition),
+        ),
+        right: _PuzzleTileData(
+          title: 'Кладовая',
+          subtitle: expiringCount > 0
+              ? '$expiringCount скоро истекают'
+              : 'Запасы в порядке',
+          badge: expiringCount > 0 ? '$expiringCount' : null,
+          icon: Icons.kitchen_outlined,
+          colors: const [
+            Color(0xFF331A0A),
+            Color(0xFF6B3413),
+            Color(0xFFB0642A),
+          ],
+          accent: const Color(0xFFFFC26E),
+          glow: const Color(0xFFFF9F40),
+          onTap: () => _openAddPantry(nutrition),
         ),
       ),
     );
   }
 
-  Widget _todayPairSection(FitnessProvider fitness, NutritionProvider nutrition) {
+  Widget _todayPairSection(
+      FitnessProvider fitness, NutritionProvider nutrition) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 28, 2, 0),
       child: _TodayPair(
@@ -966,637 +1243,57 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // ═════════════════════════════════════════════════════════
-  //  01 · МОИ ЦЕЛИ — МИССИИ-МАРШРУТЫ (v18)
+  //  02 · ДНЕВНИК ПИТАНИЯ
   // ═════════════════════════════════════════════════════════
 
-  Widget _goalsSection(FitnessProvider fitness) {
-    final targets = List<FitnessTarget>.from(fitness.activeTargets);
-    final completedCount = fitness.completedTargets.length;
-    final planned = targets.where((t) => t.hasPlan).toList();
-    final onTrackCount = planned
-        .where((t) =>
-    t.planStatus == TargetPlanStatus.onTrack ||
-        t.planStatus == TargetPlanStatus.ahead)
-        .length;
-    final behindCount =
-        planned.where((t) => t.planStatus == TargetPlanStatus.behind).length;
-    final noPlanCount = targets.length - planned.length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 34, 18, 16),
-          child: _sectionHeaderRow(
-            number: '01',
-            title: 'Мои цели',
-            subtitle: targets.isEmpty
-                ? 'Выбери следующую вершину'
-                : '${targets.length} активных миссий · маршрут к каждой',
-            accent: _Zal.limeDark,
-            action: targets.isEmpty ? 'Создать цель' : 'Все цели',
-            onAction: _openTargets,
-          ),
-        ),
-        if (targets.isEmpty)
-          _goalsEmptyBanner()
-        else ...[
-          if (planned.isNotEmpty || noPlanCount > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Wrap(
-                spacing: 7,
-                runSpacing: 6,
-                children: [
-                  if (onTrackCount > 0)
-                    _goalOverviewChip('● $onTrackCount В ГРАФИКЕ', _Zal.sage),
-                  if (behindCount > 0)
-                    _goalOverviewChip('● $behindCount ОТСТАЮТ', _Zal.rose),
-                  if (noPlanCount > 0)
-                    _goalOverviewChip('○ $noPlanCount БЕЗ ПЛАНА', _Zal.muted),
-                ],
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(left: 18),
-            child: Column(
-              children: [
-                for (var i = 0;
-                i < (_expandedGoals ? targets.length : math.min(targets.length, 2));
-                i++) ...[
-                  if (i > 0) const SizedBox(height: 10),
-                  _goalMissionTile(targets[i], fitness),
-                ],
-              ],
-            ),
-          ),
-          if (targets.length > 2)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _expandedGoals = !_expandedGoals);
-                  },
-                  icon: Icon(
-                    _expandedGoals
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: _Zal.sage,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _expandedGoals ? 'Свернуть' : 'Ещё ${targets.length - 2} цели',
-                    style: GoogleFonts.inter(
-                        color: _Zal.sage, fontSize: 11, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ),
-        ],
-        if (completedCount > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: _openTargets,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Row(
-                  children: [
-                    const Icon(Icons.emoji_events_outlined, color: _Zal.gold, size: 17),
-                    const SizedBox(width: 8),
-                    Text('Достигнуто целей: $completedCount',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 11, fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                    const Icon(Icons.arrow_forward_rounded, color: _Zal.muted, size: 15),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _goalOverviewChip(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withOpacity(.10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(.30)),
-      ),
-      child: Text(label,
-          style: GoogleFonts.inter(
-              color: color, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .6)),
-    );
-  }
-
-  void _openMissionDetails(FitnessTarget target, FitnessProvider fitness) {
-    HapticFeedback.selectionClick();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: fitness,
-          child: FitnessTargetDetailsScreen(target: target, isDark: false),
-        ),
-      ),
-    );
-  }
-
-  double _goalProgress(FitnessTarget t) {
-    final span = (t.targetValue - t.startValue).abs();
-    if (span <= 0) {
-      if (t.targetValue <= 0) return 0;
-      return _safeProgress(t.currentValue / t.targetValue);
-    }
-    if (!t.isAscending && t.currentValue <= 0) return 0;
-    final done = t.isAscending
-        ? t.currentValue - t.startValue
-        : t.startValue - t.currentValue;
-    return _safeProgress(done / span);
-  }
-
-  double _goalPosOf(FitnessTarget t, double value) {
-    final span = (t.targetValue - t.startValue).abs();
-    if (span <= 0) return 1;
-    final d = t.isAscending ? value - t.startValue : t.startValue - value;
-    return (d / span).clamp(0.0, 1.0).toDouble();
-  }
-
-  (String, Color, IconData) _planStatusInfo(FitnessTarget t) {
-    switch (t.planStatus) {
-      case TargetPlanStatus.ahead:
-        return (
-        'Опережение +${_goalNumber(t.planDelta ?? 0)}',
-        _Zal.sage,
-        Icons.trending_up_rounded
-        );
-      case TargetPlanStatus.onTrack:
-        return ('В графике', _Zal.sage, Icons.check_circle_rounded);
-      case TargetPlanStatus.behind:
-        return (
-        'Отставание −${_goalNumber((t.planDelta ?? 0).abs())}',
-        _Zal.rose,
-        Icons.trending_down_rounded
-        );
-      case TargetPlanStatus.completed:
-        return ('Достигнуто', _Zal.gold, Icons.emoji_events_rounded);
-      case TargetPlanStatus.noPlan:
-        return ('', _Zal.muted, Icons.route_rounded);
-    }
-  }
-
-  String _goalDate(DateTime d) {
-    const m = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-    return '${d.day} ${m[d.month - 1]}';
-  }
-
-  Widget _goalMissionTile(FitnessTarget target, FitnessProvider fitness) {
-    final progress = _goalProgress(target);
-    final accent = target.accentColor;
-    final done = progress >= .999;
-    final hasPlan = target.hasPlan;
-    final showPlanMarks = hasPlan && !done;
-
-    Exercise? exercise;
-    final exerciseId = target.exerciseId;
-    if (exerciseId != null && exerciseId.isNotEmpty) {
-      for (final item in fitness.exercises) {
-        if (item.id == exerciseId) {
-          exercise = item;
-          break;
-        }
-      }
-    }
-
-    final imagePath = exercise?.imageUrl;
-    final emoji = exercise != null
-        ? _exerciseEmoji(exercise.exerciseType)
-        : _targetEmoji(target.type);
-
-    final remaining = target.isAscending
-        ? (target.targetValue - target.currentValue).clamp(0.0, double.infinity).toDouble()
-        : (target.currentValue - target.targetValue).clamp(0.0, double.infinity).toDouble();
-
-    final tileHeight = hasPlan ? 168.0 : 140.0;
-    final (statusLabel, statusColor, statusIcon) =
-    hasPlan ? _planStatusInfo(target) : ('', _Zal.muted, Icons.route_rounded);
-
-    final borderColor = done
-        ? _Zal.sage.withOpacity(.45)
-        : hasPlan
-        ? statusColor.withOpacity(.35)
-        : accent.withOpacity(.25);
-
-    final paceText = hasPlan
-        ? '${target.isAscending ? '+' : '−'}${_goalNumber(target.planPace ?? 0)} ${target.unit}/${target.planPeriod.short}'
-        : '';
-
-    final planValue =
-    showPlanMarks ? target.plannedValueAt(DateTime.now()) : null;
-    final planPos = planValue != null ? _goalPosOf(target, planValue) : null;
-
-    final finish = hasPlan && !done
-        ? FitnessPlan.simulateFinish(target, target.planPacePerWeek)
-        : null;
-    final meets = target.planMeetsDeadline;
-
-    final milestones = <(double, bool)>[
-      if (showPlanMarks)
-        for (final m in FitnessPlan.milestones(target))
-          if (_goalPosOf(target, m.value) < .97)
-            (_goalPosOf(target, m.value), m.reached),
-    ];
-
-    final days = target.daysUntilDeadline;
-    final (deadlineLabel, deadlineColor) = target.deadline == null
-        ? ('БЕЗ СРОКА', _Zal.muted)
-        : target.isOverdue
-        ? ('ПРОСРОЧЕНО', _Zal.rose)
-        : days == 0
-        ? ('СЕГОДНЯ', _Zal.peach)
-        : ('$days ДН', days != null && days <= 7 ? _Zal.peach : _Zal.muted);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _openMissionDetails(target, fitness),
-        borderRadius: BorderRadius.horizontal(left: Radius.circular(tileHeight / 2)),
-        child: Ink(
-          height: tileHeight,
-          decoration: BoxDecoration(
-            color: _Zal.paper,
-            borderRadius: BorderRadius.horizontal(left: Radius.circular(tileHeight / 2)),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF344333).withOpacity(.035),
-                blurRadius: 18,
-                offset: const Offset(0, 7),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                height: tileHeight,
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned.fill(
-                        child: Padding(
-                          padding: const EdgeInsets.all(7),
-                          child: ClipOval(
-                            child: ColoredBox(
-                              color: accent.withOpacity(.12),
-                              child: imagePath != null && imagePath.isNotEmpty
-                                  ? _AppImage(
-                                path: imagePath,
-                                fit: BoxFit.cover,
-                                fallback: Center(
-                                  child: Text(emoji,
-                                      style: const TextStyle(fontSize: 32)),
-                                ),
-                              )
-                                  : Center(
-                                child: Text(emoji,
-                                    style: const TextStyle(fontSize: 32)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _GoalRingPainter(
-                            progress: progress,
-                            planProgress: planPos,
-                            accent: done ? _Zal.sage : accent,
-                          ),
-                        ),
-                      ),
-                      if (hasPlan)
-                        Positioned(
-                          bottom: 4,
-                          child: Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: _Zal.paper,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: statusColor, width: 1.6),
-                              boxShadow: [
-                                BoxShadow(
-                                    color: statusColor.withOpacity(.3),
-                                    blurRadius: 8),
-                              ],
-                            ),
-                            child: Icon(statusIcon, color: statusColor, size: 13),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              done
-                                  ? 'ВЫПОЛНЕНО'
-                                  : _targetTypeLabel(target.type).toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                color: done ? _Zal.sage : accent,
-                                fontSize: 8,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: .75,
-                              ),
-                            ),
-                          ),
-                          Text(deadlineLabel,
-                              style: GoogleFonts.inter(
-                                  color: deadlineColor,
-                                  fontSize: 7.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: .5)),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        target.name.trim().isEmpty ? 'Личная цель' : target.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
-                            color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(_goalNumber(target.currentValue),
-                              style: GoogleFonts.manrope(
-                                  color: _Zal.ink,
-                                  fontSize: 22,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -.8)),
-                          const SizedBox(width: 5),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
-                            child: Text(
-                              '→ ${_goalNumber(target.targetValue)} ${target.unit}',
-                              style: GoogleFonts.inter(
-                                  color: _Zal.muted,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          const Spacer(),
-                          Text('${(progress * 100).round()}%',
-                              style: GoogleFonts.manrope(
-                                  color: done ? _Zal.sage : accent,
-                                  fontSize: 17,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 14,
-                        width: double.infinity,
-                        child: CustomPaint(
-                          painter: _GoalRoutePainter(
-                            progress: progress,
-                            planProgress: planPos,
-                            milestones: milestones,
-                            accent: done ? _Zal.sage : accent,
-                            done: done,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text('СТАРТ ${_goalNumber(target.startValue)}',
-                              style: GoogleFonts.inter(
-                                  color: _Zal.muted.withOpacity(.8),
-                                  fontSize: 7,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: .5)),
-                          const Spacer(),
-                          Flexible(
-                            child: Text(
-                              done
-                                  ? 'МИССИЯ ЗАВЕРШЕНА'
-                                  : showPlanMarks
-                                  ? 'план сегодня ${_goalNumber(planValue!)}'
-                                  : 'осталось ${_goalNumber(remaining)} ${target.unit}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                  color: done
-                                      ? _Zal.sage
-                                      : showPlanMarks
-                                      ? _Zal.ink.withOpacity(.7)
-                                      : _Zal.muted,
-                                  fontSize: 7.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: .3),
-                            ),
-                          ),
-                          const Spacer(),
-                          Text('ЦЕЛЬ ${_goalNumber(target.targetValue)}',
-                              style: GoogleFonts.inter(
-                                  color: _Zal.sage.withOpacity(.85),
-                                  fontSize: 7,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: .5)),
-                        ],
-                      ),
-                      if (hasPlan) ...[
-                        const SizedBox(height: 7),
-                        Row(
-                          children: [
-                            Container(
-                              width: 5,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: statusColor.withOpacity(.5),
-                                      blurRadius: 5),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(statusLabel.toUpperCase(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                      color: statusColor,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: .5)),
-                            ),
-                            const Spacer(),
-                            Text(paceText,
-                                style: GoogleFonts.inter(
-                                    color: _Zal.muted,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(Icons.flag_rounded,
-                                size: 9, color: _Zal.muted.withOpacity(.8)),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                done
-                                    ? 'Цель достигнута 🏆'
-                                    : finish != null
-                                    ? 'финиш по плану: ${_goalDate(finish)}'
-                                    : 'финиш: —',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                    color: _Zal.muted,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            if (!done && meets == false)
-                              Text('НЕ УСПЕВАЕМ',
-                                  style: GoogleFonts.inter(
-                                      color: _Zal.rose,
-                                      fontSize: 7.5,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: .4))
-                            else if (!done)
-                              Text('осталось ${_goalNumber(remaining)} ${target.unit}',
-                                  style: GoogleFonts.inter(
-                                      color: _Zal.muted,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                      ] else if (!done) ...[
-                        const SizedBox(height: 7),
-                        Row(
-                          children: [
-                            Icon(Icons.route_rounded,
-                                size: 10, color: _Zal.peach.withOpacity(.8)),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                'Темп не задан · открой миссию и настрой маршрут',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                    color: _Zal.peach.withOpacity(.75),
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _goalNumber(double value) {
-    if (!value.isFinite) return '0';
-    return value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(1);
-  }
-
-  Widget _goalsEmptyBanner() {
+  Widget _nutritionDiarySection(NutritionProvider nutrition) {
+    final entries = nutrition.getEntriesForDate(DateTime.now()).length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-      child: Material(
-        color: _Zal.peachSoft,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            _openTargets();
-          },
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: _Zal.peach.withOpacity(.25)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: _Zal.peach.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(Icons.flag_rounded, color: _Zal.peach, size: 26),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Поставь первую цель',
-                          style: GoogleFonts.manrope(
-                              color: _Zal.ink, fontSize: 15, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Text('Жим 100 кг или минус 4 кг',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                              color: _Zal.muted, fontSize: 11, height: 1.35)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.arrow_forward_rounded, color: _Zal.peach, size: 20),
-              ],
+      padding: const EdgeInsets.only(top: 34),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: _sectionHeaderRow(
+              number: '02',
+              title: 'Дневник питания',
+              subtitle: entries == 0
+                  ? 'Сегодня ещё нет записей'
+                  : '$entries ${_entryWord(entries)} за сегодня',
+              accent: _Zal.rose,
+              action: 'Открыть',
+              onAction: _openNutritionDiary,
             ),
           ),
-        ),
+          // Убрали Padding с horizontal: 16 — карточка теперь на всю ширину
+          NutritionHomeWidget(
+            provider: nutrition,
+            onOpen: _openNutritionDiary,
+          ),
+        ],
       ),
     );
+  }
+
+  String _entryWord(int count) {
+    final mod10 = count % 10;
+    final mod100 = count % 100;
+    if (mod10 == 1 && mod100 != 11) return 'запись';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+      return 'записи';
+    }
+    return 'записей';
+  }
+
+  void _openNutritionDiary() {
+    HapticFeedback.selectionClick();
+    final nutrition = context.read<NutritionProvider>();
+    if (nutrition.activeProgram != null) {
+      _openPlanTracker();
+    } else {
+      _openProgramsHub();
+    }
   }
 
   // ═════════════════════════════════════════════════════════
@@ -1604,67 +1301,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // ═════════════════════════════════════════════════════════
 
   Widget _bodyReportSection(FitnessProvider fitness) {
-    final now = DateTime.now();
-    final week = _weekDays(fitness, now);
-    final muscleData = fitness.getTonnageByMuscle();
-    final volumes = <double>[];
-    final sets = <double>[];
-    final exerciseEntries = <double>[];
-
-    for (final macro in _macroMuscles) {
-      var volume = 0.0;
-      var setCount = 0.0;
-      var workoutCount = 0.0;
-      muscleData.forEach((group, info) {
-        final key = _enumKey(group).replaceAll('_', '').replaceAll('-', '');
-        if (macro.keys.any((part) => key.contains(part))) {
-          volume += info.totalVolume;
-          setCount += info.totalSets;
-          workoutCount += info.totalWorkouts;
-        }
-      });
-      volumes.add(volume);
-      sets.add(setCount);
-      exerciseEntries.add(workoutCount);
-    }
-
-    final totalVolumeWeek = week.fold<double>(0, (sum, day) => sum + day.volume);
-    final activeDaysWeek = week.where((day) => day.workouts > 0).length;
-
     return Padding(
       padding: const EdgeInsets.only(top: 38),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _sectionHeaderRow(
-              number: '02',
-              title: 'Нагрузка на мышцы',
-              subtitle: 'Объём, подходы и количество упражнений',
-              accent: _Zal.sage,
-              action: 'Журнал',
-              onAction: _openWorkoutLog,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _BodyReportCard(
-            week: week,
-            muscleVolumes: volumes,
-            muscleSets: sets,
-            muscleExerciseEntries: exerciseEntries,
-            totalVolumeWeek: totalVolumeWeek,
-            activeDaysWeek: activeDaysWeek,
-            onTapProgress: _openProgress,
-          ),
-        ],
+      child: FitnessHomeAnalytics(
+        provider: fitness,
+        onOpenLog: _openWorkoutLog,
+        onOpenProgress: _openProgress,
       ),
     );
   }
-
-  // ═══════════════════════════════════════════════════════════
-  // ДАННЫЕ — бейджи и личные рекорды
-  // ═══════════════════════════════════════════════════════════
 
   List<_AchievementData> _earnedBadges(Map<String, dynamic> stats) {
     final workouts = _statInt(stats, 'totalWorkouts');
@@ -1672,19 +1317,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final volume = _statDouble(stats, 'totalVolume');
     final result = <_AchievementData>[];
     if (workouts >= 1) {
-      result.add(const _AchievementData('🏅', 'Первый шаг', 'Первая тренировка', _Zal.peach));
+      result.add(_AchievementData(
+          '🏅', 'Первый шаг', 'Первая тренировка', _Zal.peach));
     }
     if (streak >= 7) {
-      result.add(const _AchievementData('🔥', 'Неделя', '7 дней подряд', _Zal.rose));
+      result.add(
+          _AchievementData('🔥', 'Неделя', '7 дней подряд', _Zal.rose));
     }
     if (workouts >= 10) {
-      result.add(const _AchievementData('💪', 'Десятка', '10 тренировок', _Zal.limeDark));
+      result.add(_AchievementData(
+          '💪', 'Десятка', '10 тренировок', _Zal.limeDark));
     }
     if (volume >= 1000) {
-      result.add(const _AchievementData('⚡', 'Тонна', '1 000 кг объёма', _Zal.yellow));
+      result.add(_AchievementData(
+          '⚡', 'Тонна', '1 000 кг объёма', _Zal.yellow));
     }
     if (streak >= 30) {
-      result.add(const _AchievementData('👑', 'Месяц', '30 дней подряд', _Zal.sage));
+      result.add(
+          _AchievementData('👑', 'Месяц', '30 дней подряд', _Zal.sage));
     }
     return result;
   }
@@ -1694,10 +1344,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final streak = _statInt(stats, 'currentStreak');
     final volume = _statDouble(stats, 'totalVolume');
     final milestones = [
-      if (workouts < 1) _NextPendingBadge('🏅', 'Первый шаг', workouts / 1),
+      if (workouts < 1)
+        _NextPendingBadge('🏅', 'Первый шаг', workouts / 1),
       if (streak < 7) _NextPendingBadge('🔥', 'Неделя', streak / 7),
-      if (workouts < 10) _NextPendingBadge('💪', 'Десятка', workouts / 10),
-      if (volume < 1000) _NextPendingBadge('⚡', 'Тонна', volume / 1000),
+      if (workouts < 10)
+        _NextPendingBadge('💪', 'Десятка', workouts / 10),
+      if (volume < 1000)
+        _NextPendingBadge('⚡', 'Тонна', volume / 1000),
       if (streak < 30) _NextPendingBadge('👑', 'Месяц', streak / 30),
     ];
     if (milestones.isEmpty) return null;
@@ -1711,26 +1364,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     var maxWorkoutVolume = 0.0;
     final byDay = <String, int>{};
     for (final log in fitness.logs) {
-      maxWorkoutVolume = math.max(maxWorkoutVolume, _logVolume(log)).toDouble();
+      maxWorkoutVolume =
+          math.max(maxWorkoutVolume, _logVolume(log)).toDouble();
       final date = _logDate(log);
       if (date == null) continue;
       final key = '${date.year}-${date.month}-${date.day}';
       byDay[key] = (byDay[key] ?? 0) + 1;
     }
     if (maxWorkoutVolume > 0) {
-      records.add(_RecordData('⚡', _compactVolume(maxWorkoutVolume), 'кг за трен.'));
+      records.add(_RecordData(
+          '⚡', _compactVolume(maxWorkoutVolume), 'кг за трен.'));
     }
     if (byDay.isNotEmpty) {
       final maxPerDay = byDay.values.reduce((a, b) => a > b ? a : b);
-      if (maxPerDay > 0) records.add(_RecordData('🏋️', '$maxPerDay', 'за день'));
+      if (maxPerDay > 0) {
+        records.add(_RecordData('🏋️', '$maxPerDay', 'за день'));
+      }
     }
     final totalWorkouts = _statInt(stats, 'totalWorkouts');
     final totalVolume = _statDouble(stats, 'totalVolume');
     if (totalWorkouts > 0) {
-      records.add(_RecordData('🎯', _compactNumber(totalWorkouts), 'всего'));
+      records
+          .add(_RecordData('🎯', _compactNumber(totalWorkouts), 'всего'));
     }
     if (totalVolume > 0) {
-      records.add(_RecordData('🔥', '${_compactVolume(totalVolume)} кг', 'общий'));
+      records.add(_RecordData(
+          '🔥', '${_compactVolume(totalVolume)} кг', 'общий'));
     }
     return records;
   }
@@ -1746,7 +1405,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final records = _personalRecords(fitness, stats);
     final nextBadge = _nextPendingBadge(stats);
     final totalItems = (streak > 0 ? 1 : 0) +
-        badges.length + records.length + (nextBadge != null ? 1 : 0);
+        badges.length +
+        records.length +
+        (nextBadge != null ? 1 : 0);
     if (totalItems == 0) return const SizedBox.shrink();
 
     return Column(
@@ -1755,7 +1416,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 34, 18, 17),
           child: _sectionHeaderRow(
-            number: '03',
+            number: '04',
             title: 'Полка трофеев',
             subtitle: 'То, что уже твоё',
             accent: _Zal.gold,
@@ -1771,13 +1432,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             children: [
               if (streak > 0)
-                _trophyTile(value: '$streak', label: 'ДНЕЙ ПОДРЯД', emoji: '🔥', accent: _Zal.peach),
+                _trophyTile(
+                    value: '$streak',
+                    label: 'ДНЕЙ ПОДРЯД',
+                    emoji: '🔥',
+                    accent: _Zal.peach),
               for (final b in badges)
-                _trophyMedal(emoji: b.emoji, name: b.title, accent: b.color),
+                _trophyMedal(
+                    emoji: b.emoji, name: b.title, accent: b.color),
               for (final r in records)
-                _trophyPill(emoji: r.emoji, value: r.value, label: r.label),
+                _trophyPill(
+                    emoji: r.emoji, value: r.value, label: r.label),
               if (nextBadge != null)
-                _trophyNext(emoji: nextBadge.emoji, label: nextBadge.title, progress: nextBadge.progress),
+                _trophyNext(
+                    emoji: nextBadge.emoji,
+                    label: nextBadge.title,
+                    progress: nextBadge.progress),
             ],
           ),
         ),
@@ -1801,7 +1471,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         border: Border.all(color: accent.withOpacity(.30)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF344333).withOpacity(.035),
+            color: Zal.cardShadow,
             blurRadius: 18,
             offset: const Offset(0, 7),
           ),
@@ -1821,7 +1491,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 decoration: BoxDecoration(
                   color: accent,
                   shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: accent.withOpacity(0.7), blurRadius: 6)],
+                  boxShadow: [
+                    BoxShadow(
+                        color: accent.withOpacity(0.7), blurRadius: 6)
+                  ],
                 ),
               ),
             ],
@@ -1832,18 +1505,28 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             alignment: Alignment.centerLeft,
             child: Text(value,
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                    color: _Zal.ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -.5)),
           ),
           const SizedBox(height: 2),
           Text(label,
               style: GoogleFonts.inter(
-                  color: accent, fontSize: 7.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  color: accent,
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1)),
         ],
       ),
     );
   }
 
-  Widget _trophyMedal({required String emoji, required String name, required Color accent}) {
+  Widget _trophyMedal({
+    required String emoji,
+    required String name,
+    required Color accent,
+  }) {
     return Container(
       width: 86,
       margin: const EdgeInsets.only(right: 10),
@@ -1856,7 +1539,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             decoration: BoxDecoration(
               color: accent.withOpacity(0.12),
               shape: BoxShape.circle,
-              border: Border.all(color: accent.withOpacity(0.38), width: 1.5),
+              border:
+              Border.all(color: accent.withOpacity(0.38), width: 1.5),
               boxShadow: [
                 BoxShadow(
                     color: accent.withOpacity(0.15),
@@ -1864,7 +1548,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     offset: const Offset(0, 4)),
               ],
             ),
-            child: Center(child: Text(emoji, style: const TextStyle(fontSize: 28))),
+            child: Center(
+                child: Text(emoji, style: const TextStyle(fontSize: 28))),
           ),
           const SizedBox(height: 8),
           Text(name,
@@ -1872,13 +1557,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
-                  color: _Zal.ink, fontSize: 9, fontWeight: FontWeight.w800)),
+                  color: _Zal.ink,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800)),
         ],
       ),
     );
   }
 
-  Widget _trophyPill({required String emoji, required String value, required String label}) {
+  Widget _trophyPill({
+    required String emoji,
+    required String value,
+    required String label,
+  }) {
     return Container(
       margin: const EdgeInsets.only(right: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
@@ -1888,7 +1579,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         border: Border.all(color: _Zal.line),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF344333).withOpacity(.035),
+            color: Zal.cardShadow,
             blurRadius: 18,
             offset: const Offset(0, 7),
           ),
@@ -1905,13 +1596,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             children: [
               Text(value,
                   style: GoogleFonts.manrope(
-                      color: _Zal.ink, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+                      color: _Zal.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.3)),
               const SizedBox(height: 1),
               Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                      color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w700)),
+                      color: _Zal.muted,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w700)),
             ],
           ),
         ],
@@ -1919,7 +1615,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _trophyNext({required String emoji, required String label, required double progress}) {
+  Widget _trophyNext({
+    required String emoji,
+    required String label,
+    required double progress,
+  }) {
     return Container(
       width: 96,
       margin: const EdgeInsets.only(right: 10),
@@ -1942,7 +1642,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       strokeWidth: 2.5,
                       strokeCap: StrokeCap.round,
                       backgroundColor: _Zal.track,
-                      valueColor: const AlwaysStoppedAnimation(_Zal.muted),
+                      valueColor: AlwaysStoppedAnimation(_Zal.muted),
                     ),
                   ),
                 ),
@@ -1956,8 +1656,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   child: Container(
                     width: 16,
                     height: 16,
-                    decoration: const BoxDecoration(color: _Zal.muted, shape: BoxShape.circle),
-                    child: const Icon(Icons.lock_rounded, color: _Zal.canvas, size: 9),
+                    decoration: BoxDecoration(
+                        color: _Zal.muted, shape: BoxShape.circle),
+                    child: Icon(Icons.lock_rounded,
+                        color: _Zal.canvas, size: 9),
                   ),
                 ),
               ],
@@ -1969,24 +1671,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
-                  color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w700)),
+                  color: _Zal.muted,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700)),
         ],
       ),
     );
   }
 
   // ═════════════════════════════════════════════════════════
-  //  04 · ЗАБОТА · SeasonVine
+  //  04 · ЗАБОТА
   // ═════════════════════════════════════════════════════════
 
-  Widget _wellnessSection(WellnessProvider wellness, NutritionProvider nutrition) {
+  Widget _wellnessSection(
+      WellnessProvider wellness, NutritionProvider nutrition) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 34, 18, 17),
           child: _sectionHeaderRow(
-            number: '04',
+            number: '05',
             title: 'Забота',
             subtitle: 'Тонус, сон и вода',
             accent: _Zal.sage,
@@ -2001,7 +1706,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             child: SeasonVineCard(
               wellness: wellness,
               nutrition: nutrition,
-              scale: (MediaQuery.sizeOf(context).width / 390).clamp(0.85, 1.2).toDouble(),
+              scale: (MediaQuery.sizeOf(context).width / 390)
+                  .clamp(0.85, 1.2)
+                  .toDouble(),
               onOpenKnowledge: _openKnowledge,
             ),
           ),
@@ -2009,144 +1716,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ],
     );
   }
-
-  // ═════════════════════════════════════════════════════════
-  //  05 · ДОК ДЕЙСТВИЙ
-  // ═════════════════════════════════════════════════════════
-
-  Widget _quickDocSection(FitnessProvider fitness) {
-    final actions = <_HomeQuickAction>[
-      _HomeQuickAction(Icons.bolt_rounded, 'Старт', 'Начать тренировку', _Zal.limeDark, () => _quickStartWorkout(fitness)),
-      _HomeQuickAction(Icons.history_rounded, 'История', 'Журнал тренировок', _Zal.peach, _openWorkoutLog),
-      _HomeQuickAction(Icons.fitness_center_rounded, 'Упражнения', 'Открыть базу', _Zal.sage, _openExerciseLibrary),
-      _HomeQuickAction(Icons.spa_rounded, 'Баланс', 'Самочувствие', _Zal.rose, _openWellbeing),
-      _HomeQuickAction(Icons.flag_rounded, 'Цели', 'Настроить ориентиры', _Zal.yellow, _openTargets),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 34, 0, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 14, right: 14, bottom: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('ДЕЙСТВУЙ',
-                          style: GoogleFonts.inter(
-                              color: _Zal.peach, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                      const SizedBox(height: 4),
-                      Text('Твои быстрые маршруты',
-                          style: GoogleFonts.manrope(
-                              color: _Zal.ink, fontSize: 20, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-                Text('ЛИСТАЙ  →',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 148,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: actions.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 11),
-              itemBuilder: (context, index) {
-                final action = actions[index];
-                final featured = index == 0;
-                return Material(
-                  color: featured ? action.color : _Zal.paper,
-                  borderRadius: BorderRadius.circular(30),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(30),
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      action.onTap();
-                    },
-                    child: Container(
-                      width: featured ? 190 : 164,
-                      padding: const EdgeInsets.all(17),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                            color: featured ? action.color : action.color.withOpacity(.28)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF344333).withOpacity(.05),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            right: -9,
-                            top: -12,
-                            child: Icon(action.icon,
-                                size: 78,
-                                color: (featured ? Colors.white : action.color).withOpacity(.11)),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                    color: featured
-                                        ? Colors.white.withOpacity(.22)
-                                        : action.color.withOpacity(.12),
-                                    shape: BoxShape.circle),
-                                child: Icon(action.icon,
-                                    color: featured ? _Zal.forest : action.color,
-                                    size: 21),
-                              ),
-                              const Spacer(),
-                              Text(action.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.manrope(
-                                      color: featured ? _Zal.forest : _Zal.ink,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w900)),
-                              const SizedBox(height: 3),
-                              Text(action.subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                      color: featured
-                                          ? _Zal.forest.withOpacity(.72)
-                                          : _Zal.muted,
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w700)),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════
-  //  ВСПОМОГАТЕЛЬНЫЕ ВИДЖЕТЫ
-  // ═════════════════════════════════════════════════════════
 
   Widget _sectionHeaderRow({
     required String number,
@@ -2167,9 +1736,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 children: [
                   Text(number,
                       style: GoogleFonts.inter(
-                          color: accent, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                          color: accent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.4)),
                   const SizedBox(width: 8),
-                  Container(width: 22, height: 1, color: accent.withOpacity(.55)),
+                  Container(
+                      width: 22,
+                      height: 1,
+                      color: accent.withOpacity(.55)),
                   const SizedBox(width: 8),
                   Text('ZAL / INSIGHTS',
                       style: GoogleFonts.inter(
@@ -2182,10 +1757,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               const SizedBox(height: 7),
               Text(title,
                   style: GoogleFonts.manrope(
-                      color: _Zal.ink, fontSize: 25, height: 1, fontWeight: FontWeight.w900, letterSpacing: -1)),
+                      color: _Zal.ink,
+                      fontSize: 25,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1)),
               const SizedBox(height: 6),
               Text(subtitle,
-                  style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10, height: 1.3)),
+                  style: GoogleFonts.inter(
+                      color: _Zal.muted, fontSize: 10, height: 1.3)),
             ],
           ),
         ),
@@ -2205,9 +1785,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     Text(action,
                         style: GoogleFonts.inter(
-                            color: accent, fontSize: 9, fontWeight: FontWeight.w800)),
+                            color: accent,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800)),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_outward_rounded, color: accent, size: 12),
+                    Icon(Icons.arrow_outward_rounded,
+                        color: accent, size: 12),
                   ],
                 ),
               ),
@@ -2218,7 +1801,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // ═════════════════════════════════════════════════════════
-  //  НАВИГАЦИЯ
+  //  НАСТРОЙКИ: стиль, фон шапки, шрифт девиза
   // ═════════════════════════════════════════════════════════
 
   Future<void> _openSettings() async {
@@ -2228,20 +1811,269 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetContext) => _SettingsSheet(
-        backgroundName: _backgroundNames[
-        _heroBackgrounds.indexOf(_heroBackground).clamp(0, 20).toInt()],
+        backgroundName: _homeHeroSpec.label(_heroBackground),
+        fontName: _titleFont.name,
+        isDark: Zal.isDark,
       ),
     );
     if (!mounted || action == null) return;
     switch (action) {
-      case 'theme':
+      case 'style':
         showHomeScreenStyleSelector(context);
         break;
       case 'background':
-        await _chooseHeroBackground();
+        await showZalHeroBackgroundPicker(context, _heroBg);
+        break;
+      case 'font':
+        await _showFontPicker();
         break;
     }
   }
+
+  Future<void> _showFontPicker() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final current = _titleFont;
+            return _SheetFrame(
+              heightFactor: 0.88,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SheetHandle(),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('ОФОРМЛЕНИЕ',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.sage,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.4)),
+                            const SizedBox(height: 5),
+                            Text('Шрифт девиза',
+                                style: GoogleFonts.manrope(
+                                    color: _Zal.ink,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -.7)),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(sheetContext),
+                        child:
+                        Icon(Icons.close_rounded, color: _Zal.muted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text('10 характеров · применяются сразу',
+                      style: GoogleFonts.inter(
+                          color: _Zal.muted, fontSize: 10.5)),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(18, 15, 18, 17),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [_Zal.forest, _Zal.forest2],
+                      ),
+                      border: Border.all(
+                          color: _Zal.limeDark.withOpacity(.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('ПРЕДПРОСМОТР',
+                                style: GoogleFonts.inter(
+                                    color: _Zal.lime,
+                                    fontSize: 7,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.6)),
+                            const Spacer(),
+                            Flexible(
+                              child: Text(current.tag,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                      color:
+                                      Colors.white.withOpacity(.62),
+                                      fontSize: 7,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: .8)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 62,
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.center,
+                            child: SizedBox(
+                              width: 320,
+                              child: Text(
+                                'Nosce te ipsum',
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                style: current.style(
+                                  fontSize: 30 * current.sizeFactor,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      color:
+                                      Colors.black.withOpacity(.5),
+                                      blurRadius: 16,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 18),
+                      itemCount: _titleFonts.length,
+                      separatorBuilder: (_, __) =>
+                      const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final spec = _titleFonts[index];
+                        final selected = spec.id == _titleFontId;
+                        return Material(
+                          color: _Zal.paper,
+                          borderRadius: BorderRadius.circular(16),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              setSheetState(() {});
+                              _applyTitleFont(spec.id);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 13, vertical: 11),
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: selected
+                                      ? _Zal.limeDark.withOpacity(.6)
+                                      : _Zal.line,
+                                  width: selected ? 1.4 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 104,
+                                    height: 34,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment:
+                                        Alignment.centerLeft,
+                                        child: Text(
+                                          'Stärke',
+                                          maxLines: 1,
+                                          style: spec.style(
+                                            fontSize:
+                                            24 * spec.sizeFactor,
+                                            color: _Zal.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Text(spec.name,
+                                            maxLines: 1,
+                                            overflow:
+                                            TextOverflow.ellipsis,
+                                            style: GoogleFonts.manrope(
+                                                color: _Zal.ink,
+                                                fontSize: 12.5,
+                                                fontWeight:
+                                                FontWeight.w800)),
+                                        const SizedBox(height: 3),
+                                        Text(spec.tag,
+                                            maxLines: 1,
+                                            overflow:
+                                            TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                                color: _Zal.muted,
+                                                fontSize: 7.5,
+                                                fontWeight:
+                                                FontWeight.w800,
+                                                letterSpacing: .7)),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? _Zal.limeDark
+                                          : _Zal.track,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      selected
+                                          ? Icons.check_rounded
+                                          : Icons.circle_outlined,
+                                      size: selected ? 15 : 11,
+                                      color: selected
+                                          ? _Zal.forest
+                                          : _Zal.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════
+  //  НАВИГАЦИЯ
+  // ═════════════════════════════════════════════════════════
 
   Future<void> _openProfileScreen() async {
     HapticFeedback.mediumImpact();
@@ -2262,15 +2094,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     );
     if (!mounted || result == null) return;
+
     String? validAvatar = result.imagePath;
     if (validAvatar != null && validAvatar.isNotEmpty) {
       final file = File(validAvatar);
-      if (!await file.exists() || await file.length() == 0) validAvatar = null;
+      if (!await file.exists() || await file.length() == 0) {
+        validAvatar = null;
+      }
     }
+
     setState(() {
       _profileName = result.name;
       _avatarImagePath = validAvatar;
     });
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('profile_name', result.name);
     if (validAvatar == null) {
@@ -2281,24 +2118,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     HapticFeedback.lightImpact();
   }
 
-  Future<void> _chooseHeroBackground() async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => _BackgroundPickerSheet(
-        selected: _heroBackground,
-        backgrounds: _heroBackgrounds,
-        labels: _backgroundNames,
-      ),
-    );
-    if (!mounted || selected == null || selected == _heroBackground) return;
-    setState(() => _heroBackground = selected);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('hero_bg_image', selected);
-    HapticFeedback.lightImpact();
-  }
-
   void _openKnowledge() {
     HapticFeedback.selectionClick();
     Navigator.push(
@@ -2306,8 +2125,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       MaterialPageRoute(
         builder: (_) => MultiProvider(
           providers: [
-            ChangeNotifierProvider.value(value: context.read<WellnessProvider>()),
-            ChangeNotifierProvider.value(value: context.read<NutritionProvider>()),
+            ChangeNotifierProvider.value(
+                value: context.read<WellnessProvider>()),
+            ChangeNotifierProvider.value(
+                value: context.read<NutritionProvider>()),
           ],
           child: const KnowledgeScreen(),
         ),
@@ -2346,27 +2167,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const WorkoutLogScreen(isDark: false),
-      ),
-    ),
-  );
-
-  void _openTargets() => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => ChangeNotifierProvider.value(
-        value: context.read<FitnessProvider>(),
-        child: const FitnessTargetsScreen(isDark: false),
-      ),
-    ),
-  );
-
-  void _openExerciseLibrary() => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => ChangeNotifierProvider.value(
-        value: context.read<FitnessProvider>(),
-        child: const ExerciseLibraryScreen(isDark: false),
+        child: WorkoutLogScreen(isDark: Zal.isDark),
       ),
     ),
   );
@@ -2376,7 +2177,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const WellbeingScreen(isDark: false),
+        child: WellbeingScreen(isDark: Zal.isDark),
       ),
     ),
   );
@@ -2386,7 +2187,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<FitnessProvider>(),
-        child: const ProgressScreen(isDark: false),
+        child: ProgressScreen(),
       ),
     ),
   );
@@ -2426,14 +2227,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             final query = searchController.text.trim().toLowerCase();
             final filtered = provider.exercises
                 .where((exercise) =>
-            query.isEmpty || exercise.name.toLowerCase().contains(query))
+            query.isEmpty ||
+                exercise.name.toLowerCase().contains(query))
                 .toList();
 
             return Container(
               height: MediaQuery.sizeOf(sheetContext).height * 0.86,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _Zal.canvas,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(30)),
               ),
               child: SafeArea(
                 top: false,
@@ -2445,7 +2248,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                            color: _Zal.line, borderRadius: BorderRadius.circular(5)),
+                            color: _Zal.line,
+                            borderRadius: BorderRadius.circular(5)),
                       ),
                       const SizedBox(height: 17),
                       Row(
@@ -2457,31 +2261,41 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               color: _Zal.limeDark.withOpacity(0.18),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.bolt_rounded, color: _Zal.limeDark, size: 23),
+                            child: Icon(Icons.bolt_rounded,
+                                color: _Zal.limeDark, size: 23),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
                               children: [
                                 Text('Быстрая тренировка',
                                     style: GoogleFonts.manrope(
-                                        color: _Zal.ink, fontSize: 18, fontWeight: FontWeight.w800)),
+                                        color: _Zal.ink,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800)),
                                 const SizedBox(height: 2),
                                 Text('Выбери упражнения для своей сессии',
-                                    style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10)),
+                                    style: GoogleFonts.inter(
+                                        color: _Zal.muted, fontSize: 10)),
                               ],
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 7),
                             decoration: BoxDecoration(
                                 color: _Zal.paper,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(color: _Zal.line)),
-                            child: Text('${selectedExercises.length} выбрано',
-                                style: GoogleFonts.inter(
-                                    color: _Zal.limeDark, fontSize: 10, fontWeight: FontWeight.w800)),
+                            child: Text(
+                              '${selectedExercises.length} выбрано',
+                              style: GoogleFonts.inter(
+                                  color: _Zal.limeDark,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800),
+                            ),
                           ),
                         ],
                       ),
@@ -2489,11 +2303,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       TextField(
                         controller: searchController,
                         onChanged: (_) => setSheetState(() {}),
-                        style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13),
+                        style: GoogleFonts.inter(
+                            color: _Zal.ink, fontSize: 13),
                         decoration: InputDecoration(
                           hintText: 'Найти упражнение…',
-                          hintStyle: GoogleFonts.inter(color: _Zal.muted, fontSize: 12),
-                          prefixIcon: const Icon(Icons.search_rounded, color: _Zal.muted, size: 20),
+                          hintStyle: GoogleFonts.inter(
+                              color: _Zal.muted, fontSize: 12),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              color: _Zal.muted, size: 20),
                           suffixIcon: searchController.text.isEmpty
                               ? null
                               : IconButton(
@@ -2503,20 +2320,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               setSheetState(() {});
                               HapticFeedback.selectionClick();
                             },
-                            icon: const Icon(Icons.close_rounded, color: _Zal.muted, size: 18),
+                            icon: Icon(Icons.close_rounded,
+                                color: _Zal.muted, size: 18),
                           ),
                           filled: true,
                           fillColor: _Zal.paper,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                          contentPadding:
+                          const EdgeInsets.symmetric(vertical: 13),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
                               borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
-                              borderSide: const BorderSide(color: _Zal.line)),
+                              borderSide: BorderSide(color: _Zal.line)),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
-                              borderSide: const BorderSide(color: _Zal.limeDark, width: 1.3)),
+                              borderSide: BorderSide(
+                                  color: _Zal.limeDark, width: 1.3)),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -2524,94 +2344,132 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         child: filtered.isEmpty
                             ? Center(
                           child: Text('Упражнения не найдены',
-                              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12)),
+                              style: GoogleFonts.inter(
+                                  color: _Zal.muted, fontSize: 12)),
                         )
                             : ListView.separated(
                           physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: 105),
+                          padding:
+                          const EdgeInsets.only(bottom: 105),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 7),
+                          separatorBuilder: (_, __) =>
+                          const SizedBox(height: 7),
                           itemBuilder: (context, index) {
                             final exercise = filtered[index];
-                            final isSelected =
-                            selectedExercises.any((item) => item.id == exercise.id);
-                            final muscleColor = exercise.muscleGroups.isNotEmpty
-                                ? _muscleGroupColor(exercise.muscleGroups.first)
+                            final isSelected = selectedExercises
+                                .any((item) => item.id == exercise.id);
+                            final muscleColor =
+                            exercise.muscleGroups.isNotEmpty
+                                ? _muscleGroupColor(
+                                exercise.muscleGroups.first)
                                 : _Zal.limeDark;
                             final imagePath = exercise.imageUrl;
                             return Material(
                               color: _Zal.paper,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius:
+                              BorderRadius.circular(16),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius:
+                                BorderRadius.circular(16),
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   setSheetState(() {
                                     if (isSelected) {
-                                      selectedExercises
-                                          .removeWhere((item) => item.id == exercise.id);
+                                      selectedExercises.removeWhere(
+                                              (item) =>
+                                          item.id == exercise.id);
                                     } else {
                                       selectedExercises.add(exercise);
                                     }
                                   });
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                                  padding:
+                                  const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 9),
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius:
+                                    BorderRadius.circular(16),
                                     border: Border.all(
-                                        color: isSelected
-                                            ? _Zal.limeDark.withOpacity(0.6)
-                                            : _Zal.line,
-                                        width: isSelected ? 1.3 : 0.8),
+                                      color: isSelected
+                                          ? _Zal.limeDark
+                                          .withOpacity(0.6)
+                                          : _Zal.line,
+                                      width:
+                                      isSelected ? 1.3 : 0.8,
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
                                       Container(
                                         width: 46,
                                         height: 46,
-                                        clipBehavior: Clip.antiAlias,
+                                        clipBehavior:
+                                        Clip.antiAlias,
                                         decoration: BoxDecoration(
-                                          color: muscleColor.withOpacity(0.10),
-                                          borderRadius: BorderRadius.circular(13),
+                                          color: muscleColor
+                                              .withOpacity(0.10),
+                                          borderRadius:
+                                          BorderRadius.circular(
+                                              13),
                                         ),
-                                        child: imagePath != null && imagePath.isNotEmpty
+                                        child: imagePath != null &&
+                                            imagePath.isNotEmpty
                                             ? _AppImage(
                                           path: imagePath,
                                           fit: BoxFit.cover,
                                           fallback: Center(
                                             child: Text(
-                                                _exerciseEmoji(exercise.exerciseType),
-                                                style: const TextStyle(fontSize: 21)),
+                                                _exerciseEmoji(
+                                                    exercise
+                                                        .exerciseType),
+                                                style:
+                                                const TextStyle(
+                                                    fontSize:
+                                                    21)),
                                           ),
                                         )
                                             : Center(
                                           child: Text(
-                                              _exerciseEmoji(exercise.exerciseType),
-                                              style: const TextStyle(fontSize: 21)),
+                                              _exerciseEmoji(
+                                                  exercise
+                                                      .exerciseType),
+                                              style:
+                                              const TextStyle(
+                                                  fontSize:
+                                                  21)),
                                         ),
                                       ),
                                       const SizedBox(width: 11),
                                       Expanded(
                                         child: Text(exercise.name,
                                             maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
+                                            overflow:
+                                            TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(
                                                 color: _Zal.ink,
                                                 fontSize: 12,
-                                                fontWeight: FontWeight.w700)),
+                                                fontWeight:
+                                                FontWeight.w700)),
                                       ),
                                       const SizedBox(width: 8),
                                       Container(
                                         width: 28,
                                         height: 28,
                                         decoration: BoxDecoration(
-                                          color: isSelected ? _Zal.limeDark : _Zal.track,
+                                          color: isSelected
+                                              ? _Zal.limeDark
+                                              : _Zal.track,
                                           shape: BoxShape.circle,
                                         ),
                                         child: Icon(
-                                          isSelected ? Icons.check_rounded : Icons.add_rounded,
-                                          color: isSelected ? _Zal.forest : _Zal.muted,
+                                          isSelected
+                                              ? Icons.check_rounded
+                                              : Icons.add_rounded,
+                                          color: isSelected
+                                              ? _Zal.forest
+                                              : _Zal.muted,
                                           size: 18,
                                         ),
                                       ),
@@ -2631,29 +2489,42 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           onPressed: selectedExercises.isEmpty
                               ? null
                               : () {
-                            final timestamp = DateTime.now().millisecondsSinceEpoch;
+                            final timestamp = DateTime.now()
+                                .millisecondsSinceEpoch;
                             final quickDay = WorkoutDay(
                               id: 'quick_$timestamp',
                               programId: 'quick',
                               dayNumber: 1,
-                              exercises: List.generate(selectedExercises.length, (index) {
-                                final exercise = selectedExercises[index];
-                                return WorkoutExercise(
-                                  id: 'quick_ex_${timestamp}_$index',
-                                  exerciseId: exercise.id,
-                                  order: index,
-                                  sets: [ExerciseSet(setNumber: 1, reps: 10, weight: 0)],
-                                );
-                              }),
+                              exercises: List.generate(
+                                selectedExercises.length,
+                                    (index) {
+                                  final exercise =
+                                  selectedExercises[index];
+                                  return WorkoutExercise(
+                                    id:
+                                    'quick_ex_${timestamp}_$index',
+                                    exerciseId: exercise.id,
+                                    order: index,
+                                    sets: [
+                                      ExerciseSet(
+                                          setNumber: 1,
+                                          reps: 10,
+                                          weight: 0)
+                                    ],
+                                  );
+                                },
+                              ),
                             );
                             Navigator.pop(sheetContext);
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => ChangeNotifierProvider.value(
-                                  value: provider,
-                                  child: WorkoutExecutionScreen(day: quickDay, isDark: false),
-                                ),
+                                builder: (_) =>
+                                    ChangeNotifierProvider.value(
+                                      value: provider,
+                                      child: WorkoutExecutionScreen(
+                                          day: quickDay),
+                                    ),
                               ),
                             );
                           },
@@ -2662,19 +2533,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             disabledBackgroundColor: _Zal.track,
                             foregroundColor: _Zal.forest,
                             disabledForegroundColor: _Zal.muted,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.play_arrow_rounded, size: 20),
+                              const Icon(Icons.play_arrow_rounded,
+                                  size: 20),
                               const SizedBox(width: 7),
                               Text(
                                 selectedExercises.isEmpty
                                     ? 'Добавь упражнения'
                                     : 'НАЧАТЬ · ${selectedExercises.length}',
                                 style: GoogleFonts.inter(
-                                    fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 0.7),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.7),
                               ),
                             ],
                           ),
@@ -2694,189 +2569,543 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 }
 
 // ═════════════════════════════════════════════════════════
-//  ФОТО-ЦИФЕРБЛАТ — кольцо прогресса вокруг круглого фото
+//  ПАЗЛ «ПОКУПКИ / КЛАДОВАЯ» — данные, точный шов, форма, фон
 // ═════════════════════════════════════════════════════════
 
-class _GoalRingPainter extends CustomPainter {
-  final double progress;
-  final double? planProgress;
+class _PuzzleTileData {
+  final String title;
+  final String subtitle;
+  final String? badge;
+  final IconData icon;
+  final List<Color> colors;
   final Color accent;
+  final Color glow;
+  final VoidCallback onTap;
 
-  const _GoalRingPainter({
-    required this.progress,
-    required this.planProgress,
+  const _PuzzleTileData({
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.icon,
+    required this.colors,
     required this.accent,
+    required this.glow,
+    required this.onTap,
+  });
+}
+
+/// Края шва: одна центральная линия, смещённая по нормали на ±gap/2.
+/// Зазор постоянен по всей длине — выступ и выемка совпадают идеально.
+class _PuzzleSeam {
+  final List<Offset> leftEdge;
+  final List<Offset> rightEdge;
+  const _PuzzleSeam(this.leftEdge, this.rightEdge);
+}
+
+_PuzzleSeam _buildPuzzleSeam({
+  required double height,
+  required double knobR,
+  required double gap,
+}) {
+  final cy = height / 2;
+  double x(double o) => o * knobR;
+  double y(double a) => cy + a * knobR;
+
+  // Центральная линия замка: узкая шейка, круглая голова.
+  final center = Path()
+    ..moveTo(0, 0)
+    ..lineTo(0, y(-.55))
+    ..cubicTo(x(.02), y(-.30), x(.30), y(-.44), x(.56), y(-.74))
+    ..cubicTo(x(.98), y(-1.32), x(1.98), y(-1.06), x(1.98), y(0))
+    ..cubicTo(x(1.98), y(1.06), x(.98), y(1.32), x(.56), y(.74))
+    ..cubicTo(x(.30), y(.44), x(.02), y(.30), 0, y(.55))
+    ..lineTo(0, height);
+
+  final metric = center.computeMetrics().first;
+  const samples = 200;
+  final half = gap / 2;
+  final left = <Offset>[];
+  final right = <Offset>[];
+  for (var i = 0; i <= samples; i++) {
+    final tangent =
+    metric.getTangentForOffset(metric.length * i / samples)!;
+    final p = tangent.position;
+    final v = tangent.vector;
+    // Нормаль вправо по ходу пути (путь идёт сверху вниз).
+    final n = Offset(v.dy, -v.dx);
+    left.add(Offset(p.dx - n.dx * half, p.dy - n.dy * half));
+    right.add(Offset(p.dx + n.dx * half, p.dy + n.dy * half));
+  }
+  return _PuzzleSeam(left, right);
+}
+
+class _PuzzleDuo extends StatelessWidget {
+  final _PuzzleTileData left;
+  final _PuzzleTileData right;
+
+  const _PuzzleDuo({required this.left, required this.right});
+
+  static const double height = 104;
+  static const double knobR = 10;
+  static const double gap = 4;
+  static const double corner = 20;
+  static double get depth => knobR * 2.4;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final s = w / 2;
+        final d = depth;
+        final seam =
+        _buildPuzzleSeam(height: height, knobR: knobR, gap: gap);
+        final leftEdge =
+        seam.leftEdge.map((p) => Offset(p.dx + s, p.dy)).toList();
+        final rightEdge =
+        seam.rightEdge.map((p) => Offset(p.dx + d, p.dy)).toList();
+
+        return SizedBox(
+          width: w,
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                width: s + d,
+                height: height,
+                child: _PuzzlePiece(
+                  data: left,
+                  isLeft: true,
+                  seam: leftEdge,
+                  knobCenter: Offset(s + knobR * 1.25, height / 2),
+                  knobR: knobR,
+                  corner: corner,
+                  depth: d,
+                ),
+              ),
+              Positioned(
+                left: s - d,
+                top: 0,
+                width: w - s + d,
+                height: height,
+                child: _PuzzlePiece(
+                  data: right,
+                  isLeft: false,
+                  seam: rightEdge,
+                  knobCenter: Offset(d + knobR * 1.25, height / 2),
+                  knobR: knobR,
+                  corner: corner,
+                  depth: d,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PuzzlePiece extends StatelessWidget {
+  final _PuzzleTileData data;
+  final bool isLeft;
+  final List<Offset> seam;
+  final Offset knobCenter;
+  final double knobR;
+  final double corner;
+  final double depth;
+
+  const _PuzzlePiece({
+    required this.data,
+    required this.isLeft,
+    required this.seam,
+    required this.knobCenter,
+    required this.knobR,
+    required this.corner,
+    required this.depth,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 3.5;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = _Zal.track
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+  Widget build(BuildContext context) {
+    return Material(
+      color: data.colors.first,
+      shape: _PuzzleShape(
+        seam: seam,
+        isLeft: isLeft,
+        corner: corner,
+        borderColor: data.accent.withOpacity(.55),
+      ),
+      clipBehavior: Clip.antiAlias,
+      elevation: 9,
+      shadowColor: data.glow.withOpacity(.32),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          data.onTap();
+        },
+        splashColor: data.glow.withOpacity(.18),
+        highlightColor: data.glow.withOpacity(.08),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _PuzzleBgPainter(
+                data: data,
+                knobCenter: knobCenter,
+                knobR: knobR,
+                isLeft: isLeft,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                isLeft ? 14 : depth + 18,
+                10,
+                isLeft ? depth + 14 : 14,
+                10,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.13),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                              color: Colors.white.withOpacity(.28)),
+                        ),
+                        child:
+                        Icon(data.icon, size: 14, color: Colors.white),
+                      ),
+                      const Spacer(),
+                      if (data.badge != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: data.accent,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: data.glow.withOpacity(.45),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            data.badge!,
+                            style: GoogleFonts.manrope(
+                              color: data.colors.first,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        )
+                      else
+                        Icon(Icons.arrow_outward_rounded,
+                            size: 14,
+                            color: Colors.white.withOpacity(.75)),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    data.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.2,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withOpacity(.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    data.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      color: Colors.white.withOpacity(.78),
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+}
 
-    if (progress > 0.001) {
-      final sweep = math.pi * 2 * progress.clamp(0.0, 1.0);
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..color = accent.withOpacity(.25)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-      );
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..color = accent
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.2
-          ..strokeCap = StrokeCap.round,
-      );
-    }
+/// Форма детали: край — полилиния из сэмплов шва, смещённых по нормали.
+/// Левая деталь несёт выступ, правая — зеркальную выемку того же шва.
+class _PuzzleShape extends ShapeBorder {
+  final List<Offset> seam;
+  final bool isLeft;
+  final double corner;
+  final Color borderColor;
 
-    final pp = planProgress;
-    if (pp != null) {
-      final angle = -math.pi / 2 + math.pi * 2 * pp.clamp(0.0, 1.0);
-      final dir = Offset(math.cos(angle), math.sin(angle));
-      canvas.drawLine(
-        center + dir * (radius - 4.5),
-        center + dir * (radius + 4.5),
-        Paint()
-          ..color = _Zal.ink.withOpacity(.7)
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round,
-      );
+  const _PuzzleShape({
+    required this.seam,
+    required this.isLeft,
+    required this.corner,
+    required this.borderColor,
+  });
+
+  Path _build(Rect rect) {
+    final w = rect.width;
+    final h = rect.height;
+    final c = corner;
+    final p = Path();
+    if (isLeft) {
+      p.moveTo(c, 0);
+      p.lineTo(seam.first.dx, 0);
+      for (final pt in seam) {
+        p.lineTo(pt.dx, pt.dy);
+      }
+      p.lineTo(c, h);
+      p.quadraticBezierTo(0, h, 0, h - c);
+      p.lineTo(0, c);
+      p.quadraticBezierTo(0, 0, c, 0);
+    } else {
+      p.moveTo(seam.first.dx, 0);
+      p.lineTo(w - c, 0);
+      p.quadraticBezierTo(w, 0, w, c);
+      p.lineTo(w, h - c);
+      p.quadraticBezierTo(w, h, w - c, h);
+      p.lineTo(seam.last.dx, h);
+      for (final pt in seam.reversed) {
+        p.lineTo(pt.dx, pt.dy);
+      }
     }
+    p.close();
+    return p.shift(rect.topLeft);
   }
 
   @override
-  bool shouldRepaint(covariant _GoalRingPainter old) =>
-      old.progress != progress ||
-          old.planProgress != planProgress ||
-          old.accent != accent;
-}
-
-// ═════════════════════════════════════════════════════════
-//  МАРШРУТ — старт → чекпоинты → финишный флаг
-// ═════════════════════════════════════════════════════════
-
-class _GoalRoutePainter extends CustomPainter {
-  final double progress;
-  final double? planProgress;
-  final List<(double, bool)> milestones;
-  final Color accent;
-  final bool done;
-
-  const _GoalRoutePainter({
-    required this.progress,
-    required this.planProgress,
-    required this.milestones,
-    required this.accent,
-    required this.done,
-  });
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final cy = size.height / 2;
-    const left = 2.0;
-    final right = size.width - 11;
-    final trackW = right - left;
-    if (trackW <= 0) return;
+  ShapeBorder scale(double t) => this;
 
-    canvas.drawRRect(
-      RRect.fromLTRBR(left, cy - 3, right, cy + 3, const Radius.circular(3)),
-      Paint()..color = _Zal.track,
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      _build(rect);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      _build(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    canvas.drawPath(
+      _build(rect),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = borderColor
+        ..isAntiAlias = true,
     );
+  }
+}
 
-    final fillW = trackW * progress.clamp(0.0, 1.0);
-    if (fillW > 0.5) {
-      canvas.drawRRect(
-        RRect.fromLTRBR(left, cy - 3, left + fillW, cy + 3, const Radius.circular(3)),
-        Paint()
-          ..shader = LinearGradient(
-              colors: [accent.withOpacity(.65), accent])
-              .createShader(Rect.fromLTWH(left, cy - 3, fillW, 6)),
-      );
-    }
+/// Тематические фоны: «Покупки» — пакет и штрихкод, «Кладовая» — полки
+/// с банками. Плюс глубокий градиент, свечение у замка и нижняя виньетка.
+class _PuzzleBgPainter extends CustomPainter {
+  final _PuzzleTileData data;
+  final Offset knobCenter;
+  final double knobR;
+  final bool isLeft;
 
-    for (final (pos, reached) in milestones) {
-      final x = left + trackW * pos;
-      if (reached) {
-        canvas.drawCircle(Offset(x, cy), 2.6, Paint()..color = _Zal.limeDark);
-      } else {
-        canvas.drawCircle(Offset(x, cy), 2.4, Paint()..color = _Zal.paper);
-        canvas.drawCircle(
-          Offset(x, cy),
-          2.4,
-          Paint()
-            ..color = _Zal.muted
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.1,
-        );
+  const _PuzzleBgPainter({
+    required this.data,
+    required this.knobCenter,
+    required this.knobR,
+    required this.isLeft,
+  });
+
+  void _iconWatermark(Canvas canvas, IconData icon, double fontSize,
+      Offset anchor, double angle, double opacity) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontSize: fontSize,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          color: Colors.white.withOpacity(opacity),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    canvas.save();
+    canvas.translate(anchor.dx, anchor.dy);
+    canvas.rotate(angle);
+    tp.paint(canvas, Offset.zero);
+    canvas.restore();
+  }
+
+  void _paintShopping(Canvas canvas, Size size) {
+    // Точечная сетка в шахматном порядке.
+    final dot = Paint()..color = Colors.white.withOpacity(.06);
+    var row = 0;
+    for (var y = 9.0; y < size.height; y += 14, row++) {
+      for (var x = 9.0 + (row.isOdd ? 7.0 : 0);
+      x < size.width;
+      x += 14) {
+        canvas.drawCircle(Offset(x, y), .9, dot);
       }
     }
 
-    final pp = planProgress;
-    if (pp != null) {
-      final x = left + trackW * pp.clamp(0.0, 1.0);
-      canvas.drawRRect(
-        RRect.fromLTRBR(x - 1, cy - 7, x + 1, cy + 7, const Radius.circular(1)),
-        Paint()..color = _Zal.ink.withOpacity(.75),
-      );
+    // Штрихкод у нижней правой кромки.
+    final bar = Paint()..color = Colors.white.withOpacity(.09);
+    const widths = [2.0, 1.0, 3.0, 1.0, 2.0, 4.0, 1.0, 2.0, 1.0, 3.0, 2.0];
+    var bx = size.width - 78;
+    for (final bw in widths) {
+      if (bx + bw > size.width - 12) break;
+      canvas.drawRect(
+          Rect.fromLTWH(bx, size.height - 26, bw, 16), bar);
+      bx += bw + 2.6;
     }
 
-    if (progress > 0.005) {
-      final x = left + fillW;
-      canvas.drawCircle(Offset(x, cy), 6.5, Paint()..color = accent.withOpacity(.25));
-      canvas.drawCircle(Offset(x, cy), 4, Paint()..color = accent);
-      canvas.drawCircle(Offset(x, cy), 1.7, Paint()..color = Colors.white);
+    // Водяной знак — пакет.
+    _iconWatermark(canvas, Icons.shopping_bag_outlined, 88,
+        Offset(size.width - 104, -14), -.14, .10);
+  }
+
+  void _paintPantry(Canvas canvas, Size size) {
+    final shelf = Paint()
+      ..color = Colors.white.withOpacity(.10)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    final jarFill = Paint()..color = Colors.white.withOpacity(.06);
+    final jarStroke = Paint()
+      ..color = Colors.white.withOpacity(.12)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    const heights = [20.0, 26.0, 16.0, 23.0, 18.0];
+    const widths = [13.0, 16.0, 12.0, 15.0, 13.0];
+    final x0 = size.width * .42;
+
+    for (final sy in [size.height * .40, size.height * .76]) {
+      canvas.drawLine(Offset(x0, sy), Offset(size.width - 8, sy), shelf);
+      var jx = x0 + 8;
+      for (var i = 0; i < heights.length; i++) {
+        final jw = widths[i];
+        if (jx + jw > size.width - 12) break;
+        final body = RRect.fromLTRBR(
+            jx, sy - heights[i], jx + jw, sy - 1, const Radius.circular(4));
+        canvas.drawRRect(body, jarFill);
+        canvas.drawRRect(body, jarStroke);
+        final lid = RRect.fromLTRBR(jx + jw * .18, sy - heights[i] - 3.5,
+            jx + jw * .82, sy - heights[i], const Radius.circular(1.5));
+        canvas.drawRRect(lid, jarFill);
+        jx += jw + 7;
+      }
     }
 
-    final flagColor = done ? _Zal.sage : _Zal.gold;
-    final poleX = size.width - 4;
-    canvas.drawLine(
-      Offset(poleX, cy - 7),
-      Offset(poleX, cy + 6),
-      Paint()
-        ..color = flagColor.withOpacity(.9)
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round,
-    );
-    final pennant = Path()
-      ..moveTo(poleX, cy - 7)
-      ..lineTo(poleX - 7, cy - 4.2)
-      ..lineTo(poleX, cy - 1.4)
-      ..close();
-    canvas.drawPath(pennant, Paint()..color = flagColor);
+    _iconWatermark(canvas, Icons.kitchen_outlined, 78,
+        Offset(size.width - 88, -16), -.12, .08);
   }
 
   @override
-  bool shouldRepaint(covariant _GoalRoutePainter old) =>
-      old.progress != progress ||
-          old.planProgress != planProgress ||
-          old.milestones != milestones ||
-          old.accent != accent ||
-          old.done != done;
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+
+    // Глубокий диагональный градиент.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: data.colors,
+          stops: const [0, .55, 1],
+        ).createShader(rect),
+    );
+
+    // Свечение вокруг замка пазла.
+    final glowR = knobR * 4.8;
+    canvas.drawCircle(
+      knobCenter,
+      glowR,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            data.glow.withOpacity(.34),
+            data.glow.withOpacity(0),
+          ],
+        ).createShader(
+            Rect.fromCircle(center: knobCenter, radius: glowR)),
+    );
+
+    // Верхний блик.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withOpacity(.08),
+            Colors.white.withOpacity(0),
+          ],
+          stops: const [0, .4],
+        ).createShader(rect),
+    );
+
+    if (isLeft) {
+      _paintShopping(canvas, size);
+    } else {
+      _paintPantry(canvas, size);
+    }
+
+    // Нижняя виньетка — читаемость подписей.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withOpacity(0),
+            Colors.black.withOpacity(.22),
+          ],
+          stops: const [.55, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PuzzleBgPainter old) =>
+      old.data.title != data.title ||
+          old.data.subtitle != data.subtitle ||
+          old.data.badge != data.badge ||
+          old.data.icon != data.icon ||
+          old.knobCenter != knobCenter ||
+          old.knobR != knobR ||
+          old.isLeft != isLeft;
 }
 
 // ═════════════════════════════════════════════════════════
-//  ФОКУС-ПАРА — изолированный стейт (БЕЛЫЙ ОВЕРЛЕЙ УБРАН)
+//  ФОКУС-ПАРА
 // ═════════════════════════════════════════════════════════
 
 const double _pairH = 238;
@@ -2919,8 +3148,35 @@ class _TodayPairState extends State<_TodayPair> {
     setState(() => _focus = v);
   }
 
+  String? _programImage(int index) {
+    if (index == 0) {
+      final session = widget.fitness.activeSession;
+      if (session == null) return null;
+      try {
+        final p = widget.fitness.programs
+            .firstWhere((p) => p.id == session.programId);
+        final path = p.backgroundImage;
+        return (path != null && path.isNotEmpty) ? path : null;
+      } catch (_) {
+        return null;
+      }
+    }
+    final path = widget.nutrition.activeProgram?.backgroundImage;
+    return (path != null && path.isNotEmpty) ? path : null;
+  }
+
+  Color _fg(bool onPhoto) => onPhoto ? Colors.white : _Zal.ink;
+  Color _fgSoft(bool onPhoto) =>
+      onPhoto ? Colors.white.withOpacity(.80) : _Zal.muted;
+  List<Shadow>? _sh(bool onPhoto) =>
+      onPhoto ? _photoShadow(opacity: .62, blur: 7) : null;
+
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
+    final photo0 = _programImage(0) != null;
+    final photo1 = _programImage(1) != null;
+
     return LayoutBuilder(
       builder: (ctx, cons) {
         final w = cons.maxWidth;
@@ -2934,7 +3190,6 @@ class _TodayPairState extends State<_TodayPair> {
               index: 0,
               width: _focus == 0 ? mainW : idleW,
               accent: _Zal.limeDark,
-              icon: Icons.play_circle_fill_rounded,
               onTap: () {
                 if (_focus == 0) {
                   _onWorkoutTap();
@@ -2942,15 +3197,14 @@ class _TodayPairState extends State<_TodayPair> {
                   _set(0);
                 }
               },
-              main: _workoutMain(),
-              idle: _workoutIdle(),
+              main: _workoutMain(photo0),
+              idle: _workoutIdle(photo0),
             ),
             const SizedBox(width: _heroGap),
             _card(
               index: 1,
               width: _focus == 1 ? mainW : idleW,
               accent: _Zal.rose,
-              icon: Icons.restaurant_rounded,
               onTap: () {
                 if (_focus == 1) {
                   _onNutritionTap();
@@ -2958,8 +3212,8 @@ class _TodayPairState extends State<_TodayPair> {
                   _set(1);
                 }
               },
-              main: _nutritionMain(),
-              idle: _nutritionIdle(),
+              main: _nutritionMain(photo1),
+              idle: _nutritionIdle(photo1),
             ),
           ],
         );
@@ -2971,7 +3225,6 @@ class _TodayPairState extends State<_TodayPair> {
     required int index,
     required double width,
     required Color accent,
-    required IconData icon,
     required VoidCallback onTap,
     required Widget main,
     required Widget idle,
@@ -3006,9 +3259,10 @@ class _TodayPairState extends State<_TodayPair> {
           onTap: onTap,
           child: Stack(
             children: [
-              Positioned.fill(child: _pairBackground(active: active, index: index)),
+              Positioned.fill(child: _pairBackground(index: index)),
               Padding(
-                padding: EdgeInsets.fromLTRB(active ? 14 : 8, 12, active ? 14 : 8, 12),
+                padding: EdgeInsets.fromLTRB(
+                    active ? 14 : 8, 12, active ? 14 : 8, 12),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 240),
                   switchInCurve: Curves.easeOutCubic,
@@ -3016,7 +3270,8 @@ class _TodayPairState extends State<_TodayPair> {
                   transitionBuilder: (child, anim) => FadeTransition(
                     opacity: anim,
                     child: ScaleTransition(
-                      scale: Tween<double>(begin: .94, end: 1).animate(anim),
+                      scale:
+                      Tween<double>(begin: .94, end: 1).animate(anim),
                       child: child,
                     ),
                   ),
@@ -3035,46 +3290,13 @@ class _TodayPairState extends State<_TodayPair> {
     );
   }
 
-  // БЕЗ белого оверлея — картинка видна полностью
-  Widget _pairBackground({required bool active, required int index}) {
-    String? imagePath;
-    if (index == 0) {
-      final session = widget.fitness.activeSession;
-      if (session != null) {
-        try {
-          final program =
-          widget.fitness.programs.firstWhere((p) => p.id == session.programId);
-          imagePath = program.backgroundImage;
-        } catch (_) {}
-      }
-    } else {
-      imagePath = widget.nutrition.activeProgram?.backgroundImage;
-    }
-
-    if (imagePath != null && imagePath.isNotEmpty) {
-      return Stack(
-        children: [
-          _AppImage(
-            path: imagePath,
-            fit: BoxFit.cover,
-            fallback: const ColoredBox(color: _Zal.sageSoft),
-          ),
-          // Лёгкий градиент для читаемости текста, но картинка видна
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.black.withOpacity(active ? 0.28 : 0.18),
-                    Colors.black.withOpacity(active ? 0.42 : 0.30),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+  Widget _pairBackground({required int index}) {
+    final imagePath = _programImage(index);
+    if (imagePath != null) {
+      return _AppImage(
+        path: imagePath,
+        fit: BoxFit.cover,
+        fallback: ColoredBox(color: _Zal.forest),
       );
     }
     return DecoratedBox(
@@ -3088,37 +3310,46 @@ class _TodayPairState extends State<_TodayPair> {
     );
   }
 
-  Widget _workoutIdle() {
+  Widget _workoutIdle(bool onPhoto) {
     final session = widget.fitness.activeSession;
-    final progress = session == null ? 0.0 : _safeProgress(session.progressPercent);
-    final dayText = session != null ? 'Д${session.currentDayIndex + 1}' : '—';
+    final progress =
+    session == null ? 0.0 : _safeProgress(session.progressPercent);
+    final dayText =
+    session != null ? 'Д${session.currentDayIndex + 1}' : '—';
     return _idleShell(
       _Zal.limeDark,
       Icons.play_circle_fill_rounded,
-      session != null
-          ? Text('${(progress * 100).round()}',
+      Text(session != null ? '${(progress * 100).round()}' : dayText,
           style: GoogleFonts.manrope(
-              fontSize: 22, fontWeight: FontWeight.w900, color: _Zal.ink, height: 1))
-          : Text(dayText,
-          style: GoogleFonts.manrope(
-              fontSize: 22, fontWeight: FontWeight.w900, color: _Zal.ink, height: 1)),
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: _fg(onPhoto),
+              height: 1,
+              shadows: _sh(onPhoto))),
       'ТРЕНИР.',
+      onPhoto,
     );
   }
 
-  Widget _nutritionIdle() {
+  Widget _nutritionIdle(bool onPhoto) {
     final summary = widget.nutrition.getSummaryForDate(DateTime.now());
     return _idleShell(
       _Zal.rose,
       Icons.restaurant_rounded,
       Text('${summary.calories.round()}',
           style: GoogleFonts.manrope(
-              fontSize: 22, fontWeight: FontWeight.w900, color: _Zal.ink, height: 1)),
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: _fg(onPhoto),
+              height: 1,
+              shadows: _sh(onPhoto))),
       'ККАЛ',
+      onPhoto,
     );
   }
 
-  Widget _idleShell(Color accent, IconData icon, Widget value, String label) {
+  Widget _idleShell(Color accent, IconData icon, Widget value,
+      String label, bool onPhoto) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -3126,11 +3357,17 @@ class _TodayPairState extends State<_TodayPair> {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: accent.withOpacity(.14),
+            color: onPhoto
+                ? Colors.white.withOpacity(.24)
+                : accent.withOpacity(.14),
             shape: BoxShape.circle,
-            border: Border.all(color: accent.withOpacity(.35)),
+            border: Border.all(
+                color: onPhoto
+                    ? Colors.white.withOpacity(.55)
+                    : accent.withOpacity(.35)),
           ),
-          child: Icon(icon, size: 17, color: accent),
+          child:
+          Icon(icon, size: 17, color: onPhoto ? Colors.white : accent),
         ),
         const SizedBox(height: 10),
         value,
@@ -3139,12 +3376,16 @@ class _TodayPairState extends State<_TodayPair> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
-                fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: accent)),
+                fontSize: 7.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+                color: onPhoto ? Colors.white : accent,
+                shadows: _sh(onPhoto))),
       ],
     );
   }
 
-  Widget _workoutMain() {
+  Widget _workoutMain(bool onPhoto) {
     final fitness = widget.fitness;
     final session = fitness.activeSession;
     final wellbeing = fitness.getTodayWellbeing();
@@ -3152,7 +3393,8 @@ class _TodayPairState extends State<_TodayPair> {
     WorkoutProgram? activeProgram;
     if (session != null) {
       try {
-        activeProgram = fitness.programs.firstWhere((p) => p.id == session.programId);
+        activeProgram =
+            fitness.programs.firstWhere((p) => p.id == session.programId);
       } catch (_) {}
     }
 
@@ -3183,7 +3425,8 @@ class _TodayPairState extends State<_TodayPair> {
           MaterialPageRoute(
             builder: (_) => ChangeNotifierProvider.value(
               value: fitness,
-              child: ActiveProgramScreen(program: activeProgram!, isDark: false),
+              child: ActiveProgramScreen(
+                  program: activeProgram!, isDark: Zal.isDark),
             ),
           ),
         );
@@ -3215,10 +3458,14 @@ class _TodayPairState extends State<_TodayPair> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: _Zal.limeDark.withOpacity(.14),
+                color: onPhoto
+                    ? Colors.white.withOpacity(.24)
+                    : _Zal.limeDark.withOpacity(.14),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 15, color: _Zal.limeDark),
+              child: Icon(icon,
+                  size: 15,
+                  color: onPhoto ? Colors.white : _Zal.limeDark),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -3226,7 +3473,11 @@ class _TodayPairState extends State<_TodayPair> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                      fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: _Zal.limeDark)),
+                      fontSize: 8,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                      color: onPhoto ? Colors.white : _Zal.limeDark,
+                      shadows: _sh(onPhoto))),
             ),
           ],
         ),
@@ -3235,12 +3486,19 @@ class _TodayPairState extends State<_TodayPair> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
-                fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink, letterSpacing: -.4)),
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: _fg(onPhoto),
+                letterSpacing: -.4,
+                shadows: _sh(onPhoto))),
         const SizedBox(height: 3),
         Text(description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(fontSize: 11, color: _Zal.muted)),
+            style: GoogleFonts.inter(
+                fontSize: 11,
+                color: _fgSoft(onPhoto),
+                shadows: _sh(onPhoto))),
         const Spacer(),
         Row(
           children: [
@@ -3250,11 +3508,19 @@ class _TodayPairState extends State<_TodayPair> {
                 children: [
                   Text(buttonLabel,
                       style: GoogleFonts.inter(
-                          fontSize: 12, fontWeight: FontWeight.w800, color: _Zal.ink)),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: _fg(onPhoto),
+                          shadows: _sh(onPhoto))),
                   const SizedBox(height: 4),
-                  Text(session != null ? 'День ${session.currentDayIndex + 1}' : 'Готов?',
+                  Text(
+                      session != null
+                          ? 'День ${session.currentDayIndex + 1}'
+                          : 'Готов?',
                       style: GoogleFonts.inter(
-                          fontSize: 9.5, color: _Zal.muted)),
+                          fontSize: 9.5,
+                          color: _fgSoft(onPhoto),
+                          shadows: _sh(onPhoto))),
                 ],
               ),
             ),
@@ -3273,16 +3539,21 @@ class _TodayPairState extends State<_TodayPair> {
                         value: v,
                         strokeWidth: 3,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: _Zal.track,
-                        valueColor: const AlwaysStoppedAnimation(_Zal.limeDark),
+                        backgroundColor: onPhoto
+                            ? Colors.white.withOpacity(.35)
+                            : _Zal.track,
+                        valueColor:
+                        AlwaysStoppedAnimation(_Zal.limeDark),
                       ),
                     ),
                   ),
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: const BoxDecoration(color: _Zal.limeDark, shape: BoxShape.circle),
-                    child: const Icon(Icons.play_arrow_rounded, color: _Zal.forest, size: 22),
+                    decoration: BoxDecoration(
+                        color: _Zal.limeDark, shape: BoxShape.circle),
+                    child: Icon(Icons.play_arrow_rounded,
+                        color: _Zal.forest, size: 22),
                   ),
                 ],
               ),
@@ -3293,14 +3564,15 @@ class _TodayPairState extends State<_TodayPair> {
     );
   }
 
-  Widget _nutritionMain() {
+  Widget _nutritionMain(bool onPhoto) {
     final nutrition = widget.nutrition;
     final today = DateTime.now();
     final summary = nutrition.getSummaryForDate(today);
     final goals = nutrition.getGoalsForDate(today);
     final kcalGoal = goals.calories.toDouble();
     final kcal = summary.calories.toDouble();
-    final kcalProgress = kcalGoal <= 0 ? 0.0 : _safeProgress(kcal / kcalGoal);
+    final kcalProgress =
+    kcalGoal <= 0 ? 0.0 : _safeProgress(kcal / kcalGoal);
     final program = nutrition.activeProgram;
     final remaining = (kcalGoal - kcal).round().clamp(0, 999999);
     final over = kcal > kcalGoal;
@@ -3314,10 +3586,13 @@ class _TodayPairState extends State<_TodayPair> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: _Zal.rose.withOpacity(.14),
+                color: onPhoto
+                    ? Colors.white.withOpacity(.24)
+                    : _Zal.rose.withOpacity(.14),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(Icons.restaurant_rounded, size: 15, color: _Zal.rose),
+              child: Icon(Icons.restaurant_rounded,
+                  size: 15, color: onPhoto ? Colors.white : _Zal.rose),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -3325,7 +3600,11 @@ class _TodayPairState extends State<_TodayPair> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                      fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: _Zal.rose)),
+                      fontSize: 8,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                      color: onPhoto ? Colors.white : _Zal.rose,
+                      shadows: _sh(onPhoto))),
             ),
           ],
         ),
@@ -3334,7 +3613,11 @@ class _TodayPairState extends State<_TodayPair> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
-                fontSize: 16, fontWeight: FontWeight.w800, color: _Zal.ink, letterSpacing: -.4)),
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: _fg(onPhoto),
+                letterSpacing: -.4,
+                shadows: _sh(onPhoto))),
         const SizedBox(height: 3),
         Text(
             over
@@ -3343,7 +3626,9 @@ class _TodayPairState extends State<_TodayPair> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
-                fontSize: 11, color: over ? _Zal.rose : _Zal.muted)),
+                fontSize: 11,
+                color: over && !onPhoto ? _Zal.rose : _fgSoft(onPhoto),
+                shadows: _sh(onPhoto))),
         const Spacer(),
         Row(
           children: [
@@ -3355,13 +3640,16 @@ class _TodayPairState extends State<_TodayPair> {
                       style: GoogleFonts.manrope(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
-                          color: _Zal.ink,
+                          color: _fg(onPhoto),
                           height: 1,
-                          letterSpacing: -.8)),
+                          letterSpacing: -.8,
+                          shadows: _sh(onPhoto))),
                   const SizedBox(height: 2),
                   Text('из ${kcalGoal.round()} ккал',
                       style: GoogleFonts.inter(
-                          fontSize: 9.5, color: _Zal.muted)),
+                          fontSize: 9.5,
+                          color: _fgSoft(onPhoto),
+                          shadows: _sh(onPhoto))),
                 ],
               ),
             ),
@@ -3380,8 +3668,11 @@ class _TodayPairState extends State<_TodayPair> {
                         value: v,
                         strokeWidth: 3,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: _Zal.track,
-                        valueColor: AlwaysStoppedAnimation(over ? _Zal.peach : _Zal.rose),
+                        backgroundColor: onPhoto
+                            ? Colors.white.withOpacity(.35)
+                            : _Zal.track,
+                        valueColor: AlwaysStoppedAnimation(
+                            over ? _Zal.peach : _Zal.rose),
                       ),
                     ),
                   ),
@@ -3389,9 +3680,14 @@ class _TodayPairState extends State<_TodayPair> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                        color: over ? _Zal.peach : _Zal.rose, shape: BoxShape.circle),
-                    child: Icon(over ? Icons.warning_rounded : Icons.arrow_forward_rounded,
-                        color: Colors.white, size: 20),
+                        color: over ? _Zal.peach : _Zal.rose,
+                        shape: BoxShape.circle),
+                    child: Icon(
+                        over
+                            ? Icons.warning_rounded
+                            : Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 20),
                   ),
                 ],
               ),
@@ -3411,7 +3707,8 @@ class _TodayPairState extends State<_TodayPair> {
     }
     WorkoutProgram? activeProgram;
     try {
-      activeProgram = fitness.programs.firstWhere((p) => p.id == session.programId);
+      activeProgram =
+          fitness.programs.firstWhere((p) => p.id == session.programId);
     } catch (_) {}
     if (activeProgram == null) {
       widget.onQuickStartWorkout();
@@ -3422,7 +3719,8 @@ class _TodayPairState extends State<_TodayPair> {
       MaterialPageRoute(
         builder: (_) => ChangeNotifierProvider.value(
           value: fitness,
-          child: ActiveProgramScreen(program: activeProgram!, isDark: false),
+          child: ActiveProgramScreen(
+              program: activeProgram!, isDark: Zal.isDark),
         ),
       ),
     );
@@ -3438,9 +3736,9 @@ class _TodayPairState extends State<_TodayPair> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
 //  MUSCLE DONUT
-// ═══════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
 
 enum _RadialMetric { volume, sets, exerciseEntries }
 
@@ -3457,7 +3755,9 @@ List<double> _muscleSliceSweeps(List<double> values) {
   final sum = safe.fold<double>(0, (a, b) => a + b);
   if (sum <= 0) return List<double>.filled(count, total / count);
   final distributable = total - minSweep * count;
-  return safe.map((value) => minSweep + (value / sum) * distributable).toList();
+  return safe
+      .map((value) => minSweep + (value / sum) * distributable)
+      .toList();
 }
 
 class _BodyReportCard extends StatefulWidget {
@@ -3512,7 +3812,8 @@ class _BodyReportCardState extends State<_BodyReportCard> {
       final indices = List<int>.generate(sweeps.length, (i) => i)
           .where((i) => (math.cos(centers[i]) >= 0) == isRight)
           .toList()
-        ..sort((a, b) => math.sin(centers[a]).compareTo(math.sin(centers[b])));
+        ..sort(
+                (a, b) => math.sin(centers[a]).compareTo(math.sin(centers[b])));
       for (var slot = 0; slot < indices.length; slot++) {
         const top = 31.0;
         final bottom = size.height - 60.0;
@@ -3556,7 +3857,8 @@ class _BodyReportCardState extends State<_BodyReportCard> {
     for (var i = 0; i < sweeps.length; i++) {
       final middle = start + sweeps[i] / 2;
       final difference = (angle - middle).abs();
-      final circularDistance = math.min(difference, fullCircle - difference);
+      final circularDistance =
+      math.min(difference, fullCircle - difference);
       if (circularDistance < bestDistance) {
         bestDistance = circularDistance;
         bestIndex = i;
@@ -3581,10 +3883,14 @@ class _BodyReportCardState extends State<_BodyReportCard> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? _Zal.limeDark.withOpacity(.13) : Colors.transparent,
+            color: selected
+                ? _Zal.limeDark.withOpacity(.13)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-                color: selected ? _Zal.limeDark.withOpacity(.45) : Colors.transparent),
+                color: selected
+                    ? _Zal.limeDark.withOpacity(.45)
+                    : Colors.transparent),
           ),
           alignment: Alignment.center,
           child: Text(label,
@@ -3600,11 +3906,13 @@ class _BodyReportCardState extends State<_BodyReportCard> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final values = _activeValues;
     final selected = _macroMuscles[_selectedIndex];
     final selectedVolume = widget.muscleVolumes[_selectedIndex];
     final selectedSets = widget.muscleSets[_selectedIndex];
-    final selectedExercises = widget.muscleExerciseEntries[_selectedIndex];
+    final selectedExercises =
+    widget.muscleExerciseEntries[_selectedIndex];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -3617,7 +3925,10 @@ class _BodyReportCardState extends State<_BodyReportCard> {
               children: [
                 Text('8 МЫШЕЧНЫХ ГРУПП',
                     style: GoogleFonts.inter(
-                        color: _Zal.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.05)),
+                        color: _Zal.muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.05)),
                 const Spacer(),
                 Text('ПО ВСЕМУ ЖУРНАЛУ',
                     style: GoogleFonts.inter(
@@ -3650,10 +3961,12 @@ class _BodyReportCardState extends State<_BodyReportCard> {
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final size = Size(constraints.maxWidth, constraints.maxHeight);
+                final size =
+                Size(constraints.maxWidth, constraints.maxHeight);
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) => _selectFromPosition(details.localPosition, size),
+                  onTapDown: (details) =>
+                      _selectFromPosition(details.localPosition, size),
                   child: CustomPaint(
                     size: size,
                     painter: _MuscleDonutPainter(
@@ -3685,11 +3998,19 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                       Expanded(
                         child: Text(selected.name.toUpperCase(),
                             style: GoogleFonts.manrope(
-                                color: _Zal.ink, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                                color: _Zal.ink,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: .4)),
                       ),
-                      Text(values[_selectedIndex] > 0 ? 'ЕСТЬ НАГРУЗКА' : 'БЕЗ НАГРУЗКИ',
+                      Text(
+                          values[_selectedIndex] > 0
+                              ? 'ЕСТЬ НАГРУЗКА'
+                              : 'БЕЗ НАГРУЗКИ',
                           style: GoogleFonts.inter(
-                              color: values[_selectedIndex] > 0 ? _Zal.limeDark : _Zal.muted,
+                              color: values[_selectedIndex] > 0
+                                  ? _Zal.limeDark
+                                  : _Zal.muted,
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
                               letterSpacing: .55)),
@@ -3698,9 +4019,15 @@ class _BodyReportCardState extends State<_BodyReportCard> {
                   const SizedBox(height: 11),
                   Row(
                     children: [
-                      Expanded(child: _prismValue('ОБЪЁМ', _formatVolume(selectedVolume))),
-                      Expanded(child: _prismValue('ПОДХОДЫ', selectedSets.round().toString())),
-                      Expanded(child: _prismValue('УПРАЖНЕНИЯ', selectedExercises.round().toString())),
+                      Expanded(
+                          child: _prismValue(
+                              'ОБЪЁМ', _formatVolume(selectedVolume))),
+                      Expanded(
+                          child: _prismValue(
+                              'ПОДХОДЫ', selectedSets.round().toString())),
+                      Expanded(
+                          child: _prismValue('УПРАЖНЕНИЯ',
+                              selectedExercises.round().toString())),
                     ],
                   ),
                 ],
@@ -3710,9 +4037,13 @@ class _BodyReportCardState extends State<_BodyReportCard> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _weekMiniStat('ОБЪЁМ НЕДЕЛИ', _formatVolume(widget.totalVolumeWeek), _Zal.limeDark)),
+              Expanded(
+                  child: _weekMiniStat('ОБЪЁМ НЕДЕЛИ',
+                      _formatVolume(widget.totalVolumeWeek), _Zal.limeDark)),
               const SizedBox(width: 7),
-              Expanded(child: _weekMiniStat('АКТИВНЫХ ДНЕЙ', '${widget.activeDaysWeek}/7', _Zal.sage)),
+              Expanded(
+                  child: _weekMiniStat('АКТИВНЫХ ДНЕЙ',
+                      '${widget.activeDaysWeek}/7', _Zal.sage)),
               const SizedBox(width: 7),
               Expanded(
                 child: _weekMiniStat(
@@ -3734,7 +4065,10 @@ class _BodyReportCardState extends State<_BodyReportCard> {
               label: const Text('ПОДРОБНАЯ СТАТИСТИКА'),
               style: TextButton.styleFrom(
                 foregroundColor: _Zal.limeDark,
-                textStyle: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8),
+                textStyle: GoogleFonts.inter(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .8),
               ),
             ),
           ),
@@ -3749,14 +4083,19 @@ class _BodyReportCardState extends State<_BodyReportCard> {
       children: [
         Text(label,
             style: GoogleFonts.inter(
-                color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                color: _Zal.muted,
+                fontSize: 7,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .4)),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(value,
               style: GoogleFonts.manrope(
-                  color: _Zal.ink, fontSize: 15, fontWeight: FontWeight.w900)),
+                  color: _Zal.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900)),
         ),
       ],
     );
@@ -3777,14 +4116,19 @@ class _BodyReportCardState extends State<_BodyReportCard> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.inter(
-                  color: _Zal.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                  color: _Zal.muted,
+                  fontSize: 7,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .4)),
           const SizedBox(height: 5),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(value,
                 style: GoogleFonts.manrope(
-                    color: accent, fontSize: 14, fontWeight: FontWeight.w900)),
+                    color: accent,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900)),
           ),
         ],
       ),
@@ -3796,26 +4140,34 @@ class _MuscleDonutPainter extends CustomPainter {
   final List<double> values;
   final int selectedIndex;
   final _RadialMetric metric;
+  final Color trackSnapshot;
+  final Color paperSnapshot;
+  final Color inkSnapshot;
+  final Color mutedSnapshot;
 
-  const _MuscleDonutPainter({
+  _MuscleDonutPainter({
     required this.values,
     required this.selectedIndex,
     required this.metric,
-  });
+  })  : trackSnapshot = _Zal.track,
+        paperSnapshot = _Zal.paper,
+        inkSnapshot = _Zal.ink,
+        mutedSnapshot = _Zal.muted;
 
+  // Яркая, сочная палитра вместо пастельной.
   static const List<Color> _colors = [
-    Color(0xFF9BC95C),
-    Color(0xFF82DDB4),
-    Color(0xFFFFB17A),
-    Color(0xFF8EB8FF),
-    Color(0xFFD99BE8),
-    Color(0xFFFF8F9B),
-    Color(0xFFB8A5FF),
-    Color(0xFF79C9D0),
+    Color(0xFF7ED321), // лайм
+    Color(0xFF1FC9A0), // мята
+    Color(0xFFFF9F40), // апельсин
+    Color(0xFF4D9DFF), // небо
+    Color(0xFFB27CFF), // фиалка
+    Color(0xFFFF6B7F), // коралл
+    Color(0xFF7C6BFF), // индиго
+    Color(0xFF2BC8D6), // циан
   ];
 
-  static const double ringWidth = 43;
-  static const double gap = .035;
+  static const double ringWidth = 40;
+  static const double gap = .05;
 
   static double ringRadiusFor(Size size) {
     return math.min(68.0, math.max(52.0, (size.width - 232) / 2));
@@ -3828,7 +4180,9 @@ class _MuscleDonutPainter extends CustomPainter {
 
   String _valueLabel(int index) {
     final value = _safeValue(index);
-    return metric == _RadialMetric.volume ? _formatVolume(value) : value.round().toString();
+    return metric == _RadialMetric.volume
+        ? _formatVolume(value)
+        : value.round().toString();
   }
 
   void _drawLeaderAndLabel(
@@ -3844,66 +4198,69 @@ class _MuscleDonutPainter extends CustomPainter {
     final right = math.cos(angle) >= 0;
     final direction = Offset(math.cos(angle), math.sin(angle));
     final selected = index == selectedIndex;
+    final dim = selectedIndex >= 0 && !selected;
 
     const labelWidth = 92.0;
     const labelHeight = 34.0;
     final labelX = right ? size.width - labelWidth - 2 : 2.0;
-    final labelRect = Rect.fromLTWH(labelX, labelTop, labelWidth, labelHeight);
+    final labelRect =
+    Rect.fromLTWH(labelX, labelTop, labelWidth, labelHeight);
     final labelCenterY = labelRect.center.dy;
     final labelEdgeX = right ? labelRect.left : labelRect.right;
-
-    final anchor = center + direction * (radius + ringWidth / 2 - 1);
-    final outside = center + direction * (radius + ringWidth / 2 + 9);
-    final end = Offset(labelEdgeX, labelCenterY);
     final side = right ? 1.0 : -1.0;
-    final control1 = outside + direction * 13;
-    final control2 = Offset(end.dx - side * 17, end.dy);
 
+    final anchor = center + direction * (radius + ringWidth / 2 - 2);
+    final end = Offset(labelEdgeX, labelCenterY);
+
+    // Одна плавная кубическая кривая вместо «локтя» из отрезка + кривой.
+    final control1 = anchor + direction * 22;
+    final control2 = Offset(end.dx - side * 24, end.dy);
     final leader = Path()
       ..moveTo(anchor.dx, anchor.dy)
-      ..lineTo(outside.dx, outside.dy)
-      ..cubicTo(control1.dx, control1.dy, control2.dx, control2.dy, end.dx, end.dy);
+      ..cubicTo(control1.dx, control1.dy, control2.dx, control2.dy, end.dx,
+          end.dy);
 
     canvas.drawPath(
       leader,
       Paint()
-        ..color = color.withOpacity(selected ? 1 : .82)
+        ..color = color.withOpacity(dim ? .25 : (selected ? 1 : .8))
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 3.2 : 2.0
+        ..strokeWidth = selected ? 2.6 : 1.7
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..isAntiAlias = true,
     );
+    canvas.drawCircle(anchor, selected ? 4.2 : 3.0,
+        Paint()..color = color.withOpacity(dim ? .35 : 1));
+    canvas.drawCircle(end, selected ? 3.0 : 2.2,
+        Paint()..color = color.withOpacity(dim ? .35 : 1));
 
-    canvas.drawCircle(anchor, selected ? 5.2 : 3.5, Paint()..color = color);
-    canvas.drawCircle(
-      anchor,
-      selected ? 9.0 : 6.0,
+    final capsule =
+    RRect.fromRectAndRadius(labelRect, const Radius.circular(18));
+
+    // Мягкая тень под капсулой.
+    canvas.drawRRect(
+      capsule.shift(const Offset(0, 3)),
       Paint()
-        ..color = color.withOpacity(selected ? .34 : .18)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 2.2 : 1.4,
+        ..color = Colors.black.withOpacity(dim ? .05 : .10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
-    canvas.drawCircle(end, selected ? 3.2 : 2.2, Paint()..color = color);
 
-    final capsule = RRect.fromRectAndRadius(labelRect, const Radius.circular(17));
-    canvas.drawRRect(capsule, Paint()..color = _Zal.paper);
-
-    if (selected) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(labelRect.inflate(3), const Radius.circular(20)),
-        Paint()
-          ..color = color.withOpacity(.14)
-          ..style = PaintingStyle.fill,
-      );
-    }
-
+    // Фон + лёгкая цветовая тонировка сегмента.
+    canvas.drawRRect(capsule, Paint()..color = paperSnapshot);
     canvas.drawRRect(
       capsule,
       Paint()
-        ..color = color.withOpacity(selected ? 1 : .7)
+        ..color = color.withOpacity(dim ? .04 : (selected ? .16 : .09)),
+    );
+
+    // Граница.
+    canvas.drawRRect(
+      capsule,
+      Paint()
+        ..color = color.withOpacity(dim ? .28 : (selected ? 1 : .72))
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 2.2 : 1.25
+        ..strokeWidth = selected ? 2.0 : 1.25
         ..isAntiAlias = true,
     );
 
@@ -3911,7 +4268,7 @@ class _MuscleDonutPainter extends CustomPainter {
       text: TextSpan(
         text: _macroMuscles[index].name.toUpperCase(),
         style: TextStyle(
-          color: _Zal.ink,
+          color: dim ? mutedSnapshot : inkSnapshot,
           fontSize: selected ? 12.2 : 11.2,
           fontWeight: FontWeight.w900,
           letterSpacing: .15,
@@ -3927,7 +4284,7 @@ class _MuscleDonutPainter extends CustomPainter {
       text: TextSpan(
         text: _valueLabel(index),
         style: TextStyle(
-          color: color,
+          color: color.withOpacity(dim ? .45 : 1),
           fontSize: selected ? 10.2 : 9.5,
           fontWeight: FontWeight.w900,
           letterSpacing: .08,
@@ -3940,27 +4297,31 @@ class _MuscleDonutPainter extends CustomPainter {
     )..layout(maxWidth: labelWidth - 12);
 
     namePainter.paint(
-        canvas, Offset(labelRect.center.dx - namePainter.width / 2, labelTop + 3));
+        canvas,
+        Offset(labelRect.center.dx - namePainter.width / 2,
+            labelTop + 3.5));
     valuePainter.paint(
-        canvas, Offset(labelRect.center.dx - valuePainter.width / 2, labelTop + 18));
+        canvas,
+        Offset(labelRect.center.dx - valuePainter.width / 2,
+            labelTop + 18));
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
-
     final center = Offset(size.width / 2, size.height / 2);
     final radius = ringRadiusFor(size);
     final rect = Rect.fromCircle(center: center, radius: radius);
     final sweeps = _muscleSliceSweeps(values);
 
+    // Мягкая полупрозрачная подложка-кольцо.
     canvas.drawCircle(
       center,
       radius,
       Paint()
-        ..color = _Zal.track
+        ..color = trackSnapshot.withOpacity(.55)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = ringWidth + 2
+        ..strokeWidth = ringWidth
         ..isAntiAlias = true,
     );
 
@@ -3976,7 +4337,8 @@ class _MuscleDonutPainter extends CustomPainter {
       final indices = List<int>.generate(sweeps.length, (i) => i)
           .where((i) => (math.cos(centers[i]) >= 0) == isRight)
           .toList()
-        ..sort((a, b) => math.sin(centers[a]).compareTo(math.sin(centers[b])));
+        ..sort(
+                (a, b) => math.sin(centers[a]).compareTo(math.sin(centers[b])));
       for (var slot = 0; slot < indices.length; slot++) {
         const top = 31.0;
         final bottom = size.height - 60.0;
@@ -3987,65 +4349,50 @@ class _MuscleDonutPainter extends CustomPainter {
       }
     }
 
-    final drawOrder = <int>[
-      for (var i = 0; i < sweeps.length; i++)
-        if (i != selectedIndex) i,
-      if (selectedIndex >= 0 && selectedIndex < sweeps.length) selectedIndex,
-    ];
-
-    for (final i in drawOrder) {
+    // Сегменты: размытое свечение + чистая дуга сверху.
+    for (var i = 0; i < sweeps.length; i++) {
       var segmentStart = -math.pi / 2 - sweeps.first / 2;
       for (var j = 0; j < i; j++) {
         segmentStart += sweeps[j];
       }
       final sweep = sweeps[i];
       final selected = i == selectedIndex;
+      final dim = selectedIndex >= 0 && !selected;
       final color = _colors[i % _colors.length];
-      final arcStart = segmentStart + gap / 2;
-      final arcSweep = math.max(.003, sweep - gap).toDouble();
+      final segStart = segmentStart + gap / 2;
+      final segSweep = math.max(.003, sweep - gap).toDouble();
+      final width = selected ? ringWidth + 6.0 : ringWidth;
 
-      if (selected) {
+      // Свечение (только для активных сегментов) — даёт объём и мягкость.
+      if (!dim) {
         canvas.drawArc(
           rect,
-          arcStart,
-          arcSweep,
+          segStart,
+          segSweep,
           false,
           Paint()
-            ..color = color.withOpacity(.35)
+            ..color = color.withOpacity(selected ? .55 : .28)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = ringWidth + 20
+            ..strokeWidth = width + 9
             ..strokeCap = StrokeCap.butt
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 11)
             ..isAntiAlias = true,
         );
       }
 
+      // Основной сегмент. Выбранный — чуть толще, без жёсткой обводки.
       canvas.drawArc(
         rect,
-        arcStart,
-        arcSweep,
+        segStart,
+        segSweep,
         false,
         Paint()
-          ..color = color
+          ..color = dim ? color.withOpacity(.26) : color
           ..style = PaintingStyle.stroke
-          ..strokeWidth = selected ? ringWidth + 12 : ringWidth
+          ..strokeWidth = width
           ..strokeCap = StrokeCap.butt
           ..isAntiAlias = true,
       );
-
-      if (selected) {
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius - ringWidth * .31),
-          arcStart,
-          arcSweep,
-          false,
-          Paint()
-            ..color = _Zal.ink.withOpacity(.85)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.2
-            ..strokeCap = StrokeCap.butt
-            ..isAntiAlias = true,
-        );
-      }
     }
 
     for (var i = 0; i < sweeps.length; i++) {
@@ -4060,21 +4407,25 @@ class _MuscleDonutPainter extends CustomPainter {
       );
     }
 
-    final total =
-    List<double>.generate(8, _safeValue).fold<double>(0, (sum, value) => sum + value);
+    final total = List<double>.generate(8, _safeValue)
+        .fold<double>(0, (sum, value) => sum + value);
     final centerCaption = switch (metric) {
       _RadialMetric.volume => 'ОБЩИЙ ОБЪЁМ',
       _RadialMetric.sets => 'ВСЕГО ПОДХОДОВ',
       _RadialMetric.exerciseEntries => 'УПРАЖНЕНИЙ',
     };
-    final centerValue =
-    metric == _RadialMetric.volume ? _formatVolume(total) : total.round().toString();
+    final centerValue = metric == _RadialMetric.volume
+        ? _formatVolume(total)
+        : total.round().toString();
 
     final captionPainter = TextPainter(
       text: TextSpan(
         text: centerCaption,
-        style: const TextStyle(
-            color: _Zal.muted, fontSize: 8.0, fontWeight: FontWeight.w900, letterSpacing: .65),
+        style: TextStyle(
+            color: mutedSnapshot,
+            fontSize: 8.0,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .65),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
@@ -4084,8 +4435,10 @@ class _MuscleDonutPainter extends CustomPainter {
     final totalPainter = TextPainter(
       text: TextSpan(
         text: centerValue,
-        style: const TextStyle(
-            color: _Zal.ink, fontSize: 20, fontWeight: FontWeight.w900),
+        style: TextStyle(
+            color: inkSnapshot,
+            fontSize: 21,
+            fontWeight: FontWeight.w900),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
@@ -4093,16 +4446,21 @@ class _MuscleDonutPainter extends CustomPainter {
       ellipsis: '…',
     )..layout(maxWidth: radius * 1.2);
 
-    captionPainter.paint(
-        canvas, Offset(center.dx - captionPainter.width / 2, center.dy - 15));
-    totalPainter.paint(canvas, Offset(center.dx - totalPainter.width / 2, center.dy + 1));
+    captionPainter.paint(canvas,
+        Offset(center.dx - captionPainter.width / 2, center.dy - 16));
+    totalPainter.paint(canvas,
+        Offset(center.dx - totalPainter.width / 2, center.dy + 1));
   }
 
   @override
-  bool shouldRepaint(covariant _MuscleDonutPainter oldDelegate) =>
-      oldDelegate.values != values ||
-          oldDelegate.selectedIndex != selectedIndex ||
-          oldDelegate.metric != metric;
+  bool shouldRepaint(covariant _MuscleDonutPainter old) =>
+      old.values != values ||
+          old.selectedIndex != selectedIndex ||
+          old.metric != metric ||
+          old.trackSnapshot != trackSnapshot ||
+          old.paperSnapshot != paperSnapshot ||
+          old.inkSnapshot != inkSnapshot ||
+          old.mutedSnapshot != mutedSnapshot;
 }
 
 // ═════════════════════════════════════════════════════════
@@ -4122,7 +4480,8 @@ class _AppImage extends StatelessWidget {
     final placeholder = fallback ?? const SizedBox.shrink();
     if (source == null || source.isEmpty) return placeholder;
     if (source.startsWith('assets/')) {
-      return Image.asset(source, fit: fit, errorBuilder: (_, __, ___) => placeholder);
+      return Image.asset(source,
+          fit: fit, errorBuilder: (_, __, ___) => placeholder);
     }
     if (source.startsWith('http://') || source.startsWith('https://')) {
       return CachedNetworkImage(
@@ -4132,7 +4491,8 @@ class _AppImage extends StatelessWidget {
         errorWidget: (_, __, ___) => placeholder,
       );
     }
-    return Image.file(File(source), fit: fit, errorBuilder: (_, __, ___) => placeholder);
+    return Image.file(File(source),
+        fit: fit, errorBuilder: (_, __, ___) => placeholder);
   }
 }
 
@@ -4141,7 +4501,8 @@ class _AchievementData {
   final String title;
   final String description;
   final Color color;
-  const _AchievementData(this.emoji, this.title, this.description, this.color);
+  const _AchievementData(
+      this.emoji, this.title, this.description, this.color);
 }
 
 class _RecordData {
@@ -4158,19 +4519,9 @@ class _NextPendingBadge {
   const _NextPendingBadge(this.emoji, this.title, this.progress);
 }
 
-class _HomeQuickAction {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-  const _HomeQuickAction(this.icon, this.title, this.subtitle, this.color, this.onTap);
-}
-
 class _ConfettiParticle {
   final double x, y, drift, speed, rotation, spin, width, height;
   final Color color;
-
   const _ConfettiParticle({
     required this.x,
     required this.y,
@@ -4187,7 +4538,6 @@ class _ConfettiParticle {
 class _ConfettiPainter extends CustomPainter {
   final double progress;
   final List<_ConfettiParticle> particles;
-
   const _ConfettiPainter(this.progress, this.particles);
 
   @override
@@ -4203,12 +4553,14 @@ class _ConfettiPainter extends CustomPainter {
       canvas.translate(x, y);
       canvas.rotate(particle.rotation + particle.spin * t);
       final paint = Paint()
-        ..color = particle.color
-            .withOpacity((1 - (progress * 0.75)).clamp(0.0, 1.0).toDouble());
+        ..color = particle.color.withOpacity(
+            (1 - (progress * 0.75)).clamp(0.0, 1.0).toDouble());
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
-              center: Offset.zero, width: particle.width, height: particle.height),
+              center: Offset.zero,
+              width: particle.width,
+              height: particle.height),
           const Radius.circular(2),
         ),
         paint,
@@ -4224,12 +4576,19 @@ class _ConfettiPainter extends CustomPainter {
 
 class _SettingsSheet extends StatelessWidget {
   final String backgroundName;
-  const _SettingsSheet({required this.backgroundName});
+  final String fontName;
+  final bool isDark;
+
+  const _SettingsSheet({
+    required this.backgroundName,
+    required this.fontName,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
     return _SheetFrame(
-      heightFactor: 0.42,
+      heightFactor: 0.50,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4237,131 +4596,34 @@ class _SettingsSheet extends StatelessWidget {
           const SizedBox(height: 18),
           Text('Настроить Zal Life',
               style: GoogleFonts.manrope(
-                  color: _Zal.ink, fontSize: 21, fontWeight: FontWeight.w900)),
+                  color: _Zal.ink,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          Text('Внешний вид экрана',
-              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
+          Text('Компоновка, фон шапки для каждой темы и шрифт девиза',
+              style:
+              GoogleFonts.inter(color: _Zal.muted, fontSize: 11)),
           const SizedBox(height: 20),
           _SettingsAction(
-            icon: Icons.light_mode_rounded,
-            title: 'Светлая тема',
-            subtitle: 'Переключить на Air & Paper',
-            onTap: () => Navigator.pop(context, 'theme'),
+            icon: Icons.dashboard_customize_rounded,
+            title: 'Стиль главного экрана',
+            subtitle: 'Выбрать компоновку home',
+            onTap: () => Navigator.pop(context, 'style'),
           ),
           const SizedBox(height: 9),
           _SettingsAction(
             icon: Icons.landscape_rounded,
             title: 'Фон главного экрана',
-            subtitle: backgroundName,
+            subtitle:
+            '${isDark ? 'Тёмная тема' : 'Светлая тема'} · $backgroundName',
             onTap: () => Navigator.pop(context, 'background'),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BackgroundPickerSheet extends StatelessWidget {
-  final String selected;
-  final List<String> backgrounds;
-  final List<String> labels;
-
-  const _BackgroundPickerSheet({
-    required this.selected,
-    required this.backgrounds,
-    required this.labels,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return _SheetFrame(
-      heightFactor: 0.84,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SheetHandle(),
-          const SizedBox(height: 16),
-          Text('Фон главного экрана',
-              style: GoogleFonts.manrope(
-                  color: _Zal.ink, fontSize: 21, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text('${backgrounds.length} природных сюжетов',
-              style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10.5)),
-          const SizedBox(height: 15),
-          Expanded(
-            child: GridView.builder(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 18),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 9,
-                crossAxisSpacing: 9,
-                childAspectRatio: 0.9,
-              ),
-              itemCount: backgrounds.length,
-              itemBuilder: (context, index) {
-                final path = backgrounds[index];
-                final isSelected = path == selected;
-                return InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    Navigator.pop(context, path);
-                  },
-                  borderRadius: BorderRadius.circular(15),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _AppImage(
-                            path: path,
-                            fit: BoxFit.cover,
-                            fallback: const ColoredBox(color: _Zal.sageSoft)),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Color(0xB9000000)],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 8,
-                          right: 6,
-                          bottom: 8,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(labels[index],
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                        color: Colors.white,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800)),
-                              ),
-                              if (isSelected)
-                                const Icon(Icons.check_circle_rounded,
-                                    color: _Zal.limeDark, size: 15),
-                            ],
-                          ),
-                        ),
-                        if (isSelected)
-                          Positioned.fill(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                border: Border.all(color: _Zal.limeDark, width: 3),
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+          const SizedBox(height: 9),
+          _SettingsAction(
+            icon: Icons.font_download_rounded,
+            title: 'Шрифт девиза',
+            subtitle: '10 характеров · сейчас «$fontName»',
+            onTap: () => Navigator.pop(context, 'font'),
           ),
         ],
       ),
@@ -4379,9 +4641,10 @@ class _SheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.sizeOf(context).height * heightFactor,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius:
+        const BorderRadius.vertical(top: Radius.circular(30)),
       ),
       child: SafeArea(
         top: false,
@@ -4402,8 +4665,8 @@ class _SheetHandle extends StatelessWidget {
     child: Container(
       width: 38,
       height: 4,
-      decoration:
-      BoxDecoration(color: _Zal.line, borderRadius: BorderRadius.circular(5)),
+      decoration: BoxDecoration(
+          color: _Zal.line, borderRadius: BorderRadius.circular(5)),
     ),
   );
 }
@@ -4433,14 +4696,16 @@ class _SettingsAction extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          padding:
+          const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
           child: Row(
             children: [
               Container(
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                    color: _Zal.sageSoft, borderRadius: BorderRadius.circular(13)),
+                    color: _Zal.sageSoft,
+                    borderRadius: BorderRadius.circular(13)),
                 child: Icon(icon, color: _Zal.sage, size: 19),
               ),
               const SizedBox(width: 11),
@@ -4450,16 +4715,20 @@ class _SettingsAction extends StatelessWidget {
                   children: [
                     Text(title,
                         style: GoogleFonts.inter(
-                            color: _Zal.ink, fontSize: 12, fontWeight: FontWeight.w800)),
+                            color: _Zal.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
                     const SizedBox(height: 3),
                     Text(subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(color: _Zal.muted, fontSize: 10)),
+                        style: GoogleFonts.inter(
+                            color: _Zal.muted, fontSize: 10)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: _Zal.muted, size: 20),
+              Icon(Icons.chevron_right_rounded,
+                  color: _Zal.muted, size: 20),
             ],
           ),
         ),

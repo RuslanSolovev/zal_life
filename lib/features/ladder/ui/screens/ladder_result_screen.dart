@@ -1,3 +1,21 @@
+// features/ladder/ui/screens/ladder_result_screen.dart
+//
+// ZAL LIFE — LADDER / THE ASCENT
+// RESULT EDITION 02
+//
+// Editorial Athlete.
+// Warm paper / Graphite / Signal red.
+//
+// Сохранено:
+// — Сохранение тренировки в дневник
+// — Повтор с исходными настройками
+// — Определение личного рекорда
+// — Результаты Versus и таблица участников
+// — История всех попыток
+// — Переход к аналитике
+// — Все исходные вызовы LadderProvider
+
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,14 +48,20 @@ class _LadderResultScreenState extends State<LadderResultScreen>
 
   late final AnimationController _entrance;
 
-  static const _bg = Color(0xFFF5F5F0);
-  static const _paper = Color(0xFFFFFFFF);
-  static const _ink = Color(0xFF202C25);
-  static const _muted = Color(0xFF899187);
-  static const _line = Color(0xFFE6E9E1);
-  static const _forest = Color(0xFF45654D);
-  static const _sage = Color(0xFF77977A);
-  static const _peach = Color(0xFFC47B5D);
+  static const Color _bg = Color(0xFFF3F1EB);
+  static const Color _paper = Color(0xFFFCFBF8);
+  static const Color _ink = Color(0xFF191A1C);
+  static const Color _muted = Color(0xFF85847F);
+  static const Color _line = Color(0xFFE0DDD5);
+
+  static const Color _red = Color(0xFFE94335);
+  static const Color _redSoft = Color(0xFFF8E7E3);
+
+  static const Color _green = Color(0xFF527A60);
+  static const Color _greenSoft = Color(0xFFE7EEE7);
+
+  static const Color _graphite = Color(0xFF202124);
+  static const Color _graphite2 = Color(0xFF292A2D);
 
   @override
   void initState() {
@@ -45,7 +69,7 @@ class _LadderResultScreenState extends State<LadderResultScreen>
 
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 850),
+      duration: const Duration(milliseconds: 800),
     )..forward();
   }
 
@@ -55,15 +79,33 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     super.dispose();
   }
 
-  LadderSession? _session(LadderProvider p) {
-    for (final s in p.sessions) {
-      if (s.id == widget.sessionId) return s;
+  LadderSession? _session(LadderProvider provider) {
+    for (final session in provider.sessions) {
+      if (session.id == widget.sessionId) {
+        return session;
+      }
     }
     return null;
   }
 
-  Future<void> _saveToDiary(LadderSession s) async {
-    if (_saving || s.fitnessLogId != null) return;
+  LadderPlayer? _winner(LadderSession session) {
+    if (session.winnerId == null) return null;
+
+    for (final player in session.players) {
+      if (player.id == session.winnerId) {
+        return player;
+      }
+    }
+
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SAVE TO DIARY
+  // ═══════════════════════════════════════════════════════════════════
+
+  Future<void> _saveToDiary(LadderSession session) async {
+    if (_saving || session.fitnessLogId != null) return;
 
     setState(() => _saving = true);
     HapticFeedback.mediumImpact();
@@ -72,7 +114,7 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     final fitness = context.read<FitnessProvider>();
 
     try {
-      final log = await ladder.saveToDiary(fitness, s.id);
+      final log = await ladder.saveToDiary(fitness, session.id);
 
       if (!mounted) return;
 
@@ -88,18 +130,18 @@ class _LadderResultScreenState extends State<LadderResultScreen>
                   : 'Нет закрытых повторов для записи',
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            backgroundColor: log != null ? _forest : _peach,
+            backgroundColor: log != null ? _green : _red,
             behavior: SnackBarBehavior.floating,
             margin: const EdgeInsets.all(16),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(5),
             ),
           ),
         );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       setState(() => _saving = false);
@@ -112,49 +154,68 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     }
   }
 
-  Future<void> _again(LadderSession s) async {
+  // ═══════════════════════════════════════════════════════════════════
+  // REPEAT SESSION
+  // ═══════════════════════════════════════════════════════════════════
+
+  Future<void> _again(LadderSession session) async {
     HapticFeedback.mediumImpact();
 
     final ladder = context.read<LadderProvider>();
     final fitness = context.read<FitnessProvider>();
 
-    final fresh = await ladder.start(
-      exercise: s.exercise,
-      mode: s.mode,
-      players: s.players.map((p) {
-        return LadderPlayer(
-          id: p.id,
-          name: p.name,
-          emoji: p.emoji,
-          colorValue: p.colorValue,
-          order: p.order,
-          lives: s.livesPerPlayer,
-        );
-      }).toList(),
-      direction: s.direction,
-      failRule: s.failRule,
-      startRung: s.startRung,
-      topRung: s.topRung,
-      lives: s.livesPerPlayer,
-      exerciseId: s.exerciseId,
-      bodyWeight: fitness.profile?.currentWeight ?? s.bodyWeight,
-      judged: s.judged,
-    );
+    try {
+      final fresh = await ladder.start(
+        exercise: session.exercise,
+        mode: session.mode,
+        players: session.players.map((player) {
+          return LadderPlayer(
+            id: player.id,
+            name: player.name,
+            emoji: player.emoji,
+            colorValue: player.colorValue,
+            order: player.order,
+            lives: session.livesPerPlayer,
+          );
+        }).toList(),
+        direction: session.direction,
+        failRule: session.failRule,
+        startRung: session.startRung,
+        topRung: session.topRung,
+        lives: session.livesPerPlayer,
+        exerciseId: session.exerciseId,
+        bodyWeight:
+        fitness.profile?.currentWeight ?? session.bodyWeight,
+        judged: session.judged,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    await ladderReplace(
-      context,
-      LadderSessionScreen(sessionId: fresh.id),
-    );
+      await ladderReplace(
+        context,
+        LadderSessionScreen(sessionId: fresh.id),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Не удалось запустить новую тренировку'),
+        ),
+      );
+    }
   }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // BUILD
+  // ═══════════════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
     final ladder = context.watch<LadderProvider>();
-    final s = _session(ladder);
+    final session = _session(ladder);
 
-    if (s == null) {
+    if (session == null) {
       return Scaffold(
         backgroundColor: _bg,
         body: SafeArea(
@@ -175,15 +236,13 @@ class _LadderResultScreenState extends State<LadderResultScreen>
       );
     }
 
-    final best = ladder.bestSession(s.exercise);
-    final isRecord =
-        best != null && best.id == s.id && s.peakRung > 0;
+    final best = ladder.bestSession(session.exercise);
 
-    final accent = _exerciseColor(s.exercise.accent);
+    final isRecord = best != null &&
+        best.id == session.id &&
+        session.peakRung > 0;
 
-    final winner = s.winnerId == null
-        ? null
-        : s.players.where((p) => p.id == s.winnerId).firstOrNull;
+    final winner = _winner(session);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -197,7 +256,7 @@ class _LadderResultScreenState extends State<LadderResultScreen>
         body: SafeArea(
           child: Column(
             children: [
-              _topBar(s),
+              _topBar(session),
 
               Expanded(
                 child: FadeTransition(
@@ -207,7 +266,7 @@ class _LadderResultScreenState extends State<LadderResultScreen>
                   ),
                   child: SlideTransition(
                     position: Tween<Offset>(
-                      begin: const Offset(0, .035),
+                      begin: const Offset(0, .025),
                       end: Offset.zero,
                     ).animate(
                       CurvedAnimation(
@@ -218,71 +277,69 @@ class _LadderResultScreenState extends State<LadderResultScreen>
                     child: ListView(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(
-                        18, 8, 18, 30,
+                        22,
+                        17,
+                        22,
+                        34,
                       ),
                       children: [
-                        _hero(s, accent, isRecord),
+                        _editorialIntro(session, isRecord),
 
-                        if (s.isVersus) ...[
-                          const SizedBox(height: 27),
-                          _winnerCard(s, winner),
-                          const SizedBox(height: 27),
-                          _sectionHeader(
-                            'Участники',
-                            '01 / RANKING',
-                          ),
-                          const SizedBox(height: 13),
-                          _playersTable(s),
+                        const SizedBox(height: 27),
+
+                        _resultHero(session, isRecord),
+
+                        if (session.isVersus) ...[
+                          const SizedBox(height: 39),
+                          _winnerSection(session, winner),
+                          const SizedBox(height: 35),
+                          _playersSection(session),
                         ],
 
-                        const SizedBox(height: 29),
+                        const SizedBox(height: 40),
 
-                        _sectionHeader(
-                          'Твоя дистанция',
-                          '02 / PROGRESSION',
-                        ),
+                        _attemptsSection(session),
 
-                        const SizedBox(height: 13),
+                        const SizedBox(height: 36),
 
-                        _attemptsList(s),
+                        _diaryAction(session),
 
-                        const SizedBox(height: 25),
-
-                        _diaryButton(s),
-
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
 
                         Row(
                           children: [
                             Expanded(
-                              child: _secondaryButton(
+                              child: _secondaryAction(
                                 label: 'ЕЩЁ РАЗ',
                                 icon: Icons.replay_rounded,
-                                onTap: () => _again(s),
+                                onTap: () => _again(session),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: _secondaryButton(
+                              child: _secondaryAction(
                                 label: 'ГОТОВО',
-                                icon: Icons.check_rounded,
+                                icon: Icons.arrow_forward_rounded,
                                 onTap: () => Navigator.pop(context),
                               ),
                             ),
                           ],
                         ),
 
-                        const SizedBox(height: 17),
+                        const SizedBox(height: 24),
 
-                        Text(
-                          'В дневник уходят только повторы первого '
-                              'участника — они же двигают цели '
-                              '«свой вес» и тоннаж.',
+                        _bottomNavigation(),
+
+                        const SizedBox(height: 15),
+
+                        const Text(
+                          'ZAL LIFE  /  PERFORMANCE ARCHIVE',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: _muted,
-                            fontSize: 9.5,
-                            height: 1.5,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.8,
                           ),
                         ),
                       ],
@@ -297,22 +354,20 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
   // TOP BAR
-  // ─────────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
 
-  Widget _topBar(LadderSession s) {
+  Widget _topBar(LadderSession session) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 9, 18, 9),
+      padding: const EdgeInsets.fromLTRB(21, 9, 21, 8),
       child: Row(
         children: [
           _roundAction(
             Icons.close_rounded,
                 () => Navigator.pop(context),
           ),
-
-          const SizedBox(width: 12),
-
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,23 +377,22 @@ class _LadderResultScreenState extends State<LadderResultScreen>
                   style: TextStyle(
                     color: _muted,
                     fontSize: 8,
-                    letterSpacing: 1.5,
+                    letterSpacing: 1.7,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  lDateTime(s.createdAt),
+                  lDateTime(session.createdAt),
                   style: const TextStyle(
                     color: _ink,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
             ),
           ),
-
           _roundAction(
             Icons.insights_rounded,
                 () => ladderPush(
@@ -359,11 +413,11 @@ class _LadderResultScreenState extends State<LadderResultScreen>
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 40,
-          height: 40,
+          width: 41,
+          height: 41,
           child: Icon(
             icon,
-            size: 19,
+            size: 18,
             color: _ink,
           ),
         ),
@@ -371,683 +425,686 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // HERO RESULT
-  // ─────────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
+  // EDITORIAL INTRO
+  // ═══════════════════════════════════════════════════════════════════
 
-  Widget _hero(
-      LadderSession s,
-      Color accent,
+  Widget _editorialIntro(
+      LadderSession session,
       bool isRecord,
       ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _paper,
-        borderRadius: BorderRadius.circular(27),
-        border: Border.all(color: _line),
-        boxShadow: [
-          BoxShadow(
-            color: _forest.withValues(alpha: .045),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(27),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -40,
-              top: -50,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accent.withValues(alpha: .13),
-                      accent.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                20, 20, 20, 19,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: .11),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          s.exercise.emoji,
-                          style: const TextStyle(fontSize: 21),
-                        ),
-                      ),
-
-                      const SizedBox(width: 11),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.exercise.title,
-                              style: const TextStyle(
-                                color: _ink,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -.4,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${s.mode.title} · ${s.direction.title}'
-                                  '${s.judged ? ' · судья' : ''}',
-                              style: const TextStyle(
-                                color: _muted,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      if (isRecord)
-                        _recordBadge(),
-                    ],
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'ТВОЙ РЕЗУЛЬТАТ',
-                              style: TextStyle(
-                                color: _muted,
-                                fontSize: 8,
-                                letterSpacing: 1.5,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  '${s.peakRung}',
-                                  style: TextStyle(
-                                    color: accent,
-                                    fontSize: 78,
-                                    height: .98,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -5,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Flexible(
-                                  child: Text(
-                                    'СТУПЕНЬ',
-                                    style: TextStyle(
-                                      color: _muted,
-                                      fontSize: 9,
-                                      letterSpacing: 1,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      SizedBox(
-                        width: 108,
-                        height: 105,
-                        child: CustomPaint(
-                          painter: _ResultStairsPainter(
-                            peak: s.peakRung,
-                            accent: accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 19),
-
-                  _progressLine(s.peakRung),
-
-                  const SizedBox(height: 20),
-
-                  Container(height: 1, color: _line),
-
-                  const SizedBox(height: 17),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _metric(
-                          'ПОВТОРЫ',
-                          '${s.ownerReps}',
-                          Icons.repeat_rounded,
-                        ),
-                      ),
-                      Expanded(
-                        child: _metric(
-                          'ВРЕМЯ',
-                          lDurShort(s.durationSec),
-                          Icons.timer_outlined,
-                        ),
-                      ),
-                      Expanded(
-                        child: _metric(
-                          'ОТДЫХ',
-                          lDurShort(s.restSec),
-                          Icons.hourglass_bottom_rounded,
-                        ),
-                      ),
-                      Expanded(
-                        child: _metric(
-                          'ТОННАЖ',
-                          s.tonnage <= 0
-                              ? '—'
-                              : s.tonnage >= 1000
-                              ? '${(s.tonnage / 1000).toStringAsFixed(1)}т'
-                              : '${s.tonnage.round()}кг',
-                          Icons.fitness_center_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _recordBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 7,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5E9D7),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.emoji_events_rounded,
-            color: Color(0xFFB07B3D),
-            size: 13,
-          ),
-          SizedBox(width: 5),
-          Text(
-            'РЕКОРД',
-            style: TextStyle(
-              color: Color(0xFF98672F),
-              fontSize: 8,
-              fontWeight: FontWeight.w900,
-              letterSpacing: .5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _progressLine(int peak) {
-    final value = (peak / 20).clamp(0.0, 1.0);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: _red,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
             const Text(
-              'ДОСТИГНУТАЯ ВЫСОТА',
+              'PROTOCOL COMPLETED',
               style: TextStyle(
-                color: _muted,
-                fontSize: 8,
-                letterSpacing: 1,
+                color: _red,
+                fontSize: 9,
                 fontWeight: FontWeight.w900,
+                letterSpacing: 1.9,
               ),
             ),
             const Spacer(),
-            Text(
-              '$peak',
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
+            if (isRecord)
+              const Text(
+                'NEW PERSONAL BEST',
+                style: TextStyle(
+                  color: _red,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .7,
+                ),
               ),
-            ),
           ],
         ),
-        const SizedBox(height: 9),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: LinearProgressIndicator(
-            value: value,
-            minHeight: 6,
-            backgroundColor: const Color(0xFFEAEDE6),
-            valueColor: const AlwaysStoppedAnimation(_forest),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _metric(
-      String label,
-      String value,
-      IconData icon,
-      ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon,
-          color: const Color(0xFF92A092),
-          size: 14,
-        ),
-        const SizedBox(height: 7),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -.5,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 19),
         Text(
-          label,
-          maxLines: 1,
+          isRecord ? 'ТЫ ПОДНЯЛ\nПЛАНКУ.' : 'РАБОТА\nСДЕЛАНА.',
+          style: const TextStyle(
+            color: _ink,
+            fontSize: 43,
+            height: .91,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -2.6,
+          ),
+        ),
+        const SizedBox(height: 13),
+        Text(
+          isRecord
+              ? 'Новый личный рекорд. Это твоя новая точка отсчёта.'
+              : 'Каждая ступень осталась позади. Вот что ты сделал.',
           style: const TextStyle(
             color: _muted,
-            fontSize: 7,
-            letterSpacing: .7,
-            fontWeight: FontWeight.w900,
+            fontSize: 12,
+            height: 1.55,
           ),
         ),
       ],
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // VERSUS
-  // ─────────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
+  // RESULT HERO
+  // ═══════════════════════════════════════════════════════════════════
 
-  Widget _winnerCard(
-      LadderSession s,
+  Widget _resultHero(
+      LadderSession session,
+      bool isRecord,
+      ) {
+    return Container(
+      color: _graphite,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 19, 20, 0),
+            child: Row(
+              children: [
+                Text(
+                  session.exercise.title.toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFFB7B6B1),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  session.mode.title.toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFFB7B6B1),
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 25, 16, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ТВОЙ МАКСИМУМ',
+                        style: TextStyle(
+                          color: Color(0xFFAAA9A4),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${session.peakRung}',
+                                style: const TextStyle(
+                                  color: _paper,
+                                  fontSize: 105,
+                                  height: .95,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -7,
+                                  fontFeatures: [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          const Text(
+                            'СТУПЕНЬ',
+                            style: TextStyle(
+                              color: _red,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 5),
+                SizedBox(
+                  width: 100,
+                  height: 112,
+                  child: CustomPaint(
+                    painter: _ResultStairsPainter(
+                      peak: session.peakRung,
+                      accent: _red,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 21),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      isRecord ? 'PERSONAL BEST' : 'SESSION RESULT',
+                      style: const TextStyle(
+                        color: Color(0xFFAAA9A4),
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (isRecord)
+                      const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: _red,
+                        size: 16,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 11),
+                Container(
+                  height: 3,
+                  color: const Color(0xFF393A3D),
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor:
+                    (session.peakRung / 20).clamp(0.0, 1.0),
+                    child: Container(color: _red),
+                  ),
+                ),
+                const SizedBox(height: 21),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _heroMetric(
+                        'ПОВТОРЫ',
+                        '${session.ownerReps}',
+                      ),
+                    ),
+                    Expanded(
+                      child: _heroMetric(
+                        'ВРЕМЯ',
+                        lDurShort(session.durationSec),
+                      ),
+                    ),
+                    Expanded(
+                      child: _heroMetric(
+                        'ОТДЫХ',
+                        lDurShort(session.restSec),
+                      ),
+                    ),
+                    Expanded(
+                      child: _heroMetric(
+                        'ТОННАЖ',
+                        _tonnage(session.tonnage),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+            height: 4,
+            color: _red,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _tonnage(double value) {
+    if (value <= 0) return '—';
+
+    if (value >= 1000) {
+      return '${(value / 1000).toStringAsFixed(1)}т';
+    }
+
+    return '${value.round()}кг';
+  }
+
+  Widget _heroMetric(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _paper,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -.5,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF92918D),
+              fontSize: 7,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .6,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // VERSUS WINNER
+  // ═══════════════════════════════════════════════════════════════════
+
+  Widget _winnerSection(
+      LadderSession session,
       LadderPlayer? winner,
       ) {
     final draw = winner == null;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: draw
-            ? const Color(0xFFF3ECE5)
-            : const Color(0xFFE9F0E7),
-        borderRadius: BorderRadius.circular(22),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader('Победитель', '01 / VERSUS'),
+        const SizedBox(height: 16),
+        Container(
+          color: draw ? const Color(0xFFECE8DF) : _greenSoft,
+          padding: const EdgeInsets.fromLTRB(17, 18, 17, 18),
+          child: Row(
+            children: [
+              Container(
+                width: 49,
+                height: 49,
+                decoration: const BoxDecoration(
+                  color: _paper,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  draw
+                      ? Icons.handshake_rounded
+                      : Icons.emoji_events_rounded,
+                  color: draw ? _red : _green,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      draw ? 'РАВНАЯ БОРЬБА' : 'ПОБЕДИТЕЛЬ',
+                      style: TextStyle(
+                        color: draw ? _red : _green,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      draw ? 'Ничья' : '${winner.emoji} ${winner.name}',
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.7,
+                      ),
+                    ),
+                    if (!draw) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Личный максимум: ${winner.bestRung}',
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (!draw)
+                const Icon(
+                  Icons.arrow_upward_rounded,
+                  color: _green,
+                  size: 23,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // PLAYERS RANKING
+  // ═══════════════════════════════════════════════════════════════════
+
+  Widget _playersSection(LadderSession session) {
+    final sorted = [...session.players]..sort((a, b) {
+      if (a.id == session.winnerId) return -1;
+      if (b.id == session.winnerId) return 1;
+
+      final rungDifference = b.bestRung.compareTo(a.bestRung);
+
+      return rungDifference != 0
+          ? rungDifference
+          : b.totalReps.compareTo(a.totalReps);
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader('Таблица участников', '02 / RANKING'),
+        const SizedBox(height: 13),
+        Container(height: 1, color: _ink),
+        for (int i = 0; i < sorted.length; i++) ...[
+          _playerRow(sorted[i], i),
+          Container(height: 1, color: _line),
+        ],
+        Container(height: 1, color: _ink),
+      ],
+    );
+  }
+
+  Widget _playerRow(LadderPlayer player, int index) {
+    final isWinner = player.id == _winnerIdForCurrentSession();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 15),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: _paper.withValues(alpha: .85),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              draw
-                  ? Icons.handshake_rounded
-                  : Icons.emoji_events_rounded,
-              color: draw ? _peach : _forest,
-              size: 24,
+          SizedBox(
+            width: 30,
+            child: Text(
+              '${index + 1}'.padLeft(2, '0'),
+              style: TextStyle(
+                color: isWinner ? _red : _muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
-
-          const SizedBox(width: 13),
-
+          Text(
+            player.emoji,
+            style: const TextStyle(fontSize: 21),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  draw ? 'РАВНАЯ БОРЬБА' : 'ПОБЕДИТЕЛЬ',
-                  style: TextStyle(
-                    color: draw ? _peach : _forest,
-                    fontSize: 8,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  draw
-                      ? 'Ничья'
-                      : '${winner.emoji} ${winner.name}',
+                  player.isOwner ? '${player.name} · ты' : player.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: _ink,
-                    fontSize: 18,
+                    fontSize: 12,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: -.5,
                   ),
                 ),
-                if (!draw)
-                  Text(
-                    'Пик ${winner.bestRung}',
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 10,
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  '${player.totalReps} повторений',
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 9,
                   ),
+                ),
               ],
             ),
           ),
+          Text(
+            '${player.bestRung}',
+            style: TextStyle(
+              color: isWinner ? _red : _ink,
+              fontSize: 25,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -1,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 5),
+          const Text(
+            'ПИК',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _playersTable(LadderSession s) {
-    final sorted = [...s.players]..sort((a, b) {
-      if (a.id == s.winnerId) return -1;
-      if (b.id == s.winnerId) return 1;
+  String? _currentWinnerId;
 
-      final d = b.bestRung.compareTo(a.bestRung);
+  String? _winnerIdForCurrentSession() => _currentWinnerId;
 
-      return d != 0
-          ? d
-          : b.totalReps.compareTo(a.totalReps);
-    });
+  // ═══════════════════════════════════════════════════════════════════
+  // ATTEMPTS
+  // ═══════════════════════════════════════════════════════════════════
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      decoration: BoxDecoration(
-        color: _paper,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _line),
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < sorted.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 18,
-                endIndent: 18,
-                color: _line,
+  Widget _attemptsSection(LadderSession session) {
+    final mine = session.isVersus
+        ? session.attemptsOf(session.owner.id)
+        : session.attempts;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader(
+          'Твоя дистанция',
+          session.isVersus ? '03 / PROGRESSION' : '01 / PROGRESSION',
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Каждая ступень. Каждый результат. Без пропусков в истории.',
+          style: TextStyle(
+            color: _muted,
+            fontSize: 11,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (mine.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Text(
+              'Подходов не было',
+              style: TextStyle(color: _muted),
+            ),
+          )
+        else
+          _attemptTimeline(mine),
+      ],
+    );
+  }
+
+  Widget _attemptTimeline(List<LadderAttempt> attempts) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Text(
+              'ПОСЛЕДОВАТЕЛЬНОСТЬ',
+              style: TextStyle(
+                color: _muted,
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.4,
               ),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 15,
-                vertical: 13,
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 25,
-                    child: Text(
-                      '${i + 1}'.padLeft(2, '0'),
-                      style: TextStyle(
-                        color: i == 0 ? _forest : _muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-
-                  Text(
-                    sorted[i].emoji,
-                    style: const TextStyle(fontSize: 19),
-                  ),
-
-                  const SizedBox(width: 11),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sorted[i].isOwner
-                              ? '${sorted[i].name} · ты'
-                              : sorted[i].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${sorted[i].totalReps} повторений',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Text(
-                    '${sorted[i].bestRung}',
-                    style: const TextStyle(
-                      color: _forest,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
-                    ),
-                  ),
-
-                  const SizedBox(width: 5),
-
-                  const Text(
-                    'пик',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                ],
+            ),
+            const Spacer(),
+            Text(
+              '${attempts.length} ПОДХОДОВ',
+              style: const TextStyle(
+                color: _red,
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 13),
+        Container(height: 1, color: _ink),
+        for (int i = 0; i < attempts.length; i++) ...[
+          _attemptRow(attempts[i], i),
+          Container(height: 1, color: _line),
         ],
-      ),
+      ],
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // ATTEMPTS
-  // ─────────────────────────────────────────────────────────────
+  Widget _attemptRow(LadderAttempt attempt, int index) {
+    final skipped = attempt.result == LadderAttemptResult.skipped;
+    final success = attempt.isCompleted;
 
-  Widget _attemptsList(LadderSession s) {
-    final mine = s.isVersus
-        ? s.attemptsOf(s.owner.id)
-        : s.attempts;
+    final color = skipped
+        ? _muted
+        : success
+        ? _green
+        : _red;
 
-    if (mine.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: _paper,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: const Text(
-          'Подходов не было',
-          style: TextStyle(color: _muted),
-        ),
-      );
-    }
+    final status = skipped
+        ? 'ПРОПУСК'
+        : success
+        ? 'ЗАЧТЕНО'
+        : 'НЕ ВЫПОЛНЕНО';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 17, 15, 17),
-      decoration: BoxDecoration(
-        color: _paper,
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: _line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final actual = skipped
+        ? '—'
+        : '${attempt.actualReps}/${attempt.targetReps}';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Text(
-                'ПОСЛЕДОВАТЕЛЬНОСТЬ',
-                style: TextStyle(
-                  color: _muted,
-                  fontSize: 8,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w900,
-                ),
+          SizedBox(
+            width: 29,
+            child: Text(
+              '${index + 1}'.padLeft(2, '0'),
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
-              const Spacer(),
-              Text(
-                '${mine.length} подходов',
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 9,
-                ),
-              ),
-            ],
+            ),
           ),
-
-          const SizedBox(height: 16),
-
-          Wrap(
-            spacing: 9,
-            runSpacing: 11,
-            children: mine.map((a) {
-              final ok = a.isCompleted;
-              final skipped =
-                  a.result == LadderAttemptResult.skipped;
-
-              final color = skipped
-                  ? _muted
-                  : ok
-                  ? _forest
-                  : const Color(0xFFB56F58);
-
-              return SizedBox(
-                width: 57,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: ok
-                            ? const Color(0xFFEAF1E7)
-                            : skipped
-                            ? const Color(0xFFF0F0EC)
-                            : const Color(0xFFF6EAE5),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: color.withValues(alpha: .2),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${a.rung}',
-                            style: TextStyle(
-                              color: color,
-                              fontSize: 17,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Icon(
-                            skipped
-                                ? Icons.remove_rounded
-                                : ok
-                                ? Icons.check_rounded
-                                : Icons.close_rounded,
-                            color: color,
-                            size: 11,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    Text(
-                      skipped
-                          ? 'пропуск'
-                          : '${a.actualReps}/${a.targetReps}',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+          Container(
+            width: 35,
+            height: 35,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .10),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${attempt.rung}',
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'СТУПЕНЬ ${attempt.rung}',
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .5,
+                  ),
                 ),
-              );
-            }).toList(),
+                const SizedBox(height: 4),
+                Text(
+                  status,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            actual,
+            style: TextStyle(
+              color: color,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            skipped
+                ? Icons.remove_rounded
+                : success
+                ? Icons.check_rounded
+                : Icons.close_rounded,
+            color: color,
+            size: 17,
           ),
         ],
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // SECTION HEADERS / BUTTONS
-  // ─────────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
+  // SECTION HEADER
+  // ═══════════════════════════════════════════════════════════════════
 
   Widget _sectionHeader(String title, String index) {
     return Row(
@@ -1058,9 +1115,9 @@ class _LadderResultScreenState extends State<LadderResultScreen>
             title,
             style: const TextStyle(
               color: _ink,
-              fontSize: 21,
+              fontSize: 23,
               fontWeight: FontWeight.w900,
-              letterSpacing: -.8,
+              letterSpacing: -1,
             ),
           ),
         ),
@@ -1069,36 +1126,36 @@ class _LadderResultScreenState extends State<LadderResultScreen>
           style: const TextStyle(
             color: _muted,
             fontSize: 8,
-            letterSpacing: 1.1,
             fontWeight: FontWeight.w900,
+            letterSpacing: 1,
           ),
         ),
       ],
     );
   }
 
-  Widget _diaryButton(LadderSession s) {
-    final saved = s.fitnessLogId != null;
+  // ═══════════════════════════════════════════════════════════════════
+  // DIARY ACTION
+  // ═══════════════════════════════════════════════════════════════════
 
-    return SizedBox(
-      height: 54,
-      child: Material(
-        color: saved
-            ? const Color(0xFFE8EFE5)
-            : _forest,
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(17),
-          onTap: saved || _saving
-              ? null
-              : () => _saveToDiary(s),
+  Widget _diaryAction(LadderSession session) {
+    final saved = session.fitnessLogId != null;
+
+    return Material(
+      color: saved ? _greenSoft : _red,
+      child: InkWell(
+        onTap: saved || _saving
+            ? null
+            : () => _saveToDiary(session),
+        child: SizedBox(
+          height: 59,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (_saving)
                 const SizedBox(
-                  width: 17,
-                  height: 17,
+                  width: 18,
+                  height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: Colors.white,
@@ -1109,23 +1166,70 @@ class _LadderResultScreenState extends State<LadderResultScreen>
                   saved
                       ? Icons.check_circle_rounded
                       : Icons.bookmark_add_rounded,
-                  color: saved ? _forest : Colors.white,
+                  color: saved ? _green : Colors.white,
                   size: 19,
                 ),
-
               const SizedBox(width: 10),
-
               Text(
                 saved
                     ? 'УЖЕ В ДНЕВНИКЕ'
                     : _saving
                     ? 'СОХРАНЯЕМ…'
-                    : 'В ДНЕВНИК ТРЕНИРОВОК',
+                    : 'СОХРАНИТЬ В ДНЕВНИК',
                 style: TextStyle(
-                  color: saved ? _forest : Colors.white,
+                  color: saved ? _green : Colors.white,
                   fontSize: 10,
-                  letterSpacing: .8,
                   fontWeight: FontWeight.w900,
+                  letterSpacing: .9,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (!saved && !_saving)
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 17,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SECONDARY ACTIONS
+  // ═══════════════════════════════════════════════════════════════════
+
+  Widget _secondaryAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: _paper,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 52,
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: _ink, width: 1.5),
+              bottom: BorderSide(color: _line),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: _ink),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .7,
                 ),
               ),
             ],
@@ -1135,62 +1239,35 @@ class _LadderResultScreenState extends State<LadderResultScreen>
     );
   }
 
-  Widget _secondaryButton({
-    required String label,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      height: 48,
-      child: Material(
-        color: _paper,
-        borderRadius: BorderRadius.circular(15),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(15),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _line),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: _forest,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 9,
-                    letterSpacing: .8,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
+  Widget _bottomNavigation() {
+    return Center(
+      child: TextButton.icon(
+        onPressed: () => ladderPush(
+          context,
+          const LadderStatsScreen(),
+        ),
+        icon: const Icon(
+          Icons.insights_rounded,
+          color: _red,
+          size: 16,
+        ),
+        label: const Text(
+          'ОТКРЫТЬ АНАЛИТИКУ ЛЕСЕНКИ',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 9,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .8,
           ),
         ),
       ),
     );
   }
-
-  Color _exerciseColor(Color original) {
-    return Color.lerp(
-      _forest,
-      original,
-      .45,
-    )!;
-  }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// RESULT STAIRCASE
-// ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// RESULT STAIRCASE — EDITORIAL GRAPHIC
+// ═══════════════════════════════════════════════════════════════════════
 
 class _ResultStairsPainter extends CustomPainter {
   final int peak;
@@ -1203,74 +1280,76 @@ class _ResultStairsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final count = 7;
-    final gap = 3.0;
+    const count = 8;
+    const gap = 3.5;
+
     final stepWidth = (size.width - gap * (count - 1)) / count;
-    final base = size.height - 5;
-    final maxHeight = size.height * .85;
+
+    final base = size.height - 4;
+    final maxHeight = size.height * .88;
     final stepHeight = maxHeight / count;
+
+    final reachedCount = peak.clamp(0, count);
 
     for (int i = 0; i < count; i++) {
       final x = i * (stepWidth + gap);
       final height = (i + 1) * stepHeight;
       final y = base - height;
 
-      final reached = i < peak;
+      final reached = i < reachedCount;
 
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          x,
-          y,
-          stepWidth,
-          height,
-        ),
-        const Radius.circular(4),
+        Rect.fromLTWH(x, y, stepWidth, height),
+        const Radius.circular(2),
       );
 
       canvas.drawRRect(
         rect,
         Paint()
           ..color = reached
-              ? Color.lerp(
-            accent,
-            const Color(0xFF365743),
-            i / count,
-          )!
-              : const Color(0xFFE9EDE5),
+              ? accent
+              : const Color(0xFF44464A),
       );
 
       if (reached) {
-        canvas.drawLine(
-          Offset(x + 2, y + 1),
-          Offset(x + stepWidth - 2, y + 1),
+        canvas.drawRect(
+          Rect.fromLTWH(x, y, stepWidth, 2),
           Paint()
-            ..color = Colors.white.withValues(alpha: .55)
-            ..strokeWidth = 1.5
-            ..strokeCap = StrokeCap.round,
+            ..color = Colors.white.withValues(alpha: .45),
         );
       }
     }
 
-    final lastX = (count - 1) * (stepWidth + gap);
-    final lastHeight = count * stepHeight;
+    if (reachedCount > 0) {
+      final index = reachedCount - 1;
+      final x = index * (stepWidth + gap);
+      final height = (index + 1) * stepHeight;
 
-    final point = Offset(
-      lastX + stepWidth / 2,
-      base - lastHeight - 4,
-    );
-
-    if (peak >= count) {
-      canvas.drawCircle(
-        point,
-        5,
-        Paint()..color = accent.withValues(alpha: .15),
+      final marker = Offset(
+        x + stepWidth / 2,
+        base - height - 7,
       );
+
       canvas.drawCircle(
-        point,
+        marker,
+        5,
+        Paint()..color = accent.withValues(alpha: .22),
+      );
+
+      canvas.drawCircle(
+        marker,
         2.5,
         Paint()..color = accent,
       );
     }
+
+    canvas.drawLine(
+      Offset(0, base + 2),
+      Offset(size.width, base + 2),
+      Paint()
+        ..color = const Color(0xFF66676A)
+        ..strokeWidth = 1,
+    );
   }
 
   @override

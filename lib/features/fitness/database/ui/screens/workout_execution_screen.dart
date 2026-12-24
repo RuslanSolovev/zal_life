@@ -2,50 +2,25 @@
 //
 // ZAL LIFE — DAY FEED EDITORIAL REDESIGN
 // — Вся функциональность исходного экрана сохранена полностью.
-// — Визуальный язык приведён к эталону HomeScreen / FitnessDashboard:
-//   палитра Day Feed, Manrope + Inter, свободная композиция и editorial-заголовки.
+// — Мигрировано на единый источник темы Zal (zal_theme.dart):
+//   локальная палитра _Zal удалена, цвета читаются из фасада Zal,
+//   экран живо откликается на смену темы через ZalThemeProvider.
 // ═══════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-
 import '../../../models/enums.dart';
 import '../../../models/fitness_models.dart';
 import '../../../models/helpers.dart';
 import '../../../providers/fitness_provider.dart';
 import '../widgets/timer_widget.dart';
-
-// ═══════════════════════════════════════════════════════════════════
-//  DESIGN SYSTEM — светлый эталон Day Feed
-// ═══════════════════════════════════════════════════════════════════
-class _Zal {
-  // Светлая editorial-палитра Zal Life — в духе Day Feed.
-  static const canvas = Color(0xFFF5F5F0);
-  static const paper = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF202720);
-  static const muted = Color(0xFF788278);
-  static const line = Color(0xFFE0E6DE);
-  static const forest = Color(0xFF24382B);
-  static const forest2 = Color(0xFFE8F0E8);
-  static const lime = Color(0xFFD8F29A);
-  static const limeDark = Color(0xFF5C9975);
-  static const rose = Color(0xFFC96F7C);
-  static const roseSoft = Color(0xFFF8ECEE);
-  static const sage = Color(0xFF5C9975);
-  static const sageSoft = Color(0xFFEAF2EC);
-  static const peach = Color(0xFFB9794C);
-  static const peachSoft = Color(0xFFF6EEE7);
-  static const blue = Color(0xFF6687B8);
-  static const yellow = Color(0xFFB28B37);
-  static const dark = Color(0xFFE5ECE4);
-}
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 //  CATEGORY HELPERS
@@ -77,34 +52,34 @@ _ExCategory _detectCategory(Exercise ex, ExerciseFormat format) {
 Color _accentFor(_ExCategory c) {
   switch (c) {
     case _ExCategory.strength:
-      return _Zal.peach;
+      return Zal.peach;
     case _ExCategory.bodyweight:
-      return _Zal.sage;
+      return Zal.sage;
     case _ExCategory.hold:
-      return _Zal.yellow;
+      return Zal.yellow;
     case _ExCategory.timedSets:
-      return _Zal.blue;
+      return Zal.blue;
     case _ExCategory.cardio:
-      return _Zal.limeDark;
+      return Zal.sage;
     case _ExCategory.combat:
-      return _Zal.rose;
+      return Zal.rose;
   }
 }
 
 Color _softFor(_ExCategory c) {
   switch (c) {
     case _ExCategory.strength:
-      return _Zal.peachSoft;
+      return Zal.peachSoft;
     case _ExCategory.bodyweight:
-      return _Zal.sageSoft;
+      return Zal.sageSoft;
     case _ExCategory.hold:
-      return _Zal.yellow.withOpacity(0.12);
+      return Zal.yellow.withValues(alpha: 0.12);
     case _ExCategory.timedSets:
-      return _Zal.blue.withOpacity(0.12);
+      return Zal.blue.withValues(alpha: 0.12);
     case _ExCategory.cardio:
-      return _Zal.lime.withOpacity(0.12);
+      return Zal.lime.withValues(alpha: 0.12);
     case _ExCategory.combat:
-      return _Zal.roseSoft;
+      return Zal.roseSoft;
   }
 }
 
@@ -154,9 +129,10 @@ class _ExImage extends StatelessWidget {
     final hasImage = url != null && url!.isNotEmpty;
     final Widget fallback = fallbackIcon != null
         ? Icon(fallbackIcon,
-        size: size * 0.42, color: fallbackColor ?? _Zal.muted)
+        size: size * 0.42, color: fallbackColor ?? Zal.muted)
         : Text(fallbackEmoji ?? '🏋️',
         style: TextStyle(fontSize: size * 0.42));
+
     Widget content = fallback;
     if (hasImage) {
       if (url!.startsWith('assets/')) {
@@ -171,7 +147,7 @@ class _ExImage extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            placeholder: (_, __) => Container(color: bg ?? _Zal.forest2),
+            placeholder: (_, __) => Container(color: bg ?? Zal.sageSoft),
             errorWidget: (_, __, ___) => fallback);
       } else {
         content = Image.file(File(url!),
@@ -181,14 +157,15 @@ class _ExImage extends StatelessWidget {
             errorBuilder: (_, __, ___) => fallback);
       }
     }
+
     final b = border;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: bg ?? _Zal.forest2,
+        color: bg ?? Zal.sageSoft,
         borderRadius: BorderRadius.circular(radius),
-        border: b != null ? Border.all(color: b) : Border.all(color: _Zal.line),
+        border: b != null ? Border.all(color: b) : Border.all(color: Zal.line),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
@@ -216,7 +193,7 @@ class _ExCover extends StatelessWidget {
     Widget img;
     if (!hasImage) {
       img = Container(
-        color: _Zal.forest2,
+        color: Zal.sageSoft,
         alignment: Alignment.center,
         child: Text(fallbackEmoji ?? '🏋️',
             style: const TextStyle(fontSize: 44)),
@@ -224,18 +201,18 @@ class _ExCover extends StatelessWidget {
     } else if (url!.startsWith('assets/')) {
       img = Image.asset(url!,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(color: _Zal.forest2));
+          errorBuilder: (_, __, ___) => Container(color: Zal.sageSoft));
     } else if (url!.startsWith('http')) {
       img = CachedNetworkImage(
         imageUrl: url!,
         fit: BoxFit.cover,
-        placeholder: (_, __) => Container(color: _Zal.forest2),
-        errorWidget: (_, __, ___) => Container(color: _Zal.forest2),
+        placeholder: (_, __) => Container(color: Zal.sageSoft),
+        errorWidget: (_, __, ___) => Container(color: Zal.sageSoft),
       );
     } else {
       img = Image.file(File(url!),
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(color: _Zal.forest2));
+          errorBuilder: (_, __, ___) => Container(color: Zal.sageSoft));
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -249,9 +226,8 @@ class _ExCover extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 class WorkoutExecutionScreen extends StatefulWidget {
   final WorkoutDay day;
-  final bool isDark;
 
-  const WorkoutExecutionScreen({super.key, required this.day, this.isDark = true});
+  const WorkoutExecutionScreen({super.key, required this.day});
 
   @override
   State<WorkoutExecutionScreen> createState() => _WorkoutExecutionScreenState();
@@ -267,14 +243,12 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
   final Map<String, List<CompletedSetData>> _completedData = {};
   DateTime? _startTime;
   int _restSeconds = 90;
-
   int? _moodEnergy;
   int? _moodSleep;
   int? _moodMotivation;
   String? _moodNotes;
   String? _workoutPhotoPath;
   final ImagePicker _imagePicker = ImagePicker();
-
   bool _isFinishing = false;
   String? _savedLogId;
 
@@ -288,7 +262,6 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       );
     }).toList();
     _startTime = DateTime.now();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (int i = 0; i < _config.length; i++) {
@@ -400,6 +373,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Подписка на смену темы — перерисует все фазы и таймеры.
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<FitnessProvider>();
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 350),
@@ -450,9 +425,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
   // ══════════════════════════════════════════════════════════
   Widget _buildSetupScreen(FitnessProvider provider) {
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       appBar: AppBar(
-        backgroundColor: _Zal.canvas,
+        backgroundColor: Zal.canvas,
         elevation: 0,
         centerTitle: true,
         toolbarHeight: 56,
@@ -460,17 +435,16 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
           icon: Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-                color: _Zal.paper,
+                color: Zal.paper,
                 shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line)),
-            child: const Icon(Icons.chevron_left_rounded,
-                color: _Zal.ink, size: 18),
+                border: Border.all(color: Zal.line)),
+            child: Icon(Icons.chevron_left_rounded, color: Zal.ink, size: 18),
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('Настройка',
             style: GoogleFonts.manrope(
-                color: _Zal.ink, fontSize: 16, fontWeight: FontWeight.w800)),
+                color: Zal.ink, fontSize: 16, fontWeight: FontWeight.w800)),
         actions: [
           if (_config.length > 1)
             Padding(
@@ -478,8 +452,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               child: Row(
                 children: [
                   Text('Круг',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   const SizedBox(width: 6),
                   Transform.scale(
                     scale: 0.7,
@@ -498,9 +471,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           }
                         });
                       },
-                      activeColor: _Zal.forest,
-                      activeTrackColor: _Zal.limeDark,
-                      inactiveTrackColor: _Zal.line,
+                      activeColor: Zal.forest,
+                      activeTrackColor: Zal.sage,
+                      inactiveTrackColor: Zal.line,
                     ),
                   ),
                 ],
@@ -557,10 +530,10 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _Zal.paper,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-              color: allReady ? _Zal.limeDark.withOpacity(0.28) : _Zal.line),
+              color: allReady ? Zal.sage.withValues(alpha: 0.28) : Zal.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,7 +554,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           value: 1,
                           strokeWidth: 5,
                           valueColor: AlwaysStoppedAnimation(
-                              _Zal.limeDark.withOpacity(0.15)),
+                              Zal.sage.withValues(alpha: 0.15)),
                         ),
                       ),
                       SizedBox(
@@ -591,8 +564,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           value: progress,
                           strokeWidth: 5,
                           strokeCap: StrokeCap.round,
-                          valueColor:
-                          const AlwaysStoppedAnimation(_Zal.limeDark),
+                          valueColor: AlwaysStoppedAnimation(Zal.sage),
                         ),
                       ),
                       Column(
@@ -601,13 +573,13 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           Text('$readyExercises',
                               style: GoogleFonts.manrope(
                                   fontSize: 20,
-                                  color: _Zal.limeDark,
+                                  color: Zal.sage,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.6,
                                   height: 1)),
                           Text('/ ${_config.length}',
                               style: GoogleFonts.inter(
-                                  fontSize: 9, color: _Zal.muted)),
+                                  fontSize: 9, color: Zal.muted)),
                         ],
                       ),
                     ],
@@ -621,7 +593,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                       Text(
                         allReady ? 'ВСЁ ГОТОВО' : 'ПОДГОТОВКА',
                         style: GoogleFonts.inter(
-                            color: _Zal.limeDark,
+                            color: Zal.sage,
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4),
@@ -631,14 +603,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                         allReady ? 'Можно начинать' : 'Заполни подходы',
                         style: GoogleFonts.manrope(
                             fontSize: 17,
-                            color: _Zal.ink,
+                            color: Zal.ink,
                             fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '$configuredSets из $totalSets подходов',
                         style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 11),
+                            color: Zal.muted, fontSize: 11),
                       ),
                     ],
                   ),
@@ -655,7 +627,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                     margin: EdgeInsets.only(
                         right: i < _config.length - 1 ? 3 : 0),
                     decoration: BoxDecoration(
-                      color: isDone ? _Zal.limeDark : _Zal.line,
+                      color: isDone ? Zal.sage : Zal.line,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -677,21 +649,20 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _Zal.paper,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _Zal.yellow.withOpacity(0.3)),
+          border: Border.all(color: Zal.yellow.withValues(alpha: 0.3)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.refresh_rounded,
-                    color: _Zal.yellow, size: 16),
+                Icon(Icons.refresh_rounded, color: Zal.yellow, size: 16),
                 const SizedBox(width: 6),
                 Text('КРУГОВАЯ ТРЕНИРОВКА',
                     style: GoogleFonts.inter(
-                        color: _Zal.yellow,
+                        color: Zal.yellow,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.2)),
@@ -701,14 +672,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             Row(
               children: [
                 Text('Количество кругов',
-                    style: GoogleFonts.inter(color: _Zal.muted, fontSize: 13)),
+                    style: GoogleFonts.inter(color: Zal.muted, fontSize: 13)),
                 const Spacer(),
                 Container(
                   height: 36,
                   decoration: BoxDecoration(
-                      color: _Zal.forest2,
+                      color: Zal.sageSoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: _Zal.line)),
+                      border: Border.all(color: Zal.line)),
                   child: Row(
                     children: [
                       InkWell(
@@ -720,9 +691,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           height: 36,
                           child: Icon(Icons.remove,
                               size: 16,
-                              color: _totalCircuits > 1
-                                  ? _Zal.ink
-                                  : _Zal.muted),
+                              color: _totalCircuits > 1 ? Zal.ink : Zal.muted),
                         ),
                       ),
                       SizedBox(
@@ -730,7 +699,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                         child: Center(
                           child: Text('$_totalCircuits',
                               style: GoogleFonts.manrope(
-                                  color: _Zal.ink,
+                                  color: Zal.ink,
                                   fontWeight: FontWeight.w800)),
                         ),
                       ),
@@ -744,8 +713,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           child: Icon(Icons.add,
                               size: 16,
                               color: _totalCircuits < clampedMax
-                                  ? _Zal.limeDark
-                                  : _Zal.muted),
+                                  ? Zal.sage
+                                  : Zal.muted),
                         ),
                       ),
                     ],
@@ -770,10 +739,10 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-            color: isReady ? _Zal.limeDark.withOpacity(0.28) : _Zal.line,
+            color: isReady ? Zal.sage.withValues(alpha: 0.28) : Zal.line,
             width: isReady ? 1.4 : 1),
       ),
       clipBehavior: Clip.antiAlias,
@@ -782,18 +751,20 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
           dividerColor: Colors.transparent,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
-          colorScheme: ColorScheme.light(
-              primary: _Zal.limeDark, onSurface: _Zal.ink),
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: Zal.sage,
+            onSurface: Zal.ink,
+          ),
         ),
         child: ExpansionTile(
           tilePadding:
           const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           initiallyExpanded: !isReady && exIndex == 0,
-          iconColor: _Zal.muted,
-          collapsedIconColor: _Zal.muted,
-          backgroundColor: _Zal.paper,
-          collapsedBackgroundColor: _Zal.paper,
+          iconColor: Zal.muted,
+          collapsedIconColor: Zal.muted,
+          backgroundColor: Zal.paper,
+          collapsedBackgroundColor: Zal.paper,
           leading: Stack(
             children: [
               _ExImage(
@@ -811,12 +782,11 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                     width: 16,
                     height: 16,
                     decoration: BoxDecoration(
-                      color: _Zal.limeDark,
+                      color: Zal.sage,
                       shape: BoxShape.circle,
-                      border: Border.all(color: _Zal.paper, width: 1.8),
+                      border: Border.all(color: Zal.paper, width: 1.8),
                     ),
-                    child: const Icon(Icons.check_rounded,
-                        color: _Zal.forest, size: 9),
+                    child: Icon(Icons.check_rounded, color: Zal.forest, size: 9),
                   ),
                 ),
             ],
@@ -826,7 +796,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             children: [
               Text(exData.name,
                   style: GoogleFonts.manrope(
-                      color: _Zal.ink,
+                      color: Zal.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w800),
                   maxLines: 1,
@@ -840,7 +810,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                     decoration: BoxDecoration(
                         color: soft,
                         borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: accent.withOpacity(0.25))),
+                        border:
+                        Border.all(color: accent.withValues(alpha: 0.25))),
                     child: Text(_categoryLabel(cat),
                         style: GoogleFonts.inter(
                             color: accent,
@@ -851,8 +822,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   Flexible(
                     child: Text(
                       _summaryTextForCategory(config, cat),
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 10),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 10),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -891,9 +861,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-            color: accent.withOpacity(0.10),
+            color: accent.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent.withOpacity(0.25))),
+            border: Border.all(color: accent.withValues(alpha: 0.25))),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -919,21 +889,21 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 28,
               child: Text('ПОДХОД',
-                  style: TextStyle(fontSize: 9, color: _Zal.muted)),
+                  style: TextStyle(fontSize: 9, color: Zal.muted)),
             ),
             Expanded(
               child: Center(
                 child: Text('Вес (кг)',
-                    style: TextStyle(fontSize: 9, color: _Zal.muted)),
+                    style: TextStyle(fontSize: 9, color: Zal.muted)),
               ),
             ),
             Expanded(
               child: Center(
                 child: Text('Повторы',
-                    style: TextStyle(fontSize: 9, color: _Zal.muted)),
+                    style: TextStyle(fontSize: 9, color: Zal.muted)),
               ),
             ),
           ],
@@ -942,6 +912,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     } else {
       headerRow = const SizedBox.shrink();
     }
+
     return [
       headerRow,
       ...sets.asMap().entries.map((e) {
@@ -1016,7 +987,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 onChanged: (v) => setState(() => s.duration = v.round()));
             break;
           case _ExCategory.combat:
-            return _combatSetupBlock(s, _Zal.rose);
+            return _combatSetupBlock(s, Zal.rose);
         }
         return Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -1028,8 +999,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text('${(i + 1).toString().padLeft(2, '0')}',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 10)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 10)),
                 ),
               ),
               Expanded(child: left),
@@ -1053,9 +1023,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: _Zal.forest2,
+          color: Zal.sageSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _Zal.line)),
+          border: Border.all(color: Zal.line)),
       child: Column(
         children: [
           Row(
@@ -1102,15 +1072,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-          color: _Zal.canvas,
+          color: Zal.canvas,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _Zal.line)),
+          border: Border.all(color: Zal.line)),
       child: Row(
         children: [
           Expanded(
               child: Text(label,
-                  style: GoogleFonts.inter(
-                      color: _Zal.muted, fontSize: 12))),
+                  style: GoogleFonts.inter(color: Zal.muted, fontSize: 12))),
           Text(value,
               style: GoogleFonts.manrope(
                   fontSize: 13, color: accent, fontWeight: FontWeight.w800)),
@@ -1121,9 +1090,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                  color: accent.withOpacity(0.12),
+                  color: accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: accent.withOpacity(0.25))),
+                  border: Border.all(color: accent.withValues(alpha: 0.25))),
               child: Icon(Icons.remove, color: accent, size: 14),
             ),
           ),
@@ -1134,9 +1103,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                  color: accent.withOpacity(0.12),
+                  color: accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: accent.withOpacity(0.25))),
+                  border: Border.all(color: accent.withValues(alpha: 0.25))),
               child: Icon(Icons.add, color: accent, size: 14),
             ),
           ),
@@ -1188,7 +1157,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     final allReady = _config.isNotEmpty &&
         _config.every((c) => _isExerciseConfigured(c, provider));
     return Container(
-      color: _Zal.canvas,
+      color: Zal.canvas,
       padding: EdgeInsets.fromLTRB(
           16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
       child: SizedBox(
@@ -1211,8 +1180,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             });
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: allReady ? _Zal.lime : _Zal.line,
-            foregroundColor: _Zal.forest,
+            backgroundColor: allReady ? Zal.lime : Zal.line,
+            foregroundColor: Zal.forest,
             elevation: 0,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14)),
@@ -1220,7 +1189,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
           child: Text(
             allReady ? 'Начать тренировку' : 'Заполните все поля',
             style: GoogleFonts.manrope(
-                color: allReady ? _Zal.forest : _Zal.muted,
+                color: allReady ? Zal.forest : Zal.muted,
                 fontWeight: FontWeight.w800,
                 fontSize: 13),
           ),
@@ -1262,7 +1231,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     final format = _resolveFormatOf(step.exerciseIndex);
 
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -1287,8 +1256,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                             url: exData.imageUrl,
                             size: 52,
                             radius: 14,
-                            bg: _Zal.forest2,
-                            border: _Zal.limeDark.withOpacity(0.3),
+                            bg: Zal.sageSoft,
+                            border: Zal.sage.withValues(alpha: 0.3),
                             fallbackEmoji: exData.exerciseType.emoji,
                           ),
                           const SizedBox(width: 12),
@@ -1300,7 +1269,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                                 Text(
                                   exData.name,
                                   style: GoogleFonts.manrope(
-                                      color: _Zal.ink,
+                                      color: Zal.ink,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w800),
                                   textAlign: TextAlign.start,
@@ -1313,16 +1282,16 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                        color: _Zal.sage.withOpacity(0.12),
+                                        color: Zal.sage.withValues(alpha: 0.12),
                                         borderRadius:
                                         BorderRadius.circular(16),
                                         border: Border.all(
                                             color:
-                                            _Zal.sage.withOpacity(0.3))),
+                                            Zal.sage.withValues(alpha: 0.3))),
                                     child: Text(
                                       '${_categoryLabel(cat)} · ${exData.muscleGroups.first.displayName}',
                                       style: GoogleFonts.inter(
-                                          color: _Zal.sage,
+                                          color: Zal.sage,
                                           fontSize: 9,
                                           fontWeight: FontWeight.w700),
                                     ),
@@ -1340,13 +1309,13 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.timer_outlined,
-                              size: 13, color: _Zal.muted),
+                          Icon(Icons.timer_outlined,
+                              size: 13, color: Zal.muted),
                           const SizedBox(width: 5),
                           Text(
                               '${_formatSeconds(_restSeconds)} отдых после подхода',
                               style: GoogleFonts.inter(
-                                  color: _Zal.muted, fontSize: 11)),
+                                  color: Zal.muted, fontSize: 11)),
                         ],
                       ),
                     ),
@@ -1374,7 +1343,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               value: 1,
               strokeWidth: 7,
               valueColor:
-              AlwaysStoppedAnimation(_Zal.line.withOpacity(0.5)),
+              AlwaysStoppedAnimation(Zal.line.withValues(alpha: 0.5)),
             ),
           ),
           SizedBox.expand(
@@ -1382,7 +1351,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               value: currentSet / totalSets,
               strokeWidth: 7,
               strokeCap: StrokeCap.round,
-              valueColor: const AlwaysStoppedAnimation(_Zal.limeDark),
+              valueColor: AlwaysStoppedAnimation(Zal.sage),
             ),
           ),
           Column(
@@ -1390,7 +1359,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             children: [
               Text('ТЕКУЩИЙ ПОДХОД',
                   style: GoogleFonts.inter(
-                      color: _Zal.muted,
+                      color: Zal.muted,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2)),
@@ -1401,7 +1370,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   style: GoogleFonts.manrope(
                       fontSize: 52,
                       letterSpacing: -2,
-                      color: _Zal.ink,
+                      color: Zal.ink,
                       fontWeight: FontWeight.w800),
                 ),
               ),
@@ -1409,7 +1378,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               Text(
                 'из $totalSets',
                 style: GoogleFonts.inter(
-                    color: _Zal.limeDark,
+                    color: Zal.sage,
                     fontWeight: FontWeight.w600,
                     fontSize: 11),
               ),
@@ -1461,14 +1430,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     return Row(
       children: [
         Expanded(
-          child: _buildMetricCard(v1, u1, l1, _Zal.sageSoft, _Zal.sage,
+          child: _buildMetricCard(v1, u1, l1, Zal.sageSoft, Zal.sage,
               Icons.fitness_center_rounded),
         ),
         if (v2.isNotEmpty) ...[
           const SizedBox(width: 10),
           Expanded(
             child: _buildMetricCard(v2, u2, l2,
-                _Zal.blue.withOpacity(0.12), _Zal.blue, Icons.repeat_rounded),
+                Zal.blue.withValues(alpha: 0.12), Zal.blue, Icons.repeat_rounded),
           ),
         ],
       ],
@@ -1480,9 +1449,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _Zal.paper,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _Zal.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1498,8 +1467,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               ),
               const SizedBox(width: 6),
               Text(label,
-                  style: GoogleFonts.inter(
-                      color: _Zal.muted, fontSize: 10)),
+                  style: GoogleFonts.inter(color: Zal.muted, fontSize: 10)),
             ],
           ),
           const SizedBox(height: 8),
@@ -1512,13 +1480,12 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 Text(value,
                     style: GoogleFonts.manrope(
                         fontSize: 36,
-                        color: _Zal.ink,
+                        color: Zal.ink,
                         fontWeight: FontWeight.w800)),
                 if (unit.isNotEmpty) ...[
                   const SizedBox(width: 3),
                   Text(unit,
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 10)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 10)),
                 ],
               ],
             ),
@@ -1539,20 +1506,17 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: _Zal.paper,
+                color: Zal.paper,
                 shape: BoxShape.circle,
-                border: Border.all(color: _Zal.line),
+                border: Border.all(color: Zal.line),
               ),
-              child: const Icon(Icons.close_rounded,
-                  color: _Zal.ink, size: 18),
+              child: Icon(Icons.close_rounded, color: Zal.ink, size: 18),
             ),
           ),
           const Spacer(),
           Text('Шаг ${_currentStepIndex + 1} из ${_steps.length}',
               style: GoogleFonts.manrope(
-                  color: _Zal.ink,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800)),
+                  color: Zal.ink, fontSize: 14, fontWeight: FontWeight.w800)),
           const Spacer(),
           GestureDetector(
             onTap: _skipExercise,
@@ -1562,7 +1526,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               alignment: Alignment.center,
               child: Text('Пропуск',
                   style: GoogleFonts.manrope(
-                      color: _Zal.muted,
+                      color: Zal.muted,
                       fontSize: 12,
                       fontWeight: FontWeight.w700)),
             ),
@@ -1599,10 +1563,10 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: isCurrent ? _Zal.lime.withOpacity(0.15) : _Zal.paper,
+                color: isCurrent ? Zal.lime.withValues(alpha: 0.15) : Zal.paper,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isCurrent ? _Zal.limeDark : _Zal.line,
+                  color: isCurrent ? Zal.sage : Zal.line,
                   width: isCurrent ? 2.2 : 1,
                 ),
               ),
@@ -1624,9 +1588,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
 
   Widget _buildActiveBottomButtons(
       _WorkoutStep step, ExerciseFormat format, _ExCategory cat) {
+    // SafeArea уже учёл нижний inset — вручную его не добавляем.
     return Container(
-      padding: EdgeInsets.fromLTRB(
-          20, 10, 20, 10 + MediaQuery.of(context).padding.bottom),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       child: Row(
         children: [
           Expanded(
@@ -1635,14 +1599,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               child: OutlinedButton(
                 onPressed: _skipSet,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: _Zal.ink,
-                  side: const BorderSide(color: _Zal.line),
+                  foregroundColor: Zal.ink,
+                  side: BorderSide(color: Zal.line),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
                 child: Text('Пропустить',
                     style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: Zal.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w700)),
               ),
@@ -1656,8 +1620,8 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               child: ElevatedButton(
                 onPressed: () => _showSetCompletionSheet(format, cat),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _Zal.lime,
-                  foregroundColor: _Zal.forest,
+                  backgroundColor: Zal.lime,
+                  foregroundColor: Zal.forest,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
@@ -1665,12 +1629,11 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.check_rounded,
-                        size: 18, color: _Zal.forest),
+                    Icon(Icons.check_rounded, size: 18, color: Zal.forest),
                     const SizedBox(width: 6),
                     Text('Готово',
                         style: GoogleFonts.manrope(
-                            color: _Zal.forest,
+                            color: Zal.forest,
                             fontSize: 13,
                             fontWeight: FontWeight.w800)),
                   ],
@@ -1887,8 +1850,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         if (s.weight > 0 && s.reps > 0) totalVolume += s.weight * s.reps;
       }
     }
+
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -1902,25 +1866,24 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: _Zal.lime.withOpacity(0.15),
+                    color: Zal.lime.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
-                    border: Border.all(color: _Zal.limeDark.withOpacity(0.28)),
+                    border: Border.all(color: Zal.sage.withValues(alpha: 0.28)),
                   ),
-                  child: const Icon(Icons.check_rounded,
-                      color: _Zal.limeDark, size: 42),
+                  child: Icon(Icons.check_rounded, color: Zal.sage, size: 42),
                 ),
               ),
               const SizedBox(height: 18),
               Text('Тренировка завершена',
                   style: GoogleFonts.manrope(
-                      color: _Zal.ink,
+                      color: Zal.ink,
                       fontSize: 22,
                       fontWeight: FontWeight.w800),
                   textAlign: TextAlign.center),
               const SizedBox(height: 6),
               Text(
                 'Чуть сильнее. Чуть ближе к цели.',
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 13),
+                style: GoogleFonts.inter(color: Zal.muted, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 22),
@@ -1930,19 +1893,18 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFE7EFE5), Color(0xFFFFFFFF), Color(0xFFE3EBE1)],
+                    colors: [Zal.sageSoft, Zal.paper, Zal.paperAlt],
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _Zal.line),
+                  border: Border.all(color: Zal.line),
                 ),
                 child: Row(
                   children: [
-                    _buildHeroStat(
-                        '$totalExercises', 'УПРАЖНЕНИЙ', _Zal.sage),
+                    _buildHeroStat('$totalExercises', 'УПРАЖНЕНИЙ', Zal.sage),
                     _heroStatDivider(),
-                    _buildHeroStat('$totalSets', 'ПОДХОДОВ', _Zal.blue),
+                    _buildHeroStat('$totalSets', 'ПОДХОДОВ', Zal.blue),
                     _heroStatDivider(),
-                    _buildHeroStat('$duration', 'МИНУТ', _Zal.peach),
+                    _buildHeroStat('$duration', 'МИНУТ', Zal.peach),
                   ],
                 ),
               ),
@@ -1952,24 +1914,23 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _Zal.peachSoft,
+                    color: Zal.peachSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _Zal.peach.withOpacity(0.3)),
+                    border: Border.all(color: Zal.peach.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.fitness_center_rounded,
-                          color: _Zal.peach, size: 16),
+                      Icon(Icons.fitness_center_rounded,
+                          color: Zal.peach, size: 16),
                       const SizedBox(width: 8),
                       Text('Общий объём',
-                          style: GoogleFonts.inter(
-                              color: _Zal.ink, fontSize: 12)),
+                          style: GoogleFonts.inter(color: Zal.ink, fontSize: 12)),
                       const Spacer(),
                       Text(
                         '${_formatVolume(totalVolume)} кг',
                         style: GoogleFonts.manrope(
                             fontSize: 15,
-                            color: _Zal.peach,
+                            color: Zal.peach,
                             fontWeight: FontWeight.w800),
                       ),
                     ],
@@ -1982,12 +1943,11 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 children: [
                   Text('Ваша тренировка',
                       style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                   Text('${grouped.length} упр.',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -1999,9 +1959,9 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: _Zal.paper,
+                    color: Zal.paper,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _Zal.line),
+                    border: Border.all(color: Zal.line),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2010,7 +1970,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                         url: exercise.imageUrl,
                         size: 40,
                         radius: 10,
-                        bg: _Zal.forest2,
+                        bg: Zal.sageSoft,
                         fallbackEmoji: exercise.exerciseType.emoji,
                       ),
                       const SizedBox(width: 10),
@@ -2021,7 +1981,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                             Text(
                               exercise.name,
                               style: GoogleFonts.manrope(
-                                  color: _Zal.ink,
+                                  color: Zal.ink,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800),
                               maxLines: 1,
@@ -2036,14 +1996,14 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: _Zal.forest2,
+                                    color: Zal.sageSoft,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: _Zal.line),
+                                    border: Border.all(color: Zal.line),
                                   ),
                                   child: Text(
                                     s.displaySummary,
                                     style: GoogleFonts.inter(
-                                        color: _Zal.muted, fontSize: 9),
+                                        color: Zal.muted, fontSize: 9),
                                   ),
                                 );
                               }).toList(),
@@ -2051,10 +2011,10 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                           ],
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
                         child: Icon(Icons.check_rounded,
-                            color: _Zal.limeDark, size: 16),
+                            color: Zal.sage, size: 16),
                       ),
                     ],
                   ),
@@ -2064,12 +2024,10 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.info_outline,
-                      size: 12, color: _Zal.muted),
+                  Icon(Icons.info_outline, size: 12, color: Zal.muted),
                   const SizedBox(width: 5),
                   Text('Тренировка сохранена',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                 ],
               ),
               const SizedBox(height: 20),
@@ -2079,15 +2037,15 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _Zal.lime,
-                    foregroundColor: _Zal.forest,
+                    backgroundColor: Zal.lime,
+                    foregroundColor: Zal.forest,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text('На главную',
                       style: GoogleFonts.manrope(
-                          color: _Zal.forest,
+                          color: Zal.forest,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                 ),
@@ -2108,7 +2066,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             value,
             style: GoogleFonts.manrope(
               fontSize: 22,
-              color: _Zal.ink,
+              color: Zal.ink,
               letterSpacing: -0.7,
               height: 1,
               fontWeight: FontWeight.w800,
@@ -2129,7 +2087,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
   }
 
   Widget _heroStatDivider() {
-    return Container(width: 1, height: 28, color: _Zal.line);
+    return Container(width: 1, height: 28, color: Zal.line);
   }
 
   String _formatVolume(double v) {
@@ -2152,148 +2110,153 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
       backgroundColor: Colors.transparent,
       isDismissible: false,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding:
-          EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            decoration: const BoxDecoration(
-              color: _Zal.canvas,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                          color: _Zal.line,
-                          borderRadius: BorderRadius.circular(2)),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('ПЕРЕД ТРЕНИРОВКОЙ',
-                      style: GoogleFonts.inter(
-                          color: _Zal.limeDark,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4)),
-                  const SizedBox(height: 3),
-                  Text('Как настроение?',
-                      style: GoogleFonts.manrope(
-                          color: _Zal.ink,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 20),
-                  _buildMoodSliderRow('⚡', 'Энергия', energy,
-                          (v) => setSheetState(() => energy = v)),
-                  const SizedBox(height: 10),
-                  _buildMoodSliderRow(
-                      '😴', 'Сон', sleep, (v) => setSheetState(() => sleep = v)),
-                  const SizedBox(height: 10),
-                  _buildMoodSliderRow('🎯', 'Мотивация', motivation,
-                          (v) => setSheetState(() => motivation = v)),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: notesController,
-                    maxLines: 2,
-                    cursorColor: _Zal.limeDark,
-                    style: GoogleFonts.inter(color: _Zal.ink, fontSize: 13),
-                    decoration: InputDecoration(
-                      hintText: 'Заметки...',
-                      hintStyle: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 13),
-                      filled: true,
-                      fillColor: _Zal.paper,
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none),
-                      enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: _Zal.line)),
-                      focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                              color: _Zal.limeDark, width: 1.2)),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  GestureDetector(
-                    onTap: () async {
-                      final XFile? image = await _imagePicker.pickImage(
-                          source: ImageSource.gallery, imageQuality: 80);
-                      if (image != null) {
-                        setSheetState(
-                                () => selectedPhoto = File(image.path));
-                      }
-                    },
-                    child: Container(
-                      height: 90,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: _Zal.paper,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _Zal.line),
-                      ),
-                      child: selectedPhoto != null
-                          ? ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.file(selectedPhoto!,
-                            fit: BoxFit.cover),
-                      )
-                          : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.add_a_photo_rounded,
-                              color: _Zal.muted, size: 24),
-                          const SizedBox(height: 6),
-                          Text('Добавить фото',
-                              style: GoogleFonts.inter(
-                                  color: _Zal.muted, fontSize: 12)),
-                        ],
+        builder: (ctx, setSheetState) {
+          // Модальный маршрут — отдельная ветка: подписываемся сами.
+          ctx.watch<ZalThemeProvider>();
+          return Padding(
+            padding:
+            EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              decoration: BoxDecoration(
+                color: Zal.canvas,
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                            color: Zal.line,
+                            borderRadius: BorderRadius.circular(2)),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        _moodEnergy = energy.toInt();
-                        _moodSleep = sleep.toInt();
-                        _moodMotivation = motivation.toInt();
-                        _moodNotes = notesController.text.isNotEmpty
-                            ? notesController.text
-                            : null;
-                        _workoutPhotoPath = selectedPhoto?.path;
-                        Navigator.pop(ctx);
+                    const SizedBox(height: 20),
+                    Text('ПЕРЕД ТРЕНИРОВКОЙ',
+                        style: GoogleFonts.inter(
+                            color: Zal.sage,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4)),
+                    const SizedBox(height: 3),
+                    Text('Как настроение?',
+                        style: GoogleFonts.manrope(
+                            color: Zal.ink,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 20),
+                    _buildMoodSliderRow('⚡', 'Энергия', energy,
+                            (v) => setSheetState(() => energy = v)),
+                    const SizedBox(height: 10),
+                    _buildMoodSliderRow(
+                        '😴', 'Сон', sleep, (v) => setSheetState(() => sleep = v)),
+                    const SizedBox(height: 10),
+                    _buildMoodSliderRow('🎯', 'Мотивация', motivation,
+                            (v) => setSheetState(() => motivation = v)),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: notesController,
+                      maxLines: 2,
+                      cursorColor: Zal.sage,
+                      style: GoogleFonts.inter(color: Zal.ink, fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Заметки...',
+                        hintStyle:
+                        GoogleFonts.inter(color: Zal.muted, fontSize: 13),
+                        filled: true,
+                        fillColor: Zal.paper,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none),
+                        enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: Zal.line)),
+                        focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide:
+                            BorderSide(color: Zal.sage, width: 1.2)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    GestureDetector(
+                      onTap: () async {
+                        final XFile? image = await _imagePicker.pickImage(
+                            source: ImageSource.gallery, imageQuality: 80);
+                        if (image != null) {
+                          setSheetState(() => selectedPhoto = File(image.path));
+                        }
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _Zal.lime,
-                        foregroundColor: _Zal.forest,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                      child: Container(
+                        height: 90,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: Zal.paper,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Zal.line),
+                        ),
+                        child: selectedPhoto != null
+                            ? ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.file(selectedPhoto!,
+                              fit: BoxFit.cover),
+                        )
+                            : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_a_photo_rounded,
+                                color: Zal.muted, size: 24),
+                            const SizedBox(height: 6),
+                            Text('Добавить фото',
+                                style: GoogleFonts.inter(
+                                    color: Zal.muted, fontSize: 12)),
+                          ],
+                        ),
                       ),
-                      child: Text('НАЧАТЬ',
-                          style: GoogleFonts.manrope(
-                              color: _Zal.forest,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800)),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          _moodEnergy = energy.toInt();
+                          _moodSleep = sleep.toInt();
+                          _moodMotivation = motivation.toInt();
+                          _moodNotes = notesController.text.isNotEmpty
+                              ? notesController.text
+                              : null;
+                          _workoutPhotoPath = selectedPhoto?.path;
+                          Navigator.pop(ctx);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Zal.lime,
+                          foregroundColor: Zal.forest,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text('НАЧАТЬ',
+                            style: GoogleFonts.manrope(
+                                color: Zal.forest,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
+    notesController.dispose();
   }
 
   Widget _buildMoodSliderRow(String emoji, String label, double value,
@@ -2303,16 +2266,16 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         Text(emoji, style: const TextStyle(fontSize: 18)),
         const SizedBox(width: 10),
         SizedBox(
-            width: 72,
-            child: Text(label,
-                style: GoogleFonts.inter(
-                    color: _Zal.ink, fontSize: 12))),
+          width: 72,
+          child: Text(label,
+              style: GoogleFonts.inter(color: Zal.ink, fontSize: 12)),
+        ),
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: _Zal.limeDark,
-              inactiveTrackColor: _Zal.line,
-              thumbColor: _Zal.limeDark,
+              activeTrackColor: Zal.sage,
+              inactiveTrackColor: Zal.line,
+              thumbColor: Zal.sage,
               trackHeight: 3,
               thumbShape:
               const RoundSliderThumbShape(enabledThumbRadius: 7),
@@ -2327,9 +2290,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         ),
         Text('${value.toInt()}',
             style: GoogleFonts.manrope(
-                color: _Zal.ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w800)),
+                color: Zal.ink, fontSize: 13, fontWeight: FontWeight.w800)),
       ],
     );
   }
@@ -2443,8 +2404,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
         final completedSets = _completedData[exerciseId] ?? [];
         final idx = _config.indexOf(config);
         final cat = _catOf(idx);
-        final format =
-        _formatToSaveForCategory(cat, _resolveFormatOf(idx));
+        final format = _formatToSaveForCategory(cat, _resolveFormatOf(idx));
         final sets = <ExerciseSet>[];
         for (int i = 0; i < config.sets.length; i++) {
           final planned = config.sets[i];
@@ -2545,36 +2505,37 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
   Future<bool> _showExitDialog(BuildContext context) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _Zal.paper,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20)),
-        title: Text('Прервать тренировку?',
-            style: GoogleFonts.manrope(
-                color: _Zal.ink,
-                fontSize: 16,
-                fontWeight: FontWeight.w800)),
-        content: Text('Прогресс не будет сохранён',
-            style: GoogleFonts.inter(color: _Zal.muted, fontSize: 13)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Продолжить',
-                style: GoogleFonts.manrope(
-                    color: _Zal.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Прервать',
-                style: GoogleFonts.manrope(
-                    color: _Zal.rose,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        ctx.watch<ZalThemeProvider>();
+        return AlertDialog(
+          backgroundColor: Zal.paper,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20)),
+          title: Text('Прервать тренировку?',
+              style: GoogleFonts.manrope(
+                  color: Zal.ink, fontSize: 16, fontWeight: FontWeight.w800)),
+          content: Text('Прогресс не будет сохранён',
+              style: GoogleFonts.inter(color: Zal.muted, fontSize: 13)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('Продолжить',
+                  style: GoogleFonts.manrope(
+                      color: Zal.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Прервать',
+                  style: GoogleFonts.manrope(
+                      color: Zal.rose,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
+        );
+      },
     );
     if (result == true && mounted) Navigator.pop(context);
     return result ?? false;
@@ -2784,9 +2745,7 @@ class CompletedSetData {
 
   String get displaySummary {
     if (format == null) {
-      return weight > 0
-          ? '${weight.toStringAsFixed(0)}кг x $reps'
-          : '$reps';
+      return weight > 0 ? '${weight.toStringAsFixed(0)}кг x $reps' : '$reps';
     }
     return FitnessHelpers.formatSetForDisplay(
       ExerciseSet(
@@ -2817,7 +2776,7 @@ class _WorkoutStep {
 }
 
 // ══════════════════════════════════════════════════════════
-// FIGMA STEPPER
+//  FIGMA STEPPER
 // ══════════════════════════════════════════════════════════
 class _FigmaStepper extends StatefulWidget {
   final double value;
@@ -2888,9 +2847,9 @@ class _FigmaStepperState extends State<_FigmaStepper> {
         Container(
           height: 38,
           decoration: BoxDecoration(
-              color: _Zal.forest2,
+              color: Zal.sageSoft,
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: _Zal.line)),
+              border: Border.all(color: Zal.line)),
           child: Row(
             children: [
               GestureDetector(
@@ -2899,8 +2858,7 @@ class _FigmaStepperState extends State<_FigmaStepper> {
                   width: 34,
                   height: 38,
                   alignment: Alignment.center,
-                  child: const Icon(Icons.remove,
-                      size: 14, color: _Zal.muted),
+                  child: Icon(Icons.remove, size: 14, color: Zal.muted),
                 ),
               ),
               Expanded(
@@ -2910,10 +2868,10 @@ class _FigmaStepperState extends State<_FigmaStepper> {
                   textAlign: TextAlign.center,
                   keyboardType: TextInputType.numberWithOptions(
                       decimal: widget.isDecimal),
-                  cursorColor: _Zal.limeDark,
+                  cursorColor: Zal.sage,
                   style: GoogleFonts.manrope(
                       fontSize: 14,
-                      color: _Zal.ink,
+                      color: Zal.ink,
                       fontWeight: FontWeight.w800),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -2940,8 +2898,7 @@ class _FigmaStepperState extends State<_FigmaStepper> {
                   width: 34,
                   height: 38,
                   alignment: Alignment.center,
-                  child:
-                  const Icon(Icons.add, size: 14, color: _Zal.limeDark),
+                  child: Icon(Icons.add, size: 14, color: Zal.sage),
                 ),
               ),
             ],
@@ -2965,12 +2922,12 @@ class _FigmaStepperState extends State<_FigmaStepper> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                        color: _Zal.forest2,
+                        color: Zal.sageSoft,
                         borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: _Zal.line)),
+                        border: Border.all(color: Zal.line)),
                     child: Text(_fmt(nv),
                         style: GoogleFonts.inter(
-                            fontSize: 9, color: _Zal.muted)),
+                            fontSize: 9, color: Zal.muted)),
                   ),
                 );
               }).toList(),
@@ -3099,17 +3056,14 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final accent = _accentFor(widget.category);
+    // SafeArea(top: false) внутри сам добавит нижний inset.
     return Container(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 12,
-        bottom: MediaQuery.of(context).padding.bottom + 20,
-      ),
-      decoration: const BoxDecoration(
-        color: _Zal.canvas,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: BoxDecoration(
+        color: Zal.canvas,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -3120,7 +3074,7 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                  color: _Zal.line, borderRadius: BorderRadius.circular(2)),
+                  color: Zal.line, borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(height: 20),
             Text('ПОДХОД ВЫПОЛНЕН?',
@@ -3132,7 +3086,7 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
             const SizedBox(height: 6),
             Text(_categoryLabel(widget.category),
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 20),
@@ -3155,14 +3109,14 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _Zal.ink,
-                        side: const BorderSide(color: _Zal.line),
+                        foregroundColor: Zal.ink,
+                        side: BorderSide(color: Zal.line),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
                       child: Text('ПОВТОРИТЬ',
                           style: GoogleFonts.manrope(
-                              color: _Zal.ink,
+                              color: Zal.ink,
                               fontSize: 12,
                               fontWeight: FontWeight.w800)),
                     ),
@@ -3182,9 +3136,8 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
                           weight: _actual.weight,
                           isWarmup: _actual.isWarmup,
                           format: widget.format,
-                          duration: _actual.duration > 0
-                              ? _actual.duration
-                              : null,
+                          duration:
+                          _actual.duration > 0 ? _actual.duration : null,
                           intensity: _actual.intensity.toDouble(),
                           distance: _actual.distance,
                           pace: _actual.pace,
@@ -3201,15 +3154,15 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _Zal.lime,
-                        foregroundColor: _Zal.forest,
+                        backgroundColor: Zal.lime,
+                        foregroundColor: Zal.forest,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
                       child: Text('ВЫПОЛНЕНО',
                           style: GoogleFonts.manrope(
-                              color: _Zal.forest,
+                              color: Zal.forest,
                               fontSize: 12,
                               fontWeight: FontWeight.w800)),
                     ),
@@ -3235,7 +3188,7 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
           Expanded(
             child: Text(m.displayName.toUpperCase(),
                 style: GoogleFonts.inter(
-                    color: _Zal.muted,
+                    color: Zal.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8)),
@@ -3243,9 +3196,9 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
           Container(
             height: 42,
             decoration: BoxDecoration(
-                color: _Zal.paper,
+                color: Zal.paper,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _Zal.line)),
+                border: Border.all(color: Zal.line)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -3255,23 +3208,23 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
                     _updateMetric(m, nv);
                     controller?.text = nv > 0 ? _fmt(nv, m) : '';
                   },
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 36,
                     height: 42,
                     child:
-                    Icon(Icons.remove_rounded, size: 16, color: _Zal.muted),
+                    Icon(Icons.remove_rounded, size: 16, color: Zal.muted),
                   ),
                 ),
                 SizedBox(
                   width: 56,
                   child: TextField(
                     controller: controller,
-                    keyboardType: TextInputType.numberWithOptions(
-                        decimal: m.isDecimal),
+                    keyboardType:
+                    TextInputType.numberWithOptions(decimal: m.isDecimal),
                     textAlign: TextAlign.center,
-                    cursorColor: _Zal.limeDark,
+                    cursorColor: Zal.sage,
                     style: GoogleFonts.manrope(
-                        color: _Zal.ink,
+                        color: Zal.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w800),
                     decoration: const InputDecoration(
@@ -3302,8 +3255,7 @@ class _SetCompletionSheetState extends State<_SetCompletionSheet> {
                   child: SizedBox(
                     width: 36,
                     height: 42,
-                    child: Icon(Icons.add_rounded,
-                        size: 16, color: accent),
+                    child: Icon(Icons.add_rounded, size: 16, color: accent),
                   ),
                 ),
               ],
@@ -3464,7 +3416,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
         ? (1 - _remaining / widget.seconds).clamp(0.0, 1.0)
         : 0.0;
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -3479,34 +3431,32 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: _Zal.paper,
+                        color: Zal.paper,
                         shape: BoxShape.circle,
-                        border: Border.all(color: _Zal.line),
+                        border: Border.all(color: Zal.line),
                       ),
-                      child: const Icon(Icons.close_rounded,
-                          color: _Zal.ink, size: 18),
+                      child: Icon(Icons.close_rounded, color: Zal.ink, size: 18),
                     ),
                   ),
                   Text('Время отдыха',
                       style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           fontSize: 15,
                           fontWeight: FontWeight.w800)),
-                  const Icon(Icons.volume_up_outlined,
-                      color: _Zal.muted, size: 22),
+                  Icon(Icons.volume_up_outlined, color: Zal.muted, size: 22),
                 ],
               ),
             ),
             const Spacer(),
             Text('Сделай вдох.',
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 22,
                     fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center),
             const SizedBox(height: 6),
             Text('Отдых между подходами.',
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 13),
+                style: GoogleFonts.inter(color: Zal.muted, fontSize: 13),
                 textAlign: TextAlign.center),
             const SizedBox(height: 24),
             SizedBox(
@@ -3521,8 +3471,8 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                     child: CircularProgressIndicator(
                       value: 1,
                       strokeWidth: 5,
-                      valueColor:
-                      AlwaysStoppedAnimation(_Zal.blue.withOpacity(0.15)),
+                      valueColor: AlwaysStoppedAnimation(
+                          Zal.blue.withValues(alpha: 0.15)),
                     ),
                   ),
                   SizedBox(
@@ -3532,8 +3482,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                       value: progress,
                       strokeWidth: 5,
                       strokeCap: StrokeCap.round,
-                      valueColor:
-                      const AlwaysStoppedAnimation(_Zal.blue),
+                      valueColor: AlwaysStoppedAnimation(Zal.blue),
                     ),
                   ),
                   Column(
@@ -3541,7 +3490,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                     children: [
                       Text('ВОССТАНОВЛЕНИЕ',
                           style: GoogleFonts.inter(
-                              color: _Zal.muted,
+                              color: Zal.muted,
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.2)),
@@ -3551,14 +3500,14 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                         style: GoogleFonts.manrope(
                             fontSize: 44,
                             letterSpacing: -1.5,
-                            color: _Zal.ink,
+                            color: Zal.ink,
                             fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         'из ${_fmt(widget.seconds)}',
-                        style: GoogleFonts.inter(
-                            color: _Zal.blue, fontSize: 12),
+                        style:
+                        GoogleFonts.inter(color: Zal.blue, fontSize: 12),
                       ),
                     ],
                   ),
@@ -3569,11 +3518,11 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.waves_rounded, color: _Zal.muted, size: 16),
+                Icon(Icons.waves_rounded, color: Zal.muted, size: 16),
                 const SizedBox(width: 6),
                 Text(
                   'Дыши ровно · восстанавливай силы',
-                  style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12),
+                  style: GoogleFonts.inter(color: Zal.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -3583,9 +3532,9 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: _Zal.paper,
+                  color: Zal.paper,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _Zal.line),
+                  border: Border.all(color: Zal.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3594,13 +3543,13 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                       children: [
                         Text('ДАЛЕЕ',
                             style: GoogleFonts.inter(
-                                color: _Zal.muted,
+                                color: Zal.muted,
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.2)),
                         const Spacer(),
                         Icon(Icons.arrow_forward_rounded,
-                            size: 12, color: _Zal.muted),
+                            size: 12, color: Zal.muted),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -3610,7 +3559,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                           url: widget.nextExerciseImageUrl,
                           size: 52,
                           radius: 13,
-                          bg: _Zal.forest2,
+                          bg: Zal.sageSoft,
                           fallbackEmoji: widget.nextExerciseEmoji,
                         ),
                         const SizedBox(width: 12),
@@ -3621,7 +3570,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                               Text(
                                 widget.nextExerciseName,
                                 style: GoogleFonts.manrope(
-                                    color: _Zal.ink,
+                                    color: Zal.ink,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800),
                                 maxLines: 2,
@@ -3630,7 +3579,7 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
                               const SizedBox(height: 3),
                               Text('Готовься',
                                   style: GoogleFonts.inter(
-                                      color: _Zal.limeDark, fontSize: 11)),
+                                      color: Zal.sage, fontSize: 11)),
                             ],
                           ),
                         ),
@@ -3641,26 +3590,23 @@ class _RestTimerScreenState extends State<_RestTimerScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            // SafeArea уже учёл нижний inset.
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                  20,
-                  0,
-                  20,
-                  16 + MediaQuery.of(context).padding.bottom),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: OutlinedButton(
                   onPressed: widget.onSkip,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _Zal.ink,
-                    side: const BorderSide(color: _Zal.line),
+                    foregroundColor: Zal.ink,
+                    side: BorderSide(color: Zal.line),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text('Пропустить отдых',
                       style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                 ),
@@ -3729,9 +3675,9 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _Zal.yellow;
+    final accent = Zal.yellow;
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -3741,8 +3687,7 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
                 children: [
                   GestureDetector(
                     onTap: widget.onExit,
-                    child: const Icon(Icons.close_rounded,
-                        size: 22, color: _Zal.ink),
+                    child: Icon(Icons.close_rounded, size: 22, color: Zal.ink),
                   ),
                   const Spacer(),
                   Text('СТАТИКА',
@@ -3755,8 +3700,7 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
                   GestureDetector(
                     onTap: widget.onSkip,
                     child: Text('Пропуск',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 12)),
+                        style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   ),
                 ],
               ),
@@ -3766,13 +3710,13 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
               url: widget.exerciseImageUrl,
               size: 80,
               radius: 20,
-              bg: _Zal.yellow.withOpacity(0.12),
+              bg: Zal.yellow.withValues(alpha: 0.12),
               fallbackEmoji: '🧘',
             ),
             const SizedBox(height: 16),
             Text(widget.exerciseName,
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center),
@@ -3780,14 +3724,14 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
             Text(
               _fmt(_watch.elapsed),
               style: GoogleFonts.manrope(
-                  color: _Zal.ink,
+                  color: Zal.ink,
                   fontSize: 56,
                   letterSpacing: -2.5,
                   fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Text('ЦЕЛЬ ${widget.plannedSeconds}с',
-                style: GoogleFonts.inter(color: _Zal.muted, fontSize: 12)),
+                style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(20),
@@ -3799,13 +3743,13 @@ class _HoldTimerScreenState extends State<_HoldTimerScreen> {
                       widget.onComplete(_watch.elapsed.inSeconds),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
-                    foregroundColor: _Zal.forest,
+                    foregroundColor: Zal.forest,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text('ЗАПИСАТЬ',
                       style: GoogleFonts.manrope(
-                          color: _Zal.forest,
+                          color: Zal.forest,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                 ),
@@ -3842,8 +3786,7 @@ class _TimedSetsTimerScreen extends StatefulWidget {
   });
 
   @override
-  State<_TimedSetsTimerScreen> createState() =>
-      _TimedSetsTimerScreenState();
+  State<_TimedSetsTimerScreen> createState() => _TimedSetsTimerScreenState();
 }
 
 class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
@@ -3876,9 +3819,9 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _Zal.blue;
+    final accent = Zal.blue;
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -3888,8 +3831,7 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
                 children: [
                   GestureDetector(
                     onTap: widget.onExit,
-                    child: const Icon(Icons.close_rounded,
-                        size: 22, color: _Zal.ink),
+                    child: Icon(Icons.close_rounded, size: 22, color: Zal.ink),
                   ),
                   const Spacer(),
                   Text('НА ВРЕМЯ',
@@ -3902,8 +3844,7 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
                   GestureDetector(
                     onTap: widget.onSkip,
                     child: Text('Пропуск',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 12)),
+                        style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   ),
                 ],
               ),
@@ -3913,13 +3854,13 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
               url: widget.exerciseImageUrl,
               size: 80,
               radius: 20,
-              bg: _Zal.blue.withOpacity(0.12),
+              bg: Zal.blue.withValues(alpha: 0.12),
               fallbackEmoji: '⏱️',
             ),
             const SizedBox(height: 16),
             Text(widget.exerciseName,
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center),
@@ -3927,7 +3868,7 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
             Text(
               _fmt(_watch.elapsed),
               style: GoogleFonts.manrope(
-                  color: _Zal.ink,
+                  color: Zal.ink,
                   fontSize: 56,
                   letterSpacing: -2.5,
                   fontWeight: FontWeight.w800),
@@ -3939,21 +3880,20 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text('ПОВТОРЫ:',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   SizedBox(
                     width: 52,
                     child: TextField(
                       controller: _repsCtrl,
                       textAlign: TextAlign.center,
                       keyboardType: TextInputType.number,
-                      cursorColor: _Zal.limeDark,
+                      cursorColor: Zal.sage,
                       style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w800),
-                      decoration: const InputDecoration(
-                          border: InputBorder.none),
+                      decoration:
+                      const InputDecoration(border: InputBorder.none),
                     ),
                   ),
                 ],
@@ -3972,13 +3912,13 @@ class _TimedSetsTimerScreenState extends State<_TimedSetsTimerScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
-                    foregroundColor: _Zal.forest,
+                    foregroundColor: Zal.forest,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text('ЗАПИСАТЬ',
                       style: GoogleFonts.manrope(
-                          color: _Zal.forest,
+                          color: Zal.forest,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                 ),
@@ -4047,9 +3987,9 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _Zal.limeDark;
+    final accent = Zal.sage;
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -4059,8 +3999,7 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
                 children: [
                   GestureDetector(
                     onTap: widget.onExit,
-                    child: const Icon(Icons.close_rounded,
-                        size: 22, color: _Zal.ink),
+                    child: Icon(Icons.close_rounded, size: 22, color: Zal.ink),
                   ),
                   const Spacer(),
                   Text('КАРДИО',
@@ -4073,8 +4012,7 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
                   GestureDetector(
                     onTap: widget.onSkip,
                     child: Text('Пропуск',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 12)),
+                        style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   ),
                 ],
               ),
@@ -4084,13 +4022,13 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
               url: widget.exerciseImageUrl,
               size: 80,
               radius: 20,
-              bg: _Zal.lime.withOpacity(0.12),
+              bg: Zal.lime.withValues(alpha: 0.12),
               fallbackEmoji: '🏃',
             ),
             const SizedBox(height: 16),
             Text(widget.exerciseName,
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center),
@@ -4098,7 +4036,7 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
             Text(
               _fmt(_watch.elapsed),
               style: GoogleFonts.manrope(
-                  color: _Zal.ink,
+                  color: Zal.ink,
                   fontSize: 56,
                   letterSpacing: -2.5,
                   fontWeight: FontWeight.w800),
@@ -4108,8 +4046,7 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('ДИСТАНЦИЯ: ',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted, fontSize: 12)),
+                    style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                 Text(
                   _distance.toStringAsFixed(2),
                   style: GoogleFonts.manrope(
@@ -4118,8 +4055,7 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
                       fontWeight: FontWeight.w800),
                 ),
                 Text(' КМ',
-                    style: GoogleFonts.inter(
-                        color: _Zal.muted, fontSize: 12)),
+                    style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
               ],
             ),
             const Spacer(),
@@ -4129,17 +4065,17 @@ class _CardioTimerScreenState extends State<_CardioTimerScreen> {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: () => widget
-                      .onComplete(_distance, _watch.elapsed.inSeconds),
+                  onPressed: () =>
+                      widget.onComplete(_distance, _watch.elapsed.inSeconds),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
-                    foregroundColor: _Zal.forest,
+                    foregroundColor: Zal.forest,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text('ЗАПИСАТЬ',
                       style: GoogleFonts.manrope(
-                          color: _Zal.forest,
+                          color: Zal.forest,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                 ),
@@ -4238,10 +4174,10 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _isRest ? _Zal.sage : _Zal.rose;
+    final accent = _isRest ? Zal.sage : Zal.rose;
     final isDone = _completed > 0;
     return Scaffold(
-      backgroundColor: _Zal.canvas,
+      backgroundColor: Zal.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -4251,8 +4187,7 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
                 children: [
                   GestureDetector(
                     onTap: widget.onExit,
-                    child: const Icon(Icons.close_rounded,
-                        size: 22, color: _Zal.ink),
+                    child: Icon(Icons.close_rounded, size: 22, color: Zal.ink),
                   ),
                   const Spacer(),
                   Text(
@@ -4267,8 +4202,7 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
                   GestureDetector(
                     onTap: widget.onSkip,
                     child: Text('Пропуск',
-                        style: GoogleFonts.inter(
-                            color: _Zal.muted, fontSize: 12)),
+                        style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   ),
                 ],
               ),
@@ -4278,13 +4212,13 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
               url: widget.exerciseImageUrl,
               size: 80,
               radius: 20,
-              bg: _Zal.roseSoft,
+              bg: Zal.roseSoft,
               fallbackEmoji: '🥊',
             ),
             const SizedBox(height: 16),
             Text(widget.exerciseName,
                 style: GoogleFonts.manrope(
-                    color: _Zal.ink,
+                    color: Zal.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center),
@@ -4292,7 +4226,7 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
             Text(
               isDone ? 'ГОТОВО' : _fmt(_remaining),
               style: GoogleFonts.manrope(
-                  color: _Zal.ink,
+                  color: Zal.ink,
                   fontSize: 56,
                   letterSpacing: -2.5,
                   fontWeight: FontWeight.w800),
@@ -4303,28 +4237,25 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text('Отдых: ',
-                      style: GoogleFonts.inter(
-                          color: _Zal.muted, fontSize: 12)),
+                      style: GoogleFonts.inter(color: Zal.muted, fontSize: 12)),
                   GestureDetector(
                     onTap: () => setState(() => _restSeconds =
                         (_restSeconds - 15).clamp(0, 600)),
-                    child: const Icon(
-                        Icons.remove_circle_outline,
-                        size: 18,
-                        color: _Zal.muted),
+                    child: Icon(Icons.remove_circle_outline,
+                        size: 18, color: Zal.muted),
                   ),
                   const SizedBox(width: 6),
                   Text('$_restSeconds с',
                       style: GoogleFonts.manrope(
-                          color: _Zal.ink,
+                          color: Zal.ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w800)),
                   const SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => setState(() => _restSeconds =
                         (_restSeconds + 15).clamp(0, 600)),
-                    child: const Icon(Icons.add_circle_outline,
-                        size: 18, color: _Zal.muted),
+                    child: Icon(Icons.add_circle_outline,
+                        size: 18, color: Zal.muted),
                   ),
                 ],
               ),
@@ -4342,7 +4273,7 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
                       : () => setState(() => _paused = !_paused)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
-                    foregroundColor: _Zal.forest,
+                    foregroundColor: Zal.forest,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
@@ -4353,7 +4284,7 @@ class _CombatTimerScreenState extends State<_CombatTimerScreen> {
                         ? 'НАЧАТЬ'
                         : (_paused ? 'ПРОДОЛЖИТЬ' : 'ПАУЗА')),
                     style: GoogleFonts.manrope(
-                        color: _Zal.forest,
+                        color: Zal.forest,
                         fontSize: 14,
                         fontWeight: FontWeight.w800),
                   ),
