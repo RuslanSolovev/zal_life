@@ -720,11 +720,22 @@ class _ProgramCardState extends State<_ProgramCard> {
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
+              // Лёгкий градиент вместо сплошной плёнки:
+              // сверху фото чистое, книзу мягкая подложка под текст.
               if (hasBackground)
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Zal.paper.withValues(alpha: .87),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Zal.canvas.withValues(alpha: .0),
+                          Zal.canvas.withValues(alpha: .30),
+                          Zal.canvas.withValues(alpha: .74),
+                        ],
+                        stops: const [0.0, 0.55, 1.0],
+                      ),
                     ),
                   ),
                 ),
@@ -760,6 +771,16 @@ class _ProgramCardState extends State<_ProgramCard> {
                                 style: _display(
                                   size: 19,
                                   weight: FontWeight.w800,
+                                ).copyWith(
+                                  shadows: hasBackground
+                                      ? [
+                                    Shadow(
+                                      color: Zal.canvas
+                                          .withValues(alpha: .6),
+                                      blurRadius: 10,
+                                    ),
+                                  ]
+                                      : null,
                                 ),
                               ),
                               const SizedBox(height: 7),
@@ -771,6 +792,16 @@ class _ProgramCardState extends State<_ProgramCard> {
                                   size: 10,
                                   color: Zal.muted,
                                   weight: FontWeight.w600,
+                                ).copyWith(
+                                  shadows: hasBackground
+                                      ? [
+                                    Shadow(
+                                      color: Zal.canvas
+                                          .withValues(alpha: .6),
+                                      blurRadius: 8,
+                                    ),
+                                  ]
+                                      : null,
                                 ),
                               ),
                             ],
@@ -831,6 +862,16 @@ class _ProgramCardState extends State<_ProgramCard> {
                               size: 8,
                               color: Zal.muted,
                               spacing: 1,
+                            ).copyWith(
+                              shadows: hasBackground
+                                  ? [
+                                Shadow(
+                                  color:
+                                  Zal.canvas.withValues(alpha: .6),
+                                  blurRadius: 8,
+                                ),
+                              ]
+                                  : null,
                             ),
                           ),
                           const Spacer(),

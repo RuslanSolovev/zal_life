@@ -6,7 +6,9 @@
 //   · Статистика макросов опущена ниже, чтобы дать hero больше воздуха.
 //   · Кухня — фото без забеления, текст защищён тенью.
 //   · 01 · Приёмы пищи — панель во всю ширину экрана.
+//   · Все переходы добавления еды ведут в FoodLibraryScreen.
 // ═══════════════════════════════════════════════════════════════════
+
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -17,7 +19,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:zal_life/theme/zal_theme.dart';
 
 import '../../models/nutrition_models.dart';
@@ -27,7 +28,6 @@ import '../../providers/wellness_provider.dart';
 import '../widgets/product_knowledge_sheet.dart';
 import '../widgets/season_visuals.dart';
 import '../widgets/water_tap_card.dart';
-import 'add_food_screen.dart';
 import 'food_library_screen.dart';
 import 'kitchen_hub_screen.dart';
 import 'knowledge_screen.dart';
@@ -36,6 +36,7 @@ import 'profile_setup_screen.dart';
 // ═══════════════════════════════════════════════════════════════════
 // ПАЛИТРА — фасады к глобальному Zal
 // ═══════════════════════════════════════════════════════════════════
+
 class _Zal {
   static Color get canvas => Zal.canvas;
   static Color get paper => Zal.paper;
@@ -77,8 +78,10 @@ List<Shadow> _photoShadow({double opacity = .58, double blur = 7}) => [
 // ═══════════════════════════════════════════════════════════════════
 //  MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════════
+
 class FuelDashboardScreen extends StatefulWidget {
   final bool isDark;
+
   const FuelDashboardScreen({super.key, this.isDark = true});
 
   @override
@@ -94,6 +97,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   bool _reduceMotion = false;
   bool _pulseStarted = false;
   final Set<String> _expandedDishes = {};
+
   String _heroBgImage = 'assets/images/nature_hero3.jpg';
   String _heroBgLightImage = 'assets/images/nature_hero3.jpg';
   String _heroBgDarkImage = 'assets/images/nature_hero4.jpg';
@@ -103,7 +107,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     'assets/images/nature_hero12.jpg',
     'assets/images/nature_hero18.jpg',
     'assets/images/nature_hero21.jpg',
-
     'assets/images/eda.jpg',
     'assets/images/eda2.jpg',
     'assets/images/eda3.jpg',
@@ -116,12 +119,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     'assets/images/eda10.jpg',
     'assets/images/eda11.jpg',
     'assets/images/eda12.jpg',
-
   ];
 
   static const _heroBgLabels = {
     'assets/images/nature_hero.jpg': 'Тропа',
-
   };
 
   static final Map<String, Set<String>> _dismissedRecs = {};
@@ -148,10 +149,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   Future<void> _loadPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final light = prefs.getString('fuel_hero_bg_light') ??
-        'assets/images/nature_hero3.jpg';
-    final dark = prefs.getString('fuel_hero_bg_dark') ??
-        'assets/images/nature_hero4.jpg';
+    final light =
+        prefs.getString('fuel_hero_bg_light') ?? 'assets/images/nature_hero3.jpg';
+    final dark =
+        prefs.getString('fuel_hero_bg_dark') ?? 'assets/images/nature_hero4.jpg';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     setState(() {
       _heroBgLightImage = light;
@@ -167,8 +168,11 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     _lastHeroThemeDark = isDark;
     final prefs = await SharedPreferences.getInstance();
     if (!mounted || _lastHeroThemeDark != isDark) return;
-    final next = prefs.getString(isDark ? 'fuel_hero_bg_dark' : 'fuel_hero_bg_light') ??
-        (isDark ? 'assets/images/nature_hero4.jpg' : 'assets/images/nature_hero3.jpg');
+    final next = prefs.getString(
+        isDark ? 'fuel_hero_bg_dark' : 'fuel_hero_bg_light') ??
+        (isDark
+            ? 'assets/images/nature_hero4.jpg'
+            : 'assets/images/nature_hero3.jpg');
     if (isDark) {
       _heroBgDarkImage = next;
     } else {
@@ -273,11 +277,11 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  BUILD
   // ═════════════════════════════════════════════════════════
+
   @override
   Widget build(BuildContext context) {
     // Подписка на глобальную тему — весь экран пересобирается.
     context.watch<ZalThemeProvider>();
-
     final provider = context.watch<NutritionProvider>();
     final summary = provider.getSummaryForDate(_selectedDate);
     final goals = provider.getGoalsForDate(_selectedDate);
@@ -427,7 +431,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       child: FloatingActionButton(
         onPressed: () {
           HapticFeedback.mediumImpact();
-          _openAddFood(context, provider);
+          _openFoodLibrary(provider);
         },
         backgroundColor: _Zal.lime,
         foregroundColor: _Zal.forest,
@@ -441,6 +445,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   //  HERO
   //  Натуральное фото + растворение только по нижнему краю в канву.
   // ═════════════════════════════════════════════════════════
+
   Widget _hero(DailyNutritionSummary s, NutritionGoals g,
       NutritionProvider provider) {
     final rawPct = g.calories > 0 ? s.calories / g.calories : 0.0;
@@ -487,9 +492,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               fallback: ColoredBox(color: _Zal.forest),
             ),
           ),
-
           // Фото остаётся натуральным: градиент применяется только снизу.
-
           Positioned(
             top: 70,
             left: 40,
@@ -514,7 +517,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               ),
             ),
           ),
-
           // 3 · Нижний градиент шапки: фотография растворяется именно
           //    в цвет канвы текущей темы, проходя через статистику.
           Positioned(
@@ -541,7 +543,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
               ),
             ),
           ),
-
           // 4 · Контент шапки. Макростатистика — последним блоком,
           //    у самого нижнего края фото перед растворением в канву.
           Column(
@@ -566,8 +567,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                   fontSize: 25,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: -1.8,
-                                  shadows:
-                                  heroShadow)),
+                                  shadows: heroShadow)),
                           const SizedBox(width: 5),
                           Container(
                               width: 6,
@@ -575,7 +575,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                               decoration: BoxDecoration(
                                   color: _Zal.lime, shape: BoxShape.circle)),
                           const Spacer(),
-
                           _glassBtn(Icons.calendar_today_rounded, _pickDate),
                           const SizedBox(width: 8),
                           _glassBtn(
@@ -614,8 +613,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                     fontFeatures: const [
                                       ui.FontFeature.tabularFigures()
                                     ],
-                                    shadows:
-                                    heroShadow)),
+                                    shadows: heroShadow)),
                           ],
                         ],
                       ),
@@ -648,7 +646,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                               color: accent,
                                               glowColor:
                                               accent.withOpacity(0.55),
-                                              background: heroText.withOpacity(isDark ? 0.18 : 0.16),
+                                              background: heroText.withOpacity(
+                                                  isDark ? 0.18 : 0.16),
                                             ),
                                           ),
                                         ),
@@ -666,7 +665,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                                 letterSpacing: -1.6,
                                                 height: 1,
                                                 fontFeatures: const [
-                                                  ui.FontFeature.tabularFigures(),
+                                                  ui.FontFeature
+                                                      .tabularFigures(),
                                                 ],
                                                 shadows: heroShadow,
                                               ),
@@ -750,7 +750,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                                         (t) => _ProgressTrack(
                                       value: pct * t,
                                       color: accent,
-                                      trackColor: heroText.withOpacity(isDark ? 0.20 : 0.16),
+                                      trackColor: heroText.withOpacity(
+                                          isDark ? 0.20 : 0.16),
                                       height: 5,
                                     ),
                                   ),
@@ -767,16 +768,19 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         decoration: BoxDecoration(
                           color: heroGlass,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                              color: heroGlassBorder),
+                          border: Border.all(color: heroGlassBorder),
                         ),
                         child: Row(
                           children: [
-                            _ringlet('Б', s.protein, g.protein, _Zal.sage, isDark: isDark),
-                            _ringlet('Ж', s.fat, g.fat, _Zal.peach, isDark: isDark),
-                            _ringlet('У', s.carbs, g.carbs, _Zal.yellow, isDark: isDark),
+                            _ringlet('Б', s.protein, g.protein, _Zal.sage,
+                                isDark: isDark),
+                            _ringlet('Ж', s.fat, g.fat, _Zal.peach,
+                                isDark: isDark),
+                            _ringlet('У', s.carbs, g.carbs, _Zal.yellow,
+                                isDark: isDark),
                             _ringlet('В', s.waterMl.toDouble(),
-                                g.waterMl.toDouble(), _Zal.blue, isDark: isDark),
+                                g.waterMl.toDouble(), _Zal.blue,
+                                isDark: isDark),
                           ],
                         ),
                       ),
@@ -784,7 +788,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                   ),
                 ),
               ),
-
             ],
           ),
         ],
@@ -914,12 +917,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     );
   }
 
-  Widget _ringlet(
-      String label, double cur, double goal, Color color,
+  Widget _ringlet(String label, double cur, double goal, Color color,
       {required bool isDark}) {
     final fg = isDark ? Colors.white : const Color(0xFF17231D);
-    final pct =
-    goal > 0 ? (cur / goal).clamp(0.0, 1.0).toDouble() : 0.0;
+    final pct = goal > 0 ? (cur / goal).clamp(0.0, 1.0).toDouble() : 0.0;
     final pctLabel = goal > 0 ? '${(cur / goal * 100).round()}%' : '—';
     return Expanded(
       child: Column(
@@ -961,9 +962,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                       color: fg.withOpacity(.58),
                       fontSize: 8,
                       fontWeight: FontWeight.w600,
-                      fontFeatures: const [
-                        ui.FontFeature.tabularFigures()
-                      ])),
+                      fontFeatures: const [ui.FontFeature.tabularFigures()])),
             ],
           ),
         ],
@@ -974,6 +973,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  ACTION BUTTONS
   // ═════════════════════════════════════════════════════════
+
   Widget _actionButtons(NutritionProvider provider) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
@@ -983,7 +983,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             child: _editorialAction(
               Icons.add_rounded,
               'ДОБАВИТЬ ЕДУ',
-                  () => _openAddFood(context, provider),
+                  () => _openFoodLibrary(provider),
               true,
             ),
           ),
@@ -1053,6 +1053,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  PROFILE BANNER
   // ═════════════════════════════════════════════════════════
+
   Widget _profileBanner() {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
@@ -1112,12 +1113,12 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  КУХНЯ / КЛАДОВАЯ — фото без забеления
   // ═════════════════════════════════════════════════════════
+
   Widget _kitchenCard(NutritionProvider provider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final kitchenBackground = isDark
         ? 'assets/images/kitchen_hub2.jpg'
         : 'assets/images/kitchen_hub.jpg';
-
     return GestureDetector(
       onTap: () {
         HapticFeedback.mediumImpact();
@@ -1223,9 +1224,10 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                         borderRadius: BorderRadius.circular(100),
                         boxShadow: [
                           BoxShadow(
-                              color: Colors.black.withOpacity(.22),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3)),
+                            color: Colors.black.withOpacity(.22),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
                         ],
                       ),
                       child: Row(
@@ -1297,6 +1299,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  01 · ПРИЁМЫ ПИЩИ — панель во всю ширину экрана
   // ═════════════════════════════════════════════════════════
+
   Widget _diarySection(
       NutritionProvider provider,
       DailyNutritionSummary summary,
@@ -1313,7 +1316,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
             subtitle: 'Дневник и быстрый ввод',
             accent: _Zal.rose,
             action: 'Добавить',
-            onAction: () => _openAddFood(context, provider),
+            onAction: () => _openFoodLibrary(provider),
           ),
         ),
         const SizedBox(height: 17),
@@ -1486,7 +1489,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         borderRadius: BorderRadius.circular(16),
         onTap: () {
           HapticFeedback.selectionClick();
-          _openAddFood(context, provider);
+          _openFoodLibrary(provider);
         },
         child: Container(
           width: 100,
@@ -1520,7 +1523,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         borderRadius: BorderRadius.circular(16),
         onTap: () {
           HapticFeedback.selectionClick();
-          _openAddFood(context, provider, preselected: p);
+          _openFoodLibrary(provider, preselected: p);
         },
         onLongPress: () {
           HapticFeedback.mediumImpact();
@@ -1642,7 +1645,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           HapticFeedback.selectionClick();
-          _openAddFood(context, provider, meal: meal);
+          _openFoodLibrary(provider, meal: meal);
         },
         child: SizedBox(
           height: 56,
@@ -2162,7 +2165,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           borderRadius: BorderRadius.circular(12),
           onTap: () {
             HapticFeedback.selectionClick();
-            _openAddFood(context, provider, meal: meal);
+            _openFoodLibrary(provider, meal: meal);
           },
           child: Container(
             width: double.infinity,
@@ -2350,6 +2353,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  02 · ЗДОРОВЬЕ И СЕЗОН
   // ═════════════════════════════════════════════════════════
+
   Widget _healthSection() {
     final wellness = context.watch<WellnessProvider>();
     final seasonCount = wellness.seasonalNow.length;
@@ -2867,6 +2871,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  STICKY CONTEXT BAR
   // ═════════════════════════════════════════════════════════
+
   Widget _stickyOverlay(DailyNutritionSummary s, NutritionGoals g) {
     return ValueListenableBuilder<bool>(
       valueListenable: _stickyVisible,
@@ -3017,6 +3022,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  SETTINGS + BACKGROUND PICKER
   // ═════════════════════════════════════════════════════════
+
   Future<void> _openSettings() async {
     HapticFeedback.selectionClick();
     final provider = context.read<NutritionProvider>();
@@ -3086,6 +3092,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         ),
       ),
     );
+
     if (!mounted || action == null) return;
     switch (action) {
       case 'background':
@@ -3121,9 +3128,11 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     final path = result.substring(separator + 1);
     final isDarkTarget = target == 'dark';
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(isDarkTarget ? 'fuel_hero_bg_dark' : 'fuel_hero_bg_light', path);
+    await prefs.setString(
+        isDarkTarget ? 'fuel_hero_bg_dark' : 'fuel_hero_bg_light', path);
     // Legacy key retained for older builds; it mirrors the currently selected theme.
-    if ((Theme.of(context).brightness == Brightness.dark) == isDarkTarget) {
+    if ((Theme.of(context).brightness == Brightness.dark) ==
+        isDarkTarget) {
       await prefs.setString('fuel_hero_bg', path);
     }
     if (!mounted) return;
@@ -3133,7 +3142,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
       } else {
         _heroBgLightImage = path;
       }
-      if ((Theme.of(context).brightness == Brightness.dark) == isDarkTarget) {
+      if ((Theme.of(context).brightness == Brightness.dark) ==
+          isDarkTarget) {
         _heroBgImage = path;
       }
     });
@@ -3143,6 +3153,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  NAVIGATION & MODALS
   // ═════════════════════════════════════════════════════════
+
   void _openKnowledge(BuildContext ctx, int tab) {
     HapticFeedback.selectionClick();
     Navigator.push(
@@ -3173,13 +3184,30 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     );
   }
 
-  void _openFoodLibrary(NutritionProvider provider) {
+  /// Единая точка входа в библиотеку еды: пробрасывает день дневника,
+  /// приём пищи и предвыбранный продукт + оба провайдера.
+  void _openFoodLibrary(
+      NutritionProvider provider, {
+        MealType? meal,
+        FoodProduct? preselected,
+        int initialTab = 0,
+      }) {
+    final wellness = context.read<WellnessProvider>();
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: provider,
-          child: const FoodLibraryScreen(),
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: provider),
+            ChangeNotifierProvider.value(value: wellness),
+          ],
+          child: FoodLibraryScreen(
+            isDark: Zal.isDark,
+            initialTab: initialTab,
+            date: _selectedDate,
+            initialMeal: meal,
+            preselectedProduct: preselected,
+          ),
         ),
       ),
     );
@@ -3221,22 +3249,6 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
     if (!_reduceMotion) _bars.forward();
     _autoExpandCurrentMeal();
     _didAutoExpand = true;
-  }
-
-  void _openAddFood(BuildContext ctx, NutritionProvider provider,
-      {MealType? meal, FoodProduct? preselected}) {
-    Navigator.push(
-      ctx,
-      MaterialPageRoute(
-        builder: (_) => AddFoodScreen(
-          isDark: Zal.isDark,
-          date: _selectedDate,
-          nutritionProvider: provider,
-          initialMeal: meal,
-          preselectedProduct: preselected,
-        ),
-      ),
-    );
   }
 
   void _openProfileSetup(BuildContext ctx) {
@@ -3379,7 +3391,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
                 child: FilledButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _openAddFood(context, provider, preselected: p);
+                    _openFoodLibrary(provider, preselected: p);
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: _Zal.lime,
@@ -3412,8 +3424,8 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
           text: goals.protein.toStringAsFixed(0)),
       'fat':
       TextEditingController(text: goals.fat.toStringAsFixed(0)),
-      'carb': TextEditingController(
-          text: goals.carbs.toStringAsFixed(0)),
+      'carb':
+      TextEditingController(text: goals.carbs.toStringAsFixed(0)),
       'water':
       TextEditingController(text: goals.waterMl.toString()),
     };
@@ -3541,6 +3553,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
         ),
       ),
     );
+
     for (final c in ctrl.values) {
       c.dispose();
     }
@@ -3578,6 +3591,7 @@ class _FuelDashboardScreenState extends State<FuelDashboardScreen>
   // ═════════════════════════════════════════════════════════
   //  HELPERS
   // ═════════════════════════════════════════════════════════
+
   Map<MealType, List<FoodDiaryEntry>> _groupEntriesByMeal(
       List<FoodDiaryEntry> entries) {
     return {
@@ -4045,12 +4059,11 @@ class _SheetHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Container(
-      width: 38,
-      height: 4,
-      decoration: BoxDecoration(
-          color: _Zal.line,
-          borderRadius: BorderRadius.circular(5)),
-    ),
+        width: 38,
+        height: 4,
+        decoration: BoxDecoration(
+            color: _Zal.line,
+            borderRadius: BorderRadius.circular(5))),
   );
 }
 
@@ -4147,7 +4160,8 @@ class _BackgroundPickerSheet extends StatefulWidget {
   });
 
   @override
-  State<_BackgroundPickerSheet> createState() => _BackgroundPickerSheetState();
+  State<_BackgroundPickerSheet> createState() =>
+      _BackgroundPickerSheetState();
 }
 
 class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
@@ -4155,9 +4169,9 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final selected = _targetDark ? widget.selectedDark : widget.selectedLight;
+    final selected =
+    _targetDark ? widget.selectedDark : widget.selectedLight;
     final targetLabel = _targetDark ? 'ТЁМНАЯ ТЕМА' : 'СВЕТЛАЯ ТЕМА';
-
     return _SheetFrame(
       heightFactor: 0.88,
       child: Column(
@@ -4210,7 +4224,9 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
                 width: 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: _targetDark ? const Color(0xFF8995A5) : _Zal.sage,
+                  color: _targetDark
+                      ? const Color(0xFF8995A5)
+                      : _Zal.sage,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -4236,7 +4252,8 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
             child: GridView.builder(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 18),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate:
+              const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: 9,
                 crossAxisSpacing: 9,
@@ -4250,7 +4267,8 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
                 return InkWell(
                   onTap: () {
                     HapticFeedback.selectionClick();
-                    Navigator.pop(context, '${_targetDark ? 'dark' : 'light'}|$path');
+                    Navigator.pop(
+                        context, '${_targetDark ? 'dark' : 'light'}|$path');
                   },
                   borderRadius: BorderRadius.circular(15),
                   child: ClipRRect(
@@ -4268,7 +4286,10 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Color(0xB9000000)],
+                              colors: [
+                                Colors.transparent,
+                                Color(0xB9000000)
+                              ],
                             ),
                           ),
                         ),
@@ -4350,6 +4371,7 @@ class _BackgroundPickerSheetState extends State<_BackgroundPickerSheet> {
 // ═══════════════════════════════════════════════════════════════════
 //  SUPPORTING DATA / PAINTERS
 // ═══════════════════════════════════════════════════════════════════
+
 class _HeroGaugePainter extends CustomPainter {
   final double percent;
   final Color color;

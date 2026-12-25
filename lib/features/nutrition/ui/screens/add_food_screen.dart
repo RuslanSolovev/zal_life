@@ -1,17 +1,19 @@
-
 // features/nutrition/ui/screens/add_food_screen.dart
 //
 // ZAL LIFE — NUTRITION STUDIO 2026
-// Premium Editorial Dark × Food Journal
+// Premium Editorial × Food Journal
 //
 // REDESIGN:
 // • Products: 3-column rounded grid.
 // • Recipes: 2-column rounded grid.
 // • Selected item editor is displayed separately below the grid.
 // • Compact editorial cards with clear macro hierarchy.
-// • Expandable Search + Filter.
+// • Expandable Search + Filter (including Kcal/Protein for recipes).
 // • Categories are visible only when Filter is expanded.
 // • Existing provider, diary, recipe and nutrition logic preserved.
+// • GLOBAL THEME: fully integrated with ZalThemeProvider.
+// • FIXED: Quick select now opens editor instead of instant add.
+// • FIXED: Light theme contrast issues resolved.
 
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -26,38 +28,11 @@ import '../../providers/nutrition_provider.dart';
 import '../../providers/wellness_provider.dart';
 import '../widgets/product_knowledge_sheet.dart';
 import 'recipe_editor_screen.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-// DESIGN SYSTEM
+// DESIGN SYSTEM (mapped to global Zal palette)
 // ═══════════════════════════════════════════════════════════════════
-
-class _Z {
-  static const bg = Color(0xFF090C0B);
-  static const surface = Color(0xFF121815);
-  static const surface2 = Color(0xFF19211C);
-  static const surface3 = Color(0xFF222C25);
-  static const line = Color(0xFF29352D);
-
-  static const white = Color(0xFFF2F5EF);
-  static const muted = Color(0xFF89958D);
-  static const faint = Color(0xFF59655D);
-
-  static const lime = Color(0xFFD4FF83);
-  static const limeDark = Color(0xFFB8E968);
-
-  static const peach = Color(0xFFFFB17A);
-  static const peachBg = Color(0xFF2A2019);
-
-  static const blue = Color(0xFF91B9FF);
-  static const blueBg = Color(0xFF192334);
-
-  static const green = Color(0xFF8CD9B4);
-  static const greenBg = Color(0xFF19271F);
-
-  static const yellow = Color(0xFFF0D477);
-  static const rose = Color(0xFFFF8F9B);
-  static const roseBg = Color(0xFF2A1D21);
-}
 
 class _Style {
   static TextStyle display(double size) => GoogleFonts.manrope(
@@ -65,30 +40,30 @@ class _Style {
     fontWeight: FontWeight.w800,
     letterSpacing: -1.5,
     height: 0.99,
-    color: _Z.white,
+    color: Zal.ink,
   );
 
   static TextStyle heading(double size) => GoogleFonts.manrope(
     fontSize: size,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.65,
-    color: _Z.white,
+    color: Zal.ink,
   );
 
   static TextStyle body(double size) => GoogleFonts.inter(
     fontSize: size,
     fontWeight: FontWeight.w500,
-    color: _Z.muted,
+    color: Zal.muted,
   );
 
   static TextStyle label(double size) => GoogleFonts.inter(
     fontSize: size,
     fontWeight: FontWeight.w800,
     letterSpacing: 1.15,
-    color: _Z.muted,
+    color: Zal.muted,
   );
 
-  static TextStyle number(double size, {Color color = _Z.white}) =>
+  static TextStyle number(double size, {Color color = const Color(0xFFF2F5EF)}) =>
       GoogleFonts.manrope(
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -174,7 +149,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   final Set<int> _checkedIngredients = {};
   final Map<String, double> _lastGrams = {};
 
-  double _portion = 1;
+  double _portion = 1.0;
+
+  // Фильтры для блюд
+  double? _filterMaxKcal;
+  double? _filterMinProtein;
 
   bool _reduceMotion = false;
   bool _searchExpanded = false;
@@ -207,8 +186,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   }
 
   @override
@@ -256,6 +234,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       _rawQuery = '';
       _query = '';
       _category = null;
+      _filterMaxKcal = null;
+      _filterMinProtein = null;
       _selectedProduct = null;
       _selectedRecipe = null;
       _filterExpanded = false;
@@ -291,6 +271,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       _selectedProduct = null;
       _selectedRecipe = null;
       _category = null;
+      _filterMaxKcal = null;
+      _filterMinProtein = null;
       _rawQuery = '';
       _query = '';
       _searchCtrl.clear();
@@ -324,8 +306,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     setState(() {
       _selectedProduct = product;
       _selectedRecipe = null;
-      _gramsCtrl.text =
-          (_lastGrams[product.id] ?? 100).toStringAsFixed(0);
+      _gramsCtrl.text = (_lastGrams[product.id] ?? 100).toStringAsFixed(0);
     });
   }
 
@@ -338,49 +319,43 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       _checkedIngredients
         ..clear()
         ..addAll(List.generate(recipe.items.length, (i) => i));
-      _portion = 1;
+      _portion = 1.0;
     });
   }
 
   List<({ _Kind kind, FoodProduct? product, MealTemplate? recipe })>
   _results(NutritionProvider provider) {
-    final result =
-    <({ _Kind kind, FoodProduct? product, MealTemplate? recipe })>[];
+    final result = <({ _Kind kind, FoodProduct? product, MealTemplate? recipe })>[];
 
     final q = _query.trim().toLowerCase();
 
     if (_segment == 0) {
-      var products =
-      q.isEmpty ? provider.products : provider.searchProducts(q);
+      var products = q.isEmpty ? provider.products : provider.searchProducts(q);
 
       if (_category != null) {
-        products =
-            products.where((p) => p.category == _category).toList();
+        products = products.where((p) => p.category == _category).toList();
       }
 
       for (final product in products) {
-        result.add((
-        kind: _Kind.product,
-        product: product,
-        recipe: null,
-        ));
+        result.add((kind: _Kind.product, product: product, recipe: null));
       }
     } else {
       final recipes = provider.templates.where((recipe) {
-        if (q.isEmpty) return true;
-        if (recipe.name.toLowerCase().contains(q)) return true;
+        if (q.isNotEmpty) {
+          if (!recipe.name.toLowerCase().contains(q) &&
+              !recipe.items.any((item) => item.name.toLowerCase().contains(q))) {
+            return false;
+          }
+        }
+        // Фильтрация по КБЖУ
+        if (_filterMaxKcal != null && recipe.calories > _filterMaxKcal!) return false;
+        if (_filterMinProtein != null && recipe.protein < _filterMinProtein!) return false;
 
-        return recipe.items.any(
-              (item) => item.name.toLowerCase().contains(q),
-        );
+        return true;
       });
 
       for (final recipe in recipes) {
-        result.add((
-        kind: _Kind.recipe,
-        product: null,
-        recipe: recipe,
-        ));
+        result.add((kind: _Kind.recipe, product: null, recipe: recipe));
       }
     }
 
@@ -392,8 +367,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // ═══════════════════════════════════════════════════════════════
 
   Future<void> _pickMeal() async {
-    final entries =
-    widget.nutritionProvider.getEntriesForDate(widget.date);
+    final entries = widget.nutritionProvider.getEntriesForDate(widget.date);
 
     final totals = <MealType, double>{};
 
@@ -445,7 +419,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     if (close) {
       Navigator.pop(context);
     } else {
-      setState(() => _gramsCtrl.text = '100');
+      setState(() {
+        _selectedProduct = null;
+        _gramsCtrl.text = '100';
+      });
       _showSnack('${product.name} · ${grams.round()} г добавлен');
     }
   }
@@ -477,9 +454,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
       if (item.productId.isNotEmpty) {
         try {
-          product = provider.products.firstWhere(
-                (p) => p.id == item.productId,
-          );
+          product = provider.products.firstWhere((p) => p.id == item.productId);
         } catch (_) {}
       }
 
@@ -510,68 +485,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     if (!mounted) return;
 
     _showSnack(
-      '🍱 ${recipe.name} · ${selected.length} инг. · '
-          '~${totalKcal.round()} ккал',
+      '🍱 ${recipe.name} · ${selected.length} инг. · ~${totalKcal.round()} ккал',
     );
 
     if (close) Navigator.pop(context);
-  }
-
-  Future<void> _quickAdd(FoodProduct product) async {
-    final grams = _lastGrams[product.id] ?? 100.0;
-
-    final before = widget.nutritionProvider
-        .getEntriesForDate(widget.date)
-        .length;
-
-    await _addProduct(product, grams, close: false);
-
-    if (!mounted) return;
-
-    final after =
-    widget.nutritionProvider.getEntriesForDate(widget.date);
-
-    if (after.length > before) {
-      final entry = after.last;
-
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${product.name} · ${grams.round()} г добавлен',
-            style: GoogleFonts.inter(
-              color: _Z.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _Z.surface3,
-          duration: const Duration(seconds: 3),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          action: SnackBarAction(
-            label: 'Отменить',
-            textColor: _Z.rose,
-            onPressed: () {
-              widget.nutritionProvider.removeEntry(entry.id);
-              if (mounted) setState(() {});
-            },
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _quickAddRecipe(MealTemplate recipe) async {
-    setState(() {
-      _checkedIngredients
-        ..clear()
-        ..addAll(List.generate(recipe.items.length, (i) => i));
-      _portion = 1;
-    });
-
-    await _addRecipe(recipe, close: false);
   }
 
   void _showSnack(String message) {
@@ -582,12 +499,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         content: Text(
           message,
           style: GoogleFonts.inter(
-            color: _Z.white,
+            color: Zal.ink,
             fontWeight: FontWeight.w600,
           ),
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _Z.surface3,
+        backgroundColor: Zal.paperSoft,
         duration: const Duration(seconds: 3),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -618,9 +535,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
       if (item.productId.isNotEmpty) {
         try {
-          product = provider.products.firstWhere(
-                (p) => p.id == item.productId,
-          );
+          product = provider.products.firstWhere((p) => p.id == item.productId);
         } catch (_) {}
       }
 
@@ -634,12 +549,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       carbs += macros.carbs;
     }
 
-    return (
-    kcal: kcal,
-    protein: protein,
-    fat: fat,
-    carbs: carbs,
-    );
+    return (kcal: kcal, protein: protein, fat: fat, carbs: carbs);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -648,6 +558,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
+
     final provider = widget.nutritionProvider;
     final wellness = context.watch<WellnessProvider>();
 
@@ -658,8 +570,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     final addedGrams = <String, double>{};
 
     for (final entry in entries) {
-      addedGrams[entry.productId] =
-          (addedGrams[entry.productId] ?? 0) + entry.grams;
+      addedGrams[entry.productId] = (addedGrams[entry.productId] ?? 0) + entry.grams;
     }
 
     int? preview;
@@ -667,8 +578,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     if (_selectedProduct != null) {
       final grams = double.tryParse(_gramsCtrl.text) ?? 0;
       if (grams > 0) {
-        preview =
-            _selectedProduct!.forGrams(grams).calories.round();
+        preview = _selectedProduct!.forGrams(grams).calories.round();
       }
     } else if (_selectedRecipe != null) {
       preview = _recipeMacros(_selectedRecipe!).kcal.round();
@@ -679,7 +589,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         : <FoodProduct>[];
 
     return Scaffold(
-      backgroundColor: _Z.bg,
+      backgroundColor: Zal.canvas,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         bottom: false,
@@ -687,8 +597,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
           children: [
             CustomScrollView(
               controller: _scrollCtrl,
-              keyboardDismissBehavior:
-              ScrollViewKeyboardDismissBehavior.onDrag,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
@@ -703,41 +612,23 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   SliverToBoxAdapter(child: _buildCategories()),
 
                 if (quickMode && seasonal.isNotEmpty) ...[
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 22),
-                  ),
-                  SliverToBoxAdapter(
-                    child: _buildSeasonal(seasonal),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 22)),
+                  SliverToBoxAdapter(child: _buildSeasonal(seasonal)),
                 ],
 
                 if (quickMode && _segment == 0) ...[
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 23),
-                  ),
-                  SliverToBoxAdapter(
-                    child: _buildQuickRail(provider),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 23)),
+                  SliverToBoxAdapter(child: _buildQuickRail(provider)),
                 ],
 
-                if (quickMode &&
-                    _segment == 1 &&
-                    provider.templates.isNotEmpty) ...[
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 22),
-                  ),
-                  SliverToBoxAdapter(
-                    child: _buildRecipeRail(provider),
-                  ),
+                if (quickMode && _segment == 1 && provider.templates.isNotEmpty) ...[
+                  const SliverToBoxAdapter(child: SizedBox(height: 22)),
+                  SliverToBoxAdapter(child: _buildRecipeRail(provider)),
                 ],
 
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 25),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 25)),
 
-                SliverToBoxAdapter(
-                  child: _buildResultsHeader(results.length),
-                ),
+                SliverToBoxAdapter(child: _buildResultsHeader(results.length)),
 
                 if (results.isEmpty)
                   SliverToBoxAdapter(child: _buildEmpty())
@@ -745,8 +636,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(15, 0, 15, 0),
                     sliver: SliverGrid(
-                      gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 3,
                         crossAxisSpacing: 9,
                         mainAxisSpacing: 10,
@@ -755,11 +645,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                       delegate: SliverChildBuilderDelegate(
                             (context, index) {
                           final product = results[index].product!;
-                          return _buildProductCard(
-                            product,
-                            addedGrams,
-                            wellness,
-                          );
+                          return _buildProductCard(product, addedGrams, wellness);
                         },
                         childCount: results.length,
                       ),
@@ -769,8 +655,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                     sliver: SliverGrid(
-                      gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 11,
                         mainAxisSpacing: 12,
@@ -778,16 +663,13 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                       ),
                       delegate: SliverChildBuilderDelegate(
                             (context, index) {
-                          return _buildRecipeCard(
-                            results[index].recipe!,
-                          );
+                          return _buildRecipeCard(results[index].recipe!);
                         },
                         childCount: results.length,
                       ),
                     ),
                   ),
 
-                // The selected editor is intentionally outside the grid.
                 if (_selectedProduct != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -811,9 +693,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     ),
                   ),
 
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 190),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 190)),
               ],
             ),
 
@@ -869,7 +749,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 2.4,
-                      color: _Z.white,
+                      color: Zal.ink,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -879,7 +759,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 2.4,
-                      color: _Z.lime,
+                      color: Zal.lime,
                     ),
                   ),
                 ],
@@ -894,20 +774,15 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               duration: _duration(180),
               child: Container(
                 key: ValueKey(preview),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 9,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                 decoration: BoxDecoration(
-                  color: _Z.peachBg,
+                  color: Zal.peachSoft,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: _Z.peach.withOpacity(0.35),
-                  ),
+                  border: Border.all(color: Zal.peach.withOpacity(0.35)),
                 ),
                 child: Text(
                   '+ $preview',
-                  style: _Style.number(13, color: _Z.peach),
+                  style: _Style.number(13, color: Zal.peach),
                 ),
               ),
             )
@@ -933,7 +808,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         children: [
           Row(
             children: [
-              Container(width: 21, height: 2, color: _Z.lime),
+              Container(width: 21, height: 2, color: Zal.lime),
               const SizedBox(width: 8),
               Text('YOUR DAILY FUEL / 01', style: _Style.label(8)),
             ],
@@ -949,9 +824,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     Text('Питайся.', style: _Style.display(32)),
                     Text(
                       'Осознанно.',
-                      style: _Style.display(32).copyWith(
-                        color: _Z.lime,
-                      ),
+                      style: _Style.display(32).copyWith(color: Zal.lime),
                     ),
                   ],
                 ),
@@ -960,15 +833,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 49,
                 height: 49,
                 decoration: BoxDecoration(
-                  color: _Z.surface,
+                  color: Zal.paper,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _Z.line),
+                  border: Border.all(color: Zal.line),
                 ),
                 alignment: Alignment.center,
-                child: const Text(
-                  '🥑',
-                  style: TextStyle(fontSize: 25),
-                ),
+                child: const Text('🥑', style: TextStyle(fontSize: 25)),
               ),
             ],
           ),
@@ -992,20 +862,15 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       child: _Press(
         onTap: _pickMeal,
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF222C24), Color(0xFF141B17)],
+              colors: [Zal.paperAlt, Zal.paper],
             ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: _Z.lime.withOpacity(0.19),
-            ),
+            border: Border.all(color: Zal.lime.withOpacity(0.19)),
           ),
           child: Row(
             children: [
@@ -1013,14 +878,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                  color: _Z.lime.withOpacity(0.11),
+                  color: Zal.lime.withOpacity(0.11),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  _meal.emoji,
-                  style: const TextStyle(fontSize: 21),
-                ),
+                child: Text(_meal.emoji, style: const TextStyle(fontSize: 21)),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -1029,28 +891,21 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   children: [
                     Text('ДОБАВЛЯЕМ В', style: _Style.label(7)),
                     const SizedBox(height: 3),
-                    Text(
-                      _meal.displayName,
-                      style: _Style.heading(14),
-                    ),
+                    Text(_meal.displayName, style: _Style.heading(14)),
                   ],
                 ),
               ),
               Text(
                 'ИЗМЕНИТЬ',
                 style: GoogleFonts.inter(
-                  color: _Z.lime,
+                  color: Zal.lime,
                   fontSize: 8,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(width: 5),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: _Z.lime,
-                size: 18,
-              ),
+              Icon(Icons.keyboard_arrow_down_rounded, color: Zal.ink, size: 18),
             ],
           ),
         ),
@@ -1064,19 +919,16 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   Widget _buildSegments() {
     const labels = ['Продукты', 'Мои блюда'];
-    const icons = [
-      Icons.spa_outlined,
-      Icons.restaurant_menu_rounded,
-    ];
+    const icons = [Icons.spa_outlined, Icons.restaurant_menu_rounded];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: _Z.surface,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _Z.line),
+          border: Border.all(color: Zal.line),
         ),
         child: Row(
           children: List.generate(2, (index) {
@@ -1090,12 +942,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   decoration: BoxDecoration(
-                    color: selected ? _Z.lime : Colors.transparent,
+                    color: selected ? Zal.lime : Colors.transparent,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: selected
                         ? [
                       BoxShadow(
-                        color: _Z.lime.withOpacity(0.12),
+                        color: Zal.lime.withOpacity(0.12),
                         blurRadius: 13,
                         offset: const Offset(0, 3),
                       ),
@@ -1105,18 +957,14 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        icons[index],
-                        size: 15,
-                        color: selected ? _Z.bg : _Z.muted,
-                      ),
+                      Icon(icons[index], size: 15, color: selected ? Zal.canvas : Zal.muted),
                       const SizedBox(width: 7),
                       Text(
                         labels[index],
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: selected ? _Z.bg : _Z.muted,
+                          color: selected ? Zal.canvas : Zal.muted,
                         ),
                       ),
                     ],
@@ -1149,37 +997,27 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   expanded: _searchExpanded,
                   active: _rawQuery.isNotEmpty || _searchExpanded,
                   onTap: _toggleSearch,
-                  accent: _segment == 1 ? _Z.blue : _Z.lime,
+                  accent: _segment == 1 ? Zal.blue : Zal.lime,
                   trailing: _rawQuery.isNotEmpty
-                      ? const Icon(
-                    Icons.circle,
-                    color: _Z.lime,
-                    size: 6,
-                  )
+                      ? const Icon(Icons.circle, color: Colors.white, size: 6)
                       : null,
                 ),
               ),
-              if (_segment == 0) ...[
-                const SizedBox(width: 9),
-                Expanded(
-                  flex: 5,
-                  child: _toolButton(
-                    icon: Icons.tune_rounded,
-                    label: 'Фильтр',
-                    expanded: _filterExpanded,
-                    active: _category != null || _filterExpanded,
-                    onTap: _toggleFilter,
-                    accent: _Z.peach,
-                    trailing: _category != null
-                        ? const Icon(
-                      Icons.circle,
-                      color: _Z.peach,
-                      size: 6,
-                    )
-                        : null,
-                  ),
+              const SizedBox(width: 9),
+              Expanded(
+                flex: 5,
+                child: _toolButton(
+                  icon: Icons.tune_rounded,
+                  label: 'Фильтр',
+                  expanded: _filterExpanded,
+                  active: _category != null || _filterExpanded || _filterMaxKcal != null || _filterMinProtein != null,
+                  onTap: _toggleFilter,
+                  accent: Zal.peach,
+                  trailing: (_category != null || _filterMaxKcal != null || _filterMinProtein != null)
+                      ? const Icon(Icons.circle, color: Colors.white, size: 6)
+                      : null,
                 ),
-              ],
+              ),
             ],
           ),
           AnimatedSize(
@@ -1187,14 +1025,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: _searchExpanded
-                ? Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: _buildSearchField(),
-            )
-                : const SizedBox(
-              width: double.infinity,
-              height: 0,
-            ),
+                ? Padding(padding: const EdgeInsets.only(top: 9), child: _buildSearchField())
+                : const SizedBox(width: double.infinity, height: 0),
           ),
           if (_segment == 0)
             AnimatedSize(
@@ -1202,14 +1034,17 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: _filterExpanded
-                  ? Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: _buildCategoryPanel(),
-              )
-                  : const SizedBox(
-                width: double.infinity,
-                height: 0,
-              ),
+                  ? Padding(padding: const EdgeInsets.only(top: 10), child: _buildCategoryPanel())
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+          if (_segment == 1)
+            AnimatedSize(
+              duration: _duration(250),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _filterExpanded
+                  ? Padding(padding: const EdgeInsets.only(top: 10), child: _buildRecipeFilters())
+                  : const SizedBox(width: double.infinity, height: 0),
             ),
         ],
       ),
@@ -1232,27 +1067,21 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         height: 45,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: active ? accent.withOpacity(0.10) : _Z.surface,
+          color: active ? accent.withOpacity(0.10) : Zal.paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: active ? accent.withOpacity(0.45) : _Z.line,
-          ),
+          border: Border.all(color: active ? accent.withOpacity(0.45) : Zal.line),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 17,
-              color: active ? accent : _Z.muted,
-            ),
+            Icon(icon, size: 17, color: active ? accent : Zal.muted),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
-                  color: active ? _Z.white : _Z.muted,
+                  color: active ? Zal.ink : Zal.muted,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1266,11 +1095,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             AnimatedRotation(
               turns: expanded ? 0.5 : 0,
               duration: _duration(180),
-              child: Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: active ? accent : _Z.faint,
-                size: 17,
-              ),
+              child: Icon(Icons.keyboard_arrow_down_rounded, color: active ? accent : Zal.muted, size: 17),
             ),
           ],
         ),
@@ -1280,35 +1105,21 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   Widget _buildSearchField() {
     final focused = _searchFocus.hasFocus;
-    final accent = _segment == 0 ? _Z.lime : _Z.blue;
+    final accent = _segment == 0 ? Zal.lime : Zal.blue;
 
     return AnimatedContainer(
       duration: _duration(180),
       height: 50,
       decoration: BoxDecoration(
-        color: _Z.surface,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: focused ? accent.withOpacity(0.65) : _Z.line,
-          width: focused ? 1.2 : 1,
-        ),
-        boxShadow: focused
-            ? [
-          BoxShadow(
-            color: accent.withOpacity(0.05),
-            blurRadius: 15,
-          ),
-        ]
-            : null,
+        border: Border.all(color: focused ? accent.withOpacity(0.65) : Zal.line, width: focused ? 1.2 : 1),
+        boxShadow: focused ? [BoxShadow(color: accent.withOpacity(0.05), blurRadius: 15)] : null,
       ),
       child: Row(
         children: [
           const SizedBox(width: 15),
-          Icon(
-            Icons.search_rounded,
-            color: focused ? accent : _Z.muted,
-            size: 19,
-          ),
+          Icon(Icons.search_rounded, color: focused ? accent : Zal.muted, size: 19),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -1317,19 +1128,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               autofocus: false,
               onChanged: _onSearch,
               cursorColor: accent,
-              style: GoogleFonts.inter(
-                color: _Z.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: GoogleFonts.inter(color: Zal.ink, fontSize: 12, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
-                hintText: _segment == 0
-                    ? 'Найти продукт...'
-                    : 'Найти блюдо или ингредиент...',
-                hintStyle: GoogleFonts.inter(
-                  color: _Z.faint,
-                  fontSize: 11,
-                ),
+                hintText: _segment == 0 ? 'Найти продукт...' : 'Найти блюдо или ингредиент...',
+                hintStyle: GoogleFonts.inter(color: Zal.muted, fontSize: 11),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -1339,14 +1141,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
           if (_rawQuery.isNotEmpty)
             _Press(
               onTap: _clearSearch,
-              child: const Padding(
-                padding: EdgeInsets.all(12),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 17,
-                  color: _Z.muted,
-                ),
-              ),
+              child: Padding(padding: const EdgeInsets.all(12), child: Icon(Icons.close_rounded, size: 17, color: Zal.muted)),
             )
           else
             const SizedBox(width: 13),
@@ -1359,9 +1154,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 13, 13, 14),
       decoration: BoxDecoration(
-        color: _Z.surface,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _Z.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1381,11 +1176,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   },
                   child: Text(
                     'Сбросить',
-                    style: GoogleFonts.inter(
-                      color: _Z.peach,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: GoogleFonts.inter(color: Zal.peach, fontSize: 9, fontWeight: FontWeight.w800),
                   ),
                 ),
             ],
@@ -1396,10 +1187,107 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             runSpacing: 7,
             children: [
               _categoryChip(null, 'Все'),
-              ..._categories.map(
-                    (category) => _categoryChip(
-                  category,
-                  _categoryName(category),
+              ..._categories.map((category) => _categoryChip(category, _categoryName(category))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecipeFilters() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Zal.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Zal.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('ФИЛЬТР БЛЮД', style: _Style.label(8)),
+              const Spacer(),
+              if (_filterMaxKcal != null || _filterMinProtein != null)
+                _Press(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _filterMaxKcal = null;
+                      _filterMinProtein = null;
+                    });
+                  },
+                  child: Text(
+                    'Сбросить',
+                    style: GoogleFonts.inter(color: Zal.peach, fontSize: 9, fontWeight: FontWeight.w800),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Zal.canvas,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Zal.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.local_fire_department_outlined, size: 16, color: Zal.peach),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          keyboardType: TextInputType.number,
+                          style: GoogleFonts.inter(color: Zal.ink, fontSize: 13, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            hintText: 'Ккал <',
+                            hintStyle: GoogleFonts.inter(color: Zal.muted, fontSize: 11),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onChanged: (v) => setState(() => _filterMaxKcal = v.isEmpty ? null : double.tryParse(v)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Zal.canvas,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Zal.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.fitness_center_outlined, size: 16, color: Zal.sage),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          keyboardType: TextInputType.number,
+                          style: GoogleFonts.inter(color: Zal.ink, fontSize: 13, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            hintText: 'Белок >',
+                            hintStyle: GoogleFonts.inter(color: Zal.muted, fontSize: 11),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onChanged: (v) => setState(() => _filterMinProtein = v.isEmpty ? null : double.tryParse(v)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1412,30 +1300,24 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   Widget _buildCategories() => const SizedBox.shrink();
 
   Widget _categoryChip(String? category, String label) {
-    final selected =
-    category == null ? _category == null : _category == category;
+    final selected = category == null ? _category == null : _category == category;
 
     return _Press(
       onTap: () => _setCategory(category),
       child: AnimatedContainer(
         duration: _duration(160),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? _Z.lime : _Z.surface2,
+          color: selected ? Zal.lime : Zal.paperAlt,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? _Z.lime : _Z.line,
-          ),
+          border: Border.all(color: selected ? Zal.lime : Zal.line),
         ),
         child: Text(
           label,
           style: GoogleFonts.inter(
             fontSize: 10,
             fontWeight: FontWeight.w700,
-            color: selected ? _Z.bg : _Z.muted,
+            color: selected ? Zal.canvas : Zal.muted,
           ),
         ),
       ),
@@ -1446,12 +1328,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // SECTION TITLES
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _sectionTitle(
-      String eyebrow,
-      String title, {
-        Color accent = _Z.lime,
-        VoidCallback? onMore,
-      }) {
+  Widget _sectionTitle(String eyebrow, String title, {Color accent = const Color(0xFFD4FF83), VoidCallback? onMore}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 19),
       child: Row(
@@ -1474,20 +1351,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Row(
                   children: [
-                    Text(
-                      'Все',
-                      style: GoogleFonts.inter(
-                        color: accent,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    Text('Все', style: GoogleFonts.inter(color: accent, fontSize: 11, fontWeight: FontWeight.w800)),
                     const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 14,
-                      color: accent,
-                    ),
+                    Icon(Icons.arrow_forward_rounded, size: 14, color: accent),
                   ],
                 ),
               ),
@@ -1505,12 +1371,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(
-          'SEASONAL SELECTION',
-          'Сейчас в сезоне',
-          accent: _Z.green,
-          onMore: () => _setSegment(0),
-        ),
+        _sectionTitle('SEASONAL SELECTION', 'Сейчас в сезоне', accent: Zal.sage, onMore: () => _setSegment(0)),
         const SizedBox(height: 14),
         SizedBox(
           height: 145,
@@ -1522,6 +1383,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (_, index) {
               final product = products[index];
+              final isSelected = _selectedProduct?.id == product.id;
 
               return _Press(
                 onTap: () => _selectProduct(product),
@@ -1529,25 +1391,18 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   width: 132,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: _Z.surface,
+                    color: isSelected ? Zal.peachSoft : Zal.paper,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: _Z.line),
+                    border: Border.all(color: isSelected ? Zal.peach.withOpacity(0.75) : Zal.line),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Text(
-                            product.categoryEmoji,
-                            style: const TextStyle(fontSize: 26),
-                          ),
+                          Text(product.categoryEmoji, style: const TextStyle(fontSize: 26)),
                           const Spacer(),
-                          const Icon(
-                            Icons.eco_rounded,
-                            color: _Z.green,
-                            size: 16,
-                          ),
+                          const Icon(Icons.eco_rounded, color: Colors.green, size: 16),
                         ],
                       ),
                       const Spacer(),
@@ -1555,17 +1410,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                         product.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: _Z.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
+                        style: GoogleFonts.inter(color: Zal.ink, fontWeight: FontWeight.w700, fontSize: 12),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '${product.calories.round()} ккал',
-                        style: _Style.number(12, color: _Z.green),
-                      ),
+                      Text('${product.calories.round()} ккал', style: _Style.number(12, color: Zal.sage)),
                     ],
                   ),
                 ),
@@ -1591,19 +1439,13 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
     final products = <FoodProduct>[
       ...favorites,
-      ...recent.where(
-            (p) => !favorites.any((f) => f.id == p.id),
-      ),
+      ...recent.where((p) => !favorites.any((f) => f.id == p.id)),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(
-          'YOUR COLLECTION',
-          'Быстрый выбор',
-          onMore: () => _setSegment(0),
-        ),
+        _sectionTitle('YOUR COLLECTION', 'Быстрый выбор', onMore: () => _setSegment(0)),
         const SizedBox(height: 14),
         SizedBox(
           height: 100,
@@ -1621,16 +1463,17 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   }
 
   Widget _quickCard(FoodProduct product) {
+    final isSelected = _selectedProduct?.id == product.id;
     return _Press(
-      onTap: () => _quickAdd(product),
-      onLongPress: () => _selectProduct(product),
+      // ИЗМЕНЕНО: теперь открывает редактор для настройки веса, а не добавляет сразу
+      onTap: () => _selectProduct(product),
       child: Container(
         width: 225,
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: _Z.surface,
+          color: isSelected ? Zal.peachSoft : Zal.paper,
           borderRadius: BorderRadius.circular(23),
-          border: Border.all(color: _Z.line),
+          border: Border.all(color: isSelected ? Zal.peach.withOpacity(0.75) : Zal.line),
         ),
         child: Row(
           children: [
@@ -1638,14 +1481,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               width: 55,
               height: 55,
               decoration: BoxDecoration(
-                color: _Z.peachBg,
+                color: Zal.peachSoft,
                 borderRadius: BorderRadius.circular(19),
               ),
               alignment: Alignment.center,
-              child: Text(
-                product.categoryEmoji,
-                style: const TextStyle(fontSize: 24),
-              ),
+              child: Text(product.categoryEmoji, style: const TextStyle(fontSize: 24)),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -1657,26 +1497,23 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     product.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      color: _Z.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: GoogleFonts.inter(color: Zal.ink, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     '${product.calories.round()} ккал / 100 г',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _Style.number(10, color: _Z.muted),
+                    style: _Style.number(10, color: Zal.muted),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 7),
-            const Icon(
-              Icons.add_circle_rounded,
-              color: _Z.lime,
+            // ИЗМЕНЕНО: цвет иконки для видимости на светлом фоне
+            Icon(
+              isSelected ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+              color: isSelected ? Zal.peach : Zal.muted,
               size: 25,
             ),
           ],
@@ -1696,12 +1533,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(
-          'SAVED RECIPES',
-          'Мои блюда',
-          accent: _Z.blue,
-          onMore: () => _setSegment(1),
-        ),
+        _sectionTitle('SAVED RECIPES', 'Мои блюда', accent: Zal.blue, onMore: () => _setSegment(1)),
         const SizedBox(height: 14),
         SizedBox(
           height: 152,
@@ -1713,17 +1545,17 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (_, index) {
               final recipe = recipes[index];
+              final isSelected = _selectedRecipe?.id == recipe.id;
 
               return _Press(
-                onTap: () => _quickAddRecipe(recipe),
-                onLongPress: () => _selectRecipe(recipe),
+                onTap: () => _selectRecipe(recipe),
                 child: Container(
                   width: 160,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: _Z.surface,
+                    color: isSelected ? Zal.blueSoft : Zal.paper,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: _Z.line),
+                    border: Border.all(color: isSelected ? Zal.blue.withOpacity(0.75) : Zal.line),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1734,20 +1566,14 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: _Z.blueBg,
+                              color: Zal.blueSoft,
                               borderRadius: BorderRadius.circular(15),
                             ),
                             alignment: Alignment.center,
-                            child: const Text(
-                              '🍱',
-                              style: TextStyle(fontSize: 19),
-                            ),
+                            child: const Text('🍱', style: TextStyle(fontSize: 19)),
                           ),
                           const Spacer(),
-                          Text(
-                            '${recipe.items.length} инг.',
-                            style: _Style.number(10, color: _Z.blue),
-                          ),
+                          Text('${recipe.items.length} инг.', style: _Style.number(10, color: Zal.blue)),
                         ],
                       ),
                       const Spacer(),
@@ -1755,18 +1581,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                         recipe.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: _Z.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                        ),
+                        style: GoogleFonts.inter(color: Zal.ink, fontSize: 12, fontWeight: FontWeight.w700, height: 1.2),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        '${recipe.calories.round()} ккал',
-                        style: _Style.number(12, color: _Z.blue),
-                      ),
+                      Text('${recipe.calories.round()} ккал', style: _Style.number(12, color: Zal.blue)),
                     ],
                   ),
                 ),
@@ -1783,7 +1601,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildResultsHeader(int count) {
-    final filtered = _rawQuery.isNotEmpty || _category != null;
+    final filtered = _rawQuery.isNotEmpty || _category != null || _filterMaxKcal != null || _filterMinProtein != null;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(19, 0, 19, 14),
@@ -1794,32 +1612,20 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _segment == 0 ? 'FOOD DATABASE' : 'YOUR RECIPE BOOK',
-                  style: _Style.label(8),
-                ),
+                Text(_segment == 0 ? 'FOOD DATABASE' : 'YOUR RECIPE BOOK', style: _Style.label(8)),
                 const SizedBox(height: 5),
-                Text(
-                  _segment == 0 ? 'Каталог' : 'Коллекция блюд',
-                  style: _Style.heading(23),
-                ),
+                Text(_segment == 0 ? 'Каталог' : 'Коллекция блюд', style: _Style.heading(23)),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
             decoration: BoxDecoration(
-              color: _Z.surface,
+              color: Zal.paper,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _Z.line),
+              border: Border.all(color: Zal.line),
             ),
-            child: Text(
-              '$count поз.',
-              style: _Style.number(10, color: _Z.muted),
-            ),
+            child: Text('$count поз.', style: _Style.number(10, color: Zal.muted)),
           ),
           if (filtered) ...[
             const SizedBox(width: 10),
@@ -1827,14 +1633,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               onTap: _clearFilters,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  'Сбросить',
-                  style: GoogleFonts.inter(
-                    color: _Z.peach,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: Text('Сбросить', style: GoogleFonts.inter(color: Zal.peach, fontSize: 10, fontWeight: FontWeight.w700)),
               ),
             ),
           ],
@@ -1847,11 +1646,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // PRODUCT GRID CARD — 3 COLUMNS
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _buildProductCard(
-      FoodProduct product,
-      Map<String, double> added,
-      WellnessProvider wellness,
-      ) {
+  Widget _buildProductCard(FoodProduct product, Map<String, double> added, WellnessProvider wellness) {
     final selected = _selectedProduct?.id == product.id;
     final addedAmount = added[product.id] ?? 0;
     final seasonal = wellness.isInSeason(product);
@@ -1872,23 +1667,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         duration: _duration(180),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: selected ? _Z.peachBg : _Z.surface,
+          color: selected ? Zal.peachSoft : Zal.paper,
           borderRadius: BorderRadius.circular(25),
-          border: Border.all(
-            color: selected
-                ? _Z.peach.withOpacity(0.75)
-                : _Z.line,
-            width: selected ? 1.5 : 1,
-          ),
-          boxShadow: selected
-              ? [
-            BoxShadow(
-              color: _Z.peach.withOpacity(0.09),
-              blurRadius: 16,
-              spreadRadius: 1,
-            ),
-          ]
-              : null,
+          border: Border.all(color: selected ? Zal.peach.withOpacity(0.75) : Zal.line, width: selected ? 1.5 : 1),
+          boxShadow: selected ? [BoxShadow(color: Zal.peach.withOpacity(0.09), blurRadius: 16, spreadRadius: 1)] : null,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
@@ -1897,29 +1679,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             children: [
               Row(
                 children: [
-                  if (seasonal)
-                    const Icon(
-                      Icons.eco_rounded,
-                      color: _Z.green,
-                      size: 13,
-                    )
-                  else
-                    const SizedBox(width: 13),
+                  if (seasonal) const Icon(Icons.eco_rounded, color: Colors.green, size: 13) else const SizedBox(width: 13),
                   const Spacer(),
                   if (addedAmount > 0)
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: _Z.green,
-                      size: 14,
-                    )
+                    const Icon(Icons.check_circle_rounded, color: Colors.green, size: 14)
                   else
-                    Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.add_circle_outline_rounded,
-                      color: selected ? _Z.peach : _Z.faint,
-                      size: 17,
-                    ),
+                    Icon(selected ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded, color: selected ? Zal.peach : Zal.muted, size: 17),
                 ],
               ),
               const Spacer(),
@@ -1927,19 +1692,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 53,
                 height: 53,
                 decoration: BoxDecoration(
-                  color: selected ? _Z.peach.withOpacity(0.13) : _Z.surface3,
+                  color: selected ? Zal.peach.withOpacity(0.13) : Zal.paperSoft,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected
-                        ? _Z.peach.withOpacity(0.25)
-                        : _Z.line.withOpacity(0.8),
-                  ),
+                  border: Border.all(color: selected ? Zal.peach.withOpacity(0.25) : Zal.line.withOpacity(0.8)),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  product.categoryEmoji,
-                  style: const TextStyle(fontSize: 27),
-                ),
+                child: Text(product.categoryEmoji, style: const TextStyle(fontSize: 27)),
               ),
               const Spacer(),
               SizedBox(
@@ -1949,44 +1707,26 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    color: _Z.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.15,
-                  ),
+                  style: GoogleFonts.inter(color: Zal.ink, fontSize: 10.5, fontWeight: FontWeight.w800, height: 1.15),
                 ),
               ),
               const SizedBox(height: 5),
-              Text(
-                '${product.calories.round()}',
-                style: _Style.number(
-                  19,
-                  color: selected ? _Z.peach : _Z.white,
-                ),
-              ),
-              Text(
-                'ККАЛ / 100 Г',
-                style: _Style.label(6.5),
-                textAlign: TextAlign.center,
-              ),
+              Text('${product.calories.round()}', style: _Style.number(19, color: selected ? Zal.peach : Zal.ink)),
+              Text('ККАЛ / 100 Г', style: _Style.label(6.5), textAlign: TextAlign.center),
               const SizedBox(height: 7),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _macroDot(_Z.green, product.protein),
+                  _macroDot(Zal.sage, product.protein),
                   const SizedBox(width: 4),
-                  _macroDot(_Z.yellow, product.fat),
+                  _macroDot(Zal.yellow, product.fat),
                   const SizedBox(width: 4),
-                  _macroDot(_Z.rose, product.carbs),
+                  _macroDot(Zal.rose, product.carbs),
                 ],
               ),
               if (addedAmount > 0) ...[
                 const SizedBox(height: 5),
-                Text(
-                  '${addedAmount.round()} г',
-                  style: _Style.number(8, color: _Z.green),
-                ),
+                Text('${addedAmount.round()} г', style: _Style.number(8, color: Zal.sage)),
               ],
             ],
           ),
@@ -1999,19 +1739,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 5,
-          height: 5,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
+        Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 2),
-        Text(
-          value.round().toString(),
-          style: _Style.number(8, color: _Z.muted),
-        ),
+        Text(value.round().toString(), style: _Style.number(8, color: Zal.muted)),
       ],
     );
   }
@@ -2020,11 +1750,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // PRODUCT EDITOR — SEPARATE FROM GRID
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _buildProductEditor(
-      FoodProduct product,
-      double addedAmount,
-      WellnessProvider wellness,
-      ) {
+  Widget _buildProductEditor(FoodProduct product, double addedAmount, WellnessProvider wellness) {
     final grams = double.tryParse(_gramsCtrl.text) ?? 0;
     final valid = grams > 0;
     final macros = product.forGrams(valid ? grams : 0);
@@ -2033,9 +1759,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
       decoration: BoxDecoration(
-        color: _Z.surface2,
+        color: Zal.paperAlt,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _Z.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2046,29 +1772,20 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: _Z.peachBg,
+                  color: Zal.peachSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  product.categoryEmoji,
-                  style: const TextStyle(fontSize: 22),
-                ),
+                child: Text(product.categoryEmoji, style: const TextStyle(fontSize: 22)),
               ),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      product.name,
-                      style: _Style.heading(16),
-                    ),
+                    Text(product.name, style: _Style.heading(16)),
                     const SizedBox(height: 3),
-                    Text(
-                      'НАСТРОЙКА ПОРЦИИ',
-                      style: _Style.label(8),
-                    ),
+                    Text('НАСТРОЙКА ПОРЦИИ', style: _Style.label(8)),
                   ],
                 ),
               ),
@@ -2077,15 +1794,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 child: Container(
                   width: 34,
                   height: 34,
-                  decoration: BoxDecoration(
-                    color: _Z.surface3,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: _Z.muted,
-                    size: 17,
-                  ),
+                  decoration: BoxDecoration(color: Zal.paper, shape: BoxShape.circle, border: Border.all(color: Zal.line)),
+                  child: Icon(Icons.close_rounded, color: Zal.muted, size: 17),
                 ),
               ),
             ],
@@ -2097,12 +1807,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('PORTION SIZE', style: _Style.label(8)),
+                    Text('ВЕС (Г)', style: _Style.label(8)),
                     const SizedBox(height: 4),
-                    Text(
-                      'Количество продукта',
-                      style: _Style.body(11),
-                    ),
+                    Text('Количество продукта', style: _Style.body(11)),
                   ],
                 ),
               ),
@@ -2110,28 +1817,23 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 116,
                 height: 47,
                 decoration: BoxDecoration(
-                  color: _Z.surface,
+                  color: Zal.paper,
                   borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: _Z.line),
+                  border: Border.all(color: Zal.line),
                 ),
                 child: TextField(
                   controller: _gramsCtrl,
                   focusNode: _gramsFocus,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textAlign: TextAlign.center,
                   onChanged: (_) => setState(() {}),
-                  cursorColor: _Z.lime,
-                  style: _Style.number(19),
+                  cursorColor: Zal.lime,
+                  style: _Style.number(19, color: Zal.ink),
                   decoration: InputDecoration(
                     suffixText: 'г',
                     suffixStyle: _Style.body(12),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 12,
-                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                   ),
                 ),
               ),
@@ -2153,8 +1855,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 ),
               _weightChip(
                 'Свой вес',
-                !const [50, 100, 150, 200, 250]
-                    .contains(grams.round()),
+                !const [50, 100, 150, 200, 250].contains(grams.round()),
                     () => _gramsFocus.requestFocus(),
               ),
             ],
@@ -2170,18 +1871,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 14,
-                  color: _Z.green,
-                ),
+                const Icon(Icons.check_circle_rounded, size: 14, color: Colors.green),
                 const SizedBox(width: 6),
-                Text(
-                  'Уже добавлено: ${addedAmount.round()} г',
-                  style: _Style.body(10).copyWith(
-                    color: _Z.green,
-                  ),
-                ),
+                Text('Уже добавлено: ${addedAmount.round()} г', style: _Style.body(10).copyWith(color: Zal.sage)),
               ],
             ),
           ],
@@ -2197,45 +1889,25 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: _Z.greenBg,
+                  color: Zal.sageSoft,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _Z.green.withOpacity(0.23),
-                  ),
+                  border: Border.all(color: Zal.sage.withOpacity(0.23)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.spa_rounded,
-                      color: _Z.green,
-                      size: 20,
-                    ),
+                    const Icon(Icons.spa_rounded, color: Colors.green, size: 20),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Знания о продукте',
-                            style: GoogleFonts.inter(
-                              color: _Z.green,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          Text('Знания о продукте', style: GoogleFonts.inter(color: Zal.sage, fontSize: 12, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 3),
-                          Text(
-                            'Состав · польза · противопоказания',
-                            style: _Style.body(9),
-                          ),
+                          Text('Состав · польза · противопоказания', style: _Style.body(9)),
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: _Z.green,
-                      size: 13,
-                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded, color: Colors.green, size: 13),
                   ],
                 ),
               ),
@@ -2246,33 +1918,20 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     );
   }
 
-  Widget _weightChip(
-      String label,
-      bool selected,
-      VoidCallback onTap,
-      ) {
+  Widget _weightChip(String label, bool selected, VoidCallback onTap) {
     return _Press(
       onTap: onTap,
       child: AnimatedContainer(
         duration: _duration(150),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? _Z.lime : _Z.surface,
+          color: selected ? Zal.lime : Zal.paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? _Z.lime : _Z.line,
-          ),
+          border: Border.all(color: selected ? Zal.lime : Zal.line),
         ),
         child: Text(
           label,
-          style: GoogleFonts.inter(
-            color: selected ? _Z.bg : _Z.muted,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-          ),
+          style: GoogleFonts.inter(color: selected ? Zal.canvas : Zal.muted, fontSize: 10, fontWeight: FontWeight.w800),
         ),
       ),
     );
@@ -2282,28 +1941,23 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   // MACRO PANEL
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _macroPanel(
-      String kcal,
-      String protein,
-      String fat,
-      String carbs,
-      ) {
+  Widget _macroPanel(String kcal, String protein, String fat, String carbs) {
     return Container(
       decoration: BoxDecoration(
-        color: _Z.surface,
+        color: Zal.paper,
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: _Z.line),
+        border: Border.all(color: Zal.line),
       ),
       child: IntrinsicHeight(
         child: Row(
           children: [
-            Expanded(child: _macroValue('ККАЛ', kcal, _Z.peach)),
+            Expanded(child: _macroValue('ККАЛ', kcal, Zal.peach)),
             _verticalDivider(),
-            Expanded(child: _macroValue('БЕЛКИ', protein, _Z.green)),
+            Expanded(child: _macroValue('БЕЛКИ', protein, Zal.sage)),
             _verticalDivider(),
-            Expanded(child: _macroValue('ЖИРЫ', fat, _Z.yellow)),
+            Expanded(child: _macroValue('ЖИРЫ', fat, Zal.yellow)),
             _verticalDivider(),
-            Expanded(child: _macroValue('УГЛЕВ.', carbs, _Z.rose)),
+            Expanded(child: _macroValue('УГЛЕВ.', carbs, Zal.rose)),
           ],
         ),
       ),
@@ -2330,22 +1984,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         duration: _duration(180),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: selected ? _Z.blueBg : _Z.surface,
+          color: selected ? Zal.blueSoft : Zal.paper,
           borderRadius: BorderRadius.circular(27),
-          border: Border.all(
-            color: selected
-                ? _Z.blue.withOpacity(0.75)
-                : _Z.line,
-            width: selected ? 1.5 : 1,
-          ),
-          boxShadow: selected
-              ? [
-            BoxShadow(
-              color: _Z.blue.withOpacity(0.08),
-              blurRadius: 17,
-            ),
-          ]
-              : null,
+          border: Border.all(color: selected ? Zal.blue.withOpacity(0.75) : Zal.line, width: selected ? 1.5 : 1),
+          boxShadow: selected ? [BoxShadow(color: Zal.blue.withOpacity(0.08), blurRadius: 17)] : null,
         ),
         child: Padding(
           padding: const EdgeInsets.all(13),
@@ -2358,32 +2000,21 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     width: 43,
                     height: 43,
                     decoration: BoxDecoration(
-                      color: _Z.blueBg,
+                      color: Zal.blueSoft,
                       borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: _Z.blue.withOpacity(0.2),
-                      ),
+                      border: Border.all(color: Zal.blue.withOpacity(0.2)),
                     ),
                     alignment: Alignment.center,
-                    child: const Text(
-                      '🍱',
-                      style: TextStyle(fontSize: 24),
-                    ),
+                    child: const Text('🍱', style: TextStyle(fontSize: 24)),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                     decoration: BoxDecoration(
-                      color: _Z.blue.withOpacity(0.10),
+                      color: Zal.blue.withOpacity(0.10),
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: Text(
-                      '${recipe.items.length} инг.',
-                      style: _Style.number(9, color: _Z.blue),
-                    ),
+                    child: Text('${recipe.items.length} инг.', style: _Style.number(9, color: Zal.blue)),
                   ),
                 ],
               ),
@@ -2392,12 +2023,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 recipe.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  color: _Z.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                ),
+                style: GoogleFonts.inter(color: Zal.ink, fontSize: 13, fontWeight: FontWeight.w800, height: 1.2),
               ),
               const SizedBox(height: 8),
               Row(
@@ -2407,13 +2033,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${recipe.calories.round()}',
-                          style: _Style.number(
-                            23,
-                            color: selected ? _Z.blue : _Z.white,
-                          ),
-                        ),
+                        Text('${recipe.calories.round()}', style: _Style.number(23, color: selected ? Zal.blue : Zal.ink)),
                         Text('ККАЛ', style: _Style.label(7)),
                       ],
                     ),
@@ -2421,9 +2041,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _miniMacro('Б', macros.protein, _Z.green),
-                      _miniMacro('Ж', macros.fat, _Z.yellow),
-                      _miniMacro('У', macros.carbs, _Z.rose),
+                      _miniMacro('Б', macros.protein, Zal.sage),
+                      _miniMacro('Ж', macros.fat, Zal.yellow),
+                      _miniMacro('У', macros.carbs, Zal.rose),
                     ],
                   ),
                 ],
@@ -2432,7 +2052,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               Container(
                 height: 3,
                 decoration: BoxDecoration(
-                  color: _Z.blue.withOpacity(0.13),
+                  color: Zal.blue.withOpacity(0.13),
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Align(
@@ -2441,7 +2061,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     widthFactor: selected ? 1 : 0.45,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: _Z.blue.withOpacity(0.7),
+                        color: Zal.blue.withOpacity(0.7),
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -2458,10 +2078,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   Widget _miniMacro(String label, double value, Color color) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Text(
-        '$label ${value.round()}',
-        style: _Style.number(9, color: color),
-      ),
+      child: Text('$label ${value.round()}', style: _Style.number(9, color: color)),
     );
   }
 
@@ -2474,15 +2091,14 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       ({double kcal, double protein, double fat, double carbs}) macros,
       ) {
     final provider = widget.nutritionProvider;
-    final allChecked =
-        _checkedIngredients.length == recipe.items.length;
+    final allChecked = _checkedIngredients.length == recipe.items.length;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
       decoration: BoxDecoration(
-        color: _Z.surface2,
+        color: Zal.paperAlt,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _Z.line),
+        border: Border.all(color: Zal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2493,14 +2109,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: _Z.blueBg,
+                  color: Zal.blueSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
-                child: const Text(
-                  '🍱',
-                  style: TextStyle(fontSize: 22),
-                ),
+                child: const Text('🍱', style: TextStyle(fontSize: 22)),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -2518,86 +2131,78 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 child: Container(
                   width: 34,
                   height: 34,
-                  decoration: const BoxDecoration(
-                    color: _Z.surface3,
-                    shape: BoxShape.circle,
+                  decoration: BoxDecoration(
+                      color: Zal.paper,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Zal.line)
                   ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: _Z.muted,
-                    size: 17,
-                  ),
+                  child: Icon(Icons.close_rounded, color: Zal.muted, size: 17),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 17),
+
+          // ИЗМЕНЕНО: Чипы порций вместо кнопок +/-
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('PORTION SIZE', style: _Style.label(8)),
-                    const SizedBox(height: 4),
-                    Text('Размер порции', style: _Style.body(11)),
+                    Text('РАЗМЕР ПОРЦИИ', style: _Style.label(8)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [0.5, 1.0, 1.5, 2.0].map((val) {
+                        final isSelected = _portion == val;
+                        return _Press(
+                          onTap: () => setState(() => _portion = val),
+                          child: AnimatedContainer(
+                            duration: _duration(150),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSelected ? Zal.blue : Zal.paper,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: isSelected ? Zal.blue : Zal.line),
+                            ),
+                            child: Text(
+                              val.toString(),
+                              style: GoogleFonts.inter(
+                                color: isSelected ? Colors.white : Zal.ink,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ],
                 ),
               ),
-              _Press(
-                onTap: () => setState(() {
-                  _portion =
-                      (_portion - 0.5).clamp(0.5, 5.0).toDouble();
-                }),
-                child: _portionButton(Icons.remove_rounded),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 13),
-                child: Text(
-                  '${_portion.toStringAsFixed(
-                    _portion == _portion.roundToDouble() ? 0 : 1,
-                  )}×',
-                  style: _Style.number(18, color: _Z.blue),
-                ),
-              ),
-              _Press(
-                onTap: () => setState(() {
-                  _portion =
-                      (_portion + 0.5).clamp(0.5, 5.0).toDouble();
-                }),
-                child: _portionButton(Icons.add_rounded),
-              ),
             ],
           ),
+
           const SizedBox(height: 19),
           Row(
             children: [
               Text('ИНГРЕДИЕНТЫ', style: _Style.label(8)),
               const SizedBox(width: 8),
-              Text(
-                '${_checkedIngredients.length}/${recipe.items.length}',
-                style: _Style.number(10, color: _Z.blue),
-              ),
+              Text('${_checkedIngredients.length}/${recipe.items.length}', style: _Style.number(10, color: Zal.blue)),
               const Spacer(),
               _Press(
                 onTap: () => setState(() {
                   if (allChecked) {
                     _checkedIngredients.clear();
                   } else {
-                    _checkedIngredients
-                      ..clear()
-                      ..addAll(
-                        List.generate(recipe.items.length, (i) => i),
-                      );
+                    _checkedIngredients..clear()..addAll(List.generate(recipe.items.length, (i) => i));
                   }
                 }),
                 child: Text(
                   allChecked ? 'Снять все' : 'Выбрать все',
-                  style: GoogleFonts.inter(
-                    color: _Z.blue,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: GoogleFonts.inter(color: Zal.blue, fontSize: 10, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -2605,9 +2210,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
-              color: _Z.surface,
+              color: Zal.paper,
               borderRadius: BorderRadius.circular(21),
-              border: Border.all(color: _Z.line),
+              border: Border.all(color: Zal.line),
             ),
             child: Column(
               children: recipe.items.asMap().entries.map((entry) {
@@ -2619,15 +2224,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
                 if (item.productId.isNotEmpty) {
                   try {
-                    product = provider.products.firstWhere(
-                          (p) => p.id == item.productId,
-                    );
+                    product = provider.products.firstWhere((p) => p.id == item.productId);
                   } catch (_) {}
                 }
 
                 final grams = item.grams * _portion;
-                final kcal =
-                    product?.forGrams(grams).calories.round() ?? 0;
+                final kcal = product?.forGrams(grams).calories.round() ?? 0;
 
                 return _Press(
                   onTap: () => setState(() {
@@ -2638,18 +2240,9 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                     }
                   }),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
                     decoration: BoxDecoration(
-                      border: index == recipe.items.length - 1
-                          ? null
-                          : Border(
-                        bottom: BorderSide(
-                          color: _Z.line.withOpacity(0.7),
-                        ),
-                      ),
+                      border: index == recipe.items.length - 1 ? null : Border(bottom: BorderSide(color: Zal.line.withOpacity(0.7))),
                     ),
                     child: Row(
                       children: [
@@ -2658,25 +2251,14 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                           width: 22,
                           height: 22,
                           decoration: BoxDecoration(
-                            color: checked ? _Z.blue : Colors.transparent,
+                            color: checked ? Zal.blue : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: checked ? _Z.blue : _Z.faint,
-                            ),
+                            border: Border.all(color: checked ? Zal.blue : Zal.muted),
                           ),
-                          child: checked
-                              ? const Icon(
-                            Icons.check_rounded,
-                            size: 14,
-                            color: _Z.bg,
-                          )
-                              : null,
+                          child: checked ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
                         ),
                         const SizedBox(width: 11),
-                        Text(
-                          product?.categoryEmoji ?? '🍽️',
-                          style: const TextStyle(fontSize: 18),
-                        ),
+                        Text(product?.categoryEmoji ?? '🍽️', style: const TextStyle(fontSize: 18)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -2687,20 +2269,14 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
-                                  color:
-                                  checked ? _Z.white : _Z.muted,
+                                  color: checked ? Zal.ink : Zal.muted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  decoration: checked
-                                      ? null
-                                      : TextDecoration.lineThrough,
+                                  decoration: checked ? null : TextDecoration.lineThrough,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                '${grams.round()} г · $kcal ккал',
-                                style: _Style.number(10, color: _Z.muted),
-                              ),
+                              Text('${grams.round()} г · $kcal ккал', style: _Style.number(10, color: Zal.muted)),
                             ],
                           ),
                         ),
@@ -2731,28 +2307,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 ),
               );
             },
-            child: Center(
-              child: Text(
-                '✎   Редактировать рецепт',
-                style: _Style.body(11),
-              ),
-            ),
+            child: Center(child: Text('✎   Редактировать рецепт', style: _Style.body(11))),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _portionButton(IconData icon) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: _Z.surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: _Z.line),
-      ),
-      child: Icon(icon, size: 16, color: _Z.blue),
     );
   }
 
@@ -2762,10 +2320,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   Widget _macroValue(String label, String value, Color color) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 3,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 12),
       child: Column(
         children: [
           Text(value, style: _Style.number(14, color: color)),
@@ -2777,7 +2332,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   }
 
   Widget _verticalDivider() {
-    return Container(width: 1, color: _Z.line);
+    return Container(width: 1, color: Zal.line);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -2786,24 +2341,16 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   Widget _buildProductBottom(FoodProduct product) {
     final grams = double.tryParse(_gramsCtrl.text) ?? 0;
-    final kcal =
-    product.forGrams(grams > 0 ? grams : 0).calories.round();
+    final kcal = product.forGrams(grams > 0 ? grams : 0).calories.round();
     final enabled = grams > 0;
 
     return _BottomPanel(
-      accent: _Z.peach,
-      icon: Text(
-        product.categoryEmoji,
-        style: const TextStyle(fontSize: 21),
-      ),
+      accent: Zal.peach,
+      icon: Text(product.categoryEmoji, style: const TextStyle(fontSize: 21)),
       title: product.name,
       subtitle: '${grams.round()} г · $kcal ккал',
-      onAdd: enabled
-          ? () => _addProduct(product, grams, close: false)
-          : null,
-      onDone: enabled
-          ? () => _addProduct(product, grams, close: true)
-          : null,
+      onAdd: enabled ? () => _addProduct(product, grams, close: false) : null,
+      onDone: enabled ? () => _addProduct(product, grams, close: true) : null,
     );
   }
 
@@ -2813,16 +2360,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     final enabled = count > 0;
 
     return _BottomPanel(
-      accent: _Z.blue,
+      accent: Zal.blue,
       icon: const Text('🍱', style: TextStyle(fontSize: 21)),
       title: recipe.name,
       subtitle: '$count инг. · ${macros.kcal.round()} ккал',
-      onAdd: enabled
-          ? () => _addRecipe(recipe, close: false)
-          : null,
-      onDone: enabled
-          ? () => _addRecipe(recipe, close: true)
-          : null,
+      onAdd: enabled ? () => _addRecipe(recipe, close: false) : null,
+      onDone: enabled ? () => _addRecipe(recipe, close: true) : null,
     );
   }
 
@@ -2832,8 +2375,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
 
   Widget _buildEmpty() {
     final recipeMode = _segment == 1;
-    final filterActive =
-        _rawQuery.isNotEmpty || _category != null;
+    final filterActive = _rawQuery.isNotEmpty || _category != null || _filterMaxKcal != null || _filterMinProtein != null;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 45, 24, 30),
@@ -2843,28 +2385,21 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             width: 82,
             height: 82,
             decoration: BoxDecoration(
-              color: recipeMode ? _Z.blueBg : _Z.surface2,
+              color: recipeMode ? Zal.blueSoft : Zal.paperAlt,
               borderRadius: BorderRadius.circular(29),
-              border: Border.all(color: _Z.line),
+              border: Border.all(color: Zal.line),
             ),
             child: Icon(
-              recipeMode
-                  ? Icons.restaurant_menu_rounded
-                  : Icons.search_off_rounded,
-              color: recipeMode ? _Z.blue : _Z.peach,
+              recipeMode ? Icons.restaurant_menu_rounded : Icons.search_off_rounded,
+              color: recipeMode ? Zal.blue : Zal.peach,
               size: 30,
             ),
           ),
           const SizedBox(height: 17),
-          Text(
-            recipeMode ? 'Пока нет блюд' : 'Ничего не найдено',
-            style: _Style.heading(19),
-          ),
+          Text(recipeMode ? 'Пока нет блюд' : 'Ничего не найдено', style: _Style.heading(19)),
           const SizedBox(height: 7),
           Text(
-            recipeMode
-                ? 'Создай собственный рецепт и сохрани его здесь.'
-                : 'Попробуй изменить запрос или фильтры.',
+            recipeMode ? 'Создай собственный рецепт и сохрани его здесь.' : 'Попробуй изменить запрос или фильтры.',
             textAlign: TextAlign.center,
             style: _Style.body(12),
           ),
@@ -2883,36 +2418,19 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 );
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 decoration: BoxDecoration(
-                  color: _Z.blue,
+                  color: Zal.blue,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Text(
-                  '＋ Создать блюдо',
-                  style: GoogleFonts.inter(
-                    color: _Z.bg,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                child: Text('＋ Создать блюдо', style: GoogleFonts.inter(color: Zal.canvas, fontSize: 12, fontWeight: FontWeight.w800)),
               ),
             ),
           ] else if (filterActive) ...[
             const SizedBox(height: 18),
             _Press(
               onTap: _clearFilters,
-              child: Text(
-                'Сбросить фильтры',
-                style: GoogleFonts.inter(
-                  color: _Z.peach,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text('Сбросить фильтры', style: GoogleFonts.inter(color: Zal.peach, fontSize: 12, fontWeight: FontWeight.w700)),
             ),
           ],
         ],
@@ -2929,10 +2447,7 @@ class _RoundButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
 
-  const _RoundButton({
-    required this.icon,
-    required this.onTap,
-  });
+  const _RoundButton({required this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -2942,23 +2457,15 @@ class _RoundButton extends StatelessWidget {
         width: 41,
         height: 41,
         decoration: BoxDecoration(
-          color: _Z.surface,
+          color: Zal.paper,
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: _Z.line),
+          border: Border.all(color: Zal.line),
         ),
-        child: Icon(
-          icon,
-          color: _Z.white,
-          size: 19,
-        ),
+        child: Icon(icon, color: Zal.ink, size: 19),
       ),
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════
-// BOTTOM PANEL
-// ═══════════════════════════════════════════════════════════════════
 
 class _BottomPanel extends StatelessWidget {
   final Color accent;
@@ -2984,22 +2491,10 @@ class _BottomPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        color: _Z.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(25),
-        ),
-        border: Border(
-          top: BorderSide(
-            color: _Z.line.withOpacity(0.9),
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 20,
-            offset: const Offset(0, -7),
-          ),
-        ],
+        color: Zal.paper,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        border: Border(top: BorderSide(color: Zal.line.withOpacity(0.9))),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 20, offset: const Offset(0, -7))],
       ),
       child: Row(
         children: [
@@ -3009,9 +2504,7 @@ class _BottomPanel extends StatelessWidget {
             decoration: BoxDecoration(
               color: accent.withOpacity(0.12),
               borderRadius: BorderRadius.circular(17),
-              border: Border.all(
-                color: accent.withOpacity(0.25),
-              ),
+              border: Border.all(color: accent.withOpacity(0.25)),
             ),
             alignment: Alignment.center,
             child: icon,
@@ -3022,25 +2515,9 @@ class _BottomPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: _Z.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: Zal.ink, fontSize: 12, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: GoogleFonts.inter(
-                    color: _Z.muted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text(subtitle, style: GoogleFonts.inter(color: Zal.muted, fontSize: 10, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -3055,15 +2532,9 @@ class _BottomPanel extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: accent.withOpacity(0.13),
                   borderRadius: BorderRadius.circular(17),
-                  border: Border.all(
-                    color: accent.withOpacity(0.35),
-                  ),
+                  border: Border.all(color: accent.withOpacity(0.35)),
                 ),
-                child: Icon(
-                  Icons.add_rounded,
-                  color: accent,
-                  size: 23,
-                ),
+                child: Icon(Icons.add_rounded, color: accent, size: 23),
               ),
             ),
           ),
@@ -3073,22 +2544,12 @@ class _BottomPanel extends StatelessWidget {
             child: Opacity(
               opacity: enabled ? 1 : 0.4,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 17,
-                  vertical: 15,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
                 decoration: BoxDecoration(
-                  color: _Z.lime,
+                  color: Zal.lime,
                   borderRadius: BorderRadius.circular(17),
                 ),
-                child: Text(
-                  'Готово',
-                  style: GoogleFonts.inter(
-                    color: _Z.bg,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                child: Text('Готово', style: GoogleFonts.inter(color: Zal.canvas, fontSize: 12, fontWeight: FontWeight.w900)),
               ),
             ),
           ),
@@ -3098,30 +2559,19 @@ class _BottomPanel extends StatelessWidget {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// MEAL PICKER
-// ═══════════════════════════════════════════════════════════════════
-
 class _MealPickerSheet extends StatelessWidget {
   final MealType selected;
   final Map<MealType, double> totals;
 
-  const _MealPickerSheet({
-    required this.selected,
-    required this.totals,
-  });
+  const _MealPickerSheet({required this.selected, required this.totals});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: _Z.bg,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(30),
-        ),
-        border: Border(
-          top: BorderSide(color: _Z.line),
-        ),
+      decoration: BoxDecoration(
+        color: Zal.canvas,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        border: const Border(top: BorderSide(color: Colors.white10)),
       ),
       child: SafeArea(
         top: false,
@@ -3130,14 +2580,7 @@ class _MealPickerSheet extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 37,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: _Z.line,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+              Container(width: 37, height: 4, decoration: BoxDecoration(color: Zal.line, borderRadius: BorderRadius.circular(4))),
               const SizedBox(height: 23),
               Align(
                 alignment: Alignment.centerLeft,
@@ -3164,56 +2607,31 @@ class _MealPickerSheet extends StatelessWidget {
                     },
                     child: Container(
                       height: 68,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: isSelected ? _Z.peachBg : _Z.surface,
+                        color: isSelected ? Zal.peachSoft : Zal.paper,
                         borderRadius: BorderRadius.circular(21),
-                        border: Border.all(
-                          color: isSelected
-                              ? _Z.peach.withOpacity(0.5)
-                              : _Z.line,
-                        ),
+                        border: Border.all(color: isSelected ? Zal.peach.withOpacity(0.5) : Zal.line),
                       ),
                       child: Row(
                         children: [
-                          Text(
-                            meal.emoji,
-                            style: const TextStyle(fontSize: 24),
-                          ),
+                          Text(meal.emoji, style: const TextStyle(fontSize: 24)),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  meal.displayName,
-                                  style: _Style.heading(14),
-                                ),
+                                Text(meal.displayName, style: _Style.heading(14)),
                                 const SizedBox(height: 4),
-                                Text(
-                                  kcal > 0
-                                      ? '${kcal.round()} ккал'
-                                      : 'Пока пусто',
-                                  style: _Style.body(10),
-                                ),
+                                Text(kcal > 0 ? '${kcal.round()} ккал' : 'Пока пусто', style: _Style.body(10)),
                               ],
                             ),
                           ),
                           if (isSelected)
-                            const Icon(
-                              Icons.check_circle_rounded,
-                              color: _Z.peach,
-                              size: 21,
-                            )
+                            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 21)
                           else
-                            const Icon(
-                              Icons.circle_outlined,
-                              color: _Z.faint,
-                              size: 21,
-                            ),
+                            const Icon(Icons.circle_outlined, color: Colors.white54, size: 21),
                         ],
                       ),
                     ),
@@ -3228,20 +2646,12 @@ class _MealPickerSheet extends StatelessWidget {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// PRESS INTERACTION
-// ═══════════════════════════════════════════════════════════════════
-
 class _Press extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  const _Press({
-    required this.child,
-    this.onTap,
-    this.onLongPress,
-  });
+  const _Press({required this.child, this.onTap, this.onLongPress});
 
   @override
   State<_Press> createState() => _PressState();
@@ -3258,11 +2668,8 @@ class _PressState extends State<_Press> {
 
   @override
   Widget build(BuildContext context) {
-    final interactive =
-        widget.onTap != null || widget.onLongPress != null;
-
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final interactive = widget.onTap != null || widget.onLongPress != null;
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     final content = GestureDetector(
       behavior: HitTestBehavior.opaque,

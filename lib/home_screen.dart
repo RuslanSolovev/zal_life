@@ -53,6 +53,7 @@ import 'package:zal_life/features/nutrition/ui/screens/shopping_mode_screen.dart
 import 'package:zal_life/features/nutrition/ui/widgets/season_vine_card.dart';
 
 import 'features/fitness/database/ui/widgets/fitness_home_analytics.dart';
+import 'features/fitness/database/ui/widgets/fitness_home_body_evolution.dart';
 import 'features/fitness/models/enums.dart';
 import 'features/nutrition/ui/widgets/nutrition_home_widget.dart';
 import 'home_screen_style_selector.dart';
@@ -689,11 +690,15 @@ class _HomeScreenState extends State<HomeScreen>
                           0.30, _nutritionDiarySection(nutrition))),
                   SliverToBoxAdapter(
                       child: _appear(0.46, _bodyReportSection(fitness))),
+
+                  // 👇 НОВЫЙ БЛОК: Эволюция тела
                   SliverToBoxAdapter(
-                      child: _appear(0.58, _trophiesSection(fitness))),
+                      child: _appear(0.54, _bodyEvolutionSection(fitness))),
+
                   SliverToBoxAdapter(
-                      child: _appear(
-                          0.70, _wellnessSection(wellness, nutrition))),
+                      child: _appear(0.64, _trophiesSection(fitness))), // Сдвинули с 0.58
+                  SliverToBoxAdapter(
+                      child: _appear(0.76, _wellnessSection(wellness, nutrition))), // Сдвинули с 0.70
                   const SliverToBoxAdapter(child: SizedBox(height: 132)),
                 ],
               ),
@@ -1308,6 +1313,16 @@ class _HomeScreenState extends State<HomeScreen>
         onOpenLog: _openWorkoutLog,
         onOpenProgress: _openProgress,
       ),
+    );
+  }
+
+  // ═════════════════════════════════════════════════════════
+//  03 · ЭВОЛЮЦИЯ ТЕЛА
+// ═════════════════════════════════════════════════════════
+  Widget _bodyEvolutionSection(FitnessProvider fitness) {
+    return FitnessHomeBodyEvolution(
+      provider: fitness,
+      onOpenArchive: _openProgress,
     );
   }
 

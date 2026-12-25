@@ -2250,237 +2250,741 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
     String? selectedCategory;
     String? selectedPoseCategory;
 
+    final now = DateTime.now();
+    final dateLabel =
+        '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: false,
       backgroundColor: Colors.transparent,
-      barrierColor: Zal.ink.withValues(alpha: .32),
+      barrierColor: Colors.black.withValues(alpha: .58),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-          return Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.94,
-            ),
+          final screenHeight = MediaQuery.sizeOf(ctx).height;
+          return AnimatedPadding(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
             padding: EdgeInsets.only(bottom: bottomInset),
-            decoration: BoxDecoration(
-              color: Zal.canvas,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
+            child: Container(
+              height: screenHeight * .965,
+              decoration: BoxDecoration(
+                color: Zal.canvas,
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
               ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(18, 9, 18, 22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-                    const _SheetHandle(),
-                    const SizedBox(height: 13),
-                    _buildDialogHeader(
-                      icon: Icons.add_a_photo_outlined,
-                      title: 'Новое фото',
-                      subtitle: 'Добавьте новый кадр в историю изменений',
-                    ),
-                    const SizedBox(height: 17),
-                    _buildImagePicker(
-                      selectedImage: selectedImage,
-                      onTap: () => _showImageSourcePicker(
-                          context, (source) async {
-                        try {
-                          final XFile? image =
-                          await _picker.pickImage(
-                              source: source,
-                              imageQuality: 85,
-                              maxWidth: 2000);
-                          if (image != null && ctx.mounted) {
-                            setSheetState(() => selectedImage =
-                                File(image.path));
-                          }
-                        } catch (e) {
-                          if (!mounted) return;
-                          _showSnack(context, 'Ошибка: $e',
-                              Zal.rose,
-                              icon: Icons.error_outline_rounded);
-                        }
-                      }),
-                    ),
-                    const SizedBox(height: 18),
-                    _buildAngleSelector(
-                        selectedPoseCategory, (a) {
-                      setSheetState(
-                              () => selectedPoseCategory = a);
-                    }),
-                    const SizedBox(height: 16),
-                    _buildCategorySelector(
-                        selectedCategory, (category) =>
-                        setSheetState(() =>
-                        selectedCategory = category)),
-                    const SizedBox(height: 16),
-                    _buildFieldGroup([
-                      _styledTextField('Подпись',
-                          labelController, Icons.label_rounded),
-                      _styledTextField('Вес (кг)',
-                          weightController,
-                          Icons.monitor_weight_outlined,
-                          isNumber: true),
-                    ]),
-                    const SizedBox(height: 16),
-                    _buildMeasurementToggle(
-                        showMeasurements, setSheetState),
-                    AnimatedSize(
-                      duration: _dur(300),
-                      curve: Curves.easeInOut,
-                      child: showMeasurements
-                          ? Padding(
-                        padding:
-                        const EdgeInsets.only(top: 16),
-                        child: _buildFieldGroup([
-                          _measurementField('Грудь (см)',
-                              chestController,
-                              Icons.favorite_outline),
-                          _measurementField('Талия (см)',
-                              waistController,
-                              Icons.hourglass_empty),
-                          _measurementField('Бёдра (см)',
-                              hipsController,
-                              Icons.water_drop_outlined),
-                          Row(children: [
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  // Immersive archive header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 14, 8),
+                    child: Column(
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Zal.muted.withValues(alpha: .35),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 17),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
                             Expanded(
-                                child: _measurementField(
-                                    'Бицепс',
-                                    bicepsController,
-                                    Icons.fitness_center)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: _measurementField(
-                                    'Предплечье',
-                                    forearmController,
-                                    Icons.fitness_center)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('BODY JOURNAL',
+                                      style: _T.overline.copyWith(
+                                        color: Zal.sage,
+                                        fontSize: 9,
+                                        letterSpacing: 2.1,
+                                      )),
+                                  const SizedBox(height: 3),
+                                  Text('Новая запись',
+                                      style: _T.title1.copyWith(
+                                        fontSize: 25,
+                                        letterSpacing: -1.2,
+                                      )),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text('# NEW',
+                                    style: _T.overline.copyWith(
+                                      color: Zal.sage,
+                                      fontSize: 10,
+                                      letterSpacing: 1.4,
+                                    )),
+                                const SizedBox(height: 4),
+                                Text(dateLabel,
+                                    style: _T.caption.copyWith(
+                                      color: Zal.muted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    )),
+                              ],
+                            ),
+                            const SizedBox(width: 10),
+                            _Pressable(
+                              onTap: () => Navigator.pop(ctx),
+                              scale: .9,
+                              haptic: false,
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Zal.paper,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(Icons.close_rounded,
+                                    color: Zal.ink, size: 19),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(height: 1, color: Zal.line.withValues(alpha: .7)),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 17, 20, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text('01',
+                                  style: _T.number.copyWith(
+                                    color: Zal.sage,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  )),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Text('PHOTO / ОСНОВНОЙ КАДР',
+                                    style: _T.overline.copyWith(
+                                      color: Zal.muted,
+                                      fontSize: 9,
+                                      letterSpacing: 1.45,
+                                    )),
+                              ),
+                              Text('ОБЯЗАТЕЛЬНО',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.rose,
+                                    fontSize: 8,
+                                    letterSpacing: 1,
+                                  )),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _Pressable(
+                            onTap: () => _showImageSourcePicker(
+                              context,
+                                  (source) async {
+                                try {
+                                  final XFile? image = await _picker.pickImage(
+                                    source: source,
+                                    imageQuality: 88,
+                                    maxWidth: 2200,
+                                  );
+                                  if (image != null && ctx.mounted) {
+                                    setSheetState(
+                                            () => selectedImage = File(image.path));
+                                  }
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  _showSnack(context, 'Ошибка: $e', Zal.rose,
+                                      icon: Icons.error_outline_rounded);
+                                }
+                              },
+                            ),
+                            scale: .99,
+                            haptic: false,
+                            child: AnimatedContainer(
+                              duration: _dur(260),
+                              height: 264,
+                              width: double.infinity,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: Zal.paper,
+                                borderRadius: BorderRadius.circular(21),
+                              ),
+                              child: selectedImage != null
+                                  ? Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.file(selectedImage!,
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 1200,
+                                      gaplessPlayback: true),
+                                  Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black.withValues(
+                                                alpha: .68),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 17,
+                                    right: 17,
+                                    bottom: 16,
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                            Icons.verified_rounded,
+                                            color: Color(0xFFD4FF83),
+                                            size: 19),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text('КАДР ДОБАВЛЕН',
+                                              style:
+                                              _T.overline.copyWith(
+                                                color: Colors.white,
+                                                letterSpacing: 1.6,
+                                                fontSize: 10,
+                                              )),
+                                        ),
+                                        const Icon(
+                                            Icons.swap_horiz_rounded,
+                                            color: Colors.white,
+                                            size: 19),
+                                        const SizedBox(width: 5),
+                                        Text('Заменить',
+                                            style: _T.caption.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w800,
+                                            )),
+                                      ],
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 13,
+                                    right: 13,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 7),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black
+                                            .withValues(alpha: .42),
+                                        borderRadius:
+                                        BorderRadius.circular(30),
+                                      ),
+                                      child: Text('PREVIEW',
+                                          style: _T.overline.copyWith(
+                                            color: Colors.white,
+                                            fontSize: 8,
+                                            letterSpacing: 1.3,
+                                          )),
+                                    ),
+                                  ),
+                                ],
+                              )
+                                  : Stack(
+                                children: [
+                                  Positioned(
+                                    right: -55,
+                                    top: -85,
+                                    child: Container(
+                                      width: 250,
+                                      height: 250,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Zal.sage.withValues(
+                                              alpha: .13),
+                                          width: 1,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 5,
+                                    bottom: -155,
+                                    child: Container(
+                                      width: 280,
+                                      height: 280,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Zal.sage.withValues(
+                                              alpha: .10),
+                                          width: 1,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(21),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                                Icons
+                                                    .photo_camera_back_outlined,
+                                                color: Zal.sage,
+                                                size: 18),
+                                            const SizedBox(width: 8),
+                                            Text('YOUR PROGRESS, FRAME BY FRAME',
+                                                style:
+                                                _T.overline.copyWith(
+                                                  color: Zal.muted,
+                                                  fontSize: 8,
+                                                  letterSpacing: 1.1,
+                                                )),
+                                          ],
+                                        ),
+                                        const Spacer(),
+                                        Row(
+                                          crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                'Добавьте\nсвой снимок',
+                                                style: _T.title1.copyWith(
+                                                  fontSize: 29,
+                                                  height: 1.02,
+                                                  letterSpacing: -1.3,
+                                                ),
+                                              ),
+                                            ),
+                                            Container(
+                                              width: 62,
+                                              height: 62,
+                                              decoration: BoxDecoration(
+                                                color: Zal.forest,
+                                                borderRadius:
+                                                BorderRadius.circular(
+                                                    20),
+                                              ),
+                                              child: Icon(
+                                                  Icons.add_rounded,
+                                                  color: Zal.lime,
+                                                  size: 33),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 9),
+                                        Text('КАМЕРА  /  ГАЛЕРЕЯ',
+                                            style: _T.overline.copyWith(
+                                              color: Zal.sage,
+                                              fontSize: 9,
+                                              letterSpacing: 1.5,
+                                            )),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 25),
+                          Row(
+                            children: [
+                              Text('02',
+                                  style: _T.number.copyWith(
+                                    color: Zal.sage,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  )),
+                              const SizedBox(width: 9),
+                              Text('ANGLE / РАКУРС',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 9,
+                                    letterSpacing: 1.45,
+                                  )),
+                              const Spacer(),
+                              Text('ВЫБЕРИТЕ ОДИН',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 8,
+                                  )),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 82,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              itemCount: _angles.length,
+                              separatorBuilder: (_, __) =>
+                              const SizedBox(width: 9),
+                              itemBuilder: (context, index) {
+                                final angle = _angles[index];
+                                final id = angle['id'] as String;
+                                final label = angle['label'] as String;
+                                final emoji = angle['emoji'] as String;
+                                final active = selectedPoseCategory == id;
+                                return _Pressable(
+                                  onTap: () => setSheetState(() =>
+                                  selectedPoseCategory =
+                                  active ? null : id),
+                                  scale: .96,
+                                  haptic: false,
+                                  child: AnimatedContainer(
+                                    duration: _dur(180),
+                                    width: 91,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: active ? Zal.forest : Zal.paper,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                      MainAxisAlignment.center,
+                                      children: [
+                                        Text(emoji,
+                                            style:
+                                            const TextStyle(fontSize: 20)),
+                                        const SizedBox(height: 5),
+                                        Text(label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _T.caption.copyWith(
+                                              color: active
+                                                  ? Zal.lime
+                                                  : Zal.ink,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                            )),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 26),
+                          Row(
+                            children: [
+                              Text('03',
+                                  style: _T.number.copyWith(
+                                    color: Zal.sage,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  )),
+                              const SizedBox(width: 9),
+                              Text('RECORD / ДАННЫЕ ЗАПИСИ',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 9,
+                                    letterSpacing: 1.35,
+                                  )),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          _buildCategorySelector(selectedCategory,
+                                  (category) => setSheetState(
+                                      () => selectedCategory = category)),
+                          const SizedBox(height: 14),
+                          _buildFieldGroup([
+                            _styledTextField('Подпись', labelController,
+                                Icons.label_rounded),
+                            _styledTextField('Вес (кг)', weightController,
+                                Icons.monitor_weight_outlined,
+                                isNumber: true),
                           ]),
-                          Row(children: [
-                            Expanded(
-                                child: _measurementField(
-                                    'Бедро',
-                                    thighController,
-                                    Icons
-                                        .airline_seat_legroom_extra)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: _measurementField(
-                                    'Икра',
-                                    calfController,
-                                    Icons
-                                        .airline_seat_legroom_extra)),
-                          ]),
-                          _measurementField('Шея (см)',
-                              neckController,
-                              Icons.panorama_fish_eye),
-                        ]),
-                      )
-                          : const SizedBox.shrink(),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Text('04',
+                                  style: _T.number.copyWith(
+                                    color: Zal.sage,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  )),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Text('BODY METRICS / ЗАМЕРЫ',
+                                    style: _T.overline.copyWith(
+                                      color: Zal.muted,
+                                      fontSize: 9,
+                                      letterSpacing: 1.35,
+                                    )),
+                              ),
+                              Text('СМ',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 8,
+                                  )),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          _buildMeasurementToggle(
+                              showMeasurements, setSheetState),
+                          AnimatedSize(
+                            duration: _dur(260),
+                            curve: Curves.easeInOut,
+                            child: showMeasurements
+                                ? Padding(
+                              padding: const EdgeInsets.only(top: 13),
+                              child: _buildFieldGroup([
+                                _measurementField('Грудь (см)',
+                                    chestController,
+                                    Icons.favorite_outline),
+                                _measurementField('Талия (см)',
+                                    waistController,
+                                    Icons.hourglass_empty),
+                                _measurementField('Бёдра (см)',
+                                    hipsController,
+                                    Icons.water_drop_outlined),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _measurementField(
+                                          'Бицепс', bicepsController,
+                                          Icons.fitness_center),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: _measurementField(
+                                          'Предплечье', forearmController,
+                                          Icons.fitness_center),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _measurementField(
+                                          'Бедро', thighController,
+                                          Icons
+                                              .airline_seat_legroom_extra),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: _measurementField(
+                                          'Икра', calfController,
+                                          Icons
+                                              .airline_seat_legroom_extra),
+                                    ),
+                                  ],
+                                ),
+                                _measurementField('Шея (см)',
+                                    neckController,
+                                    Icons.panorama_fish_eye),
+                              ]),
+                            )
+                                : const SizedBox.shrink(),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Text('05',
+                                  style: _T.number.copyWith(
+                                    color: Zal.sage,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  )),
+                              const SizedBox(width: 9),
+                              Text('NOTES / ЗАМЕТКА',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 9,
+                                    letterSpacing: 1.35,
+                                  )),
+                            ],
+                          ),
+                          const SizedBox(height: 11),
+                          _styledTextField('Как проходит прогресс?',
+                              notesController, Icons.note_rounded,
+                              maxLines: 3),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    _styledTextField(
-                        'Заметки', notesController,
-                        Icons.note_rounded,
-                        maxLines: 2),
-                    const SizedBox(height: 22),
-                    _buildDialogActions(
-                      isLoading: isLoading,
-                      onCancel: () => Navigator.pop(ctx),
-                      onConfirm: () async {
-                        if (selectedImage == null) {
-                          HapticFeedback.mediumImpact();
-                          _showSnack(context, 'Выберите фото',
-                              Zal.peach,
-                              icon:
-                              Icons.warning_amber_rounded);
-                          return;
-                        }
-                        setSheetState(() => isLoading = true);
-                        try {
-                          String finalLabel =
-                          labelController.text.trim();
-                          if (selectedCategory != null &&
-                              selectedCategory!
-                                  .isNotEmpty) {
-                            const categoryMap = {
-                              'progress': '📈 Прогресс',
-                              'workout': '💪 Тренировка',
-                              'measurement': '📏 Замер',
-                            };
-                            final prefix =
-                                categoryMap[selectedCategory] ??
-                                    '';
-                            if (prefix.isNotEmpty) {
-                              finalLabel =
-                              finalLabel.isNotEmpty
-                                  ? '$prefix: $finalLabel'
-                                  : prefix;
+                  ),
+                  // Persistent save action
+                  Container(
+                    padding: EdgeInsets.fromLTRB(
+                        20, 12, 20, 12 + MediaQuery.paddingOf(ctx).bottom),
+                    decoration: BoxDecoration(
+                      color: Zal.canvas,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: .07),
+                          blurRadius: 18,
+                          offset: const Offset(0, -5),
+                        ),
+                      ],
+                      border: Border(
+                        top: BorderSide(
+                            color: Zal.line.withValues(alpha: .65)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('BODY JOURNAL',
+                                  style: _T.overline.copyWith(
+                                    color: Zal.muted,
+                                    fontSize: 8,
+                                    letterSpacing: 1.3,
+                                  )),
+                              const SizedBox(height: 3),
+                              Text(
+                                selectedImage == null
+                                    ? 'Добавьте главный кадр'
+                                    : 'Запись готова к сохранению',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _T.caption.copyWith(
+                                  color: selectedImage == null
+                                      ? Zal.muted
+                                      : Zal.sage,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _Pressable(
+                          onTap: isLoading
+                              ? () {}
+                              : () async {
+                            if (selectedImage == null) {
+                              HapticFeedback.mediumImpact();
+                              _showSnack(context, 'Выберите фото',
+                                  Zal.peach,
+                                  icon: Icons.warning_amber_rounded);
+                              return;
                             }
-                          }
+                            setSheetState(() => isLoading = true);
+                            try {
+                              String finalLabel =
+                              labelController.text.trim();
+                              if (selectedCategory != null &&
+                                  selectedCategory!.isNotEmpty) {
+                                const categoryMap = {
+                                  'progress': '📈 Прогресс',
+                                  'workout': '💪 Тренировка',
+                                  'measurement': '📏 Замер',
+                                };
+                                final prefix =
+                                    categoryMap[selectedCategory] ?? '';
+                                if (prefix.isNotEmpty) {
+                                  finalLabel = finalLabel.isNotEmpty
+                                      ? '$prefix: $finalLabel'
+                                      : prefix;
+                                }
+                              }
 
-                          await provider.addPhoto(
-                            imageUrl: selectedImage!.path,
-                            label: finalLabel.isNotEmpty
-                                ? finalLabel
-                                : null,
-                            weight: _parse(
-                                weightController.text),
-                            notes: notesController
-                                .text.isNotEmpty
-                                ? notesController.text
-                                : null,
-                            chest: _parse(
-                                chestController.text),
-                            waist: _parse(
-                                waistController.text),
-                            hips: _parse(
-                                hipsController.text),
-                            biceps: _parse(
-                                bicepsController.text),
-                            thigh: _parse(
-                                thighController.text),
-                            calf: _parse(
-                                calfController.text),
-                            neck: _parse(
-                                neckController.text),
-                            forearm: _parse(
-                                forearmController.text),
-                            poseCategory:
-                            selectedPoseCategory,
-                          );
+                              await provider.addPhoto(
+                                imageUrl: selectedImage!.path,
+                                label: finalLabel.isNotEmpty
+                                    ? finalLabel
+                                    : null,
+                                weight: _parse(weightController.text),
+                                notes: notesController.text.isNotEmpty
+                                    ? notesController.text
+                                    : null,
+                                chest: _parse(chestController.text),
+                                waist: _parse(waistController.text),
+                                hips: _parse(hipsController.text),
+                                biceps: _parse(bicepsController.text),
+                                thigh: _parse(thighController.text),
+                                calf: _parse(calfController.text),
+                                neck: _parse(neckController.text),
+                                forearm: _parse(forearmController.text),
+                                poseCategory: selectedPoseCategory,
+                              );
 
-                          _scaleController.forward(
-                              from: 0.0);
-                          if (ctx.mounted)
-                            Navigator.pop(ctx);
-                          if (!mounted) return;
-                          _showSnack(this.context,
-                              'Фото добавлено! 📸', Zal.sage,
-                              icon:
-                              Icons.check_circle_rounded);
-                        } catch (e) {
-                          if (ctx.mounted)
-                            setSheetState(
-                                    () => isLoading = false);
-                          if (!mounted) return;
-                          _showSnack(
-                              this.context, 'Ошибка: $e',
-                              Zal.rose,
-                              icon:
-                              Icons.error_outline_rounded);
-                        }
-                      },
-                      confirmLabel: 'Добавить',
+                              _scaleController.forward(from: 0.0);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (!mounted) return;
+                              _showSnack(this.context, 'Фото добавлено! 📸',
+                                  Zal.sage,
+                                  icon: Icons.check_circle_rounded);
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                setSheetState(() => isLoading = false);
+                              }
+                              if (!mounted) return;
+                              _showSnack(this.context, 'Ошибка: $e',
+                                  Zal.rose,
+                                  icon: Icons.error_outline_rounded);
+                            }
+                          },
+                          scale: .97,
+                          haptic: false,
+                          child: AnimatedContainer(
+                            duration: _dur(180),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 15),
+                            decoration: BoxDecoration(
+                              color: Zal.forest,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Zal.forest.withValues(alpha: .2),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: isLoading
+                                ? SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Zal.lime,
+                              ),
+                            )
+                                : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('СОХРАНИТЬ СНИМОК',
+                                    style: _T.overline.copyWith(
+                                      color: Zal.lime,
+                                      fontSize: 10,
+                                      letterSpacing: 1.2,
+                                    )),
+                                const SizedBox(width: 9),
+                                Icon(Icons.arrow_forward_rounded,
+                                    color: Zal.lime, size: 17),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
@@ -2891,18 +3395,14 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   }) {
     return _Pressable(
       onTap: onTap,
-      scale: 0.98,
+      scale: 0.985,
       haptic: false,
       child: AnimatedContainer(
-        duration: _dur(300),
-        height: selectedImage == null ? 180 : 220,
+        duration: _dur(280),
+        height: selectedImage == null ? 194 : 226,
         decoration: BoxDecoration(
           color: Zal.paperAlt,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selectedImage != null ? Zal.sage : Zal.line,
-            width: selectedImage != null ? 2 : 1,
-          ),
+          borderRadius: BorderRadius.circular(22),
         ),
         clipBehavior: Clip.antiAlias,
         child: selectedImage != null
@@ -2910,62 +3410,151 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
           fit: StackFit.expand,
           children: [
             Image.file(selectedImage,
-                fit: BoxFit.cover,
-                cacheWidth: 900,
+                fit: BoxFit.cover, cacheWidth: 1000,
                 gaplessPlayback: true),
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                padding: const EdgeInsets.all(7),
+            Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Zal.lime,
-                  borderRadius:
-                  BorderRadius.circular(8),
-                  border: Border.all(
-                      color: Zal.sage
-                          .withValues(alpha: .35)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: .02),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: .62),
+                    ],
+                    stops: const [0, .42, 1],
+                  ),
                 ),
-                child: Icon(Icons.check_rounded,
-                    color: Zal.forest, size: 17),
+              ),
+            ),
+            Positioned(
+              left: 16, right: 16, bottom: 14,
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded,
+                      color: Color(0xFFD4FF83), size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('СНИМОК ВЫБРАН',
+                        style: _T.overline.copyWith(
+                          color: Colors.white,
+                          fontSize: 10, letterSpacing: 1.5,
+                        )),
+                  ),
+                  const Icon(Icons.swap_horiz_rounded,
+                      color: Colors.white, size: 19),
+                  const SizedBox(width: 5),
+                  Text('Заменить',
+                      style: _T.caption.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      )),
+                ],
+              ),
+            ),
+            Positioned(
+              top: 12, right: 12,
+              child: Container(
+                width: 34, height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .38),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.edit_rounded,
+                    color: Colors.white, size: 16),
               ),
             ),
           ],
         )
-            : CustomPaint(
-          painter: _DashedBorderPainter(
-            color: Zal.sage.withValues(alpha: .45),
-            radius: 18,
-          ),
-          child: Column(
-            mainAxisAlignment:
-            MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
+            : Stack(
+          children: [
+            Positioned(
+              right: -24, top: -38,
+              child: Container(
+                width: 170, height: 170,
                 decoration: BoxDecoration(
-                  color: Zal.peachSoft,
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: Zal.peach
-                          .withValues(alpha: .28)),
+                    color: Zal.sage.withValues(alpha: .12),
+                  ),
                 ),
-                child: Icon(
-                    Icons.add_a_photo_rounded,
-                    color: Zal.peach,
-                    size: 38),
               ),
-              const SizedBox(height: 12),
-              Text('Нажмите, чтобы выбрать фото',
-                  style: _T.body.copyWith(
-                      color: Zal.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13)),
-              const SizedBox(height: 2),
-              Text('Камера или галерея',
-                  style: _T.caption),
-            ],
-          ),
+            ),
+            Positioned(
+              right: 12, bottom: -64,
+              child: Container(
+                width: 190, height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Zal.sage.withValues(alpha: .10),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 17, 19, 17),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Zal.sage.withValues(alpha: .13),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text('PHOTO INPUT',
+                              style: _T.overline.copyWith(
+                                color: Zal.sage,
+                                fontSize: 8, letterSpacing: 1.5,
+                              )),
+                        ),
+                        const SizedBox(height: 13),
+                        Text('Добавить\nфотографию',
+                            style: _T.title2.copyWith(
+                              fontSize: 23, height: 1.02,
+                              letterSpacing: -.8,
+                            )),
+                        const SizedBox(height: 8),
+                        Text('Камера  ·  Галерея',
+                            style: _T.caption.copyWith(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 82, height: 82,
+                    decoration: BoxDecoration(
+                      color: Zal.forest,
+                      borderRadius: BorderRadius.circular(26),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Zal.forest.withValues(alpha: .18),
+                          blurRadius: 22,
+                          offset: const Offset(0, 9),
+                        ),
+                      ],
+                    ),
+                    child: Icon(Icons.add_a_photo_rounded,
+                        color: Zal.lime, size: 31),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              bottom: 0, left: 0, right: 0,
+              child: Container(
+                height: 3,
+                color: Zal.sage.withValues(alpha: .55),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2974,11 +3563,10 @@ class _PhotoComparisonScreenState extends State<PhotoComparisonScreen>
   Widget _buildFieldGroup(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-        color: Zal.paperAlt,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Zal.line),
+        color: Zal.paperAlt.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(18),
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       child: Column(
         children: [
           for (int i = 0; i < children.length; i++) ...[

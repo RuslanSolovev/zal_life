@@ -9,39 +9,41 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zal_life/theme/zal_theme.dart';
 import '../../models/nutrition_models.dart';
 import '../../providers/nutrition_provider.dart';
 import 'barcode_lookup_service.dart';
 import 'barcode_sheets.dart';
 
 // ═══════════════════════════════════════════════════════════════════
-//  DESIGN TOKENS
+//  DESIGN TOKENS — теперь берутся из глобальной темы Zal
 // ═══════════════════════════════════════════════════════════════════
 class _C {
-  static const bg = Color(0xFFF7F6F2);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF0E1116);
-  static const muted = Color(0xFF8C9096);
-  static const hairline = Color(0xFFEBEAE4);
+  static Color get bg => Zal.canvas;
+  static Color get surface => Zal.paper;
+  static Color get ink => Zal.ink;
+  static Color get muted => Zal.muted;
+  static Color get hairline => Zal.line;
 
-  static const primary = Color(0xFF2F5D50);
-  static const primarySoft = Color(0xFFE6F0EB);
-  static const primaryDeep = Color(0xFF1B3B32);
+  static Color get primary => Zal.lime;
+  static Color get primarySoft => Zal.sageSoft;
+  static Color get primaryDeep => Color.lerp(Zal.lime, Zal.ink, 0.40)!;
 
-  static const warm = Color(0xFFC97555);
-  static const warmSoft = Color(0xFFFAEDE6);
+  static Color get warm => Zal.peach;
+  static Color get warmSoft => Zal.peachSoft;
 
-  static const cool = Color(0xFF6F86A8);
-  static const coolSoft = Color(0xFFEAF0F7);
+  static Color get cool => Zal.blue;
+  static Color get coolSoft => Color.lerp(Zal.paper, Zal.blue, 0.14)!;
 
-  static const plum = Color(0xFF6B5A7E);
-  static const plumSoft = Color(0xFFF1ECF4);
+  static Color get plum => Color.lerp(Zal.blue, Zal.rose, 0.5)!;
+  static Color get plumSoft =>
+      Color.lerp(Zal.paper, Color.lerp(Zal.blue, Zal.rose, 0.5)!, 0.14)!;
 
-  static const gold = Color(0xFFB4884A);
-  static const goldSoft = Color(0xFFF6EFE0);
+  static Color get gold => Zal.yellow;
+  static Color get goldSoft => Color.lerp(Zal.paper, Zal.yellow, 0.14)!;
 
-  static const danger = Color(0xFFB65258);
-  static const dangerSoft = Color(0xFFF8E7E8);
+  static Color get danger => Zal.rose;
+  static Color get dangerSoft => Color.lerp(Zal.paper, Zal.rose, 0.14)!;
 }
 
 class _T {
@@ -370,7 +372,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.photo_camera_rounded,
+              child: Icon(Icons.photo_camera_rounded,
                   color: _C.danger, size: 20),
             ),
             const SizedBox(width: 12),
@@ -659,7 +661,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
               ),
               alignment: Alignment.center,
               child:
-              const Icon(Icons.help_outline_rounded, color: _C.gold, size: 20),
+              Icon(Icons.help_outline_rounded, color: _C.gold, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -942,7 +944,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [_C.primary, _C.primaryDeep],
@@ -1006,6 +1008,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
   // ═══════════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
+    context.watch<ZalThemeProvider>();
     final provider = context.watch<NutritionProvider>();
     final recentScans = provider.recentScans;
 
@@ -1351,7 +1354,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.qr_code_rounded,
+              child: Icon(Icons.qr_code_rounded,
                   color: _C.primary, size: 20),
             ),
             const SizedBox(width: 14),
@@ -1386,7 +1389,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
               ),
               alignment: Alignment.center,
               child:
-              const Icon(Icons.add_rounded, color: _C.primary, size: 16),
+              Icon(Icons.add_rounded, color: _C.primary, size: 16),
             ),
           ],
         ),
@@ -1527,15 +1530,20 @@ class _AddPantryScreenState extends State<AddPantryScreen>
             initialDate: _expiresAt ?? DateTime.now().add(const Duration(days: 7)),
             firstDate: DateTime.now(),
             lastDate: DateTime.now().add(const Duration(days: 3650)),
-            builder: (context, child) => Theme(
-              data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.light(primary: _C.primary),
-                textButtonTheme: TextButtonThemeData(
-                  style: TextButton.styleFrom(foregroundColor: _C.primary),
+            builder: (context, child) {
+              final dark = Theme.of(context).brightness == Brightness.dark;
+              return Theme(
+                data: Theme.of(context).copyWith(
+                  colorScheme: dark
+                      ? ColorScheme.dark(primary: _C.primary, surface: _C.surface)
+                      : ColorScheme.light(primary: _C.primary),
+                  textButtonTheme: TextButtonThemeData(
+                    style: TextButton.styleFrom(foregroundColor: _C.primary),
+                  ),
                 ),
-              ),
-              child: child!,
-            ),
+                child: child!,
+              );
+            },
           );
           if (date != null) setState(() => _expiresAt = date);
         },
@@ -1597,11 +1605,11 @@ class _AddPantryScreenState extends State<AddPantryScreen>
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     child:
-                    const Icon(Icons.close_rounded, size: 16, color: _C.muted),
+                    Icon(Icons.close_rounded, size: 16, color: _C.muted),
                   ),
                 )
               else
-                const Icon(Icons.chevron_right_rounded,
+                Icon(Icons.chevron_right_rounded,
                     color: _C.muted, size: 20),
             ],
           ),
@@ -1618,7 +1626,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
         onPressed: _saveProduct,
         style: ElevatedButton.styleFrom(
           backgroundColor: _C.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: Colors.black,
           elevation: 0,
           shadowColor: _C.primary.withOpacity(0.4),
           shape:
@@ -1692,9 +1700,9 @@ class _AddPantryScreenState extends State<AddPantryScreen>
         constraints:
         BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.72),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: _C.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           top: false,
@@ -1721,7 +1729,7 @@ class _AddPantryScreenState extends State<AddPantryScreen>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.wallpaper_rounded,
+                    child: Icon(Icons.wallpaper_rounded,
                         color: _C.warm, size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -2162,9 +2170,9 @@ class _AddPantryScreenState extends State<AddPantryScreen>
   Widget _bottomSheet({required Widget child}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _C.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -2320,7 +2328,7 @@ class _PrimaryScanCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [_C.primary, _C.primaryDeep],
@@ -2362,15 +2370,15 @@ class _PrimaryScanCard extends StatelessWidget {
                           width: 52,
                           height: 52,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
+                            color: Colors.black.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                                color: Colors.white.withOpacity(0.2)),
+                                color: Colors.black.withOpacity(0.2)),
                           ),
                           alignment: Alignment.center,
                           child: const Icon(
                             Icons.qr_code_scanner_rounded,
-                            color: Colors.white,
+                            color: Colors.black,
                             size: 26,
                           ),
                         ),
@@ -2388,7 +2396,7 @@ class _PrimaryScanCard extends StatelessWidget {
                               const Text(
                                 'быстро',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: Colors.black,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
@@ -2396,7 +2404,7 @@ class _PrimaryScanCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               const Icon(Icons.arrow_forward_rounded,
-                                  color: Colors.white, size: 12),
+                                  color: Colors.black, size: 12),
                             ],
                           ),
                         ),
@@ -2406,7 +2414,7 @@ class _PrimaryScanCard extends StatelessWidget {
                     Text(
                       'Сканировать',
                       style: GoogleFonts.inter(
-                        color: Colors.white,
+                        color: Colors.black,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.4,
@@ -2582,7 +2590,7 @@ class _BatchCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.arrow_forward_rounded,
+                child: Icon(Icons.arrow_forward_rounded,
                     color: _C.plum, size: 16),
               ),
             ],
